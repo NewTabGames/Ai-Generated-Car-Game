@@ -102,6 +102,13 @@
     add(body, rbox(0.09, 0.03, 0.04, 0.012), M.yellow, 0, 0.99, -0.16);
     add(body, rbox(0.12, 0.035, 0.04, 0.014), M.yellow, 0, 0.995, 0.145);
     add(body, rbox(0.11, 0.012, 0.24, 0.005), M.black, 0, 0.942, 0.0);
+    // detail: the height marks up the seat post, the saddle's stitched seam round its edge, a red reflector on the back
+    // bumper, the bolts through the bumpers
+    for (let k = 0; k < 6; k++) add(body, new THREE.BoxGeometry(0.031, 0.002, 0.004), M.black, 0, crownY + 0.25 + k * 0.025, -0.012 - (crownY + 0.25 + k * 0.025 - crownY) * 0.0175, 0, 0, 0, false);
+    { const pts = []; for (let k = 0; k <= 32; k++) { const a = k / 32 * Math.PI * 2, z = 0.0 + Math.cos(a) * 0.14, x = Math.sin(a) * (z > 0 ? 0.072 : 0.052); pts.push(V3(x, 0.968, z)); }
+      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, 0.0018, 4, true), M.yellow, 0, 0, 0, 0, 0, 0, false); }
+    add(body, rbox(0.05, 0.018, 0.004, 0.004), new THREE.MeshStandardMaterial({ color: 0x8a0808, emissive: 0x3a0404, roughness: 0.3 }), 0, 0.995, 0.166, 0, 0, 0, false);
+    for (const [x, z] of [[-0.03, -0.18], [0.03, -0.18], [-0.04, 0.166], [0.04, 0.166]]) add(body, new THREE.CylinderGeometry(0.004, 0.004, 0.004, 6).rotateX(Math.PI / 2), M.alu, x, 0.99, z, 0, 0, 0, false);
 
     // ---------------------------------------------------------------- the wheel: hub, 36 spokes, the rim, the tyre - drawn
     // at the middle of the physics' four, turning with them; the cranks and pedals on the hub (the pedals kept level)

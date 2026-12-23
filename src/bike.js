@@ -168,6 +168,16 @@
     add(body, rbox(0.19, 0.1, 0.008, 0.004), M.black, 0, 0.44, fz(1.36), -0.15, 0, 0);                        // plate bracket
     add(body, rbox(0.17, 0.085, 0.004, 0.003), new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: 0.5 }), 0, 0.44, fz(1.365), -0.15, 0, 0);
 
+    // detail: the chrome engine guard off the downtubes with its highway pegs, the passenger's pegs, the kickstand tucked
+    // up along the frame, the CB whip off the left bag's back corner
+    for (const sx of [-1, 1]) {
+      const a = V3(sx * 0.08, 0.9, -0.46), b = V3(sx * 0.33, 0.62, -0.42), c = V3(sx * 0.3, 0.4, -0.36), d = V3(sx * 0.11, 0.26, -0.33);
+      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, b, c, d]), 24, 0.014, 8, false), M.chrome, 0, 0, 0);
+      add(body, cylX(0.022, 0.022, 0.12, 12), M.rubber, sx * 0.39, 0.5, -0.4); add(body, cylX(0.026, 0.026, 0.015, 12), M.chrome, sx * 0.45, 0.5, -0.4);
+      add(body, rbox(0.1, 0.02, 0.06, 0.008), M.rubber, sx * 0.24, 0.36, 0.5); tubeAB(body, V3(sx * 0.14, 0.36, 0.48), V3(sx * 0.19, 0.36, 0.5), 0.008, M.chrome);
+    }
+    tubeAB(body, V3(-0.14, 0.22, -0.08), V3(-0.17, 0.2, 0.18), 0.009, M.black); add(body, rbox(0.03, 0.012, 0.04, 0.004), M.black, -0.17, 0.195, 0.19);
+    add(body, new THREE.CylinderGeometry(0.014, 0.018, 0.04, 10), M.black, -0.42, 0.76, 1.16); tubeAB(body, V3(-0.42, 0.78, 1.16), V3(-0.43, 1.75, 1.22), 0.0035, M.black, 5);
     // ---------------------------------------------------------------- the front end: turns about the steering head
     const RAKE = 26 * Math.PI / 180, head = V3(0, 0.99, zF + 0.34);
     const axis = V3(0, Math.cos(RAKE), Math.sin(RAKE));

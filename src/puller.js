@@ -415,6 +415,20 @@
     add(model, rbox(0.16, 0.36, 0.62, 0.02), M.steel, 0, 0.58, zR + 0.62);
     add(model, new THREE.TorusGeometry(0.07, 0.025, 10, 20), M.chrome, 0, 0.51, zR + 0.95, 0, Math.PI / 2, 0);
 
+    // detail: the hitch's kill switch - its pull ring tied off to the sled's chain, the cable forward along the drawbar to
+    // the switch on the cage - the methanol tank behind the seat with its filler and breather, mirrors on the cage, numbers
+    // on the cage's back panel, a slow-moving-vehicle triangle under the tail lamp
+    {
+      const kr = add(model, new THREE.TorusGeometry(0.035, 0.007, 8, 16), M.redA, 0, 0.81, zR + 0.9, Math.PI / 2, 0, 0);
+      add(model, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.81, zR + 0.9), V3(0.05, 0.8, zR + 0.6), V3(0.12, 0.9, zR + 0.3), V3(0.3, yFloor + 0.2, zc1)]), 24, 0.005, 6, false), M.steel, 0, 0, 0, 0, 0, 0, false); void kr;
+      add(cage, rbox(0.08, 0.1, 0.06, 0.015), M.redA, cx, yFloor + 0.2, zc1 + 0.02);
+      add(cage, rbox(0.5, 0.3, 0.2, 0.04), M.polish, 0, yFloor + 0.18, zc1 + 0.16);
+      add(cage, new THREE.CylinderGeometry(0.045, 0.045, 0.05, 16), M.redA, -0.14, yFloor + 0.35, zc1 + 0.16);
+      add(cage, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0.15, yFloor + 0.33, zc1 + 0.16), V3(0.2, yTop - 0.2, zc1 + 0.1), V3(0.22, yTop + 0.05, zc1 - 0.02)]), 12, 0.006, 6, false), M.black, 0, 0, 0, 0, 0, 0, false);
+      for (const sx of [-1, 1]) { tubeAB(cage, V3(sx * cx * 0.92, yTop - 0.1, zc0 + 0.12), V3(sx * (cx + 0.16), yTop - 0.06, zc0 + 0.06), 0.01, M.black); add(cage, rbox(0.03, 0.09, 0.14, 0.01), M.black, sx * (cx + 0.18), yTop - 0.06, zc0 + 0.06); add(cage, new THREE.PlaneGeometry(0.12, 0.07), M.polish, sx * (cx + 0.18), yTop - 0.06, zc0 - 0.012, 0, Math.PI, 0, false); }
+      const sm = new THREE.Shape(); sm.moveTo(-0.12, -0.07); sm.lineTo(0.12, -0.07); sm.lineTo(0, 0.14); sm.lineTo(-0.12, -0.07);
+      add(cage, new THREE.ShapeGeometry(sm), new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0x401000, roughness: 0.5 }), 0, yTop - 0.3, zc1 + 0.03, 0, 0, 0, false);
+    }
     // ---------------------------------------------------------------- wheels
     // rear: 30.5L-32 cut pulling tyre - tall round-shouldered carcass and sharpened chevron bars. The bars' tips sit on the
     // physics radius (0.87, the R-2s' 0.915), the carcass the bar depth under it: drawn on the radius, the bars stood 5.5 cm

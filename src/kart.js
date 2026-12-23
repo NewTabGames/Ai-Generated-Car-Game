@@ -245,6 +245,14 @@
     tubeAB(eng, V3(0.26, csy - 0.03, csz), V3(0.26, RR - 0.072, zR), 0.006, M.black, 6);
     add(eng, cylX(0.03, 0.03, 0.012, 16), M.cast, 0.26, csy, csz);
 
+    // detail: the pedals ahead of the floor tray (throttle right, brake left) on their rods back along the frame, the
+    // chain guard over the sprocket, the transponder clipped to the seat's back (race karts), the axle's locking collars,
+    // the ballast plate bolted to the seat's side
+    for (const [x, m] of [[0.1, M.alu], [-0.1, M.red]]) { add(chassis, rbox(0.06, 0.1, 0.012, 0.006), m, x, y0 + 0.08, zNose + 0.2, -0.5, 0, 0); tubeAB(chassis, V3(x, y0 + 0.04, zNose + 0.23), V3(x * 1.4, y0 + 0.02, -0.2), 0.004, M.chrome, 5); }
+    add(chassis, rbox(0.012, 0.16, 0.24, 0.02), M.plastic, 0.3, RR, zR - 0.05);
+    for (const sx of [-1, 1]) add(chassis, cylX(0.035, 0.035, 0.02, 14), M.alu, sx * 0.31, RR, zR);
+    if (!RENT) { add(chassis, rbox(0.09, 0.05, 0.035, 0.01), new THREE.MeshStandardMaterial({ color: 0xf2c417, roughness: 0.5 }), 0, 0.42, 0.44 + DZ, -0.3, 0, 0); add(chassis, rbox(0.02, 0.14, 0.2, 0.004), M.cast, -0.2, 0.22, 0.25 + DZ);
+      for (const y of [0.16, 0.28]) add(chassis, cylX(0.008, 0.008, 0.015, 6), M.chrome, -0.212, y, 0.25 + DZ); }
     // ---------------------------------------------------------------- driver
     const driver = new THREE.Group(); model.add(driver);
     const sY = 0.12, sZ = 0.26 + DZ;

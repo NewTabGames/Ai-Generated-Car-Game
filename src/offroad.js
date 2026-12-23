@@ -236,6 +236,18 @@
     }
 
     // ================================================================ TROPHY TRUCK
+    // (detail helper: a ray onto everything built under root so far, in root's own frame - its parts' local matrices
+    // multiplied down; d along an axis, (a, b) the other two coordinates)
+    const _dRc = new THREE.Raycaster(), _dM = new THREE.Mesh(new THREE.BufferGeometry());
+    function hbOn(root, d, a, b) {
+      const o = d.x ? new THREE.Vector3(-12 * d.x, a, b) : d.y ? new THREE.Vector3(a, -12 * d.y, b) : new THREE.Vector3(a, b, -12 * d.z);
+      _dRc.set(o, d.clone().normalize()); let best = null; const hs = [];
+      const walk = (obj, m0) => { for (const c of obj.children) { if (!c.visible) continue; c.updateMatrix(); const m = m0.clone().multiply(c.matrix);
+        const mt = c.material; if (c.isMesh && c.geometry && !(mt && !Array.isArray(mt) && mt.transparent && mt.opacity < 0.5)) { _dM.geometry = c.geometry; _dM.material = mt; _dM.matrixWorld.copy(m); hs.length = 0; _dM.raycast(_dRc, hs); for (const q of hs) if (q.face && (!best || q.distance < best.distance)) { best = q; best.M = m; } }
+        walk(c, m); } };
+      walk(root, new THREE.Matrix4()); if (!best) return null;
+      const n = best.face.normal.clone().transformDirection(best.M); if (n.dot(d) > 0) n.negate(); return { p: best.point.clone(), n };
+    }
     function buildTrophy() {
       const HW = 0.98, CHW = 0.9;
       // body side profile: the grille face, the long hood rising to the cowl, the deck under the cab, the bed side and
@@ -405,6 +417,15 @@
         T(V3(-0.62, 1.38, zF), V3(0.62, 1.38, zF)); T(V3(-0.62, 1.48, zR - 0.25), V3(0.62, 1.48, zR - 0.25));
         add(model, rbox(0.95, 0.02, 1.8, 0.01), M.alu, 0, 0.74, -1.2);
       }
+      // detail: the roof's cab-air scoop and two radio whips, mirrors on stalks off the cab's front corners, red tow loops
+      // front and back, the dry-break fuel filler on the bed's right side
+      { const h = hbOn(model, V3(0, -1, 0), 0, 0.1); if (h && h.p.y > 1.6) { add(model, rbox(0.5, 0.13, 0.46, 0.04), M.black, 0, h.p.y + 0.06, 0.1); add(model, new THREE.PlaneGeometry(0.42, 0.08), M.mesh || M.gloss, 0, h.p.y + 0.06, -0.135, 0, Math.PI, 0, false); }
+        for (const sx of [-1, 1]) { const a = hbOn(model, V3(0, -1, 0), sx * 0.55, 0.3); if (a && a.p.y > 1.6) { tubeAB(model, a.p, a.p.clone().add(V3(0, 1.1, 0.12)), 0.005, M.black, 5); add(model, new THREE.CylinderGeometry(0.02, 0.02, 0.03, 10), M.black, a.p.x, a.p.y + 0.015, a.p.z); } } }
+      for (const sx of [-1, 1]) { const m0 = V3(sx * (CHW + 0.02), 1.72, CB0 + 0.12), m1 = V3(sx * (CHW + 0.2), 1.78, CB0 + 0.06); tubeAB(model, m0, m1, 0.012, M.black, 6); add(model, rbox(0.1, 0.12, 0.06, 0.02), M.black, m1.x, m1.y, m1.z); add(model, new THREE.PlaneGeometry(0.08, 0.1), M.chrome || M.alu, m1.x, m1.y, m1.z + 0.031, 0, 0, 0, false); }
+      { const red = new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.6 });
+        const f = hbOn(model, V3(0, 0, 1), 0.35, 0.75); if (f) add(model, new THREE.TorusGeometry(0.045, 0.012, 6, 14), red, 0.35, 0.75, f.p.z - 0.03, 0.9, 0, 0);
+        const r = hbOn(model, V3(0, 0, -1), 0.35, 0.85); if (r) add(model, new THREE.TorusGeometry(0.045, 0.012, 6, 14), red, 0.35, 0.85, r.p.z + 0.03, 0.9, 0, 0); }
+      { const h = hbOn(model, V3(-1, 0, 0), 1.35, 1.6); if (h) { add(model, new THREE.CylinderGeometry(0.05, 0.05, 0.03, 18).rotateZ(Math.PI / 2), M.alu, h.p.x + 0.012, 1.35, 1.6); add(model, new THREE.CylinderGeometry(0.03, 0.03, 0.04, 14).rotateZ(Math.PI / 2), M.black, h.p.x + 0.02, 1.35, 1.6); } }
       // inside: two race seats, the cage, the wheel and the dash; the driver on the left
       { for (const sx of [-1, 1]) {
           add(cockpit, rbox(0.46, 0.1, 0.5, 0.04), M.seat, sx * 0.42, 1.06, 0.05);
@@ -525,6 +546,14 @@
         add(model, rbox(0.13, 0.11, 0.09, 0.015), M.black, sx * 0.3, 1.6, -0.35);
         add(model, new THREE.PlaneGeometry(0.1, 0.08), M.head, sx * 0.3, 1.6, -0.397, 0, Math.PI, 0, false);
       }
+      // detail: the sand rail's whip flag off the engine cage, a mirror on the cage's front bar, the VW shifter between the
+      // seats, pedals on the floor
+      tubeAB(model, V3(-0.38, 1.0, 1.4), V3(-0.42, 2.7, 1.5), 0.005, new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: 0.4 }));
+      { const fl = new THREE.Shape(); fl.moveTo(0, 0); fl.lineTo(0, 0.26); fl.lineTo(0.38, 0.13); fl.lineTo(0, 0);
+        add(model, new THREE.ShapeGeometry(fl), new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0x401000, roughness: 0.6, side: THREE.DoubleSide }), -0.42, 2.42, 1.5, 0, Math.PI / 2, 0, false); }
+      tubeAB(model, V3(0, 1.52, -0.35), V3(0, 1.44, -0.37), 0.008, M.black, 6); add(model, rbox(0.22, 0.07, 0.025, 0.02), M.black, 0, 1.41, -0.38, 0.2, 0, 0);
+      tubeAB(model, V3(0, 0.34, 0.05), V3(0.02, 0.72, 0.0), 0.009, M.chrome || M.alu, 6); add(model, new THREE.SphereGeometry(0.03, 12, 8), M.black, 0.02, 0.74, 0.0);
+      for (const x of [-0.38, -0.28, -0.18]) add(model, rbox(0.05, 0.07, 0.012, 0.006), M.alu, x, 0.4, -0.9, -0.6, 0, 0);
       // seats: high-back buckets, grey inserts, harnesses
       for (const sx of [-1, 1]) {
         const x = sx * 0.28;

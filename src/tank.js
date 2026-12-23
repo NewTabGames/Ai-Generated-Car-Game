@@ -134,6 +134,24 @@
       add(body, new THREE.TorusGeometry(0.07, 0.022, 8, 16), M.steel, sx * 0.85, 0.82, -3.98, Math.PI / 2, 0, 0);
       add(body, box(0.5, 0.36, 0.5), M.hull, sx * 1.45, 1.64, 3.2);
     }
+    // detail: the two tow cables coiled on the engine deck (steel, an eye at each end over the shackles), the pioneer
+    // tools strapped on the left fender, guards over the headlights, weld seams across the glacis, lifting eyes on the hull
+    const cab = new THREE.MeshStandardMaterial({ color: 0x4a4c50, roughness: 0.6, metalness: 0.6 });
+    for (const sx of [-1, 1]) {
+      const pts = [V3(sx * 0.85, 1.1, 3.97), V3(sx * 0.9, 1.49, 3.88), V3(sx * 1.05, 1.5, 3.2), V3(sx * 1.1, 1.5, 2.1), V3(sx * 1.0, 1.5, 1.75), V3(sx * 0.75, 1.5, 2.05), V3(sx * 0.72, 1.5, 3.1), V3(sx * 0.55, 1.49, 3.85)];
+      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.022, 6, false), cab, 0, 0, 0);
+      for (const p of [pts[0], pts[pts.length - 1]]) add(body, new THREE.TorusGeometry(0.05, 0.015, 6, 12), cab, p.x, p.y, p.z + 0.02, 0, Math.PI / 2, 0);
+      const hg = new THREE.Group(); hg.position.set(sx * 1.52, 1.23, -3.93); body.add(hg);
+      for (const dx of [-0.1, 0, 0.1]) add(hg, box(0.012, 0.16, 0.012), M.steel, dx, 0, -0.01);
+      add(hg, box(0.3, 0.012, 0.15), M.steel, 0, 0.09, 0.03);
+      for (const z of [-1.4, 1.0]) add(body, new THREE.TorusGeometry(0.05, 0.016, 6, 12), M.steel, sx * 1.1, 1.52, z, 0, 0, 0);
+    }
+    { const tg = new THREE.Group(); tg.position.set(-1.45, 1.475, -0.6); body.add(tg);
+      const wood = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.8 });
+      add(tg, box(0.05, 0.04, 1.1), wood, -0.08, 0, 0); add(tg, box(0.14, 0.02, 0.22), M.steel, -0.08, 0, -0.62);
+      add(tg, box(0.05, 0.04, 0.9), wood, 0.08, 0, 0.1); add(tg, box(0.4, 0.04, 0.05), M.steel, 0.08, 0, -0.38);
+      for (const z of [-0.3, 0.35]) add(tg, box(0.28, 0.05, 0.03), M.dark, 0, 0.005, z); }
+    for (const z of [-3.4, -2.85]) add(body, box(3.3, 0.008, 0.014), M.dark, 0, 1.2 + 0.158 * (z + 3.95) + 0.005, z, -0.157, 0, 0);
     const spot = (sx) => {
       const sl = new THREE.SpotLight(0xf2f4ff, 0, 90, 0.5, 0.45, 1.4);
       sl.position.copy(toRoot(V3(sx * 1.52, 1.23, -3.95))); sl.target.position.copy(toRoot(V3(sx * 1.8, 0, -45)));

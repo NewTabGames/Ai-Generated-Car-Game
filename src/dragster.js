@@ -543,6 +543,18 @@
       tubeAB(model, V3(-0.3, wy - 0.07, wz - 0.05), V3(0.3, wy - 0.07, wz - 0.05), 0.02, M.frame);
       // rain / brake light on the chute mount
       add(model, new THREE.BoxGeometry(0.16, 0.05, 0.02), M.tail, 0, 0.84, zR + 1.04, 0, 0, 0, false);
+      // detail: the wing's adjuster plates (a row of holes for the angle) where the struts meet it, the data logger's whip
+      // aerial off the left strut, the wheelie bar - two long tubes back to a pair of little wheels - and the push plate on
+      // the rear end the push truck noses against
+      for (const sx of [-1, 1]) {
+        add(model, rbox(0.012, 0.16, 0.2, 0.01), M.alu, sx * 0.31, wy - 0.02, wz + 0.02);
+        for (let k = 0; k < 5; k++) add(model, cylX(0.008, 0.008, 0.016, 8), M.black, sx * 0.31, wy - 0.06 + k * 0.022, wz + 0.08 - k * 0.025);
+      }
+      tubeAB(model, V3(-0.3, wy - 0.07, wz - 0.05), V3(-0.34, wy + 0.5, wz - 0.12), 0.004, M.black, 5);
+      { const wb = zR + 1.9; for (const sx of [-1, 1]) tubeAB(model, V3(sx * 0.12, RR - 0.12, zR + 0.15), V3(sx * 0.16, 0.12, wb), 0.022, M.frame);
+        tubeAB(model, V3(-0.16, 0.12, wb), V3(0.16, 0.12, wb), 0.02, M.frame);
+        for (const sx of [-1, 1]) { add(model, cylX(0.07, 0.07, 0.04, 18), M.rubber || M.black, sx * 0.21, 0.07, wb); add(model, cylX(0.04, 0.04, 0.045, 12), M.alu, sx * 0.21, 0.07, wb); } }
+      add(model, rbox(0.3, 0.16, 0.03, 0.02), M.black, 0, RR, zR + 0.24);
 
     }
 

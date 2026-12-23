@@ -8874,6 +8874,38 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       for (const sx of [-1, 1]) for (const zc of [-AXLE, AXLE]) add(ext, wellG, M.blackD, sx * (zc < 0 ? WELL_F : WELL_R), 0, zc, 0, 0, 0, false);
     }
 
+    // ---------------- detail: wipers parked at the windshield's foot, the roof's stubby aerial, the third brake lamp on the
+    // rear glass's top edge; under the floor the twin exhaust - pipes back from the headers through an X-pipe, the two
+    // mufflers behind the rear axle and up into the tips - and the fuel tank's skid ahead of the rear axle
+    {
+      const rc = new THREE.Raycaster(), tmp = new THREE.Mesh(new THREE.BufferGeometry());
+      // (a ray onto everything built on the outside so far, in the outside group's own frame)
+      const hb = (o, d) => { rc.set(o, d); let best = null; const hs = [];
+        const walk = (obj, m0) => { for (const c of obj.children) { if (!c.visible) continue; c.updateMatrix(); const m = m0.clone().multiply(c.matrix);
+          const mt = c.material; if (c.isMesh && c.geometry && !(mt && !Array.isArray(mt) && mt.transparent && mt.opacity < 0.5)) { tmp.geometry = c.geometry; tmp.material = mt; tmp.matrixWorld.copy(m); hs.length = 0; tmp.raycast(rc, hs); for (const q of hs) if (q.face && (!best || q.distance < best.distance)) { best = q; best.M = m; } }
+          walk(c, m); } };
+        walk(ext, new THREE.Matrix4()); if (!best) return null;
+        const n = best.face.normal.clone().transformDirection(best.M); if (n.dot(d) > 0) n.negate(); return { p: best.point.clone(), n }; };
+      const down = new THREE.Vector3(0, -1, 0), V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const tube = (a, b, r, mat) => { const d = b.clone().sub(a), m = add(ext, new THREE.CylinderGeometry(r, r, d.length(), 8), mat, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 0, 0, 0, false); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return m; };
+      const wiper = (x0, z0, x1, z1) => { const A = hb(V(x0, 5, z0), down), B = hb(V(x1, 5, z1), down); if (!A || !B) return;
+        const pa = A.p.addScaledVector(A.n, 0.014), pb = B.p.addScaledVector(B.n, 0.014); tube(pa, pb, 0.0055, M.black); tube(pa.clone().lerp(pb, 0.1).addScaledVector(A.n, -0.007), pb.clone().addScaledVector(B.n, -0.007), 0.0075, M.rubber);
+        add(ext, new THREE.SphereGeometry(0.017, 10, 8), M.black, pa.x, pa.y, pa.z, 0, 0, 0, false); };
+      wiper(0.5, WS[0] + 0.06, -0.12, WS[0] + 0.1); wiper(-0.08, WS[0] + 0.06, -0.72, WS[0] + 0.1);
+      { const h = hb(V(0, 5, 1.0), down); if (h) { add(ext, new THREE.CylinderGeometry(0.018, 0.022, 0.025, 12), M.black, 0, h.p.y + 0.008, 1.0); const m = add(ext, new THREE.CylinderGeometry(0.004, 0.006, 0.2, 6), M.black, 0, h.p.y + 0.1, 1.04); m.rotation.x = 0.5; } }
+      { const h = hb(V(0, 5, RW[0] + 0.05), down); if (h) { const m = add(ext, new THREE.BoxGeometry(0.34, 0.025, 0.02), M.tail, 0, h.p.y + 0.012, RW[0] + 0.05, 0, 0, 0, false); m.quaternion.setFromUnitVectors(V(0, 0, 1), h.n); m.rotateX(0); } }
+      const exM = M.exhaust = new THREE.MeshStandardMaterial({ color: 0x4a4644, roughness: 0.55, metalness: 0.7 });
+      for (const sx of [-1, 1]) {
+        const pts = [V(sx * 0.3, 0.17, -1.55), V(sx * 0.22, 0.155, -0.6), V(sx * 0.2, 0.155, 0.3), V(sx * 0.3, 0.16, 1.1), V(sx * 0.42, 0.16, 1.75)];
+        add(ext, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.032, 8, false), exM, 0, 0, 0, 0, 0, 0, false);
+        add(ext, new THREE.CylinderGeometry(0.075, 0.075, 0.5, 16).rotateX(Math.PI / 2).scale(1.5, 1, 1), exM, sx * 0.42, 0.155, 2.0, 0, 0, 0, false);
+        if (!dragpak) add(ext, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(sx * 0.42, 0.155, 2.25), V(sx * 0.55, 0.2, 2.45), V(sx * 0.62, 0.29, 2.58)]), 16, 0.032, 8, false), exM, 0, 0, 0, 0, 0, 0, false);
+        add(ext, new THREE.TorusGeometry(0.04, 0.008, 6, 14), exM, sx * 0.24, 0.16, -1.2, 0, 0, 0, false);     // hanger rings
+      }
+      tube(V(-0.2, 0.155, -0.15), V(0.2, 0.155, 0.15), 0.03, exM); tube(V(0.2, 0.155, -0.15), V(-0.2, 0.155, 0.15), 0.03, exM);   // the X-pipe
+      add(ext, new THREE.BoxGeometry(0.9, 0.03, 0.55), M.black, 0, 0.175, 0.75, 0, 0, 0, false);                                  // tank skid
+      for (const sx of [-1, 1]) add(ext, new THREE.BoxGeometry(0.05, 0.05, 1.5), M.black, sx * 0.55, 0.175, -0.22, 0, 0, 0, false);  // the subframe rails
+    }
     // ---------------- Drag Pak livery: centre stripe with tracers, side billboards, windshield banner
     let chute = null;
     if (dragpak) {
@@ -10077,6 +10109,20 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     add(model, rbox(0.16, 0.36, 0.62, 0.02), M.steel, 0, 0.58, zR + 0.62);
     add(model, new THREE.TorusGeometry(0.07, 0.025, 10, 20), M.chrome, 0, 0.51, zR + 0.95, 0, Math.PI / 2, 0);
 
+    // detail: the hitch's kill switch - its pull ring tied off to the sled's chain, the cable forward along the drawbar to
+    // the switch on the cage - the methanol tank behind the seat with its filler and breather, mirrors on the cage, numbers
+    // on the cage's back panel, a slow-moving-vehicle triangle under the tail lamp
+    {
+      const kr = add(model, new THREE.TorusGeometry(0.035, 0.007, 8, 16), M.redA, 0, 0.81, zR + 0.9, Math.PI / 2, 0, 0);
+      add(model, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.81, zR + 0.9), V3(0.05, 0.8, zR + 0.6), V3(0.12, 0.9, zR + 0.3), V3(0.3, yFloor + 0.2, zc1)]), 24, 0.005, 6, false), M.steel, 0, 0, 0, 0, 0, 0, false); void kr;
+      add(cage, rbox(0.08, 0.1, 0.06, 0.015), M.redA, cx, yFloor + 0.2, zc1 + 0.02);
+      add(cage, rbox(0.5, 0.3, 0.2, 0.04), M.polish, 0, yFloor + 0.18, zc1 + 0.16);
+      add(cage, new THREE.CylinderGeometry(0.045, 0.045, 0.05, 16), M.redA, -0.14, yFloor + 0.35, zc1 + 0.16);
+      add(cage, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0.15, yFloor + 0.33, zc1 + 0.16), V3(0.2, yTop - 0.2, zc1 + 0.1), V3(0.22, yTop + 0.05, zc1 - 0.02)]), 12, 0.006, 6, false), M.black, 0, 0, 0, 0, 0, 0, false);
+      for (const sx of [-1, 1]) { tubeAB(cage, V3(sx * cx * 0.92, yTop - 0.1, zc0 + 0.12), V3(sx * (cx + 0.16), yTop - 0.06, zc0 + 0.06), 0.01, M.black); add(cage, rbox(0.03, 0.09, 0.14, 0.01), M.black, sx * (cx + 0.18), yTop - 0.06, zc0 + 0.06); add(cage, new THREE.PlaneGeometry(0.12, 0.07), M.polish, sx * (cx + 0.18), yTop - 0.06, zc0 - 0.012, 0, Math.PI, 0, false); }
+      const sm = new THREE.Shape(); sm.moveTo(-0.12, -0.07); sm.lineTo(0.12, -0.07); sm.lineTo(0, 0.14); sm.lineTo(-0.12, -0.07);
+      add(cage, new THREE.ShapeGeometry(sm), new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0x401000, roughness: 0.5 }), 0, yTop - 0.3, zc1 + 0.03, 0, 0, 0, false);
+    }
     // ---------------------------------------------------------------- wheels
     // rear: 30.5L-32 cut pulling tyre - tall round-shouldered carcass and sharpened chevron bars. The bars' tips sit on the
     // physics radius (0.87, the R-2s' 0.915), the carcass the bar depth under it: drawn on the radius, the bars stood 5.5 cm
@@ -10788,6 +10834,18 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       tubeAB(model, V3(-0.3, wy - 0.07, wz - 0.05), V3(0.3, wy - 0.07, wz - 0.05), 0.02, M.frame);
       // rain / brake light on the chute mount
       add(model, new THREE.BoxGeometry(0.16, 0.05, 0.02), M.tail, 0, 0.84, zR + 1.04, 0, 0, 0, false);
+      // detail: the wing's adjuster plates (a row of holes for the angle) where the struts meet it, the data logger's whip
+      // aerial off the left strut, the wheelie bar - two long tubes back to a pair of little wheels - and the push plate on
+      // the rear end the push truck noses against
+      for (const sx of [-1, 1]) {
+        add(model, rbox(0.012, 0.16, 0.2, 0.01), M.alu, sx * 0.31, wy - 0.02, wz + 0.02);
+        for (let k = 0; k < 5; k++) add(model, cylX(0.008, 0.008, 0.016, 8), M.black, sx * 0.31, wy - 0.06 + k * 0.022, wz + 0.08 - k * 0.025);
+      }
+      tubeAB(model, V3(-0.3, wy - 0.07, wz - 0.05), V3(-0.34, wy + 0.5, wz - 0.12), 0.004, M.black, 5);
+      { const wb = zR + 1.9; for (const sx of [-1, 1]) tubeAB(model, V3(sx * 0.12, RR - 0.12, zR + 0.15), V3(sx * 0.16, 0.12, wb), 0.022, M.frame);
+        tubeAB(model, V3(-0.16, 0.12, wb), V3(0.16, 0.12, wb), 0.02, M.frame);
+        for (const sx of [-1, 1]) { add(model, cylX(0.07, 0.07, 0.04, 18), M.rubber || M.black, sx * 0.21, 0.07, wb); add(model, cylX(0.04, 0.04, 0.045, 12), M.alu, sx * 0.21, 0.07, wb); } }
+      add(model, rbox(0.3, 0.16, 0.03, 0.02), M.black, 0, RR, zR + 0.24);
 
     }
 
@@ -12165,6 +12223,28 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     add(eng, rbox(0.34, 0.3, 0.6, 0.04), M.cast, 0, 1.1, 0.45);
     add(eng, rbox(0.3, 0.26, 0.32, 0.04), M.cast, 0, 0.98, 0.0);
 
+    // detail: the big-block's front - crank, water pump and alternator pulleys on a belt - red plug leads from the heads
+    // back to the magneto, braided fuel lines up to the hat, the aluminium fuel cell behind the engine; a fire bottle by
+    // the seat, the remote ignition interrupter's whip on the cage, tow loops on the rails' ends, bolts round the skid plate
+    if (!FT) {
+      for (const [y, x, r] of [[ey - 0.12, 0, 0.1], [ey + 0.08, 0, 0.075], [ey + 0.18, 0.24, 0.06]]) { add(eng, cylZ(r, r, 0.04, 22), M.polish, x, y, ez - 0.47); add(eng, cylZ(r * 0.4, r * 0.4, 0.05, 12), M.steel, x, y, ez - 0.48); }
+      add(eng, cylZ(0.08, 0.08, 0.14, 18), M.alu, 0.24, ey + 0.18, ez - 0.4);
+      const P = [V3(0, ey - 0.12, ez - 0.47), V3(0.24, ey + 0.18, ez - 0.47), V3(0, ey + 0.08, ez - 0.47)];
+      for (let k = 0; k < 3; k++) tubeAB(eng, P[k], P[(k + 1) % 3], 0.014, M.rubber, 6);
+      add(eng, new THREE.CylinderGeometry(0.06, 0.06, 0.12, 14), M.red, 0, ey + 0.3, ez + 0.5, Math.PI / 2, 0, 0);
+      const lead = new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.45 });
+      for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const z = ez - 0.3 + k * 0.2;
+        add(eng, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(sx * 0.05, ey + 0.3, ez + 0.56), V3(sx * 0.42, ey + 0.55, (ez + 0.56 + z) / 2), V3(sx * 0.5, ey + 0.34, z)]), 12, 0.008, 6, false), lead, 0, 0, 0, 0, 0, 0, false); }
+      const braid = new THREE.MeshStandardMaterial({ color: 0x8a8d92, roughness: 0.35, metalness: 0.8 });
+      if (opts.body !== 'avenger') for (const sx of [-1, 1]) add(eng, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(sx * 0.12, ey + 1.0, ez + 0.2), V3(sx * 0.3, ey + 0.8, ez + 0.6), V3(sx * 0.25, 1.35, 2.0)]), 16, 0.012, 6, false), braid, 0, 0, 0, 0, 0, 0, false);
+      add(eng, rbox(0.56, 0.34, 0.42, 0.03), M.alu, 0, 1.28, 2.05); add(eng, new THREE.CylinderGeometry(0.05, 0.05, 0.04, 16), M.red, 0.15, 1.47, 2.05);
+      for (let k = 0; k < 6; k++) add(eng, new THREE.BoxGeometry(0.57, 0.006, 0.006), M.cast, 0, 1.14 + k * 0.05, 2.264);
+    }
+    add(seatG, new THREE.CylinderGeometry(0.055, 0.055, 0.36, 16), M.red, 0.36, 2.36 + SL, -0.12, 0, 0, 0.4);
+    add(seatG, new THREE.CylinderGeometry(0.025, 0.03, 0.06, 10), M.black, 0.43, 2.54 + SL, -0.12, 0, 0, 0.4);
+    if (!FT) { tubeAB(hoops, V3(0.4, 3.37, 0.62), V3(0.45, 3.85, 0.7), 0.005, M.black, 6); add(hoops, rbox(0.1, 0.05, 0.08, 0.015), M.black, 0.4, 3.39, 0.62); }
+    for (const z of [RF - 0.05, RB + 0.05]) add(chassis, new THREE.TorusGeometry(0.06, 0.014, 8, 16), M.red, 0, 1.3, z, 0, Math.PI / 2, 0);
+    for (let k = 0; k < 8; k++) for (const sx of [-1, 1]) add(chassis, new THREE.CylinderGeometry(0.012, 0.012, 0.01, 6), M.steel, sx * 0.43, RY - 0.035, -0.45 + k * 0.13);
     // ---------------------------------------------------------------- driver
     const driver = new THREE.Group(); driver.position.copy(OFF); model.add(driver);
     const sY = 2.28 + SL, sZ = 0.12;
@@ -12702,6 +12782,14 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     tubeAB(eng, V3(0.26, csy - 0.03, csz), V3(0.26, RR - 0.072, zR), 0.006, M.black, 6);
     add(eng, cylX(0.03, 0.03, 0.012, 16), M.cast, 0.26, csy, csz);
 
+    // detail: the pedals ahead of the floor tray (throttle right, brake left) on their rods back along the frame, the
+    // chain guard over the sprocket, the transponder clipped to the seat's back (race karts), the axle's locking collars,
+    // the ballast plate bolted to the seat's side
+    for (const [x, m] of [[0.1, M.alu], [-0.1, M.red]]) { add(chassis, rbox(0.06, 0.1, 0.012, 0.006), m, x, y0 + 0.08, zNose + 0.2, -0.5, 0, 0); tubeAB(chassis, V3(x, y0 + 0.04, zNose + 0.23), V3(x * 1.4, y0 + 0.02, -0.2), 0.004, M.chrome, 5); }
+    add(chassis, rbox(0.012, 0.16, 0.24, 0.02), M.plastic, 0.3, RR, zR - 0.05);
+    for (const sx of [-1, 1]) add(chassis, cylX(0.035, 0.035, 0.02, 14), M.alu, sx * 0.31, RR, zR);
+    if (!RENT) { add(chassis, rbox(0.09, 0.05, 0.035, 0.01), new THREE.MeshStandardMaterial({ color: 0xf2c417, roughness: 0.5 }), 0, 0.42, 0.44 + DZ, -0.3, 0, 0); add(chassis, rbox(0.02, 0.14, 0.2, 0.004), M.cast, -0.2, 0.22, 0.25 + DZ);
+      for (const y of [0.16, 0.28]) add(chassis, cylX(0.008, 0.008, 0.015, 6), M.chrome, -0.212, y, 0.25 + DZ); }
     // ---------------------------------------------------------------- driver
     const driver = new THREE.Group(); model.add(driver);
     const sY = 0.12, sZ = 0.26 + DZ;
@@ -13048,6 +13136,13 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     add(body, rbox(BP ? 0.34 : 0.3, dashTop - 0.2, 0.14, 0.04), BP ? M.paint : M.black, 0, (dashTop + 0.2) / 2, dashZ);
     add(body, new THREE.CylinderGeometry(0.03, 0.03, 0.02, 14), M.black, 0.1, dashTop + 0.01, dashZ);
     add(body, new THREE.CylinderGeometry(0.018, 0.018, 0.025, 10), M.red, -0.09, dashTop + 0.01, dashZ - 0.02);
+    // detail: the throttle and choke levers on the dash tower, louvres down the hood's sides (not the FX's), the deck-lift
+    // lever by the seat and the hitch plate under the back (the garden tractor's), the hood's hinge pins at its front
+    for (const [x, m] of [[-0.12, M.black], [-0.17, M.red]]) { const lv = add(body, rbox(0.012, 0.1, 0.012, 0.004), M.black, x, dashTop - 0.06, dashZ - 0.08, -0.4, 0, 0); void lv; add(body, new THREE.SphereGeometry(0.014, 8, 6), m, x, dashTop - 0.01, dashZ - 0.1); }
+    if (!FX) for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) add(body, rbox(0.006, 0.018, 0.1, 0.004), M.black, sx * (HW2 / 2 + 0.003), (BP ? 0.5 : 0.52) - k * 0.035, BP ? -0.82 : -1.0);
+    if (BP) { tubeAB(body, V3(-0.4, RR + 0.2, zR - 0.32), V3(-0.44, RR + 0.42, zR - 0.38), 0.008, M.black, 6); add(body, new THREE.SphereGeometry(0.02, 8, 6), M.black, -0.44, RR + 0.43, zR - 0.38);
+      add(body, rbox(0.16, 0.12, 0.012, 0.006), M.frame || M.black, 0, 0.3, zR + 0.32); add(body, new THREE.CylinderGeometry(0.02, 0.02, 0.014, 10).rotateX(Math.PI / 2), M.black, 0, 0.29, zR + 0.327); }
+    if (!FX) for (const sx of [-1, 1]) add(body, cylX(0.012, 0.012, 0.03, 8), M.chrome, sx * (HW2 / 2 + 0.01), 0.34, zFront + 0.06);
     // footrests / running boards
     const fbY = BP ? 0.27 : FX ? 0.2 : 0.26;
     for (const sx of [-1, 1]) add(body, rbox(0.22, 0.02, BP ? 0.62 : 0.5, 0.008), BP ? M.paint : M.alu, sx * 0.3, fbY, BP ? -0.02 : -0.05);
@@ -18473,6 +18568,24 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, new THREE.TorusGeometry(0.07, 0.022, 8, 16), M.steel, sx * 0.85, 0.82, -3.98, Math.PI / 2, 0, 0);
       add(body, box(0.5, 0.36, 0.5), M.hull, sx * 1.45, 1.64, 3.2);
     }
+    // detail: the two tow cables coiled on the engine deck (steel, an eye at each end over the shackles), the pioneer
+    // tools strapped on the left fender, guards over the headlights, weld seams across the glacis, lifting eyes on the hull
+    const cab = new THREE.MeshStandardMaterial({ color: 0x4a4c50, roughness: 0.6, metalness: 0.6 });
+    for (const sx of [-1, 1]) {
+      const pts = [V3(sx * 0.85, 1.1, 3.97), V3(sx * 0.9, 1.49, 3.88), V3(sx * 1.05, 1.5, 3.2), V3(sx * 1.1, 1.5, 2.1), V3(sx * 1.0, 1.5, 1.75), V3(sx * 0.75, 1.5, 2.05), V3(sx * 0.72, 1.5, 3.1), V3(sx * 0.55, 1.49, 3.85)];
+      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.022, 6, false), cab, 0, 0, 0);
+      for (const p of [pts[0], pts[pts.length - 1]]) add(body, new THREE.TorusGeometry(0.05, 0.015, 6, 12), cab, p.x, p.y, p.z + 0.02, 0, Math.PI / 2, 0);
+      const hg = new THREE.Group(); hg.position.set(sx * 1.52, 1.23, -3.93); body.add(hg);
+      for (const dx of [-0.1, 0, 0.1]) add(hg, box(0.012, 0.16, 0.012), M.steel, dx, 0, -0.01);
+      add(hg, box(0.3, 0.012, 0.15), M.steel, 0, 0.09, 0.03);
+      for (const z of [-1.4, 1.0]) add(body, new THREE.TorusGeometry(0.05, 0.016, 6, 12), M.steel, sx * 1.1, 1.52, z, 0, 0, 0);
+    }
+    { const tg = new THREE.Group(); tg.position.set(-1.45, 1.475, -0.6); body.add(tg);
+      const wood = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.8 });
+      add(tg, box(0.05, 0.04, 1.1), wood, -0.08, 0, 0); add(tg, box(0.14, 0.02, 0.22), M.steel, -0.08, 0, -0.62);
+      add(tg, box(0.05, 0.04, 0.9), wood, 0.08, 0, 0.1); add(tg, box(0.4, 0.04, 0.05), M.steel, 0.08, 0, -0.38);
+      for (const z of [-0.3, 0.35]) add(tg, box(0.28, 0.05, 0.03), M.dark, 0, 0.005, z); }
+    for (const z of [-3.4, -2.85]) add(body, box(3.3, 0.008, 0.014), M.dark, 0, 1.2 + 0.158 * (z + 3.95) + 0.005, z, -0.157, 0, 0);
     const spot = (sx) => {
       const sl = new THREE.SpotLight(0xf2f4ff, 0, 90, 0.5, 0.45, 1.4);
       sl.position.copy(toRoot(V3(sx * 1.52, 1.23, -3.95))); sl.target.position.copy(toRoot(V3(sx * 1.8, 0, -45)));
@@ -18857,6 +18970,19 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       // (a red lamp each side of the stern)
       for (const sx of [-1, 1]) add(body, box(0.1, 0.4, 0.4), M.tail, sx * (hwAt(7.5) + 0.06), 7.5, zm(17.9));
     }
+    // ---- detail: a ladder up the right flank beside the hatch, pipe runs along both sides under the upper ledge on their
+    // brackets, two exhaust stacks over the engine room with their rain caps
+    {
+      const lx = (y) => hwAt(y) + 0.18;
+      for (const dz of [-0.35, 0.35]) { const a = V3(lx(3.8), 3.8, zm(-2 + dz)), b = V3(lx(10.5), 10.5, zm(-2 + dz)); const m = add(body, new THREE.CylinderGeometry(0.06, 0.06, a.distanceTo(b), 8), M.steel, (a.x + b.x) / 2, (a.y + b.y) / 2, a.z); m.rotation.z = Math.atan2(a.x - b.x, b.y - a.y); }
+      for (let y = 4.1; y < 10.4; y += 0.4) add(body, new THREE.CylinderGeometry(0.035, 0.035, 0.7, 6).rotateX(Math.PI / 2), M.steel, lx(y), y, zm(-2));
+      for (const sx of [-1, 1]) for (const [y, r] of [[11.4, 0.22], [11.0, 0.14]]) {
+        add(body, new THREE.CylinderGeometry(r, r, 22, 10).rotateX(Math.PI / 2), M.rusty, sx * (hwAt(y) + r + 0.08), y, zm(0));
+        for (let z = -10; z <= 10; z += 2.5) add(body, box(0.5, 0.12, 0.2), M.dark, sx * (hwAt(y) + 0.2), y - r, zm(z));
+      }
+      const ry = (zh) => (zh < 11 ? 17.8 - 1.8 * (zh + 0.3) / 11.3 : 15 - 0.8 * (zh - 11) / 4.8);
+      for (const x of [-2.4, -1.2]) { const y0 = ry(8.5); add(body, new THREE.CylinderGeometry(0.35, 0.4, 3.2, 14), M.rusty, x, y0 + 1.6, zm(8.5)); add(body, new THREE.CylinderGeometry(0.55, 0.55, 0.12, 14), M.dark, x, y0 + 3.45, zm(8.5)); add(body, new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), M.steel, x, y0 + 3.3, zm(8.5)); }
+    }
     // ---- the roof: machinery housings, vents, the masts and a sensor dish up front, a crane boom over the stern
     {
       const roofY = (zh) => zh < -0.3 ? 20 - 1.7 * (zh + 18.4) / 18.1 : zh < 11 ? 17.8 - 1.8 * (zh + 0.3) / 11.3 : 15 - 0.8 * (zh - 11) / 4.8;
@@ -19157,6 +19283,16 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     add(body, rbox(0.19, 0.1, 0.008, 0.004), M.black, 0, 0.44, fz(1.36), -0.15, 0, 0);                        // plate bracket
     add(body, rbox(0.17, 0.085, 0.004, 0.003), new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: 0.5 }), 0, 0.44, fz(1.365), -0.15, 0, 0);
 
+    // detail: the chrome engine guard off the downtubes with its highway pegs, the passenger's pegs, the kickstand tucked
+    // up along the frame, the CB whip off the left bag's back corner
+    for (const sx of [-1, 1]) {
+      const a = V3(sx * 0.08, 0.9, -0.46), b = V3(sx * 0.33, 0.62, -0.42), c = V3(sx * 0.3, 0.4, -0.36), d = V3(sx * 0.11, 0.26, -0.33);
+      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, b, c, d]), 24, 0.014, 8, false), M.chrome, 0, 0, 0);
+      add(body, cylX(0.022, 0.022, 0.12, 12), M.rubber, sx * 0.39, 0.5, -0.4); add(body, cylX(0.026, 0.026, 0.015, 12), M.chrome, sx * 0.45, 0.5, -0.4);
+      add(body, rbox(0.1, 0.02, 0.06, 0.008), M.rubber, sx * 0.24, 0.36, 0.5); tubeAB(body, V3(sx * 0.14, 0.36, 0.48), V3(sx * 0.19, 0.36, 0.5), 0.008, M.chrome);
+    }
+    tubeAB(body, V3(-0.14, 0.22, -0.08), V3(-0.17, 0.2, 0.18), 0.009, M.black); add(body, rbox(0.03, 0.012, 0.04, 0.004), M.black, -0.17, 0.195, 0.19);
+    add(body, new THREE.CylinderGeometry(0.014, 0.018, 0.04, 10), M.black, -0.42, 0.76, 1.16); tubeAB(body, V3(-0.42, 0.78, 1.16), V3(-0.43, 1.75, 1.22), 0.0035, M.black, 5);
     // ---------------------------------------------------------------- the front end: turns about the steering head
     const RAKE = 26 * Math.PI / 180, head = V3(0, 0.99, zF + 0.34);
     const axis = V3(0, Math.cos(RAKE), Math.sin(RAKE));
@@ -19613,6 +19749,18 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     }
 
     // ================================================================ TROPHY TRUCK
+    // (detail helper: a ray onto everything built under root so far, in root's own frame - its parts' local matrices
+    // multiplied down; d along an axis, (a, b) the other two coordinates)
+    const _dRc = new THREE.Raycaster(), _dM = new THREE.Mesh(new THREE.BufferGeometry());
+    function hbOn(root, d, a, b) {
+      const o = d.x ? new THREE.Vector3(-12 * d.x, a, b) : d.y ? new THREE.Vector3(a, -12 * d.y, b) : new THREE.Vector3(a, b, -12 * d.z);
+      _dRc.set(o, d.clone().normalize()); let best = null; const hs = [];
+      const walk = (obj, m0) => { for (const c of obj.children) { if (!c.visible) continue; c.updateMatrix(); const m = m0.clone().multiply(c.matrix);
+        const mt = c.material; if (c.isMesh && c.geometry && !(mt && !Array.isArray(mt) && mt.transparent && mt.opacity < 0.5)) { _dM.geometry = c.geometry; _dM.material = mt; _dM.matrixWorld.copy(m); hs.length = 0; _dM.raycast(_dRc, hs); for (const q of hs) if (q.face && (!best || q.distance < best.distance)) { best = q; best.M = m; } }
+        walk(c, m); } };
+      walk(root, new THREE.Matrix4()); if (!best) return null;
+      const n = best.face.normal.clone().transformDirection(best.M); if (n.dot(d) > 0) n.negate(); return { p: best.point.clone(), n };
+    }
     function buildTrophy() {
       const HW = 0.98, CHW = 0.9;
       // body side profile: the grille face, the long hood rising to the cowl, the deck under the cab, the bed side and
@@ -19782,6 +19930,15 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         T(V3(-0.62, 1.38, zF), V3(0.62, 1.38, zF)); T(V3(-0.62, 1.48, zR - 0.25), V3(0.62, 1.48, zR - 0.25));
         add(model, rbox(0.95, 0.02, 1.8, 0.01), M.alu, 0, 0.74, -1.2);
       }
+      // detail: the roof's cab-air scoop and two radio whips, mirrors on stalks off the cab's front corners, red tow loops
+      // front and back, the dry-break fuel filler on the bed's right side
+      { const h = hbOn(model, V3(0, -1, 0), 0, 0.1); if (h && h.p.y > 1.6) { add(model, rbox(0.5, 0.13, 0.46, 0.04), M.black, 0, h.p.y + 0.06, 0.1); add(model, new THREE.PlaneGeometry(0.42, 0.08), M.mesh || M.gloss, 0, h.p.y + 0.06, -0.135, 0, Math.PI, 0, false); }
+        for (const sx of [-1, 1]) { const a = hbOn(model, V3(0, -1, 0), sx * 0.55, 0.3); if (a && a.p.y > 1.6) { tubeAB(model, a.p, a.p.clone().add(V3(0, 1.1, 0.12)), 0.005, M.black, 5); add(model, new THREE.CylinderGeometry(0.02, 0.02, 0.03, 10), M.black, a.p.x, a.p.y + 0.015, a.p.z); } } }
+      for (const sx of [-1, 1]) { const m0 = V3(sx * (CHW + 0.02), 1.72, CB0 + 0.12), m1 = V3(sx * (CHW + 0.2), 1.78, CB0 + 0.06); tubeAB(model, m0, m1, 0.012, M.black, 6); add(model, rbox(0.1, 0.12, 0.06, 0.02), M.black, m1.x, m1.y, m1.z); add(model, new THREE.PlaneGeometry(0.08, 0.1), M.chrome || M.alu, m1.x, m1.y, m1.z + 0.031, 0, 0, 0, false); }
+      { const red = new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.6 });
+        const f = hbOn(model, V3(0, 0, 1), 0.35, 0.75); if (f) add(model, new THREE.TorusGeometry(0.045, 0.012, 6, 14), red, 0.35, 0.75, f.p.z - 0.03, 0.9, 0, 0);
+        const r = hbOn(model, V3(0, 0, -1), 0.35, 0.85); if (r) add(model, new THREE.TorusGeometry(0.045, 0.012, 6, 14), red, 0.35, 0.85, r.p.z + 0.03, 0.9, 0, 0); }
+      { const h = hbOn(model, V3(-1, 0, 0), 1.35, 1.6); if (h) { add(model, new THREE.CylinderGeometry(0.05, 0.05, 0.03, 18).rotateZ(Math.PI / 2), M.alu, h.p.x + 0.012, 1.35, 1.6); add(model, new THREE.CylinderGeometry(0.03, 0.03, 0.04, 14).rotateZ(Math.PI / 2), M.black, h.p.x + 0.02, 1.35, 1.6); } }
       // inside: two race seats, the cage, the wheel and the dash; the driver on the left
       { for (const sx of [-1, 1]) {
           add(cockpit, rbox(0.46, 0.1, 0.5, 0.04), M.seat, sx * 0.42, 1.06, 0.05);
@@ -19902,6 +20059,14 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         add(model, rbox(0.13, 0.11, 0.09, 0.015), M.black, sx * 0.3, 1.6, -0.35);
         add(model, new THREE.PlaneGeometry(0.1, 0.08), M.head, sx * 0.3, 1.6, -0.397, 0, Math.PI, 0, false);
       }
+      // detail: the sand rail's whip flag off the engine cage, a mirror on the cage's front bar, the VW shifter between the
+      // seats, pedals on the floor
+      tubeAB(model, V3(-0.38, 1.0, 1.4), V3(-0.42, 2.7, 1.5), 0.005, new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: 0.4 }));
+      { const fl = new THREE.Shape(); fl.moveTo(0, 0); fl.lineTo(0, 0.26); fl.lineTo(0.38, 0.13); fl.lineTo(0, 0);
+        add(model, new THREE.ShapeGeometry(fl), new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0x401000, roughness: 0.6, side: THREE.DoubleSide }), -0.42, 2.42, 1.5, 0, Math.PI / 2, 0, false); }
+      tubeAB(model, V3(0, 1.52, -0.35), V3(0, 1.44, -0.37), 0.008, M.black, 6); add(model, rbox(0.22, 0.07, 0.025, 0.02), M.black, 0, 1.41, -0.38, 0.2, 0, 0);
+      tubeAB(model, V3(0, 0.34, 0.05), V3(0.02, 0.72, 0.0), 0.009, M.chrome || M.alu, 6); add(model, new THREE.SphereGeometry(0.03, 12, 8), M.black, 0.02, 0.74, 0.0);
+      for (const x of [-0.38, -0.28, -0.18]) add(model, rbox(0.05, 0.07, 0.012, 0.006), M.alu, x, 0.4, -0.9, -0.6, 0, 0);
       // seats: high-back buckets, grey inserts, harnesses
       for (const sx of [-1, 1]) {
         const x = sx * 0.28;
@@ -20527,6 +20692,26 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       rootG.add(sl); rootG.add(sl.target); sl.visible = false; spots.push(sl);
     }
 
+    // (detail helper: a ray onto everything built under root so far, in root's own frame - its parts' local matrices
+    // multiplied down; d along an axis, (a, b) the other two coordinates)
+    const _dRc = new THREE.Raycaster(), _dM = new THREE.Mesh(new THREE.BufferGeometry());
+    function hbOn(root, d, a, b) {
+      const o = d.x ? new THREE.Vector3(-12 * d.x, a, b) : d.y ? new THREE.Vector3(a, -12 * d.y, b) : new THREE.Vector3(a, b, -12 * d.z);
+      _dRc.set(o, d.clone().normalize()); let best = null; const hs = [];
+      const walk = (obj, m0) => { for (const c of obj.children) { if (!c.visible) continue; c.updateMatrix(); const m = m0.clone().multiply(c.matrix);
+        const mt = c.material; if (c.isMesh && c.geometry && !(mt && !Array.isArray(mt) && mt.transparent && mt.opacity < 0.5)) { _dM.geometry = c.geometry; _dM.material = mt; _dM.matrixWorld.copy(m); hs.length = 0; _dM.raycast(_dRc, hs); for (const q of hs) if (q.face && (!best || q.distance < best.distance)) { best = q; best.M = m; } }
+        walk(c, m); } };
+      walk(root, new THREE.Matrix4()); if (!best) return null;
+      const n = best.face.normal.clone().transformDirection(best.M); if (n.dot(d) > 0) n.negate(); return { p: best.point.clone(), n };
+    }
+    // detail: the fuel cap on the tank, the dune whip (a tall orange flag on a whip off the rear - the 200), the hitch ball
+    // under the plate, the race quads' tether kill switch on the left of the tank
+    { const h = hbOn(body, new THREE.Vector3(0, -1, 0), 0, fz(0.5)); if (h) { add(body, new THREE.CylinderGeometry(0.035, 0.035, 0.02, 16), M.black, h.p.x, h.p.y + 0.008, h.p.z); add(body, new THREE.BoxGeometry(0.04, 0.012, 0.008), M.black, h.p.x, h.p.y + 0.024, h.p.z); } }
+    if (SPORT) { tubeAB(body, V3(-0.22, 0.72, zRb + 0.32), V3(-0.25, 2.3, zRb + 0.4), 0.005, new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: 0.4 }));
+      const fl = new THREE.Shape(); fl.moveTo(0, 0); fl.lineTo(0, 0.26); fl.lineTo(0.38, 0.13); fl.lineTo(0, 0);
+      add(body, new THREE.ShapeGeometry(fl), new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0x401000, roughness: 0.6, side: THREE.DoubleSide }), -0.25, 2.02, zRb + 0.4, 0, Math.PI / 2, 0, false);
+      add(body, rbox(0.05, 0.04, 0.14, 0.01), M.frame, 0, 0.4, zRb + 0.48); add(body, new THREE.SphereGeometry(0.025, 12, 8), M.chrome || M.alu, 0, 0.45, zRb + 0.54); }
+    else { add(body, rbox(0.04, 0.03, 0.05, 0.01), M.gloss, -0.14, 0.66, fz(0.62)); tubeAB(body, V3(-0.14, 0.66, fz(0.64)), V3(-0.1, 0.62, fz(0.78)), 0.004, new THREE.MeshStandardMaterial({ color: 0xd01818 })); }
     // ---------------------------------------------------------------- the rider: sat on the seat, feet on the pegs, hands
     // on the grips; the torso leans and the hips slide across the seat into a turn
     const rider = new THREE.Group(); body.add(rider);
@@ -20733,6 +20918,13 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     add(body, rbox(0.09, 0.03, 0.04, 0.012), M.yellow, 0, 0.99, -0.16);
     add(body, rbox(0.12, 0.035, 0.04, 0.014), M.yellow, 0, 0.995, 0.145);
     add(body, rbox(0.11, 0.012, 0.24, 0.005), M.black, 0, 0.942, 0.0);
+    // detail: the height marks up the seat post, the saddle's stitched seam round its edge, a red reflector on the back
+    // bumper, the bolts through the bumpers
+    for (let k = 0; k < 6; k++) add(body, new THREE.BoxGeometry(0.031, 0.002, 0.004), M.black, 0, crownY + 0.25 + k * 0.025, -0.012 - (crownY + 0.25 + k * 0.025 - crownY) * 0.0175, 0, 0, 0, false);
+    { const pts = []; for (let k = 0; k <= 32; k++) { const a = k / 32 * Math.PI * 2, z = 0.0 + Math.cos(a) * 0.14, x = Math.sin(a) * (z > 0 ? 0.072 : 0.052); pts.push(V3(x, 0.968, z)); }
+      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, 0.0018, 4, true), M.yellow, 0, 0, 0, 0, 0, 0, false); }
+    add(body, rbox(0.05, 0.018, 0.004, 0.004), new THREE.MeshStandardMaterial({ color: 0x8a0808, emissive: 0x3a0404, roughness: 0.3 }), 0, 0.995, 0.166, 0, 0, 0, false);
+    for (const [x, z] of [[-0.03, -0.18], [0.03, -0.18], [-0.04, 0.166], [0.04, 0.166]]) add(body, new THREE.CylinderGeometry(0.004, 0.004, 0.004, 6).rotateX(Math.PI / 2), M.alu, x, 0.99, z, 0, 0, 0, false);
 
     // ---------------------------------------------------------------- the wheel: hub, 36 spokes, the rim, the tyre - drawn
     // at the middle of the physics' four, turning with them; the cranks and pedals on the hub (the pedals kept level)

@@ -445,6 +445,26 @@
       rootG.add(sl); rootG.add(sl.target); sl.visible = false; spots.push(sl);
     }
 
+    // (detail helper: a ray onto everything built under root so far, in root's own frame - its parts' local matrices
+    // multiplied down; d along an axis, (a, b) the other two coordinates)
+    const _dRc = new THREE.Raycaster(), _dM = new THREE.Mesh(new THREE.BufferGeometry());
+    function hbOn(root, d, a, b) {
+      const o = d.x ? new THREE.Vector3(-12 * d.x, a, b) : d.y ? new THREE.Vector3(a, -12 * d.y, b) : new THREE.Vector3(a, b, -12 * d.z);
+      _dRc.set(o, d.clone().normalize()); let best = null; const hs = [];
+      const walk = (obj, m0) => { for (const c of obj.children) { if (!c.visible) continue; c.updateMatrix(); const m = m0.clone().multiply(c.matrix);
+        const mt = c.material; if (c.isMesh && c.geometry && !(mt && !Array.isArray(mt) && mt.transparent && mt.opacity < 0.5)) { _dM.geometry = c.geometry; _dM.material = mt; _dM.matrixWorld.copy(m); hs.length = 0; _dM.raycast(_dRc, hs); for (const q of hs) if (q.face && (!best || q.distance < best.distance)) { best = q; best.M = m; } }
+        walk(c, m); } };
+      walk(root, new THREE.Matrix4()); if (!best) return null;
+      const n = best.face.normal.clone().transformDirection(best.M); if (n.dot(d) > 0) n.negate(); return { p: best.point.clone(), n };
+    }
+    // detail: the fuel cap on the tank, the dune whip (a tall orange flag on a whip off the rear - the 200), the hitch ball
+    // under the plate, the race quads' tether kill switch on the left of the tank
+    { const h = hbOn(body, new THREE.Vector3(0, -1, 0), 0, fz(0.5)); if (h) { add(body, new THREE.CylinderGeometry(0.035, 0.035, 0.02, 16), M.black, h.p.x, h.p.y + 0.008, h.p.z); add(body, new THREE.BoxGeometry(0.04, 0.012, 0.008), M.black, h.p.x, h.p.y + 0.024, h.p.z); } }
+    if (SPORT) { tubeAB(body, V3(-0.22, 0.72, zRb + 0.32), V3(-0.25, 2.3, zRb + 0.4), 0.005, new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: 0.4 }));
+      const fl = new THREE.Shape(); fl.moveTo(0, 0); fl.lineTo(0, 0.26); fl.lineTo(0.38, 0.13); fl.lineTo(0, 0);
+      add(body, new THREE.ShapeGeometry(fl), new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0x401000, roughness: 0.6, side: THREE.DoubleSide }), -0.25, 2.02, zRb + 0.4, 0, Math.PI / 2, 0, false);
+      add(body, rbox(0.05, 0.04, 0.14, 0.01), M.frame, 0, 0.4, zRb + 0.48); add(body, new THREE.SphereGeometry(0.025, 12, 8), M.chrome || M.alu, 0, 0.45, zRb + 0.54); }
+    else { add(body, rbox(0.04, 0.03, 0.05, 0.01), M.gloss, -0.14, 0.66, fz(0.62)); tubeAB(body, V3(-0.14, 0.66, fz(0.64)), V3(-0.1, 0.62, fz(0.78)), 0.004, new THREE.MeshStandardMaterial({ color: 0xd01818 })); }
     // ---------------------------------------------------------------- the rider: sat on the seat, feet on the pegs, hands
     // on the grips; the torso leans and the hips slide across the seat into a turn
     const rider = new THREE.Group(); body.add(rider);

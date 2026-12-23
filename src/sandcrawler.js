@@ -187,6 +187,19 @@
       // (a red lamp each side of the stern)
       for (const sx of [-1, 1]) add(body, box(0.1, 0.4, 0.4), M.tail, sx * (hwAt(7.5) + 0.06), 7.5, zm(17.9));
     }
+    // ---- detail: a ladder up the right flank beside the hatch, pipe runs along both sides under the upper ledge on their
+    // brackets, two exhaust stacks over the engine room with their rain caps
+    {
+      const lx = (y) => hwAt(y) + 0.18;
+      for (const dz of [-0.35, 0.35]) { const a = V3(lx(3.8), 3.8, zm(-2 + dz)), b = V3(lx(10.5), 10.5, zm(-2 + dz)); const m = add(body, new THREE.CylinderGeometry(0.06, 0.06, a.distanceTo(b), 8), M.steel, (a.x + b.x) / 2, (a.y + b.y) / 2, a.z); m.rotation.z = Math.atan2(a.x - b.x, b.y - a.y); }
+      for (let y = 4.1; y < 10.4; y += 0.4) add(body, new THREE.CylinderGeometry(0.035, 0.035, 0.7, 6).rotateX(Math.PI / 2), M.steel, lx(y), y, zm(-2));
+      for (const sx of [-1, 1]) for (const [y, r] of [[11.4, 0.22], [11.0, 0.14]]) {
+        add(body, new THREE.CylinderGeometry(r, r, 22, 10).rotateX(Math.PI / 2), M.rusty, sx * (hwAt(y) + r + 0.08), y, zm(0));
+        for (let z = -10; z <= 10; z += 2.5) add(body, box(0.5, 0.12, 0.2), M.dark, sx * (hwAt(y) + 0.2), y - r, zm(z));
+      }
+      const ry = (zh) => (zh < 11 ? 17.8 - 1.8 * (zh + 0.3) / 11.3 : 15 - 0.8 * (zh - 11) / 4.8);
+      for (const x of [-2.4, -1.2]) { const y0 = ry(8.5); add(body, new THREE.CylinderGeometry(0.35, 0.4, 3.2, 14), M.rusty, x, y0 + 1.6, zm(8.5)); add(body, new THREE.CylinderGeometry(0.55, 0.55, 0.12, 14), M.dark, x, y0 + 3.45, zm(8.5)); add(body, new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), M.steel, x, y0 + 3.3, zm(8.5)); }
+    }
     // ---- the roof: machinery housings, vents, the masts and a sensor dish up front, a crane boom over the stern
     {
       const roofY = (zh) => zh < -0.3 ? 20 - 1.7 * (zh + 18.4) / 18.1 : zh < 11 ? 17.8 - 1.8 * (zh + 0.3) / 11.3 : 15 - 0.8 * (zh - 11) / 4.8;

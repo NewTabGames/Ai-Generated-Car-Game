@@ -1092,6 +1092,28 @@
     add(eng, rbox(0.34, 0.3, 0.6, 0.04), M.cast, 0, 1.1, 0.45);
     add(eng, rbox(0.3, 0.26, 0.32, 0.04), M.cast, 0, 0.98, 0.0);
 
+    // detail: the big-block's front - crank, water pump and alternator pulleys on a belt - red plug leads from the heads
+    // back to the magneto, braided fuel lines up to the hat, the aluminium fuel cell behind the engine; a fire bottle by
+    // the seat, the remote ignition interrupter's whip on the cage, tow loops on the rails' ends, bolts round the skid plate
+    if (!FT) {
+      for (const [y, x, r] of [[ey - 0.12, 0, 0.1], [ey + 0.08, 0, 0.075], [ey + 0.18, 0.24, 0.06]]) { add(eng, cylZ(r, r, 0.04, 22), M.polish, x, y, ez - 0.47); add(eng, cylZ(r * 0.4, r * 0.4, 0.05, 12), M.steel, x, y, ez - 0.48); }
+      add(eng, cylZ(0.08, 0.08, 0.14, 18), M.alu, 0.24, ey + 0.18, ez - 0.4);
+      const P = [V3(0, ey - 0.12, ez - 0.47), V3(0.24, ey + 0.18, ez - 0.47), V3(0, ey + 0.08, ez - 0.47)];
+      for (let k = 0; k < 3; k++) tubeAB(eng, P[k], P[(k + 1) % 3], 0.014, M.rubber, 6);
+      add(eng, new THREE.CylinderGeometry(0.06, 0.06, 0.12, 14), M.red, 0, ey + 0.3, ez + 0.5, Math.PI / 2, 0, 0);
+      const lead = new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.45 });
+      for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const z = ez - 0.3 + k * 0.2;
+        add(eng, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(sx * 0.05, ey + 0.3, ez + 0.56), V3(sx * 0.42, ey + 0.55, (ez + 0.56 + z) / 2), V3(sx * 0.5, ey + 0.34, z)]), 12, 0.008, 6, false), lead, 0, 0, 0, 0, 0, 0, false); }
+      const braid = new THREE.MeshStandardMaterial({ color: 0x8a8d92, roughness: 0.35, metalness: 0.8 });
+      if (opts.body !== 'avenger') for (const sx of [-1, 1]) add(eng, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(sx * 0.12, ey + 1.0, ez + 0.2), V3(sx * 0.3, ey + 0.8, ez + 0.6), V3(sx * 0.25, 1.35, 2.0)]), 16, 0.012, 6, false), braid, 0, 0, 0, 0, 0, 0, false);
+      add(eng, rbox(0.56, 0.34, 0.42, 0.03), M.alu, 0, 1.28, 2.05); add(eng, new THREE.CylinderGeometry(0.05, 0.05, 0.04, 16), M.red, 0.15, 1.47, 2.05);
+      for (let k = 0; k < 6; k++) add(eng, new THREE.BoxGeometry(0.57, 0.006, 0.006), M.cast, 0, 1.14 + k * 0.05, 2.264);
+    }
+    add(seatG, new THREE.CylinderGeometry(0.055, 0.055, 0.36, 16), M.red, 0.36, 2.36 + SL, -0.12, 0, 0, 0.4);
+    add(seatG, new THREE.CylinderGeometry(0.025, 0.03, 0.06, 10), M.black, 0.43, 2.54 + SL, -0.12, 0, 0, 0.4);
+    if (!FT) { tubeAB(hoops, V3(0.4, 3.37, 0.62), V3(0.45, 3.85, 0.7), 0.005, M.black, 6); add(hoops, rbox(0.1, 0.05, 0.08, 0.015), M.black, 0.4, 3.39, 0.62); }
+    for (const z of [RF - 0.05, RB + 0.05]) add(chassis, new THREE.TorusGeometry(0.06, 0.014, 8, 16), M.red, 0, 1.3, z, 0, Math.PI / 2, 0);
+    for (let k = 0; k < 8; k++) for (const sx of [-1, 1]) add(chassis, new THREE.CylinderGeometry(0.012, 0.012, 0.01, 6), M.steel, sx * 0.43, RY - 0.035, -0.45 + k * 0.13);
     // ---------------------------------------------------------------- driver
     const driver = new THREE.Group(); driver.position.copy(OFF); model.add(driver);
     const sY = 2.28 + SL, sZ = 0.12;

@@ -785,6 +785,38 @@
       for (const sx of [-1, 1]) for (const zc of [-AXLE, AXLE]) add(ext, wellG, M.blackD, sx * (zc < 0 ? WELL_F : WELL_R), 0, zc, 0, 0, 0, false);
     }
 
+    // ---------------- detail: wipers parked at the windshield's foot, the roof's stubby aerial, the third brake lamp on the
+    // rear glass's top edge; under the floor the twin exhaust - pipes back from the headers through an X-pipe, the two
+    // mufflers behind the rear axle and up into the tips - and the fuel tank's skid ahead of the rear axle
+    {
+      const rc = new THREE.Raycaster(), tmp = new THREE.Mesh(new THREE.BufferGeometry());
+      // (a ray onto everything built on the outside so far, in the outside group's own frame)
+      const hb = (o, d) => { rc.set(o, d); let best = null; const hs = [];
+        const walk = (obj, m0) => { for (const c of obj.children) { if (!c.visible) continue; c.updateMatrix(); const m = m0.clone().multiply(c.matrix);
+          const mt = c.material; if (c.isMesh && c.geometry && !(mt && !Array.isArray(mt) && mt.transparent && mt.opacity < 0.5)) { tmp.geometry = c.geometry; tmp.material = mt; tmp.matrixWorld.copy(m); hs.length = 0; tmp.raycast(rc, hs); for (const q of hs) if (q.face && (!best || q.distance < best.distance)) { best = q; best.M = m; } }
+          walk(c, m); } };
+        walk(ext, new THREE.Matrix4()); if (!best) return null;
+        const n = best.face.normal.clone().transformDirection(best.M); if (n.dot(d) > 0) n.negate(); return { p: best.point.clone(), n }; };
+      const down = new THREE.Vector3(0, -1, 0), V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const tube = (a, b, r, mat) => { const d = b.clone().sub(a), m = add(ext, new THREE.CylinderGeometry(r, r, d.length(), 8), mat, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 0, 0, 0, false); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return m; };
+      const wiper = (x0, z0, x1, z1) => { const A = hb(V(x0, 5, z0), down), B = hb(V(x1, 5, z1), down); if (!A || !B) return;
+        const pa = A.p.addScaledVector(A.n, 0.014), pb = B.p.addScaledVector(B.n, 0.014); tube(pa, pb, 0.0055, M.black); tube(pa.clone().lerp(pb, 0.1).addScaledVector(A.n, -0.007), pb.clone().addScaledVector(B.n, -0.007), 0.0075, M.rubber);
+        add(ext, new THREE.SphereGeometry(0.017, 10, 8), M.black, pa.x, pa.y, pa.z, 0, 0, 0, false); };
+      wiper(0.5, WS[0] + 0.06, -0.12, WS[0] + 0.1); wiper(-0.08, WS[0] + 0.06, -0.72, WS[0] + 0.1);
+      { const h = hb(V(0, 5, 1.0), down); if (h) { add(ext, new THREE.CylinderGeometry(0.018, 0.022, 0.025, 12), M.black, 0, h.p.y + 0.008, 1.0); const m = add(ext, new THREE.CylinderGeometry(0.004, 0.006, 0.2, 6), M.black, 0, h.p.y + 0.1, 1.04); m.rotation.x = 0.5; } }
+      { const h = hb(V(0, 5, RW[0] + 0.05), down); if (h) { const m = add(ext, new THREE.BoxGeometry(0.34, 0.025, 0.02), M.tail, 0, h.p.y + 0.012, RW[0] + 0.05, 0, 0, 0, false); m.quaternion.setFromUnitVectors(V(0, 0, 1), h.n); m.rotateX(0); } }
+      const exM = M.exhaust = new THREE.MeshStandardMaterial({ color: 0x4a4644, roughness: 0.55, metalness: 0.7 });
+      for (const sx of [-1, 1]) {
+        const pts = [V(sx * 0.3, 0.17, -1.55), V(sx * 0.22, 0.155, -0.6), V(sx * 0.2, 0.155, 0.3), V(sx * 0.3, 0.16, 1.1), V(sx * 0.42, 0.16, 1.75)];
+        add(ext, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.032, 8, false), exM, 0, 0, 0, 0, 0, 0, false);
+        add(ext, new THREE.CylinderGeometry(0.075, 0.075, 0.5, 16).rotateX(Math.PI / 2).scale(1.5, 1, 1), exM, sx * 0.42, 0.155, 2.0, 0, 0, 0, false);
+        if (!dragpak) add(ext, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(sx * 0.42, 0.155, 2.25), V(sx * 0.55, 0.2, 2.45), V(sx * 0.62, 0.29, 2.58)]), 16, 0.032, 8, false), exM, 0, 0, 0, 0, 0, 0, false);
+        add(ext, new THREE.TorusGeometry(0.04, 0.008, 6, 14), exM, sx * 0.24, 0.16, -1.2, 0, 0, 0, false);     // hanger rings
+      }
+      tube(V(-0.2, 0.155, -0.15), V(0.2, 0.155, 0.15), 0.03, exM); tube(V(0.2, 0.155, -0.15), V(-0.2, 0.155, 0.15), 0.03, exM);   // the X-pipe
+      add(ext, new THREE.BoxGeometry(0.9, 0.03, 0.55), M.black, 0, 0.175, 0.75, 0, 0, 0, false);                                  // tank skid
+      for (const sx of [-1, 1]) add(ext, new THREE.BoxGeometry(0.05, 0.05, 1.5), M.black, sx * 0.55, 0.175, -0.22, 0, 0, 0, false);  // the subframe rails
+    }
     // ---------------- Drag Pak livery: centre stripe with tracers, side billboards, windshield banner
     let chute = null;
     if (dragpak) {

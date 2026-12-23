@@ -197,6 +197,13 @@
     add(body, rbox(BP ? 0.34 : 0.3, dashTop - 0.2, 0.14, 0.04), BP ? M.paint : M.black, 0, (dashTop + 0.2) / 2, dashZ);
     add(body, new THREE.CylinderGeometry(0.03, 0.03, 0.02, 14), M.black, 0.1, dashTop + 0.01, dashZ);
     add(body, new THREE.CylinderGeometry(0.018, 0.018, 0.025, 10), M.red, -0.09, dashTop + 0.01, dashZ - 0.02);
+    // detail: the throttle and choke levers on the dash tower, louvres down the hood's sides (not the FX's), the deck-lift
+    // lever by the seat and the hitch plate under the back (the garden tractor's), the hood's hinge pins at its front
+    for (const [x, m] of [[-0.12, M.black], [-0.17, M.red]]) { const lv = add(body, rbox(0.012, 0.1, 0.012, 0.004), M.black, x, dashTop - 0.06, dashZ - 0.08, -0.4, 0, 0); void lv; add(body, new THREE.SphereGeometry(0.014, 8, 6), m, x, dashTop - 0.01, dashZ - 0.1); }
+    if (!FX) for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) add(body, rbox(0.006, 0.018, 0.1, 0.004), M.black, sx * (HW2 / 2 + 0.003), (BP ? 0.5 : 0.52) - k * 0.035, BP ? -0.82 : -1.0);
+    if (BP) { tubeAB(body, V3(-0.4, RR + 0.2, zR - 0.32), V3(-0.44, RR + 0.42, zR - 0.38), 0.008, M.black, 6); add(body, new THREE.SphereGeometry(0.02, 8, 6), M.black, -0.44, RR + 0.43, zR - 0.38);
+      add(body, rbox(0.16, 0.12, 0.012, 0.006), M.frame || M.black, 0, 0.3, zR + 0.32); add(body, new THREE.CylinderGeometry(0.02, 0.02, 0.014, 10).rotateX(Math.PI / 2), M.black, 0, 0.29, zR + 0.327); }
+    if (!FX) for (const sx of [-1, 1]) add(body, cylX(0.012, 0.012, 0.03, 8), M.chrome, sx * (HW2 / 2 + 0.01), 0.34, zFront + 0.06);
     // footrests / running boards
     const fbY = BP ? 0.27 : FX ? 0.2 : 0.26;
     for (const sx of [-1, 1]) add(body, rbox(0.22, 0.02, BP ? 0.62 : 0.5, 0.008), BP ? M.paint : M.alu, sx * 0.3, fbY, BP ? -0.02 : -0.05);
