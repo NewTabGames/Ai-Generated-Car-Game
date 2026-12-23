@@ -13518,6 +13518,73 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     }
     // a bowl from a profile [[radius, depth], ...] spun round the y axis (a lamp's reflector)
     const latheGeo = (pts) => new THREE.LatheGeometry(pts.map(([r, d]) => new THREE.Vector2(r, d)), 28);
+    // ---- detail helpers: a ray onto a body's own surface (to sit a part flush on a curved panel), wipers, a number plate
+    const _rc = new THREE.Raycaster(), _rcM = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    function hit(geo, o, d) {
+      _rcM.geometry = geo; _rcM.updateMatrixWorld(true); d = d.clone().normalize(); _rc.set(o, d);
+      const h = _rc.intersectObject(_rcM, false)[0]; if (!h) return null;
+      const n = h.face.normal.clone(); if (n.dot(d) > 0) n.negate(); return { p: h.point.clone(), n };
+    }
+    // (the hit from outside, looking along d at the point (a, b) across it: d one of the axes)
+    const hitAt = (geo, d, a, b) => { const o = d.x ? V3(-12 * d.x, a, b) : d.y ? V3(a, -12 * d.y, b) : V3(a, b, -12 * d.z); return hit(geo, o, d); };
+    // a part on a surface hit h: its local z out along the normal, local y as near the hint (default up) as the surface allows
+    // (g a geometry - made into a mesh of mat - or an Object3D)
+    function onSurf(parent, g, mat, h, off, upHint, spin) {
+      const n = h.n, up = (upHint || V3(0, 1, 0)).clone(); up.addScaledVector(n, -up.dot(n));
+      if (up.lengthSq() < 1e-6) up.set(0, 0, -1).addScaledVector(n, -n.z); up.normalize();
+      const x = new THREE.Vector3().crossVectors(up, n);
+      const m = g.isObject3D ? g : add(parent, g, mat, 0, 0, 0, 0, 0, 0, false); if (g.isObject3D) parent.add(m);
+      m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, n));
+      if (spin) m.rotateZ(spin); m.position.copy(h.p).addScaledVector(n, off || 0); return m;
+    }
+    // a wiper parked on a screen of geo: the pivot at (x0, y0), the blade out to (x1, y1), seen along d (default from the front)
+    function wiper(parent, geo, x0, y0, x1, y1, d) {
+      d = d || V3(0, 0, 1);
+      const A = hitAt(geo, d, x0, y0), Bq = hitAt(geo, d, x1, y1); if (!A || !Bq) return;
+      const pa = A.p.clone().addScaledVector(A.n, 0.014), pb = Bq.p.clone().addScaledVector(Bq.n, 0.014);
+      tubeAB(parent, pa, pb, 0.0055, M.black, 6).castShadow = false;
+      tubeAB(parent, pa.clone().lerp(pb, 0.1).addScaledVector(A.n, -0.007), pb.clone().addScaledVector(Bq.n, -0.007), 0.0075, M.rubber, 6).castShadow = false;
+      add(parent, new THREE.SphereGeometry(0.017, 10, 8), M.black, pa.x, pa.y, pa.z, 0, 0, 0, false);
+    }
+    // (the same against everything built on the body so far - every mesh under root, default the body - in its own
+    // coordinates; see-through glass is looked past)
+    const _rcB = new THREE.Mesh(new THREE.BufferGeometry());
+    function hb(d, a, b, root) {
+      root = root || body; d = d.clone().normalize();
+      _rc.set(d.x ? V3(-12 * d.x, a, b) : d.y ? V3(a, -12 * d.y, b) : V3(a, b, -12 * d.z), d);
+      // (in root's own frame, the parts' local matrices multiplied down - the world matrices aren't set while building)
+      let best = null; const hs = [];
+      const walk = (obj, m0) => { for (const c of obj.children) {
+        if (!c.visible) continue; c.updateMatrix(); const m = m0.clone().multiply(c.matrix);
+        const mt = c.material, seeThru = mt && !Array.isArray(mt) && mt.transparent && mt.opacity < 0.5;
+        if (c.isMesh && c.geometry && !seeThru) { _rcB.geometry = c.geometry; _rcB.material = mt; _rcB.matrixWorld.copy(m); hs.length = 0; _rcB.raycast(_rc, hs); for (const q of hs) if (q.face && (!best || q.distance < best.distance)) { best = q; best.M = m; } }
+        walk(c, m); } };
+      walk(root, new THREE.Matrix4());
+      if (!best) return null;
+      const n = best.face.normal.clone().transformDirection(best.M); if (n.dot(d) > 0) n.negate(); return { p: best.point.clone(), n };
+    }
+    // a shark-fin aerial for onSurf: l long (along the up hint), h tall (out along the normal), rising to its back
+    function finGeo(l, h) {
+      const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(l, 0); s.quadraticCurveTo(l * 1.02, h * 0.8, l * 0.72, h); s.quadraticCurveTo(l * 0.3, h * 0.7, 0, 0);
+      const g = new THREE.ExtrudeGeometry(s, { depth: l * 0.14, bevelEnabled: true, bevelThickness: l * 0.05, bevelSize: l * 0.04, bevelSegments: 3, curveSegments: 10 });
+      g.translate(-l / 2, 0, -l * 0.07); g.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1)); return g;
+    }
+    // a number plate in its black frame, facing +z (ry turns it), s its scale
+    let plateMat = null;
+    function plate(s) {
+      plateMat = plateMat || new THREE.MeshStandardMaterial({ roughness: 0.45, map: canvasTex(256, 128, (g, w, h) => {
+        g.fillStyle = '#f2f0e8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1b2a6a'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+        g.fillStyle = '#1b2a6a'; g.font = 'bold 19px sans-serif'; g.textAlign = 'center'; g.fillText('CRUSH COUNTY', w / 2, 30);
+        g.fillStyle = '#16181c'; g.font = 'bold 54px monospace'; g.fillText(CAR.toUpperCase().slice(0, 4) + ' ' + (11 + CAR.length * 7), w / 2, 92);
+        g.font = '14px sans-serif'; g.fillText('LAND OF CRUSHED CARS', w / 2, 116); }) });
+      s = s || 1; const grp = new THREE.Group();
+      add(grp, rbox(0.33 * s, 0.17 * s, 0.014, 0.006), M.black, 0, 0, -0.006, 0, 0, 0, false);
+      add(grp, new THREE.PlaneGeometry(0.3 * s, 0.15 * s), plateMat, 0, 0, 0.002, 0, 0, 0, false);
+      return grp;
+    }
+    const plateAt = (parent, x, y, z, ry, s) => { const p = plate(s); p.position.set(x, y, z); p.rotation.y = ry || 0; parent.add(p); return p; };
+    // a ring of n bolt heads of radius r round (0, 0) in a plane facing +x (group-local), at x
+    function boltRing(parent, n, R, r, x, mat) { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; add(parent, cylX(r, r, 0.012, 6), mat || M.chrome, x, Math.cos(a) * R, Math.sin(a) * R, 0, 0, 0, false); } }
 
     // ---------------------------------------------------------------- materials
     const DEF_PAINT = { landspeeder: 0xa8754f, coach: 0xf2f2ee, busderby: 0xf0a020, rc: 0x1f4fd1, superbird: 0xf0560c, hotrod: 0xb01020, chevelle: 0x0a0a0c, prius: 0x5f6266, sixseven: 0xc8cbcf, silverbullet: 0xc9cbc6, diesel: 0x1b3a94, ram: 0x0b0c0e, cyber: 0xaeb2b6, golf: 0xeeeeea, rally: 0x1e6fc4, couch: 0x7b4a2b, eggrod: 0xe6e6e3, banana: 0xf2c21b, bluebird: 0x2f6fd0, gtr: 0xb3121a, mini: 0xc6cf2e, potty: 0x3d7cc9, scooter: 0xb01020, razor: 0xf2570f }[CAR];
@@ -13652,6 +13719,12 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, new THREE.BoxGeometry(0.014, 0.52, 0.16), M.pipe, 0.022, 0.74, 0.3, 0.12, 0, 0);
       // a fabric skirt round the base
       add(body, new THREE.BoxGeometry(1.06, 0.04, D + 0.02), M.pipe, -0.51, 0.3, 0);
+      // detail: buttons tufted into the back cushion, the TV remote left on the seat, a can of soda on the arm
+      for (const x of [-0.65, -0.405, -0.16]) for (const y of [0.7, 0.9]) add(body, new THREE.SphereGeometry(0.014, 8, 6), M.pipe, x, y, 0.096 - (y - 0.8) * 0.12, 0, 0, 0, false);
+      add(body, rbox(0.05, 0.02, 0.18, 0.008), M.black, -0.18, 0.655, -0.16, 0, 0.3, 0);
+      for (let k = 0; k < 4; k++) add(body, new THREE.CylinderGeometry(0.005, 0.005, 0.004, 6), k ? M.grey : new THREE.MeshStandardMaterial({ color: 0xc01818 }), -0.18 + Math.sin(0.3) * (-0.06 + k * 0.035), 0.666, -0.16 + Math.cos(0.3) * (-0.06 + k * 0.035), 0, 0, 0, false);
+      add(body, new THREE.CylinderGeometry(0.033, 0.033, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0xc81a1a, roughness: 0.35, metalness: 0.6 }), -0.93, 0.865, -0.2);
+      add(body, new THREE.CylinderGeometry(0.03, 0.033, 0.008, 16), M.alu, -0.93, 0.929, -0.2);
 
       // ---- the 1.6 L turbo four, lengthways on a cradle across the rails, the gearbox behind it down onto the rear axle's
       // diff. Exhaust side out: three headers into a big single turbo hung over them - a 4.5 in compressor inlet facing
@@ -13828,6 +13901,22 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const z = 0.74 + k * 0.14, a = V3(sx * 0.26, 0.52, z), b = V3(sx * 0.42, 0.56, z + 0.03), c = V3(sx * 0.5, 0.74, z + 0.12);
         pipe(body, [a, b, c], 0.022, M.chrome); P.tips.push(toRoot(c));
       }
+      // detail: the small-block's front - crank, water pump and alternator pulleys on a belt - the distributor at the back
+      // with its red plug leads out to the heads, breathers on the valve covers, a fuel line to the carb
+      const pul = (y, x, r) => { add(body, cylZ(r, r, 0.03, 22), M.chrome, x, y, 0.62); add(body, cylZ(r * 0.4, r * 0.4, 0.04, 12), M.steel, x, y, 0.61); };
+      pul(0.42, 0, 0.075); pul(0.56, 0, 0.06); pul(0.62, 0.17, 0.045);
+      { const bl = new THREE.TorusGeometry(1, 0.012, 6, 40); const pts = [V3(0, 0.42, 0.62), V3(0.17, 0.62, 0.62), V3(0, 0.56, 0.62)];
+        for (let k = 0; k < 3; k++) tubeAB(body, pts[k], pts[(k + 1) % 3], 0.012, M.rubber, 6); void bl; }
+      add(body, new THREE.CylinderGeometry(0.045, 0.04, 0.12, 14), M.black, 0, 0.72, 1.3); add(body, new THREE.CylinderGeometry(0.055, 0.055, 0.04, 14), M.black, 0, 0.8, 1.3);
+      const lead = new THREE.MeshStandardMaterial({ color: 0xb01414, roughness: 0.5 });
+      for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const z = 0.74 + k * 0.14; pipe(body, [V3(sx * 0.03, 0.8, 1.3), V3(sx * 0.2, 0.86, (1.3 + z) / 2), V3(sx * 0.27, 0.62, z)], 0.006, lead, 6); }
+      for (const sx of [-1, 1]) add(body, new THREE.CylinderGeometry(0.022, 0.022, 0.06, 12), M.chrome, sx * 0.2, 0.8, 0.75);
+      pipe(body, [V3(0.3, 0.32, 0.5), V3(0.3, 0.6, 0.7), V3(0.12, 0.84, 0.82), V3(0.05, 0.86, 0.88)], 0.007, M.steel, 6);
+      // a number plate on the rear crossmember, a gurney on the wing, bezels round the lamps, a fuel cap on the right pod
+      plateAt(body, 0, 0.5, 1.79, 0, 0.75);
+      add(body, rbox(1.5, 0.05, 0.015, 0.006), M.black, 0, 1.36, 1.95, 0.12, 0, 0);
+      for (const sx of [-1, 1]) add(body, new THREE.TorusGeometry(0.048, 0.008, 6, 20), M.chrome, sx * 0.28, 0.5, -1.74);
+      add(body, cylX(0.04, 0.04, 0.02, 18), M.chrome, 0.72, 0.49, 0.3, 0, 0, Math.PI / 2);
       // the wing: struts, a white plane, sky-blue endplates; tail lamps under it
       for (const sx of [-1, 1]) tubeAB(body, V3(sx * 0.4, 0.34, 1.62), V3(sx * 0.4, 1.28, 1.72), 0.025, M.black);
       add(body, rbox(1.56, 0.045, 0.44, 0.02), M.paint, 0, 1.31, 1.74, 0.12, 0, 0);
@@ -13878,6 +13967,19 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, rbox(0.72, 0.03, 0.04, 0.01), M.black, 0, yF + 0.02, -1.52);
       const ws = add(body, new THREE.PlaneGeometry(0.66, 0.34), M.glass, 0, yF + 0.2, -1.5, -0.45, 0, 0, false); ws.castShadow = false;
       for (const sx of [-1, 1]) { tubeAB(body, V3(sx * 0.34, yF, -1.52), V3(sx * 0.3, yF + 0.37, -1.4), 0.012, M.black); tubeAB(body, V3(sx * 0.42, yF - 0.02, -1.45), V3(sx * 0.56, yF + 0.08, -1.45), 0.01, M.black); add(body, rbox(0.03, 0.1, 0.14, 0.01), M.black, sx * 0.58, yF + 0.1, -1.45); }
+      // detail: the brown speckles of a ripe banana scattered over the peel (clear of the seats), grab bars ahead of each
+      // seat and cushions in the wells, the stem's cut end
+      { const spot = new THREE.MeshStandardMaterial({ color: 0x5a3a12, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }), bg = secs.length ? add(body, loft(secs, { seg: 10, flat: true }), M.paint, 0, 0, 0) : null;
+        bg.visible = false; body.remove(bg);
+        let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let k = 0; k < 70; k++) {
+          const z = -3.2 + rnd() * 6.5, a = (rnd() - 0.5) * 2.6;
+          if (Math.abs(a) < 0.55 && seatZ.some((s) => Math.abs(s - z) < 0.36)) continue;
+          const o = V3(Math.sin(a) * 3, topAt(z) - 0.3 + Math.cos(a) * 3, z), h = hit(bg.geometry, o, V3(-Math.sin(a), -Math.cos(a), 0));
+          if (h) onSurf(body, new THREE.CircleGeometry(0.012 + rnd() * 0.03, 7), spot, h, 0.003, V3(0, 0, 1), rnd() * 3);
+        } }
+      seatZ.forEach((z) => { const y = topAt(z); add(body, rbox(0.44, 0.08, 0.4, 0.03), M.seat, 0, y + 0.03, z + 0.02); tubeAB(body, V3(-0.2, y + 0.02, z - 0.3), V3(-0.2, y + 0.2, z - 0.3), 0.012, M.chrome); tubeAB(body, V3(0.2, y + 0.02, z - 0.3), V3(0.2, y + 0.2, z - 0.3), 0.012, M.chrome); tubeAB(body, V3(-0.2, y + 0.2, z - 0.3), V3(0.2, y + 0.2, z - 0.3), 0.012, M.chrome); });
+      add(body, new THREE.CircleGeometry(0.058, 6), new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.9 }), 0, 2.12, 3.63, -0.65, 0, 0, false);
       // the truck frame under it, the tube bumper with its round lamps, fenders
       for (const sx of [-1, 1]) {
         add(body, new THREE.BoxGeometry(0.06, 0.14, 5.2), M.black, sx * 0.42, 0.46, -0.2);
@@ -13892,6 +13994,12 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         for (const [z, r] of [[zF, RF], [zR, RR]]) add(body, arcGeo(z, r, r + 0.05, r + 0.08, 0.35, Math.PI - 0.35, 0.3), M.black, sx * ((z < 0 ? trackF : trackR) / 2) - 0.15, 0, 0);
         const tl = add(body, rbox(0.12, 0.08, 0.03, 0.01), M.tail, sx * 0.38, 0.62, 2.76); tl.castShadow = false;
       }
+      // detail: a plate and a hitch on the rear bar, mud flaps behind the rear wheels, the exhaust's tailpipe, a winch
+      plateAt(body, 0, 0.72, 2.75, 0, 0.8);
+      add(body, rbox(0.1, 0.08, 0.3, 0.02), M.steel, 0, 0.5, 2.9); add(body, new THREE.SphereGeometry(0.035, 12, 8), M.chrome, 0, 0.57, 3.02);
+      for (const sx of [-1, 1]) add(body, rbox(0.3, 0.28, 0.012, 0.01), M.rubber, sx * (trackR / 2), 0.26, zR + RR + 0.12);
+      pipe(body, [V3(0.3, 0.38, 1.6), V3(0.34, 0.38, 2.4), V3(0.35, 0.4, 2.72)], 0.03, M.steel, 10); add(body, cylZ(0.036, 0.036, 0.08, 14), M.chrome, 0.35, 0.4, 2.74);
+      add(body, cylX(0.07, 0.07, 0.3, 16), M.black, 0, 0.42, -3.0); add(body, rbox(0.1, 0.08, 0.06, 0.02), M.steel, 0, 0.42, -3.12);
       tubeAB(body, V3(-0.45, 0.56, 2.72), V3(0.45, 0.56, 2.72), 0.03, M.black);
       // (the axles under the rails out into the hubs, the diff on the rear: each wheel floated 25 cm off the frame)
       for (const [z, tr, r] of [[zF, trackF, RF], [zR, trackR, RR]]) tubeAB(body, V3(-(tr / 2 - 0.06), r, z), V3(tr / 2 - 0.06, r, z), 0.04, M.black, 12);
@@ -13956,6 +14064,26 @@ registerProcessor('hellcat-synth', HellcatProcessor);
           tubeAB(body, a, b, 0.022, M.steel, 10);
           P.tips.push(toRoot(b));
         }
+      }
+      // detail: the panel seams round the body (the bonnet's back edge, the tail section's front) and down the bonnet's
+      // middle, riveted; louvres along the bonnet's flanks, bars across the nose intake, the filler cap, the name
+      {
+        const seam = new THREE.MeshStandardMaterial({ color: 0x0e1a30, roughness: 0.6 });
+        for (const z of [-2.2, 2.3]) {
+          const pts = []; for (let k = 3; k <= 37; k++) { const q = ringPt(z, k), c = V3(0, q.y, z); pts.push(q.clone().add(q.clone().sub(c).setLength(0.004))); }
+          pipe(body, pts, 0.004, seam, 5);
+          pts.forEach((q, i) => { if (i % 2 === 0) add(body, new THREE.SphereGeometry(0.008, 6, 4), M.paint, q.x, q.y, q.z + 0.03, 0, 0, 0, false); });
+        }
+        const top = []; for (let i = 0; i <= 12; i++) { const z = -4.1 + i * (1.9 / 12), q = ringPt(z, 20); top.push(q.add(V3(0, 0.004, 0))); }
+        pipe(body, top, 0.004, seam, 5);
+        for (const sx of [-1, 1]) for (let k = 0; k < 8; k++) {
+          const q = onSkin(sx, -3.7 + k * 0.11, 1.0), m = add(body, rbox(0.08, 0.016, 0.012, 0.005), M.black, q.p.x, q.p.y, q.p.z, 0, 0, 0, false);
+          m.quaternion.setFromUnitVectors(V3(0, 0, 1), q.n); m.position.addScaledVector(q.n, 0.003);
+        }
+        for (let k = -2; k <= 2; k++) { const y = 0.66 + k * 0.085, hw = 0.2 * 0.9 * Math.sqrt(Math.max(0, 1 - (k * 0.085 / (0.22 * 1.25)) ** 2)); add(body, rbox(2 * hw, 0.014, 0.02, 0.006), M.chrome, 0, y, -4.32); }
+        const fq = ringPt(-1.5, 20); add(body, new THREE.CylinderGeometry(0.05, 0.05, 0.025, 20), M.chrome, fq.x, fq.y + 0.005, fq.z);
+        const nm = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.4, map: canvasTex(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f4f2ea'; g.font = 'italic bold 70px serif'; g.textAlign = 'center'; g.fillText('BLUE-BIRD', w / 2, 74); }) });
+        for (const sx of [-1, 1]) { const q = onSkin(sx, -3.25, 0.78); onSurf(body, new THREE.PlaneGeometry(0.56, 0.105), nm, q, 0.006); }
       }
       // (the front axle out of the body into the hubs: under the spats the front wheels stood 18 cm off it on nothing)
       tubeAB(body, V3(-(trackF / 2 - 0.06), RF, zF), V3(trackF / 2 - 0.06, RF, zF), 0.04, M.black, 12);
@@ -14195,6 +14323,17 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         add(body, ug, M.carbonP, sx * 0.45 + 0.006, 0.985, 2.02);
       }
       void wing;
+      // detail: the wipers at the windscreen's foot, the flush door handles, the fuel door, the shark fin, a red tow strap,
+      // and inside: the rear-view mirror and the sun visors
+      wiper(body, g, 0.55, ZW + 0.06, -0.12, ZW + 0.11, V3(0, -1, 0));
+      wiper(body, g, -0.05, ZW + 0.06, -0.72, ZW + 0.11, V3(0, -1, 0));
+      for (const sx of [-1, 1]) { const h = hitAt(g, V3(-sx, 0, 0), 0.84, 0.42); if (h) onSurf(body, rbox(0.15, 0.03, 0.016, 0.008), M.dchrome, h, 0.004); }
+      { const h = hitAt(g, V3(-1, 0, 0), 0.9, 1.5); if (h) { onSurf(body, new THREE.TorusGeometry(0.065, 0.003, 4, 28), M.black, h, 0.002); onSurf(body, new THREE.CircleGeometry(0.064, 28), M.paint, h, 0.0015); } }
+      { const h = hitAt(g, V3(0, -1, 0), 0, ZRR - 0.12); if (h) onSurf(body, finGeo(0.16, 0.065), M.paint, h, -0.004, V3(0, 0, 1)); }
+      { const h = hitAt(g, V3(0, 0, 1), 0.55, 0.3); if (h) { const t = onSurf(body, new THREE.TorusGeometry(0.035, 0.009, 6, 16), new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.7 }), h, 0.01); t.rotateX(1.2); } }
+      { const h = hitAt(g, V3(0, -1, 0), 0, ZRF + 0.1); if (h) { const y = h.p.y - 0.06;
+        add(body, rbox(0.22, 0.065, 0.025, 0.02), M.black, 0, y - 0.04, ZRF + 0.06, 0.15, 0, 0); add(body, new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), M.black, 0, y, ZRF + 0.07);
+        for (const sx of [-1, 1]) add(body, rbox(0.42, 0.012, 0.2, 0.006), M.black, sx * 0.33, y, ZRF + 0.16, 0.12, 0, 0); } }
       // inside: red buckets, the dash, the wheel on the left (a US car)
       for (const sx of [-1, 1]) { add(body, rbox(0.46, 0.1, 0.46, 0.04), M.redSeat, sx * 0.38, 0.36, 0.28); add(body, rbox(0.46, 0.66, 0.1, 0.04), M.redSeat, sx * 0.38, 0.72, 0.5, 0.2, 0, 0);
         for (const dx of [-0.17, 0.17]) add(body, rbox(0.08, 0.5, 0.12, 0.03), M.redSeat, sx * 0.38 + dx, 0.68, 0.46, 0.2, 0, 0); }
@@ -14239,6 +14378,17 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       }
       add(body, rbox(1.1, 0.06, 0.1, 0.02), M.black, 0, 0.3, -1.29);     // bumper strips
       add(body, rbox(1.1, 0.06, 0.1, 0.02), M.black, 0, 0.32, 1.23);
+      // detail: the big single wiper, door handles and side repeaters, the plate, a lower grille, the roof fin, the filler
+      wiper(body, g, 0.5, 0.86, -0.12, 0.94);
+      for (const sx of [-1, 1]) {
+        const hd = hitAt(g, V3(-sx, 0, 0), 0.82, -0.05); if (hd) onSurf(body, rbox(0.13, 0.028, 0.02, 0.009), M.black, hd, 0.006);
+        const rp = hitAt(g, V3(-sx, 0, 0), 0.62, -0.95); if (rp) onSurf(body, rbox(0.06, 0.022, 0.012, 0.006), M.amber, rp, 0.004);
+        const sl = hitAt(g, V3(-sx, 0, 0), 0.6, 0.18); if (sl) onSurf(body, new THREE.BoxGeometry(0.006, 0.5, 0.003), M.black, sl, 0.001);   // the door's shut line
+      }
+      { const h = hitAt(g, V3(0, 0, -1), 0, 0.52); if (h) onSurf(body, plate(0.9), null, h, 0.008); }
+      { const h = hitAt(g, V3(0, 0, 1), 0, 0.4); if (h) onSurf(body, new THREE.PlaneGeometry(0.5, 0.07), M.mesh, h, 0.004); }
+      { const h = hitAt(g, V3(0, -1, 0), 0, 0.95); if (h) onSurf(body, finGeo(0.15, 0.06), M.black, h, -0.004, V3(0, 0, 1)); }
+      { const h = hitAt(g, V3(-1, 0, 0), 0.75, 0.86); if (h) onSurf(body, cylZ(0.05, 0.05, 0.008, 20), M.paint, h, 0.004); }
       spots(0.44, 0.52, -1.3);
       if (ENGINE === 'twinair') {
         for (const sx of [-1, 1]) {
@@ -14282,6 +14432,21 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, new THREE.BoxGeometry(1.22, 0.06, 1.3), M.white, 0, y1 + 0.01, 0);
       add(body, new THREE.CylinderGeometry(0.05, 0.05, 0.26, 14), M.black, 0.28, y1 + 0.26, 0.4);     // the vent stack - the exhaust
       P.tips.push(toRoot(V3(0.28, y1 + 0.4, 0.4)));
+      // detail: the vent stack's cap, the moulded vent grilles high on the walls, lamps and a plate on the base tray,
+      // rivets down the corners, a rear step
+      add(body, new THREE.CylinderGeometry(0.08, 0.06, 0.05, 14), M.black, 0.28, y1 + 0.42, 0.4);
+      for (const sx of [-1, 1]) {
+        add(body, new THREE.PlaneGeometry(0.42, 0.1), M.mesh, sx * (hw + 0.011), 2.12, -0.2, 0, sx * Math.PI / 2, 0, false);
+        add(body, rbox(0.014, 0.13, 0.46, 0.008), M.white, sx * (hw + 0.002), 2.12, -0.2);
+        add(body, cylZ(0.04, 0.04, 0.03, 16), M.head, sx * 0.4, 0.31, -0.62);
+        const t = add(body, rbox(0.12, 0.05, 0.02, 0.01), M.tail, sx * 0.4, 0.31, 0.615); t.castShadow = false;
+        for (let k = 0; k < 9; k++) for (const sz of [-1, 1]) add(body, new THREE.SphereGeometry(0.009, 6, 4), M.white, sx * (hw + 0.002), 0.5 + k * 0.2, sz * (hd - 0.04), 0, 0, 0, false);
+      }
+      plateAt(body, 0, 0.47, hd + 0.01, 0, 0.8);
+      add(body, rbox(0.5, 0.03, 0.14, 0.01), M.steel, 0, 0.24, hd + 0.08);
+      { const st = new THREE.MeshStandardMaterial({ map: canvasTex(128, 96, (g, w, h) => { g.fillStyle = '#f4f4ef'; g.fillRect(0, 0, w, h); g.fillStyle = '#c81818'; g.fillRect(0, 0, w, 24);
+          g.fillStyle = '#fff'; g.font = 'bold 18px sans-serif'; g.textAlign = 'center'; g.fillText('NOTICE', w / 2, 19); g.fillStyle = '#222'; g.font = 'bold 15px sans-serif'; g.fillText('PLEASE KEEP', w / 2, 52); g.fillText('THIS UNIT CLEAN', w / 2, 74); }), roughness: 0.5 });
+        add(body, new THREE.PlaneGeometry(0.24, 0.18), st, 0, 1.85, hd + 0.003, 0, 0, 0, false); }
       // the door, swung open on its left hinges
       const door = new THREE.Group(); door.position.set(-0.45, y0 + 0.02, -hd - 0.02); door.rotation.y = 1.75; body.add(door);
       add(door, new THREE.BoxGeometry(0.9, 1.78, 0.04), M.paint, 0.45, 0.89, 0);
@@ -14289,12 +14454,18 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       for (let k = 0; k < 5; k++) add(door, new THREE.BoxGeometry(0.035, 0.6, 0.014), M.potty2, 0.2 + k * 0.125, 0.5, -0.026);
       add(door, new THREE.BoxGeometry(0.04, 0.1, 0.03), M.white, 0.84, 1.0, -0.03);
       add(door, new THREE.BoxGeometry(0.1, 0.04, 0.015), new THREE.MeshStandardMaterial({ color: 0x2a9a3a, roughness: 0.4 }), 0.72, 1.12, -0.03);   // VACANT
+      for (const y of [0.25, 0.9, 1.55]) add(door, new THREE.CylinderGeometry(0.018, 0.018, 0.12, 10), M.steel, 0.0, y, -0.03);   // hinges
+      add(door, new THREE.BoxGeometry(0.03, 0.18, 0.05), M.steel, 0.84, 0.62, 0.02);                                              // door closer
+      add(door, rbox(0.5, 0.06, 0.03, 0.01), M.potty2, 0.45, 1.66, -0.03);
       // inside: the floor, the throne (the engine's under it), a paper roll, the steering column
       add(body, new THREE.BoxGeometry(1.06, 0.03, 1.12), M.grey, 0, 0.37, 0);
       add(body, rbox(1.04, 0.46, 0.46, 0.02), M.potty2, 0, 0.6, 0.33);
       add(body, new THREE.TorusGeometry(0.15, 0.035, 10, 28), M.black, 0, 0.84, 0.3, Math.PI / 2, 0, 0);
       add(body, rbox(0.36, 0.42, 0.03, 0.02), M.black, 0, 1.06, 0.53, 0.2, 0, 0);
       add(body, cylX(0.06, 0.06, 0.1, 18), M.white, 0.48, 1.0, 0.1);
+      add(body, cylX(0.075, 0.075, 0.03, 18), M.grey, 0.53, 1.0, 0.1);                                                            // its holder
+      add(body, rbox(0.12, 0.2, 0.07, 0.02), M.white, -0.5, 1.4, -0.1); add(body, rbox(0.04, 0.03, 0.04, 0.01), M.black, -0.5, 1.28, -0.12);   // sanitiser
+      add(body, rbox(0.03, 0.03, 0.2, 0.01), M.steel, -0.5, 1.7, 0.3);                                                             // coat hook rail
       pipe(body, [V3(0, 0.38, -0.3), V3(0, 0.7, -0.3), V3(0, 1.0, -0.2)], 0.018, M.grey);
       SW = steering(V3(0, 1.02, -0.18), 0.9, 0.14);
       cluster = { parent: body, pos: V3(0, 0.95, -0.28), rot: -0.9, w: 0.1, h: 0.05 };
@@ -14385,6 +14556,12 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         tubeAB(body, V3(sx * 0.08, 1.02, -0.4), V3(sx * 0.2, 1.18, -0.44), 0.008, M.black);
         add(body, rbox(0.08, 0.1, 0.02, 0.01), M.chrome, sx * 0.21, 1.2, -0.44);
       }
+      // detail: the tall orange safety flag on its whip, a plate and reflectors on the back, the key and horn on the console
+      tubeAB(body, V3(-0.2, 0.4, 0.86), V3(-0.22, 2.0, 0.92), 0.006, new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.4 }), 6);
+      { const fl = new THREE.Shape(); fl.moveTo(0, 0); fl.lineTo(0, 0.24); fl.lineTo(0.34, 0.12); fl.lineTo(0, 0);
+        add(body, new THREE.ShapeGeometry(fl), new THREE.MeshStandardMaterial({ color: 0xff6a10, emissive: 0x401000, roughness: 0.6, side: THREE.DoubleSide }), -0.22, 1.74, 0.92, 0, Math.PI / 2, 0, false); }
+      plateAt(body, 0, 0.3, BUSA ? 0.99 : 0.82, 0, 0.55);
+      for (const sx of [-1, 1]) add(body, cylZ(0.025, 0.025, 0.01, 14), M.tail, sx * 0.13, 0.22, BUSA ? 0.99 : 0.82);
       // the basket
       const bk = new THREE.Group(); bk.position.set(0, 0.62, -0.9); body.add(bk);
       add(bk, new THREE.BoxGeometry(0.4, 0.02, 0.3), M.black, 0, -0.13, 0);
@@ -14505,6 +14682,19 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       }
       { const t = add(body, rbox(1.04, 0.028, 0.02, 0.008), M.tail, 0, 1.0, 2.345); t.castShadow = false; }
       spots(0.3, 0.33, -2.1);
+      // detail: underglow (a neon strip down each side of the floor and its glow on the road), the side cameras on stalks,
+      // a light bar across the roof's front edge, the diffuser's fins under the tail
+      {
+        for (const sx of [-1, 1]) tubeAB(body, V3(sx * 0.7, 0.25, -1.85), V3(sx * 0.74, 0.27, 2.2), 0.012, M.paint, 8).castShadow = false;
+        const glow = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, color: M.paint.emissive, map: canvasTex(64, 256, (g, w, h) => {
+          const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) });
+        for (const sx of [-1, 1]) { const m = add(body, new THREE.PlaneGeometry(0.7, 4.3), glow, sx * 0.72, 0.012, 0.15, -Math.PI / 2, 0, 0, false); m.renderOrder = 4; m.receiveShadow = false; }
+        for (const sx of [-1, 1]) { const a = V3(sx * 0.64, 0.84, -0.55), b = V3(sx * 0.8, 0.88, -0.62); tubeAB(body, a, b, 0.012, M.black, 8); add(body, rbox(0.05, 0.04, 0.07, 0.012), M.black, b.x, b.y, b.z); add(body, new THREE.CircleGeometry(0.012, 12), M.paint, b.x, b.y, b.z - 0.036, 0, Math.PI, 0, false); }
+        const rf = (t) => V3(Cs[0] * (1 - t) + E[0] * t, Cs[1] * (1 - t) + E[1] * t, Cs[2] * (1 - t) + E[2] * t);
+        const p0 = rf(0.04); add(body, rbox(2 * p0.x - 0.16, 0.03, 0.05, 0.01), M.black, 0, p0.y + 0.02, p0.z);
+        for (let k = 0; k < 8; k++) add(body, rbox(0.11, 0.018, 0.02, 0.005), M.head, -0.42 + k * 0.12, p0.y + 0.037, p0.z - 0.02, 0, 0, 0, false);
+        for (let k = 0; k < 6; k++) add(body, new THREE.BoxGeometry(0.012, 0.12, 0.42), M.black, -0.5 + k * 0.2, 0.32, 2.1);
+      }
       // inside: the cart frame, a low bench and the driver reclined under the roof, the wheel on the left
       for (const sx of [-1, 1]) tubeAB(body, V3(sx * 0.42, 0.28, -1.6), V3(sx * 0.42, 0.28, 1.9), 0.03, M.black);
       add(body, rbox(1.0, 0.1, 0.46, 0.04), M.seat, 0, 0.33, 0.28); add(body, rbox(1.0, 0.5, 0.1, 0.04), M.seat, 0, 0.6, 0.6, 0.62, 0, 0);
@@ -14781,6 +14971,15 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       // the exhaust: a single tip out behind the right rear wheel, turned down
       add(body, cylZ(0.045, 0.045, 0.16, 16, true), M.chrome, 0.62, 0.43, zR + 0.72);
       P.tips.push(toRoot(V3(0.62, 0.43, zR + 0.82)));
+      // detail: tie-down cleats in the box, caps on the rails' stake pockets, the spare slung under the box, the hitch
+      // receiver and its 7-pin socket
+      for (const sx of [-1, 1]) {
+        for (const z of [zBF + 0.14, zT - 0.16]) add(body, new THREE.TorusGeometry(0.03, 0.007, 6, 14), M.chrome, sx * 0.9, 1.2, z, 0, Math.PI / 2, 0);
+        for (const z of [zBF + 0.2, zR, zT - 0.2]) add(body, rbox(0.06, 0.008, 0.1, 0.003), M.black, sx * 0.97, yRail + 0.006, z);
+      }
+      add(body, cylX(0.38, 0.38, 0.27, 28), M.rubber, 0, 0.57, zT - 0.56, 0, 0, Math.PI / 2); add(body, new THREE.CylinderGeometry(0.22, 0.22, 0.28, 20), M.steel, 0, 0.57, zT - 0.56);
+      add(body, rbox(0.075, 0.075, 0.3, 0.008), M.black, 0, 0.5, zT + 0.04); add(body, cylX(0.008, 0.008, 0.11, 8), M.chrome, 0, 0.5, zT + 0.12);
+      add(body, rbox(0.06, 0.06, 0.05, 0.01), M.black, 0.16, 0.5, zT + 0.11);
       // ---- inside: the floor, door trims, headliner, the dash (cluster under its hood, the 12 in portrait screen), the
       // console, two buckets and the rear bench
       add(body, rbox(1.9, 0.04, 2.1, 0.01), M.trimIn, 0, 0.6, 0.06);
@@ -15032,6 +15231,12 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         P.soot.push({ p: toRoot(V3(1.02, 0.5, zR - 0.82)), d: V3(1, -0.25, 0.1).normalize() });
       }
       P.tips.push(...P.soot.map((t) => t.p));
+      // detail: the five amber clearance lamps across the cab roof's front edge (a dually's wide enough to need them), the
+      // gooseneck ball and its chain loops in the bed, the spare slung under it
+      for (const x of [-0.64, -0.13, 0, 0.13, 0.64]) { const h = hb(V3(0, -1, 0), x, zRF + 0.05); if (h && h.p.y > 1.6) onSurf(body, rbox(0.085, 0.032, 0.04, 0.01), M.amber, h, 0.012, V3(0, 0, -1)); }
+      add(body, rbox(0.3, 0.012, 0.3, 0.004), M.steel, 0, yFl + 0.008, zR); add(body, new THREE.CylinderGeometry(0.025, 0.03, 0.06, 12), M.steel, 0, yFl + 0.04, zR); add(body, new THREE.SphereGeometry(0.04, 14, 10), M.chrome, 0, yFl + 0.09, zR);
+      for (const sx of [-1, 1]) add(body, new THREE.TorusGeometry(0.03, 0.007, 6, 12), M.steel, sx * 0.12, yFl + 0.03, zR + 0.1, Math.PI / 2, 0, 0);
+      add(body, cylX(0.38, 0.38, 0.27, 28), M.rubber, 0, 0.6, zT - 0.56, 0, 0, Math.PI / 2); add(body, new THREE.CylinderGeometry(0.2, 0.2, 0.28, 20), M.steel, 0, 0.6, zT - 0.56);
       // ---- inside: the floor, door trims, headliner, the dash with its big cluster, the bench, the rear bench
       add(body, rbox(1.9, 0.04, 1.75, 0.01), M.trimIn, 0, 0.72, -0.25);
       for (const sx of [-1, 1]) add(body, new THREE.PlaneGeometry(1.7, 0.75), M.trimIn, sx * 0.975, 1.08, -0.25, 0, sx * Math.PI / 2, 0, false);
@@ -15139,6 +15344,17 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       // the one big wiper, parked along the bottom of the windscreen
       { const y0 = yTop(zWs + 0.06) + 0.012; tubeAB(body, V3(-0.86, y0, zWs + 0.06), V3(0.62, y0 + 0.01, zWs + 0.1), 0.01, M.black, 6);
         tubeAB(body, V3(0.62, y0 + 0.01, zWs + 0.1), V3(0.7, y0 - 0.01, zWs + 0.02), 0.012, M.black, 6); }
+      // detail: the vault's tonneau - its slats across the bed - the camera pods on the front fenders, the charge port's
+      // door on the left rear quarter, the hitch receiver and the tow hooks, headrests and the centre console inside
+      for (let z = zCab + 0.14; z < zT - 0.06; z += 0.11) tubeAB(body, V3(-0.9, yTop(z) + 0.004, z), V3(0.9, yTop(z) + 0.004, z), 0.003, M.seam, 4).castShadow = false;
+      for (const sx of [-1, 1]) {
+        const h = hb(V3(-sx, 0, 0), 1.08, zF + 0.75); if (h) { onSurf(body, rbox(0.05, 0.03, 0.03, 0.01), M.black, h, 0.008); onSurf(body, new THREE.CircleGeometry(0.008, 10), M.visor, h, 0.024); }
+      }
+      { const h = hb(V3(1, 0, 0), 0.9, zR + 0.75); if (h) { const t = onSurf(body, new THREE.TorusGeometry(0.06, 0.003, 4, 4), M.seam, h, 0.002); t.rotateZ(Math.PI / 4); t.scale.set(1.2, 0.9, 1); } }
+      add(body, rbox(0.08, 0.08, 0.3, 0.01), M.black, 0, 0.5, zT + 0.12); add(body, rbox(0.1, 0.1, 0.02, 0.01), M.steel, 0, 0.5, zT + 0.27);
+      for (const sx of [-1, 1]) add(body, new THREE.TorusGeometry(0.035, 0.01, 6, 14), M.black, sx * 0.55, 0.62, zN + 0.3, 0, Math.PI / 2, 0);
+      for (const sx of [-1, 1]) add(body, rbox(0.28, 0.2, 0.1, 0.04), M.seat, sx * 0.44, 1.5, 0.22, 0.2, 0, 0);
+      add(body, rbox(0.32, 0.2, 0.9, 0.04), M.black, 0, 0.86, -0.2); add(body, rbox(0.12, 0.01, 0.16, 0.004), M.visor, 0, 0.965, -0.3);
       // inside: the seats, the dash across the cab with the big screen in the middle, the squircle wheel on the left
       // (the seats sit low and forward: the glass roof over the front row is ~1.74 m up)
       for (const sx of [-1, 1]) {
@@ -15217,6 +15433,23 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       cluster = { parent: body, pos: V3(-0.24, 0.8 - low * 0.5, zD - 0.055), rot: -0.3, w: 0.14, h: 0.07 };
       driver = person({ hip: V3(-0.26, 0.72 - low, zS0 + 0.3), lean: 0.14, hands: [V3(-0.38, 0.97 - low, zD + 0.25), V3(-0.1, 0.97 - low, zD + 0.25)],
         knee: { dx: 0.11, y: 0.8 - low, z: zD + 0.3 }, foot: { dx: 0.14, y: 0.34 - low, z: zD + 0.08 }, helmet: REC || HOT || JET });
+        // the roof on its struts
+      // detail: two cup holders in the dash, a scorecard clipped on the wheel, the fleet number on the cowl's nose, the
+      // forward / reverse switch and the key on the seat pod's face, hip-restraint hoops at the seat's ends
+      for (const x of [0.12, 0.28]) add(body, new THREE.CylinderGeometry(0.036, 0.03, 0.015, 16), M.rubber, x, 0.875 - low * 0.5, zD);
+      add(SW.sw, rbox(0.15, 0.1, 0.006, 0.004), M.white, 0, 0.02, 0.03, 0, 0, 0, false); add(SW.sw, rbox(0.1, 0.02, 0.012, 0.004), M.steel, 0, 0.07, 0.033, 0, 0, 0, false);
+      { const h = hb(V3(0, 0, 1), 0, 0.5 - low * 0.6); if (h) onSurf(body, new THREE.CircleGeometry(0.075, 24), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (c, w) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 2, 0, 7); c.fill(); c.lineWidth = 6; c.strokeStyle = '#1d5a2a'; c.stroke(); c.fillStyle = '#1d5a2a'; c.font = 'bold 66px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(STD ? '14' : LSV ? '3' : '9', w / 2, w / 2 + 4); }), roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }), h, 0.004); }
+      add(body, rbox(0.1, 0.06, 0.03, 0.01), M.black, 0.28, 0.5 - low, zS0 - 0.01); add(body, rbox(0.02, 0.05, 0.03, 0.006), M.chrome, 0.28, 0.54 - low, zS0 - 0.025, 0, 0, 0.5);
+      add(body, cylZ(0.016, 0.016, 0.03, 12), M.steel, 0.1, 0.5 - low, zS0 - 0.01);
+      if (STD || LSV) for (const sx of [-1, 1]) pipe(body, [V3(sx * 0.53, 0.7, zS0 + 0.05), V3(sx * 0.56, 0.9, zS0 + 0.15), V3(sx * 0.56, 0.92, zS0 + 0.4), V3(sx * 0.53, 0.72, zS1 - 0.04)], 0.014, M.chrome, 8);
+      if (STD) {
+        // the ball washer on its post by the rear corner and the sand bottle beside the seat
+        tubeAB(body, V3(0.5, wyR + 0.22, zR + 0.4), V3(0.5, wyR + 0.62, zR + 0.4), 0.014, M.black);
+        add(body, rbox(0.12, 0.16, 0.08, 0.02), new THREE.MeshStandardMaterial({ color: 0x1d5a2a, roughness: 0.5 }), 0.5, wyR + 0.7, zR + 0.4);
+        add(body, cylZ(0.022, 0.022, 0.03, 10), M.white, 0.5, wyR + 0.78, zR + 0.4);
+        add(body, new THREE.CylinderGeometry(0.045, 0.045, 0.24, 14), new THREE.MeshStandardMaterial({ color: 0xc8a050, roughness: 0.8 }), -0.6, 0.62, zS1 + 0.12);
+        add(body, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12), M.black, -0.6, 0.77, zS1 + 0.12);
+      }
       if (STD || LSV) {
         // the roof on its struts
         const yR = 1.88;
@@ -15442,6 +15675,20 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const ex = GB ? V3(0, 0.3, T0 + 0.02) : V3(0.45, 0.24, T0 + 0.02);
       add(body, cylZ(0.05, 0.05, 0.1, 16, true), M.steel, ex.x, ex.y, ex.z);
       P.tips.push(toRoot(ex.clone().add(V3(0, 0, 0.07))));
+      // detail: wipers, a rear wiper on the hatch, the event plates front and back, the bonnet pins, the stage-start sun
+      // strip across the windscreen's top, the kill switch's blue triangle, the roof aerial, an extinguisher between the seats
+      wiper(body, g, 0.5, ZW + 0.06, -0.08, ZW + 0.1, V3(0, -1, 0)); wiper(body, g, -0.06, ZW + 0.06, -0.66, ZW + 0.1, V3(0, -1, 0));
+      wiper(body, g, 0.02, 1.13, -0.42, 1.27, V3(0, 0, -1));
+      const evM = new THREE.MeshStandardMaterial({ roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, map: canvasTex(256, 96, (c, w, h) => { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 40); c.fill(); c.lineWidth = 5; c.strokeStyle = '#c81818'; c.stroke();
+        c.fillStyle = '#c81818'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('FOREST STAGES', w / 2, 36); c.fillStyle = '#111'; c.font = 'bold 40px sans-serif'; c.fillText('RALLY ' + num, w / 2, 80); }) });
+      add(body, new THREE.PlaneGeometry(0.44, 0.16), evM, 0, 0.47, N0 - 0.052, 0, Math.PI, 0, false);
+      { const h = hb(V3(0, 0, -1), 0, 1.22); if (h) onSurf(body, new THREE.PlaneGeometry(0.4, 0.15), evM, h, 0.006); }
+      for (const sx of [-1, 1]) { const h = hb(V3(0, -1, 0), sx * 0.55, N0 + 0.3); if (h) { onSurf(body, cylZ(0.018, 0.018, 0.01, 12), M.chrome, h, 0.004); onSurf(body, new THREE.TorusGeometry(0.02, 0.004, 4, 12), M.black, h, 0.008); } }
+      { const h = hb(V3(0, -1, 0), 0, ZRF - 0.07); if (h) onSurf(body, new THREE.PlaneGeometry(1.0, 0.1), new THREE.MeshStandardMaterial({ map: canvasTex(512, 48, (c, w, h) => { c.fillStyle = '#0b0b0d'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2f2f2'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.fillText('GRAVEL  ·  CREW  ·  ' + num, w / 2, 35); }), roughness: 0.4 }), h, 0.006); }
+      { const h = hb(V3(0, -1, 0), -0.62, ZW + 0.03); if (h) { const s = new THREE.Shape(); s.moveTo(-0.04, -0.03); s.lineTo(0.04, -0.03); s.lineTo(0, 0.04); s.lineTo(-0.04, -0.03);
+        onSurf(body, new THREE.ShapeGeometry(s), new THREE.MeshStandardMaterial({ color: 0x1a46c8, roughness: 0.5 }), h, 0.006); } }
+      { const h = hb(V3(0, -1, 0), 0.3, ZRR - 0.1); if (h) tubeAB(body, h.p, h.p.clone().add(V3(0, 0.45, 0.12)), 0.004, M.black, 5); }
+      add(body, new THREE.CylinderGeometry(0.05, 0.05, 0.34, 14), new THREE.MeshStandardMaterial({ color: 0xc81414, roughness: 0.4 }), 0, 0.38, 0.32, Math.PI / 2, 0, 0);
       // inside: the cage, two buckets, the crew (co-driver with the pace notes), the wheel on the left
       for (const sx of [-1, 1]) {
         add(body, rbox(0.46, 0.12, 0.48, 0.05), M.seat, sx * 0.37, 0.36, 0.25);
@@ -15627,6 +15874,11 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       // the mast aerial at the back of the roof
       tubeAB(body, V3(0, yTz(0.82) - 0.01, 0.82), V3(0, yTz(0.82) + 0.3, 1.2), 0.004, M.black, 5);
       add(body, rbox(0.04, 0.025, 0.07, 0.01), M.black, 0, yTz(0.82) + 0.005, 0.83);
+      // detail: the rear-view mirror and sun visors under the roof's front edge, parking sensors along the rear bumper
+      { const h = hb(V3(0, -1, 0), 0, -0.25); if (h && h.p.y > 1.1) { const y = h.p.y - 0.07;
+          add(body, rbox(0.22, 0.06, 0.025, 0.02), M.black, 0, y - 0.05, -0.28, 0.15, 0, 0); add(body, new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), M.black, 0, y - 0.01, -0.27);
+          for (const sx of [-1, 1]) add(body, rbox(0.4, 0.012, 0.18, 0.006), M.grey, sx * 0.32, y, -0.18, 0.12, 0, 0); } }
+      for (const x of [-0.45, -0.15, 0.15, 0.45]) { const h = hb(V3(0, 0, -1), x, 0.42); if (h) onSurf(body, cylZ(0.012, 0.012, 0.008, 12), M.grey, h, 0.003); }
       // ---- inside: the floor, the dash (the display in its pod centred along the top, facing the driver), the centre
       // stack with the joystick shifter, cloth seats and the rear bench
       add(body, rbox(1.56, 0.04, 2.3, 0.01), M.trimIn, 0, 0.27, 0.15);
@@ -15786,6 +16038,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
           tubeAB(body, V3(sx * 0.4, 1.6, 1.47), V3(sx * 0.4, 1.97, 1.66), 0.02, M.paint, 10);
           tubeAB(body, V3(sx * 0.4, 1.6, 1.65), V3(sx * 0.4, 2.0, 1.87), 0.02, M.paint, 10);
         } }
+      // detail: quad exhaust tips through the tail, a red tow loop, camera mirrors on stalks
+      { const h = hb(V3(0, 0, -1), 0, 0.36); if (h) for (const x of [-0.27, -0.13, 0.13, 0.27]) { add(body, cylZ(0.04, 0.04, 0.12, 16, true), M.ti || (M.ti = new THREE.MeshStandardMaterial({ color: 0x8b7b9a, roughness: 0.25, metalness: 1 })), x, 0.36, h.p.z - 0.02); add(body, cylZ(0.033, 0.033, 0.11, 14), M.black, x, 0.36, h.p.z - 0.025); } }
+      { const h = hb(V3(0, 0, 1), 0.45, 0.22); if (h) add(body, new THREE.TorusGeometry(0.03, 0.008, 6, 14), new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.6 }), 0.45, 0.2, h.p.z - 0.02, 0.8, 0, 0); }
+      for (const sx of [-1, 1]) { const h = hb(V3(-sx, 0, 0), 1.0, -0.55); if (h) { const b = h.p.clone().add(V3(sx * 0.16, 0.03, -0.02)); tubeAB(body, h.p, b, 0.01, M.black, 6); add(body, rbox(0.06, 0.04, 0.08, 0.012), M.black, b.x, b.y, b.z); } }
       // ---- inside the canopy: a carbon tub, two black buckets, the dash, the wheel on the left
       for (const sx of [-1, 1]) { add(body, rbox(0.42, 0.1, 0.46, 0.04), M.cab, sx * 0.3, 0.42, 0.3); add(body, rbox(0.42, 0.62, 0.1, 0.04), M.cab, sx * 0.3, 0.78, 0.53, 0.3, 0, 0); }
       add(body, rbox(1.1, 0.16, 0.36, 0.05), M.cab, 0, 0.82, -0.6);
@@ -15894,6 +16150,24 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       }
       const ws = add(body, new THREE.PlaneGeometry(0.46, 0.13), M.glass, 0, 1.13, CK0 - 0.02, -0.4, 0, 0, false); ws.castShadow = false;
       for (const sx of [-1, 1]) tubeAB(body, V3(sx * 0.23, 1.06, CK0 - 0.045), V3(sx * 0.23, 1.19, CK0 + 0.005), 0.007, M.chrome);
+      // detail: panel seams round the body and down the bonnet, riveted; louvres along the bonnet, the filler cap, the name
+      {
+        const seam = new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.5, metalness: 0.6 });
+        for (const z of [-1.6, 2.0]) {
+          const pts = []; for (let k = 3; k <= 37; k++) { const q = ringPt(z, k), c = V3(0, q.y, z); pts.push(q.clone().add(q.clone().sub(c).setLength(0.004))); }
+          pipe(body, pts, 0.004, seam, 5);
+          pts.forEach((q, i) => { if (i % 2 === 0) add(body, new THREE.SphereGeometry(0.008, 6, 4), M.paint, q.x, q.y, q.z + 0.03, 0, 0, 0, false); });
+        }
+        const top = []; for (let i = 0; i <= 12; i++) { const z = -4.5 + i * (2.9 / 12), q = ringPt(z, 20); top.push(q.add(V3(0, 0.004, 0))); }
+        pipe(body, top, 0.004, seam, 5);
+        for (const sx of [-1, 1]) for (let k = 0; k < 9; k++) {
+          const q = onSkin(sx, -3.4 + k * 0.11, 0.82), m = add(body, rbox(0.08, 0.016, 0.012, 0.005), M.black, q.p.x, q.p.y, q.p.z, 0, 0, 0, false);
+          m.quaternion.setFromUnitVectors(V3(0, 0, 1), q.n); m.position.addScaledVector(q.n, 0.003);
+        }
+        const fq = ringPt(-1.2, 20); add(body, new THREE.CylinderGeometry(0.05, 0.05, 0.025, 20), M.chrome, fq.x, fq.y + 0.005, fq.z);
+        const nm = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.4, map: canvasTex(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#1c1c20'; g.font = 'italic bold 62px serif'; g.textAlign = 'center'; g.fillText('SILVER BULLET', w / 2, 70); }) });
+        for (const sx of [-1, 1]) { const q = onSkin(sx, -1.0, 0.72); onSurf(body, new THREE.PlaneGeometry(0.5, 0.093), nm, q, 0.012); }
+      }
       // (a low headrest fairing behind the seat, running back into the tail)
       add(body, loft([{ z: 1.32, w: 0.05, yb: 1.04, yt: 1.1 }, { z: 1.4, w: 0.14, yb: 1.03, yt: 1.24 }, { z: 1.62, w: 0.14, yb: 1.03, yt: 1.22 }, { z: 2.2, w: 0.07, yb: 1.0, yt: 1.06 }, { z: 2.5, w: 0.02, yb: 0.97, yt: 0.99 }].map((q) => Object.assign(q, { n: 2.2 })), { seg: 24 }), M.paint, 0, 0, 0);
       SW = steering(V3(0, 0.98, 0.74), 0.45, 0.17, 'wood');
@@ -16010,7 +16284,6 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         add(body, rbox(0.42, 0.5, 0.08, 0.02), M.black, 0, 0.78, gz + 0.12);
         pipe(body, [V3(0.1, 0.98, gz + 0.16), V3(0.15, 1.0, gz + 0.32), V3(0.12, 0.92, gz + 0.5)], 0.03, M.hose, 10);
       }
-      spots(0.15, 0.7, zF - 0.1);
       // ---- the engine: the red block and heads, polished valve covers, the blower with its ribs and belt drive, two carbs
       // under the flat hat
       const ez = -0.82, eg = new THREE.Group(); eg.position.set(0, 0, ez); body.add(eg);
@@ -16049,6 +16322,18 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       for (const dz of [-0.13, 0.13]) add(eg, rbox(0.17, 0.1, 0.18, 0.02), M.alu, 0, 1.12, dz);
       add(eg, rbox(0.46, 0.09, 0.66, 0.04), M.polish, 0, 1.21, 0);
       add(eg, rbox(0.42, 0.012, 0.62, 0.004), M.alu, 0, 1.256, 0);
+      // detail: the headlamp bar ahead of the grille shell with its two chrome buckets, the radiator cap on the shell, the
+      // suicide doors' exposed hinges at their back edges, a fuel cap on the deck
+      { const hs = hb(V3(0, 0, 1), 0, 0.85); if (hs) {
+          const z = hs.p.z + 0.06; tubeAB(body, V3(-0.4, 0.74, z), V3(0.4, 0.74, z), 0.014, M.chrome, 8);
+          for (const sx of [-1, 1]) { tubeAB(body, V3(sx * 0.4, 0.74, z), V3(sx * 0.45, 0.83, z), 0.012, M.chrome, 8);
+            add(body, latheGeo([[0.001, -0.05], [0.05, -0.04], [0.075, 0.0], [0.08, 0.02]]), M.chrome, sx * 0.45, 0.9, z, -Math.PI / 2, 0, 0);
+            add(body, new THREE.CircleGeometry(0.075, 24), M.head, sx * 0.45, 0.9, z - 0.021, 0, Math.PI, 0, false); }
+          spots(0.45, 0.9, z - 0.03);
+          const ht = hb(V3(0, -1, 0), 0, hs.p.z + 0.12); if (ht) { add(body, new THREE.CylinderGeometry(0.03, 0.03, 0.025, 16), M.chrome, 0, ht.p.y + 0.012, ht.p.z); add(body, new THREE.CylinderGeometry(0.012, 0.012, 0.03, 8), M.chrome, 0, ht.p.y + 0.03, ht.p.z); }
+        } }
+      for (const sx of [-1, 1]) { const h = hb(V3(-sx, 0, 0), 0.9, ZB - 0.08); if (h) for (const y of [0.72, 1.0]) add(body, rbox(0.02, 0.06, 0.06, 0.008), M.chrome, h.p.x + sx * 0.008, y, h.p.z); }
+      { const h = hb(V3(0, -1, 0), 0.25, ZD + 0.35); if (h) onSurf(body, cylZ(0.045, 0.045, 0.02, 18), M.chrome, h, 0.008); }
       // ---- the firewall (red, the cowl's front), the seat, the dash and the wheel, the driver in a helmet
       add(body, rbox(1.2, 0.6, 0.03, 0.02), M.paint, 0, 0.68, ZC + 0.01);
       add(body, rbox(1.2, 0.04, 1.45, 0.01), M.trimIn, 0, 0.4, 0.225);          // (the floor to the tubs: on to 1.5 it ran through the tyres)
@@ -16322,6 +16607,16 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, rbox(0.3, 0.15, 0.01, 0.006), M.white, 0, 0.52, ZT + 0.104);
       add(body, rbox(0.05, 0.05, 0.01, 0.02), M.chrome, 0, 0.86, ZT + 0.004);
       add(body, rbox(1.62, 0.08, 0.05, 0.02), M.black, 0, 0.34, ZT - 0.05);
+      // detail: the side markers (amber ahead, red behind), the mast aerial on the right front fender, the rear-view mirror
+      // and the sun visors under the header
+      for (const sx of [-1, 1]) {
+        const f = hb(V3(-sx, 0, 0), 0.72, ZN + 0.32); if (f) onSurf(body, rbox(0.1, 0.03, 0.012, 0.006), M.amber, f, 0.004);
+        const r = hb(V3(-sx, 0, 0), 0.74, ZT - 0.3); if (r) onSurf(body, rbox(0.1, 0.03, 0.012, 0.006), M.tail, r, 0.004);
+      }
+      { const h = hb(V3(0, -1, 0), 0.78, ZW - 0.25); if (h) tubeAB(body, h.p, h.p.clone().add(V3(0, 0.75, 0.04)), 0.0035, M.chrome, 5); }
+      { const h = hb(V3(0, -1, 0), 0, ZH + 0.1); if (h) { const y = h.p.y - 0.07;
+        add(body, rbox(0.22, 0.06, 0.025, 0.02), M.black, 0, y - 0.04, ZH + 0.06, 0.15, 0, 0); add(body, new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), M.chrome, 0, y, ZH + 0.07);
+        for (const sx of [-1, 1]) add(body, rbox(0.4, 0.012, 0.17, 0.006), M.black, sx * 0.34, y, ZH + 0.14, 0.12, 0, 0); } }
       // ---- inside: red - the buckets and the rear bench, the door panels, the console with its shifter; a black dash
       // with its round gauges and the wheel
       add(body, rbox(1.66, 0.04, 2.0, 0.01), M.redIn, 0, 0.3, 0.3);
@@ -16616,6 +16911,12 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, rbox(1.62, 0.12, 0.05, 0.025), M.black, 0, 0.39, ZT - 0.03);
       add(body, rbox(0.33, 0.17, 0.012, 0.006), M.black, 0, 0.375, ZT + 0.025);
       add(body, rbox(0.3, 0.15, 0.01, 0.006), M.white, 0, 0.375, ZT + 0.032);
+      // detail: the black chin spoiler under the nose (the Superbird had one), the rear-view mirror and sun visors
+      { const h = hb(V3(0, 0, 1), 0, 0.3); if (h) { add(body, rbox(1.4, 0.02, 0.16, 0.008), M.black, 0, 0.2, h.p.z + 0.02, -0.12, 0, 0);
+        for (const sx of [-1, 1]) add(body, rbox(0.02, 0.07, 0.14, 0.006), M.black, sx * 0.55, 0.24, h.p.z + 0.04); } }
+      { const h = hb(V3(0, -1, 0), 0, ZH + 0.1); if (h) { const y = h.p.y - 0.07;
+        add(body, rbox(0.22, 0.06, 0.025, 0.02), M.black, 0, y - 0.04, ZH + 0.06, 0.15, 0, 0); add(body, new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), M.chrome, 0, y, ZH + 0.07);
+        for (const sx of [-1, 1]) add(body, rbox(0.4, 0.012, 0.17, 0.006), M.white, sx * 0.34, y, ZH + 0.14, 0.12, 0, 0); } }
       // ---- inside: white buckets and rear bench, white door panels, a console; the black dash with its round gauges, the
       // wheel
       add(body, rbox(1.66, 0.04, 2.0, 0.01), M.black, 0, 0.3, 0.2);
@@ -16853,6 +17154,12 @@ registerProcessor('hellcat-synth', HellcatProcessor);
           place(s.shBody, s.top, mid); place(s.shRod, mid, low); placeS(s.spring, s.top.clone().lerp(low, 0.06), low.clone().lerp(s.top, 0.12));
         }
       };
+      // detail: the receiver's antenna tube standing up off the chassis with its red cap, and the body clips - pins up through
+      // the shell at its four posts, an R-clip through each
+      tubeAB(body, V3(0.04, 0.07, 0.07), V3(0.045, 0.34, 0.08), 0.0025, M.black, 6); add(body, new THREE.SphereGeometry(0.004, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.5 }), 0.045, 0.342, 0.08);
+      for (const [x, z] of [[-0.035, ZN + 0.05], [0.035, ZN + 0.05], [-0.035, ZT - 0.04], [0.035, ZT - 0.04]]) { const h = hb(V3(0, -1, 0), x, z); if (h) {
+        add(body, new THREE.CylinderGeometry(0.0018, 0.0018, 0.012, 6), M.white, x, h.p.y + 0.004, z);
+        add(body, new THREE.TorusGeometry(0.0035, 0.0007, 4, 10), M.chrome, x, h.p.y + 0.006, z, 0, Math.PI / 2, 0); } }
       // ---- inside the cab: the floor under the windows, the dash, two seats, the wheel, the driver
       add(body, rbox(0.2, 0.004, 0.15, 0.002), M.grey, 0, 0.184, -0.005);
       add(body, rbox(0.21, 0.016, 0.018, 0.004), M.rcPlast, 0, 0.205, ZW + 0.012);
@@ -17035,6 +17342,20 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const lg = new THREE.CylinderGeometry(r - 0.02, r - 0.02, 0.5, 28, 1, true, 0, Math.PI); lg.rotateZ(Math.PI / 2);
         add(body, lg, M.linerB || (M.linerB = Object.assign(M.black.clone(), { side: THREE.DoubleSide })), sx * 1.0, RF, z, 0, 0, 0, false);
       }
+      // detail: the luggage bays' doors along both sides between the axles (their seams and chrome latches), amber side
+      // markers down the flanks, the roof's air-conditioning pod and two escape hatches, clearance lamps on the roof's corners
+      for (const sx of [-1, 1]) {
+        const hs = hb(V3(-sx, 0, 0), 0.9, (zF + zD) / 2); if (!hs) continue;
+        const x = hs.p.x + sx * 0.003, z0 = zF + 0.85, z1 = zD - 0.85, n = 3, dw = (z1 - z0) / n;
+        const sm = (a, b) => tubeAB(body, a, b, 0.004, M.black, 4).castShadow = false;
+        for (let k = 0; k <= n; k++) sm(V3(x, 0.55, z0 + k * dw), V3(x, 1.3, z0 + k * dw));
+        sm(V3(x, 0.55, z0), V3(x, 0.55, z1)); sm(V3(x, 1.3, z0), V3(x, 1.3, z1));
+        for (let k = 0; k < n; k++) { add(body, rbox(0.012, 0.04, 0.16, 0.006), M.chrome, x + sx * 0.006, 0.72, z0 + (k + 0.5) * dw); add(body, cylX(0.012, 0.012, 0.012, 10), M.black, x + sx * 0.012, 0.72, z0 + (k + 0.5) * dw + 0.1); }
+        for (let z = ZN + 1.0; z < ZT - 0.5; z += 2.2) add(body, rbox(0.012, 0.035, 0.08, 0.006), M.amber, x + sx * 0.004, 0.5, z);
+      }
+      { const h = hb(V3(0, -1, 0), 0, ZT - 2.2); if (h) { add(body, rbox(1.7, 0.2, 1.8, 0.08), M.cWhite, 0, h.p.y + 0.09, ZT - 2.2); for (let k = 0; k < 5; k++) add(body, rbox(1.5, 0.006, 0.05, 0.003), M.grey, 0, h.p.y + 0.193, ZT - 2.9 + k * 0.35); } }
+      for (const z of [ZN + 3.2, ZN + 7.5]) { const h = hb(V3(0, -1, 0), 0, z); if (h) add(body, rbox(0.62, 0.05, 0.62, 0.03), M.grey, 0, h.p.y + 0.02, z); }
+      for (const [x, z, m] of [[-0.9, ZN + 0.4, M.amber], [0.9, ZN + 0.4, M.amber], [-0.9, ZT - 0.2, M.tail], [0.9, ZT - 0.2, M.tail]]) { const h = hb(V3(0, -1, 0), x, z); if (h) add(body, rbox(0.1, 0.04, 0.05, 0.015), m, x, h.p.y + 0.015, z); }
       // ---- inside: the floor, the driver's seat and the dash, a big flat wheel; seats in rows down the aisle
       add(body, new THREE.BoxGeometry(2.4, 0.06, ZT - ZN - 0.6), M.grey, 0, 1.38, (ZN + ZT) / 2);
       add(body, rbox(2.3, 0.35, 0.5, 0.06), M.black, 0, YG0 - 0.1, ZN + 0.32);
@@ -17215,6 +17536,19 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         // (a skid plate along the bottom of the V)
         for (const sx of [-1, 1]) add(body, facesGeo([[sx * wB, yB0 - 0.02, zB0], [sx * wB, yB0 + 0.16, zB0 + 0.05], [0, yB0 + 0.16, tipB + 0.05], [0, yB0 - 0.02, tipB]], [[0, 1, 2, 3]]), M.dSteel, 0, 0, 0, 0, 0, 0, true);
       }
+      // detail: the school bus's black rub rails down both sides, the folded stop arm on the left (its red octagon), the
+      // crossing arm on the bumper's right corner, the crossview mirrors on stalks off the front fenders
+      for (const sx of [-1, 1]) {
+        for (const y of [0.78, 1.18, YS - 0.1]) { const h = hb(V3(-sx, 0, 0), y, (ZW + ZT) / 2); if (h) add(body, rbox(0.03, 0.06, ZT - ZW - 0.5, 0.012), M.black, h.p.x + sx * 0.012, y, (ZW + ZT) / 2 + 0.05); }
+        const mz = ZB + 0.45, b = V3(sx * 1.15, 1.75, mz - 0.25); tubeAB(body, V3(sx * 0.95, 1.05, mz), b, 0.015, M.black, 6);
+        add(body, new THREE.SphereGeometry(0.11, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.black, b.x, b.y, b.z, Math.PI / 2, 0, 0).scale.set(1, 0.5, 1);
+      }
+      { const h = hb(V3(1, 0, 0), 1.6, ZW + 0.7); if (h) {
+        const oc = new THREE.Shape(); for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; k ? oc.lineTo(Math.cos(a) * 0.22, Math.sin(a) * 0.22) : oc.moveTo(Math.cos(a) * 0.22, Math.sin(a) * 0.22); }
+        const sg = new THREE.ShapeGeometry(oc), sm = new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w) => { g.fillStyle = '#c81414'; g.fillRect(0, 0, w, w); g.fillStyle = '#fff'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', w / 2, w / 2 + 2); }), roughness: 0.5, side: THREE.DoubleSide });
+        const uv = sg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 0.44 + 0.5, uv.getY(i) / 0.44 + 0.5);
+        onSurf(body, sg, sm, h, 0.03, V3(0, 1, 0)); onSurf(body, rbox(0.06, 0.06, 0.04, 0.01), M.black, h, 0.015).position.z += 0.24; } }
+      { const h = hb(V3(0, 0, 1), 0.9, 0.5); if (h) { tubeAB(body, V3(0.9, 0.5, h.p.z - 0.04), V3(0.15, 0.5, h.p.z - 0.05), 0.012, new THREE.MeshStandardMaterial({ color: 0xe8c020, roughness: 0.5 }), 6); add(body, rbox(0.08, 0.1, 0.06, 0.01), M.black, 0.92, 0.5, h.p.z - 0.04); } }
       // ---- inside: the floor, green seats in rows (the front ones pulled for the cage), the driver's seat, the dash, the
       // wheel, the cage round them; the driver in a helmet
       add(body, new THREE.BoxGeometry(2.3, 0.05, ZT - ZW - 0.1), M.grey, 0, 1.0, (ZW + ZT) / 2);
@@ -17394,6 +17728,15 @@ registerProcessor('hellcat-synth', HellcatProcessor);
           M.lsLip2 = new THREE.MeshStandardMaterial({ color: 0x6a4630, roughness: 0.6, metalness: 0.35 });
           add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 128, 0.014, 6, true), M.lsLip2, 0, 0, 0); }
       }
+      // detail: vent slats and a run of conduit along each flank, rivets round the nose, the repulsors' faint blue glow
+      // under the hull at the four corners
+      for (const sx of [-1, 1]) {
+        for (let k = 0; k < 6; k++) { const h = hb(V3(-sx, 0, 0), 0.78, 0.2 + k * 0.08); if (h) onSurf(body, rbox(0.012, 0.11, 0.012, 0.004), M.black, h, 0.004); }
+        const a = hb(V3(-sx, 0, 0), 0.62, -1.0), b = hb(V3(-sx, 0, 0), 0.62, 0.9); if (a && b) tubeAB(body, a.p.clone().add(V3(sx * 0.012, 0, 0)), b.p.clone().add(V3(sx * 0.012, 0, 0)), 0.01, M.steel, 6);
+        for (let k = 0; k < 8; k++) { const h = hb(V3(-sx, 0, 0), 0.9, ZN + 0.25 + k * 0.1); if (h) add(body, new THREE.SphereGeometry(0.007, 6, 4), M.steel, h.p.x, h.p.y, h.p.z, 0, 0, 0, false); }
+      }
+      { const gm = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, color: 0x6ab8ff, map: canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }) });
+        for (const sx of [-1, 1]) for (const z of [ZN + 0.4, ZT - 0.3]) { const m = add(body, new THREE.CircleGeometry(0.32, 24), gm, sx * 0.5, YB0 - 0.02, z, Math.PI / 2, 0, 0, false); m.renderOrder = 4; } }
       // ---- the bubble: a clear half-ellipsoid on a thin dark frame, over the cockpit
       const BZ = (CK0 + CK1) / 2, BL = 0.8, BW = 0.66, BH = 0.58;
       M.lsGlass = new THREE.MeshPhysicalMaterial({ color: 0xdfe8ee, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.16, envMapIntensity: 2.4, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
@@ -17839,6 +18182,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const stock = [add(spin, G.carc, M.rubber, 0, 0, 0)].concat(G.tr ? [add(spin, G.tr, M.rubber, 0, 0, 0)] : []);
       const pkg = [add(spin, G.pk.carc, M.rubber, 0, 0, 0), add(spin, G.pk.tr, M.rubber, 0, 0, 0)]; for (const m of pkg) m.visible = false;
       rim(spin, G.R, G.W, G.rimR, CAR === 'diesel' && !frontW ? 'dualR' : wheelStyle.rim);
+      // (the valve stem poking out of the rim by its lip)
+      if (CAR !== 'rc' && G.rimR > 0.1) add(spin, cylX(0.005, 0.0065, 0.04, 6), M.chrome, G.W / 2 - 0.012, G.rimR * 0.86, 0, 0, 0, 0.35, false);
       if (frontW && CAR !== 'rc') add(flip, cylX(0.02, 0.02, 0.08, 8), M.steel, -G.W / 2 - 0.03, 0, 0);
       if (CAR === 'rc') add(flip, rbox(0.012, 0.03, 0.026, 0.004), M.rcPlast, -G.W / 2 - 0.008, 0, 0);    // (the hub carrier)
       if (CAR === 'rally') {
