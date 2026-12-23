@@ -52,7 +52,7 @@
       gr.addColorStop(0.62, '#8a8f99'); gr.addColorStop(1, '#b9bcc2');
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
     });
-    M.header = new THREE.MeshStandardMaterial({ map: headerTex, roughness: 0.28, metalness: 0.9 });
+    M.header = new THREE.MeshStandardMaterial({ map: headerTex, roughness: 0.28, metalness: 0.9, side: THREE.DoubleSide });   // (both sides: you look into the open stubs)
 
     function canvasTex(w, h, draw) {
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
@@ -90,6 +90,16 @@
       out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
       out.computeBoundingSphere(); return out;
     }
+    // small parts of one material collected into a single mesh; mx, while set, is the frame they are given in
+    const bag = (parent, mat, cast) => {
+      const L = [], put = (g) => { L.push(f.mx ? g.applyMatrix4(f.mx) : g); return f; };
+      const f = (geo, x, y, z, rx, ry, rz) => put(geo.clone().applyMatrix4(new THREE.Matrix4().compose(V3(x || 0, y || 0, z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), V3(1, 1, 1))));
+      f.tube = (a, b, r, seg) => { const d = b.clone().sub(a), len = d.length(); return put(new THREE.CylinderGeometry(r, r, len, seg || 10).applyMatrix4(new THREE.Matrix4().compose(a.clone().lerp(b, 0.5), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize()), V3(1, 1, 1)))); };
+      f.run = (pts, r, n, seg) => put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n || 24, r, seg || 8, false));
+      f.done = () => (L.length ? add(parent, mergeGeos(L), mat, 0, 0, 0, 0, 0, 0, !!cast) : null);
+      return f;
+    };
+    const nutZ = new THREE.CylinderGeometry(0.011, 0.011, 0.012, 6).rotateX(Math.PI / 2), nutX = new THREE.CylinderGeometry(0.011, 0.011, 0.012, 6).rotateZ(Math.PI / 2), nutY = new THREE.CylinderGeometry(0.011, 0.011, 0.012, 6);
     // a lathe around the X axis from (radius, x) pairs
     function latheX(pr, seg) {
       const g = new THREE.LatheGeometry(pr.map(([r, x]) => new THREE.Vector2(r, x)), seg || 48);
@@ -224,8 +234,8 @@
       tubeAB(g, V3(-0.09, 0.73, -0.22), V3(-0.09, 0.73, 0.22), 0.016, M.blueA);
       // fuel pump on the front cover, hoses up to the hat
       { const fp = new THREE.CylinderGeometry(0.045, 0.045, 0.12, 16); fp.rotateX(Math.PI / 2); add(g, fp, M.blueA, -0.14, -0.08, -0.45); }
-      pipe(g, [V3(-0.14, -0.04, -0.5), V3(-0.22, 0.2, -0.5), V3(-0.18, 0.62, -0.32), V3(-0.09, 0.73, -0.22)], 0.012, M.hoseB, 20);
-      pipe(g, [V3(-0.1, -0.1, -0.5), V3(0.18, 0.1, -0.52), V3(0.2, 0.55, -0.35), V3(0.09, 0.72, -0.2)], 0.011, M.hoseR, 20);
+      pipe(g, [V3(-0.14, -0.04, -0.5), V3(-0.225, 0.2, -0.5), V3(-0.225, 0.58, -0.32), V3(-0.18, 0.72, -0.25), V3(-0.09, 0.73, -0.215)], 0.012, M.hoseB, 24);   // (round the blower's corner, not through it)
+      pipe(g, [V3(-0.1, -0.1, -0.5), V3(0.18, 0.1, -0.52), V3(0.225, 0.55, -0.34), V3(0.195, 0.68, -0.22), V3(0.12, 0.695, -0.16)], 0.011, M.hoseR, 24);
       // magneto at the back
       { const mg = new THREE.CylinderGeometry(0.05, 0.05, 0.14, 16); add(g, mg, M.polish, 0, 0.3, 0.42, -0.5, 0, 0); add(g, new THREE.CylinderGeometry(0.06, 0.05, 0.04, 16), M.redA, 0, 0.37, 0.46, -0.5, 0, 0); }
       // zoomie headers: four per bank out of the heads' exhaust ports, sweeping up and back (the inner banks straight up
@@ -240,7 +250,7 @@
           : [V3(px, py, zp), V3(px + sd * 0.11, py - 0.02, zp), V3(px + sd * 0.2, py + 0.22, zp + 0.08), V3(px + sd * 0.26, py + 0.5, zp + 0.26)];
         pipe(g, pts, 0.03, M.header, 18);
         const e = pts[3];
-        add(g, new THREE.TorusGeometry(0.03, 0.006, 6, 16), M.header, e.x, e.y, e.z, Math.PI / 2 - 0.5, 0, 0, false);
+        add(g, new THREE.TorusGeometry(0.03, 0.006, 6, 16), M.header, e.x, e.y, e.z, 0, 0, 0, false).quaternion.setFromUnitVectors(V3(0, 0, 1), new THREE.CatmullRomCurve3(pts).getTangent(1));      // (square to the pipe)
         tips.push(V3(ex + e.x, CY_H + e.y + 0.02, ez + e.z + 0.02));
       }
       // bellhousing / coupler at the back
@@ -299,6 +309,51 @@
         const cp = new THREE.CylinderGeometry(0.07, 0.07, 0.26, 16); cp.rotateX(Math.PI / 2); add(engG, cp, M.polish, sx * 0.53, CY_H - 0.04, -0.58);
       }
       splitZ = 0.85;
+    }
+    // detail on the engines, one mesh a material for all of them
+    {
+      const nut = bag(engG, M.chrome), web = bag(engG, M.hoseR), cast = bag(engG, M.cast), pol = bag(engG, M.polish), T = (x, y, z, rz) => new THREE.Matrix4().makeRotationZ(rz || 0).setPosition(x, y, z);
+      const brass = bag(engG, new THREE.MeshStandardMaterial({ color: 0xa98444, roughness: 0.4, metalness: 0.85 })), hoop = bag(engG, M.steel);
+      if (engine === 'v12') for (const ex of [-0.47, 0.47]) {
+        // the crankcase's webs and its split line with a row of studs, the glycol pipe along each bank's foot, the shielded
+        // ignition harness over the heads, a mesh in the intake's mouth, bands round the pipe, the nose's drive flange
+        const E = T(ex, CY_V, -0.55), all = (m) => { nut.mx = cast.mx = pol.mx = brass.mx = m; }, L2 = 0.93; all(E);
+        for (const sd of [-1, 1]) {
+          for (let k = 0; k < 7; k++) cast(rbox(0.024, 0.2, 0.034, 0.006), sd * 0.255, -0.06, -0.78 + k * 0.26);
+          cast(new THREE.BoxGeometry(0.03, 0.03, 2 * L2 - 0.1), sd * 0.256, -0.18, 0);
+          for (let k = 0; k < 14; k++) nut(nutY, sd * 0.262, -0.16, -0.82 + k * 0.126);
+          pol.tube(V3(sd * 0.272, 0.095, -0.8), V3(sd * 0.272, 0.095, 0.8), 0.027, 14); for (const z of [-0.8, 0.8]) pol(new THREE.SphereGeometry(0.03, 12, 8), sd * 0.268, 0.095, z);
+          for (const z of [-0.52, 0, 0.52]) nut(new THREE.CylinderGeometry(0.031, 0.031, 0.03, 18).rotateX(Math.PI / 2), sd * 0.272, 0.095, z);
+          all(E.clone().multiply(T(0, 0, 0, -sd * Math.PI / 6)));
+          brass.tube(V3(-sd * 0.158, 0.52, -0.8), V3(-sd * 0.158, 0.52, 0.82), 0.013, 10);
+          for (let k = 0; k < 6; k++) { const z = -0.7 + k * 0.29; brass.run([V3(-sd * 0.158, 0.52, z), V3(-sd * 0.178, 0.49, z + 0.02), V3(-sd * 0.165, 0.44, z + 0.03), V3(-sd * 0.14, 0.42, z + 0.03)], 0.0055, 5, 5); }
+          for (let k = 0; k < 8; k++) for (const e of [-1, 1]) nut(nutY, e * 0.137, 0.494, -0.84 + k * 0.24);
+          all(E);
+        }
+        pol(new THREE.CylinderGeometry(0.13, 0.15, 0.03, 28).rotateX(Math.PI / 2), 0, 0.03, -L2 - 0.195); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; nut(nutZ, Math.cos(a) * 0.1, 0.03 + Math.sin(a) * 0.1, -L2 - 0.215); }
+        for (let k = -2; k <= 2; k++) { const h = Math.sqrt(0.0095 - (k * 0.032) ** 2); nut.tube(V3(k * 0.032, 0.72 - h, -L2 - 0.132), V3(k * 0.032, 0.72 + h, -L2 - 0.132), 0.0025, 5); nut.tube(V3(-h, 0.72 + k * 0.032, -L2 - 0.128), V3(h, 0.72 + k * 0.032, -L2 - 0.128), 0.0025, 5); }
+        for (const [y, z] of [[0.815, -0.35], [0.822, 0.1]]) nut(new THREE.TorusGeometry(0.1015, 0.005, 6, 32), 0, y, z);
+        all(null);
+      } else for (const ex of [-0.53, 0.53]) for (const ez of [-1.1, -0.06]) {
+        // blower restraint straps (the rules want them: a backfire throws the blower), its end plate's screws, valve cover
+        // bolts, the main caps' cross bolts along the block
+        const E = T(ex, CY_H, ez), P = [[-0.205, 0.372], [-0.174, 0.43], [-0.174, 0.62], [-0.115, 0.673], [0.115, 0.673], [0.174, 0.62], [0.174, 0.43], [0.205, 0.372]];
+        nut.mx = web.mx = E;
+        for (const z of [-0.288, 0.288]) { for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i]; web(new THREE.BoxGeometry(Math.hypot(bx - ax, by - ay) + 0.005, 0.005, 0.044), (ax + bx) / 2, (ay + by) / 2, z, 0, 0, Math.atan2(by - ay, bx - ax)); } for (const sx of [-1, 1]) nut(rbox(0.014, 0.03, 0.052, 0.004), sx * 0.177, 0.46, z); }
+        for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) nut(nutZ, sx * 0.13, 0.44 + k * 0.058, -0.324);
+        for (const sd of [-1, 1]) { for (let k = 0; k < 5; k++) nut(nutX, sd * 0.224, -0.13, -0.28 + k * 0.14);
+          nut.mx = E.clone().multiply(T(0, 0, 0, -sd * Math.PI / 4)); for (let k = 0; k < 5; k++) for (const e of [-1, 1]) nut(nutY, e * 0.13, 0.563, -0.29 + k * 0.145); nut.mx = E; }
+        nut.mx = web.mx = null;
+      }
+      // short shafts from the rear engines' couplers into the splitter, each inside its scatter hoop
+      const z0 = engine === 'v12' ? 0.69 : 0.42, xe = engine === 'v12' ? 0.47 : 0.53, ye = engine === 'v12' ? CY_V + 0.05 : CY_H - 0.04;
+      for (const sx of [-1, 1]) { const a = V3(sx * xe, ye, z0), b = V3(sx * 0.47, 0.82, splitZ - 0.05); pol.tube(a, b, 0.045, 18); for (const t of [0.12, 0.88]) nut(new THREE.CylinderGeometry(0.062, 0.062, 0.03, 20).rotateX(Math.PI / 2), a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
+        const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2; hoop(new THREE.TorusGeometry(0.105, 0.014, 8, 28), mx, (a.y + b.y) / 2, mz); hoop.tube(V3(mx, (a.y + b.y) / 2 - 0.105, mz), V3(sx * 0.38, RAIL_Y + 0.08, mz), 0.02);
+        for (let k = 0; k < 8; k++) { const q = k * Math.PI / 4; nut(nutZ, sx * 0.47 + Math.cos(q) * 0.098, 0.82 + Math.sin(q) * 0.098, splitZ - 0.055); } }
+      // the splitter's middle bearing cap and the studs round its case
+      pol(new THREE.CylinderGeometry(0.1, 0.11, 0.03, 28).rotateX(Math.PI / 2), 0, 0.82, splitZ - 0.01); for (let k = 0; k < 6; k++) { const q = k * Math.PI / 3; nut(nutZ, Math.cos(q) * 0.078, 0.82 + Math.sin(q) * 0.078, splitZ - 0.03); }
+      for (const sx of [-1, 1]) for (const y of [0.66, 0.94]) for (const x of [0.17, 0.3, 0.55]) if (y < 0.7 || x < 0.4) nut(nutZ, sx * x, y, splitZ - 0.003);
+      nut.done(); web.done(); cast.done(); pol.done(); brass.done(); hoop.done();
     }
     // engine plates on the rails
     for (const z of [-1.46, 0.32]) add(model, new THREE.BoxGeometry(1.5, 0.03, 0.14), M.steel, 0, RAIL_Y + 0.095, z);
@@ -415,20 +470,39 @@
     add(model, rbox(0.16, 0.36, 0.62, 0.02), M.steel, 0, 0.58, zR + 0.62);
     add(model, new THREE.TorusGeometry(0.07, 0.025, 10, 20), M.chrome, 0, 0.51, zR + 0.95, 0, Math.PI / 2, 0);
 
-    // detail: the hitch's kill switch - its pull ring tied off to the sled's chain, the cable forward along the drawbar to
-    // the switch on the cage - the methanol tank behind the seat with its filler and breather, mirrors on the cage, numbers
-    // on the cage's back panel, a slow-moving-vehicle triangle under the tail lamp
+    // detail: the kill switch on the back of the final drive with its cable and pull ring (tied to the sled: if the hitch
+    // lets go it shuts the engines off), the housing's inspection cover; the methanol tank strapped down behind the seat with
+    // its filler, roll-over vent and feed line; the light bar's brackets, the front axle's steering ram, the skirts' quarter-
+    // turn fasteners; round the driver the hand throttle, reverser, pedals, belts on the seat and padding on the cage
     {
-      const kr = add(model, new THREE.TorusGeometry(0.035, 0.007, 8, 16), M.redA, 0, 0.81, zR + 0.9, Math.PI / 2, 0, 0);
-      add(model, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.81, zR + 0.9), V3(0.05, 0.8, zR + 0.6), V3(0.12, 0.9, zR + 0.3), V3(0.3, yFloor + 0.2, zc1)]), 24, 0.005, 6, false), M.steel, 0, 0, 0, 0, 0, 0, false); void kr;
-      add(cage, rbox(0.08, 0.1, 0.06, 0.015), M.redA, cx, yFloor + 0.2, zc1 + 0.02);
-      add(cage, rbox(0.5, 0.3, 0.2, 0.04), M.polish, 0, yFloor + 0.18, zc1 + 0.16);
-      add(cage, new THREE.CylinderGeometry(0.045, 0.045, 0.05, 16), M.redA, -0.14, yFloor + 0.35, zc1 + 0.16);
-      add(cage, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0.15, yFloor + 0.33, zc1 + 0.16), V3(0.2, yTop - 0.2, zc1 + 0.1), V3(0.22, yTop + 0.05, zc1 - 0.02)]), 12, 0.006, 6, false), M.black, 0, 0, 0, 0, 0, 0, false);
-      for (const sx of [-1, 1]) { tubeAB(cage, V3(sx * cx * 0.92, yTop - 0.1, zc0 + 0.12), V3(sx * (cx + 0.16), yTop - 0.06, zc0 + 0.06), 0.01, M.black); add(cage, rbox(0.03, 0.09, 0.14, 0.01), M.black, sx * (cx + 0.18), yTop - 0.06, zc0 + 0.06); add(cage, new THREE.PlaneGeometry(0.12, 0.07), M.polish, sx * (cx + 0.18), yTop - 0.06, zc0 - 0.012, 0, Math.PI, 0, false); }
-      const sm = new THREE.Shape(); sm.moveTo(-0.12, -0.07); sm.lineTo(0.12, -0.07); sm.lineTo(0, 0.14); sm.lineTo(-0.12, -0.07);
-      add(cage, new THREE.ShapeGeometry(sm), new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0x401000, roughness: 0.5 }), 0, yTop - 0.3, zc1 + 0.03, 0, 0, 0, false);
+      const nut = bag(model, M.chrome), red = bag(model, M.redA), pol = bag(model, M.polish), stl = bag(model, M.steel), blk = bag(model, M.black);
+      const zh = zR + 0.4;
+      pol(new THREE.CylinderGeometry(0.15, 0.158, 0.02, 32).rotateX(Math.PI / 2), 0, RR - 0.03, zh + 0.006); for (let k = 0; k < 10; k++) { const a = (k + 0.5) * Math.PI / 5; nut(nutZ, Math.cos(a) * 0.128, RR - 0.03 + Math.sin(a) * 0.128, zh + 0.02); }
+      red(rbox(0.1, 0.085, 0.06, 0.012), 0, RR + 0.2, zh + 0.026); nut(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 12), 0, RR + 0.15, zh + 0.03);
+      stl.run([V3(0, RR + 0.14, zh + 0.03), V3(0.005, RR + 0.08, zh + 0.045), V3(0, RR + 0.02, zh + 0.06), V3(0, RR - 0.015, zh + 0.068)], 0.0045, 14, 6); red(new THREE.TorusGeometry(0.034, 0.0065, 8, 22), 0, RR - 0.05, zh + 0.068);
+      const zt = zc1 + 0.17, yt = yFloor + 0.148;
+      pol(rbox(0.5, 0.3, 0.2, 0.04), 0, yt, zt); red(new THREE.CylinderGeometry(0.044, 0.044, 0.03, 20), -0.14, yt + 0.185, zt); nut(new THREE.CylinderGeometry(0.036, 0.04, 0.03, 20), -0.14, yt + 0.16, zt);
+      for (const sx of [-1, 1]) { stl(new THREE.BoxGeometry(0.035, 0.308, 0.208), sx * 0.175 + (sx < 0 ? -0.03 : 0.03), yt + 0.001, zt); stl(rbox(0.04, 0.03, 0.05, 0.006), sx * 0.205, yt - 0.135, zt + 0.12); }
+      blk.run([V3(0.1, yt + 0.14, zt), V3(0.1, yt + 0.26, zt), V3(0.13, yt + 0.31, zt + 0.02), V3(0.16, yt + 0.24, zt + 0.06), V3(0.16, yt + 0.05, zt + 0.112), V3(0.16, yt - 0.1, zt + 0.112)], 0.008, 24, 7);
+      for (const sx of [-1, 1]) blk(rbox(0.035, 0.1, 0.018, 0.005), sx * 0.3, 0.85, zW0 - 0.612);                                          // light bar brackets
+      { const y = RF + 0.05, z = zF + 0.125; pol.tube(V3(-0.45, y, z), V3(0.45, y, z), 0.013, 12); blk.tube(V3(-0.2, y, z), V3(0.2, y, z), 0.032, 18); for (const sx of [-1, 1]) { stl(rbox(0.04, 0.07, 0.09, 0.01), sx * 0.17, y - 0.02, zF + 0.09); stl(rbox(0.05, 0.05, 0.03, 0.008), sx * 0.45, y, z); } }
+      for (const sx of [-1, 1]) for (const y of [0.215, 0.505]) for (let k = 0; k < 8; k++) nut(new THREE.CylinderGeometry(0.013, 0.013, 0.006, 14).rotateZ(Math.PI / 2), sx * 0.661, y, skZ - skL / 2 + 0.12 + k * (skL - 0.24) / 7);
+      for (const sx of [-1, 1]) for (const x of [0.13]) stl(new THREE.TorusGeometry(0.072, 0.006, 6, 24), sx * x, 1.24, splitZ + 0.45, 0, Math.PI / 2);                          // the fire bottle's clamps
+      nut.done(); red.done(); pol.done(); stl.done(); blk.done();
+
+      const cb = bag(cage, M.black), cp = bag(cage, M.polish), cr2 = bag(cage, M.redA), pad = bag(cage, M.rubber);
+      cp(rbox(0.05, 0.04, 0.2, 0.01), 0.31, yFloor - 0.065, zS - 0.22);
+      for (const [x, z, h, lean, m] of [[0.297, zS - 0.26, 0.4, -0.3, cr2], [0.323, zS - 0.2, 0.33, 0.12, cb]]) { const a = V3(x, yFloor - 0.05, z), b = V3(x, yFloor - 0.05 + h * Math.cos(lean), z + h * Math.sin(lean)); cp.tube(a, b, 0.008, 10); m(new THREE.SphereGeometry(0.024, 16, 10), b.x, b.y, b.z); }   // throttle (red), reverser
+      for (const sx of [-1, 1]) { cp(rbox(0.08, 0.11, 0.012, 0.004), sx * 0.13, yFloor + 0.07, zS - 0.55, -0.45); cb.tube(V3(sx * 0.13, yFloor + 0.05, zS - 0.558), V3(sx * 0.13, yFloor - 0.09, zS - 0.5), 0.011);
+        pad.tube(V3(sx * cx * 0.92, yTop, zS - 0.02), V3(sx * cx * 0.92, yTop, zc1 - 0.09), 0.044, 16);
+        cr2(new THREE.BoxGeometry(0.05, 0.46, 0.006), sx * 0.09, yFloor + 0.36, zS + 0.252, -0.15); cr2(new THREE.BoxGeometry(0.2, 0.006, 0.05), sx * 0.12, yFloor + 0.043, zS + 0.09, 0, sx * 0.2); }
+      cp(new THREE.CylinderGeometry(0.036, 0.036, 0.014, 20), 0, yFloor + 0.05, zS + 0.07);                                                      // the harness's cam lock
+      { const e = V3(0, yFloor + 0.36 - 0.4 * Math.sin(0.55), zS - 0.36 - 0.4 * Math.cos(0.55)); cp(new THREE.SphereGeometry(0.027, 12, 8), 0, e.y, e.z); cp.tube(e, V3(0, yFloor - 0.09, zS - 0.585), 0.014, 10); }        // the steering column's joint and its shaft down to the valve under the floor (it ended in the air)
+      // toggles beside the dash: ignition for each engine and the pumps, a guard round them
+      cb(rbox(0.07, 0.16, 0.03, 0.008), 0.165, yFloor + 0.3, zS - 0.575, -0.75); for (let k = 0; k < 4; k++) { const q = (k - 1.5) * 0.036, y = yFloor + 0.3 + q * Math.cos(-0.75) + 0.0125, z = zS - 0.575 + q * Math.sin(-0.75) + 0.0125; cp.tube(V3(0.165, y, z), V3(0.165, y + 0.03, z + 0.016), 0.004, 8); }
+      cb.done(); cp.done(); cr2.done(); pad.done();
     }
+    // ---------------------------------------------------------------- wheels
     // ---------------------------------------------------------------- wheels
     // rear: 30.5L-32 cut pulling tyre - tall round-shouldered carcass and sharpened chevron bars. The bars' tips sit on the
     // physics radius (0.87, the R-2s' 0.915), the carcass the bar depth under it: drawn on the radius, the bars stood 5.5 cm
@@ -486,7 +560,13 @@
       const lip = new THREE.TorusGeometry(0.405, 0.024, 10, 56); lip.rotateY(Math.PI / 2); add(g, lip, M.polish, 0.33, 0, 0);
       const dish = new THREE.CylinderGeometry(0.23, 0.4, 0.2, 48, 1, true); dish.rotateZ(Math.PI / 2); add(g, dish, polishD, 0.23, 0, 0);
       const plate = new THREE.CylinderGeometry(0.23, 0.23, 0.02, 40); plate.rotateZ(Math.PI / 2); add(g, plate, M.polish, 0.13, 0, 0);
-      for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; const n = new THREE.CylinderGeometry(0.02, 0.02, 0.04, 6); n.rotateZ(Math.PI / 2); add(g, n, M.chrome, 0.15, Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0, 0, 0, false); }
+      // wheel nuts, the screws that pin the tyre's bead to the lip (at this pull the rim turns inside it otherwise), the
+      // planetary cover's studs, the valve
+      { const n = bag(g, M.chrome), big = new THREE.CylinderGeometry(0.02, 0.02, 0.04, 6).rotateZ(Math.PI / 2);
+        for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; n(big, 0.15, Math.cos(a) * 0.19, Math.sin(a) * 0.19); }
+        for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; n(nutX, 0.356, Math.cos(a) * 0.408, Math.sin(a) * 0.408); }
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; n(nutX, 0.389, Math.cos(a) * 0.075, Math.sin(a) * 0.075); }
+        n(new THREE.CylinderGeometry(0.005, 0.007, 0.05, 8), 0.27, 0.335, 0, 0, 0, -0.9); n.done(); }
       const hub = new THREE.CylinderGeometry(0.13, 0.17, 0.2, 32); hub.rotateZ(-Math.PI / 2); add(g, hub, M.polish, 0.24, 0, 0);
       const cap = new THREE.CylinderGeometry(0.1, 0.13, 0.05, 32); cap.rotateZ(-Math.PI / 2); add(g, cap, M.cast, 0.36, 0, 0);
       const barrel = new THREE.CylinderGeometry(0.4, 0.4, 0.66, 48, 1, true); barrel.rotateZ(Math.PI / 2); add(g, barrel, aluD, 0, 0, 0);
@@ -503,7 +583,8 @@
       const barrel = new THREE.CylinderGeometry(0.197, 0.197, 0.22, 40, 1, true); barrel.rotateZ(Math.PI / 2); add(g, barrel, polishD, -0.01, 0, 0);
       const plate = new THREE.CylinderGeometry(0.1, 0.1, 0.012, 32); plate.rotateZ(Math.PI / 2); add(g, plate, M.polish, 0.035, 0, 0);
       const hub = new THREE.CylinderGeometry(0.06, 0.09, 0.1, 24); hub.rotateZ(-Math.PI / 2); add(g, hub, M.polish, 0.06, 0, 0);
-      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; const n = new THREE.CylinderGeometry(0.012, 0.012, 0.03, 6); n.rotateZ(Math.PI / 2); add(g, n, M.chrome, 0.05, Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0, 0, 0, false); }
+      { const n = bag(g, M.chrome), nt = new THREE.CylinderGeometry(0.01, 0.01, 0.03, 6).rotateZ(Math.PI / 2); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; n(nt, 0.052, Math.cos(a) * 0.114, Math.sin(a) * 0.114); }
+        n(new THREE.CylinderGeometry(0.004, 0.005, 0.036, 8), 0.088, 0.165, 0, 0, 0, -0.9); n.done(); add(g, new THREE.CylinderGeometry(0.036, 0.04, 0.025, 20).rotateZ(-Math.PI / 2), M.redA, 0.118, 0, 0); }
     }
     const wheels = [];
     const cgToFront = opts.cgToFront || 3.408, cgToRear = opts.cgToRear || 1.392;
@@ -519,7 +600,7 @@
         stock = [add(spin, tyreF, M.rubber, 0, 0, 0)]; frontRim(spin);
         pkg = [add(spin, tyreFL, M.rubber, 0, 0, 0), add(spin, left ? flugL : flugR, M.rubber, 0, 0, 0)];
         // steering knuckle / spindle (turns with the wheel, doesn't spin)
-        add(flip, new THREE.BoxGeometry(0.06, 0.2, 0.12), M.steel, -0.13, 0, 0);
+        add(flip, mergeGeos([new THREE.BoxGeometry(0.06, 0.2, 0.12).translate(-0.13, 0, 0), new THREE.CylinderGeometry(0.034, 0.045, 0.16, 18).rotateZ(-Math.PI / 2).translate(-0.045, 0, 0)]), M.steel, 0, 0, 0);
       } else {
         add(spin, tyreR, M.rubber, 0, 0, 0); rearRim(spin);
         stock = [add(spin, left ? lugGeoL : lugGeoR, M.rubber, 0, 0, 0)]; pkg = [add(spin, left ? deepGeoL : deepGeoR, M.rubber, 0, 0, 0)];

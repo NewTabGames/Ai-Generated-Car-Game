@@ -48,6 +48,14 @@
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
       return m;
     };
+    // (small parts laid out one by one, then drawn as one mesh: geo at x, y, z, turned rx, ry, rz; putN: stood up along a normal)
+    const put = (geo, x, y, z, rx, ry, rz) => { const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x || 0, y || 0, z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), new THREE.Vector3(1, 1, 1))); return g; };
+    const putN = (geo, p, n, off) => { const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(n, off || 0), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n), new THREE.Vector3(1, 1, 1))); return g; };
+    const rodG = (a, b, r, seg) => { const d = b.clone().sub(a), l = d.length(); return putN(new THREE.CylinderGeometry(r, r, l, seg || 8), a.clone().add(b).multiplyScalar(0.5), d.normalize()); };
+    const wire = (pts, r, seg, n, shut) => put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, !!shut), n || pts.length * 5, r, seg || 6, !!shut));
+    const bx = (w, h, d, r) => { r = Math.max(0.0015, Math.min(r, w / 2 - 5e-4, h / 2 - 5e-4, d / 2 - 5e-4)); const s = new THREE.Shape(), a = w / 2 - r, b = h / 2 - r; s.moveTo(-a, -b); s.lineTo(-a, b); s.lineTo(a, b); s.lineTo(a, -b); s.lineTo(-a, -b); const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-3, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 1, curveSegments: 1 }); g.translate(0, 0, -(d - 2 * r) / 2); return g; };
+    function mergeG(list) { const gs = list.map((g) => (g.index ? g.toNonIndexed() : g)); let n = 0; for (const g of gs) n += g.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0; for (const g of gs) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
+      const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); return m; }
     // a body from sections along z (superellipse), half-width w, from yb to yt
     function loft(secs, seg) {
       const N = seg || 24, pos = [], idx = [];
@@ -92,9 +100,14 @@
     add(body, rbox(0.15, 0.035, 0.05, 0.012), M.paint, 0, crownY, 0);
     const legs = [-1, 1].map((sx) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12), M.paint); m.castShadow = true; dyn.add(m); return { m, sx }; });
     const bearings = [-1, 1].map((sx) => { const m = add(dyn, rbox(0.035, 0.05, 0.05, 0.01), M.paint, 0, 0, 0); return { m, sx }; });
-    tubeAB(body, V3(0, crownY, 0), V3(0, 0.94, -0.01), 0.0145, M.paint, 14);
-    add(body, new THREE.CylinderGeometry(0.019, 0.019, 0.03, 16), M.alu, 0, crownY + 0.21, -0.004);
-    add(body, rbox(0.01, 0.02, 0.025, 0.004), M.alu, 0.022, crownY + 0.21, 0);
+    // (the housings' split caps: a saddle clamp under each, its two bolts, the bearing's race round the axle)
+    for (const b of bearings) { const g = [put(new THREE.TorusGeometry(0.0165, 0.0035, 6, 20).rotateY(Math.PI / 2), b.sx * 0.0175, 0, 0)]; for (const dz of [-0.018, 0.018]) g.push(put(new THREE.CylinderGeometry(0.0048, 0.0048, 0.012, 6), 0, -0.029, dz), put(new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 10), 0, -0.024, dz)); g.push(put(bx(0.037, 0.003, 0.052, 0.001), 0, -0.004, 0)); add(b.m, mergeG(g), M.alu, 0, 0, 0, 0, 0, 0, false); }
+    // (the frame's neck up to the clamp, the polished post out of it up to the saddle; the clamp's quick-release: a cam
+    // lever folded round it, its nut on the other side)
+    const postZ = (y) => -0.01 * (y - crownY) / (0.94 - crownY), postP = (y) => V3(0, y, postZ(y));
+    tubeAB(body, postP(crownY), postP(crownY + 0.18), 0.0165, M.paint, 14); tubeAB(body, postP(crownY + 0.17), postP(0.945), 0.0135, M.alu, 14);
+    { const y = crownY + 0.178, z = postZ(y), g = [put(new THREE.CylinderGeometry(0.0205, 0.0205, 0.026, 18), 0, y, z), put(bx(0.018, 0.024, 0.024, 0.003), 0, y, z + 0.024), put(cylX(0.004, 0.004, 0.046, 8), 0, y, z + 0.028), put(cylX(0.007, 0.007, 0.008, 6), -0.019, y, z + 0.028), put(cylX(0.0075, 0.0075, 0.012, 12), 0.021, y, z + 0.028), wire([V3(0.024, y, z + 0.028), V3(0.03, y + 0.002, z + 0.018), V3(0.031, y + 0.004, z - 0.006), V3(0.026, y + 0.006, z - 0.022)], 0.0042, 6, 12)];
+      add(body, mergeG(g), M.alu, 0, 0, 0); const mk = []; for (let k = 0; k < 4; k++) mk.push(put(new THREE.CylinderGeometry(0.0138, 0.0138, 0.0016, 14), 0, y + 0.026 + k * 0.014, postZ(y + 0.026 + k * 0.014))); add(body, mergeG(mk), M.black, 0, 0, 0, 0, 0, 0, false); }     // (the post's height marks)
     // (the saddle: a long, narrow, upswept seat on its base, yellow bumpers front and back, the handle under its nose)
     const saddle = loft([{ z: -0.15, w: 0.035, yb: 0.975, yt: 1.005, n: 2.2 }, { z: -0.12, w: 0.05, yb: 0.955, yt: 0.995, n: 2.4 }, { z: -0.04, w: 0.055, yb: 0.948, yt: 0.982, n: 2.6 },
       { z: 0.04, w: 0.075, yb: 0.948, yt: 0.982, n: 2.6 }, { z: 0.1, w: 0.075, yb: 0.955, yt: 0.995, n: 2.6 }, { z: 0.135, w: 0.06, yb: 0.97, yt: 1.008, n: 2.4 }]);
@@ -102,13 +115,12 @@
     add(body, rbox(0.09, 0.03, 0.04, 0.012), M.yellow, 0, 0.99, -0.16);
     add(body, rbox(0.12, 0.035, 0.04, 0.014), M.yellow, 0, 0.995, 0.145);
     add(body, rbox(0.11, 0.012, 0.24, 0.005), M.black, 0, 0.942, 0.0);
-    // detail: the height marks up the seat post, the saddle's stitched seam round its edge, a red reflector on the back
-    // bumper, the bolts through the bumpers
-    for (let k = 0; k < 6; k++) add(body, new THREE.BoxGeometry(0.031, 0.002, 0.004), M.black, 0, crownY + 0.25 + k * 0.025, -0.012 - (crownY + 0.25 + k * 0.025 - crownY) * 0.0175, 0, 0, 0, false);
-    { const pts = []; for (let k = 0; k <= 32; k++) { const a = k / 32 * Math.PI * 2, z = 0.0 + Math.cos(a) * 0.14, x = Math.sin(a) * (z > 0 ? 0.072 : 0.052); pts.push(V3(x, 0.968, z)); }
-      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, 0.0018, 4, true), M.yellow, 0, 0, 0, 0, 0, 0, false); }
+    // detail: the welt stitched round the saddle between the bumpers, the grab handle under its nose, the seat plate's four
+    // bolts and the bumpers' screws, a red reflector on the back; the crown's top bolts
+    { const g = []; for (const sx of [-1, 1]) { const p = []; for (const [z, w, y] of [[-0.128, 0.047, 0.976], [-0.085, 0.0535, 0.969], [-0.04, 0.0558, 0.965], [0, 0.066, 0.965], [0.04, 0.0758, 0.965], [0.1, 0.0758, 0.975], [0.122, 0.069, 0.982]]) p.push(V3(sx * w, y, z)); g.push(wire(p, 0.0022, 5, 26)); } add(body, mergeG(g), M.yellow, 0, 0, 0, 0, 0, 0, false);
+      const h = [wire([V3(-0.032, 0.972, -0.15), V3(-0.034, 0.945, -0.168), V3(-0.026, 0.928, -0.178), V3(0, 0.924, -0.181), V3(0.026, 0.928, -0.178), V3(0.034, 0.945, -0.168), V3(0.032, 0.972, -0.15)], 0.0065, 8, 32), put(bx(0.05, 0.03, 0.07, 0.006), 0, 0.93, postZ(0.93))]; add(body, mergeG(h), M.black, 0, 0, 0);
+      const b = []; for (const [x, z] of [[-0.036, -0.1805], [0.036, -0.1805], [-0.045, 0.1655], [0.045, 0.1655]]) b.push(put(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 8).rotateX(Math.PI / 2), x, 0.994, z)); for (const sx of [-1, 1]) { for (const z of [-0.055, 0.055]) b.push(put(new THREE.CylinderGeometry(0.006, 0.006, 0.008, 6), sx * 0.038, 0.934, z)); b.push(put(new THREE.CylinderGeometry(0.006, 0.006, 0.008, 6), sx * 0.055, crownY + 0.02, 0)); } add(body, mergeG(b), M.alu, 0, 0, 0, 0, 0, 0, false); }
     add(body, rbox(0.05, 0.018, 0.004, 0.004), new THREE.MeshStandardMaterial({ color: 0x8a0808, emissive: 0x3a0404, roughness: 0.3 }), 0, 0.995, 0.166, 0, 0, 0, false);
-    for (const [x, z] of [[-0.03, -0.18], [0.03, -0.18], [-0.04, 0.166], [0.04, 0.166]]) add(body, new THREE.CylinderGeometry(0.004, 0.004, 0.004, 6).rotateX(Math.PI / 2), M.alu, x, 0.99, z, 0, 0, 0, false);
 
     // ---------------------------------------------------------------- the wheel: hub, 36 spokes, the rim, the tyre - drawn
     // at the middle of the physics' four, turning with them; the cranks and pedals on the hub (the pedals kept level)
@@ -117,7 +129,7 @@
     const W = 0.054, rimR = R - W, tyreStock = [], tyreKnob = [];   // (the rim at the tyre's bead: further out it sat buried in the tyre, the spokes running into rubber)
     { const tyre = new THREE.TorusGeometry(R - W * 0.5, W * 0.5, 14, 64); tyre.rotateY(Math.PI / 2); tyreStock.push(add(spin, tyre, M.rubber, 0, 0, 0));
       // (a block tread round the crown)
-      const N = 72; for (let k = 0; k < N; k++) for (const ox of (k & 1 ? [-0.012, 0.012] : [0])) { const b = add(spin, new THREE.BoxGeometry(0.012, 0.005, 0.014), M.rubber, ox, 0, 0, 0, 0, 0, false); b.geometry.translate(0, R - 0.002, 0); b.rotation.x = k * 2 * Math.PI / N; tyreStock.push(b); }
+      const N = 72, tb = []; for (let k = 0; k < N; k++) for (const ox of (k & 1 ? [-0.012, 0.012] : [0])) { const b = new THREE.BoxGeometry(0.012, 0.005, 0.014); b.translate(ox, R - 0.002, 0); tb.push(put(b, 0, 0, 0, k * 2 * Math.PI / N)); } tyreStock.push(add(spin, mergeG(tb), M.rubber, 0, 0, 0, 0, 0, 0, false));
       // (the off-road package: a mountain-unicycle knobby - a carcass under tall square knobs, three across the crown and
       // four down the shoulders in turn, one merged mesh; shown in place of the street tyre by setTires. The knob tops on
       // the physics' radius, their feet sunk in the carcass)
@@ -141,20 +153,29 @@
         const d = p1.clone().sub(p0), g = new THREE.CylinderGeometry(0.0012, 0.0012, d.length(), 4);
         g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); g.translate((p0.x + p1.x) / 2, (p0.y + p1.y) / 2, (p0.z + p1.z) / 2); sp.push(g);
       }
-      for (const g of sp) add(spin, g, M.spoke, 0, 0, 0, 0, 0, 0, false);
+      add(spin, mergeG(sp), M.spoke, 0, 0, 0, 0, 0, 0, false);
+      // (their brass nipples at the rim, the spoke heads round the flanges, the valve; amber reflectors clipped across two pairs)
+      { const g = [], q = [], am = []; for (let k = 0; k < 36; k++) { const a = k * 2 * Math.PI / 36, sx = k & 1 ? 1 : -1, a0 = a + (k % 4 < 2 ? 0.35 : -0.35), c = new THREE.CylinderGeometry(0.0024, 0.0028, 0.014, 6); c.translate(0, rimR - 0.013, 0); g.push(put(c, sx * 0.006, 0, 0, a)); g.push(put(cylX(0.0024, 0.0024, 0.003, 5), sx * 0.0385, Math.cos(a0) * 0.028, Math.sin(a0) * 0.028)); }
+        const v = new THREE.CylinderGeometry(0.0032, 0.0038, 0.034, 8); v.translate(0, rimR - 0.022, 0); q.push(put(v, 0, 0, 0, 0.087)); const vc = new THREE.CylinderGeometry(0.0045, 0.0045, 0.01, 8); vc.translate(0, rimR - 0.04, 0); q.push(put(vc, 0, 0, 0, 0.087));
+        for (const a of [1.2, 1.2 + Math.PI]) for (const sx of [-1, 1]) { const b = bx(0.005, 0.022, 0.062, 0.002); b.translate(sx * 0.0125, rimR * 0.66, 0); am.push(put(b, 0, 0, 0, a)); }
+        add(spin, mergeG(g), M.rim, 0, 0, 0, 0, 0, 0, false); add(spin, mergeG(q), M.black, 0, 0, 0, 0, 0, 0, false); add(spin, mergeG(am), new THREE.MeshStandardMaterial({ color: 0xc86a08, emissive: 0x3a1a00, roughness: 0.25 }), 0, 0, 0, 0, 0, 0, false); }
     }
     const CR = 0.125, pedals = [];
     // (geared: the cranks on their own axle through the hub, the fat hub shell round the gears)
     const crankG = GEAR ? new THREE.Group() : spin; let crankA = 0, lastSpin = 0;
-    if (GEAR) { hub.add(crankG); add(spin, cylX(0.05, 0.05, 0.08, 24), M.alu, 0, 0, 0); for (const sx of [-1, 1]) add(spin, cylX(0.042, 0.042, 0.01, 24), M.black, sx * 0.043, 0, 0); }
+    if (GEAR) { hub.add(crankG); add(spin, cylX(0.05, 0.05, 0.08, 24), M.alu, 0, 0, 0); for (const sx of [-1, 1]) add(spin, cylX(0.042, 0.042, 0.01, 24), M.black, sx * 0.043, 0, 0);
+      // (the shell's ribs and its cover bolts; the grease port)
+      const g = []; for (const x of [-0.024, -0.008, 0.008, 0.024]) g.push(put(cylX(0.0535, 0.0535, 0.005, 28), x, 0, 0)); for (const sx of [-1, 1]) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.push(put(cylX(0.0032, 0.0032, 0.004, 6), sx * 0.049, Math.cos(a) * 0.036, Math.sin(a) * 0.036)); } add(spin, mergeG(g), M.rim, 0, 0, 0, 0, 0, 0, false); }
     for (const sx of [-1, 1]) {
       // (the cranks opposite each other, the left one down at the start)
       const arm = add(crankG, rbox(0.018, CR + 0.03, 0.014, 0.006), M.black, sx * 0.075, sx < 0 ? -CR / 2 : CR / 2, 0);
       void arm;
+      // (the crank's bolt in its recess on the axle, the eye the pedal screws into)
+      { const y0 = sx < 0 ? 1 : -1, g = [put(cylX(0.0125, 0.0125, 0.008, 16), sx * 0.083, 0, 0), put(cylX(0.0065, 0.0065, 0.012, 6), sx * 0.085, 0, 0), put(cylX(0.009, 0.009, 0.006, 6), sx * 0.066, -y0 * CR, 0)]; add(crankG, mergeG(g), M.alu, 0, 0, 0, 0, 0, 0, false); }
       const pd = new THREE.Group(); dyn.add(pd);
-      add(pd, rbox(0.1, 0.018, 0.09, 0.006), M.black, sx * 0.05, 0, 0);
-      for (const dz of [-0.04, 0.04]) add(pd, rbox(0.1, 0.006, 0.006, 0.002), M.alu, sx * 0.05, 0.01, dz, 0, 0, 0, false);
-      add(pd, cylX(0.007, 0.007, 0.03, 8), M.alu, -sx * 0.005, 0, 0);
+      // (a platform pedal: an open cage of rails round the axle's barrel, grip pins top and bottom, an amber reflector each end)
+      { const g = [put(cylX(0.012, 0.0145, 0.096, 14), sx * 0.052, 0, 0)], p = [], am = []; for (const dz of [-0.041, 0.041]) { g.push(put(bx(0.1, 0.018, 0.009, 0.003), sx * 0.05, 0, dz)); am.push(put(bx(0.044, 0.01, 0.004, 0.0015), sx * 0.05, 0, dz * 1.12)); for (const dx of [0.012, 0.037, 0.063, 0.088]) p.push(put(new THREE.CylinderGeometry(0.0022, 0.0026, 0.026, 6), sx * dx, 0, dz)); } for (const dx of [0.005, 0.095]) g.push(put(bx(0.01, 0.016, 0.084, 0.003), sx * dx, 0, 0));
+        p.push(put(cylX(0.007, 0.007, 0.03, 10), -sx * 0.008, 0, 0)); add(pd, mergeG(g), M.black, 0, 0, 0); add(pd, mergeG(p), M.alu, 0, 0, 0, 0, 0, 0, false); add(pd, mergeG(am), new THREE.MeshStandardMaterial({ color: 0xc86a08, emissive: 0x3a1a00, roughness: 0.25 }), 0, 0, 0, 0, 0, 0, false); }
       pedals.push({ g: pd, sx, a0: sx < 0 ? Math.PI : 0 });
     }
 
@@ -181,6 +202,12 @@
       add(body, rbox(0.1, 0.012, 0.42, 0.004), M.black, 0, 0.935, 0.43);
       add(body, cylZ(0.04, 0.04, 0.24, 18), M.paint, 0, 0.89, 0.4);
       for (const dz of [0.33, 0.47]) add(body, new THREE.TorusGeometry(0.042, 0.004, 6, 18), M.alu, 0, 0.89, dz);
+      // (detail: the intake's wire guard, the engine's mounting feet, the glow-plug box and its lead, the fuel line up from the
+      // tank with its clips, the hot end's flange bolts and the exhaust-temperature probe, the tank's filler)
+      { const g = [], k = [], ch = []; for (const r of [0.028, 0.052, 0.074]) ch.push(put(new THREE.TorusGeometry(r, 0.0014, 4, 28), 0, 0, 0.0 - (0.08 - r) * 0.22)); for (let q = 0; q < 6; q++) { const a = q * Math.PI / 6, c = Math.cos(a), n = Math.sin(a); ch.push(wire([V3(-c * 0.083, -n * 0.083, 0.004), V3(-c * 0.04, -n * 0.04, -0.01), V3(0, 0, -0.0165), V3(c * 0.04, n * 0.04, -0.01), V3(c * 0.083, n * 0.083, 0.004)], 0.0014, 4, 12)); }
+        for (const z of [0.1, 0.36]) k.push(put(bx(0.07, 0.03, 0.03, 0.004), 0, -0.064, z)); k.push(put(bx(0.035, 0.028, 0.07, 0.005), 0.044, 0.052, 0.2, 0, 0, -0.7)); k.push(wire([V3(0.056, 0.06, 0.24), V3(0.06, 0.058, 0.28), V3(0.05, 0.05, 0.33), V3(0.038, 0.044, 0.37)], 0.0028, 5, 14)); k.push(wire([V3(0.02, -0.075, 0.09), V3(0.062, -0.09, 0.1), V3(0.085, -0.045, 0.13), V3(0.072, 0.0, 0.16), V3(0.058, 0.016, 0.18)], 0.0045, 6, 20));
+        for (let q = 0; q < 12; q++) { const a = q * Math.PI / 6; g.push(put(cylZ(0.004, 0.004, 0.012, 6), Math.cos(a) * 0.0585, Math.sin(a) * 0.0585, zN + 0.002)); } g.push(put(cylZ(0.0645, 0.0645, 0.006, 28), 0, 0, zN - 0.006)); g.push(putN(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 8), V3(-0.036, 0.036, zN + 0.045), V3(-0.7, 0.7, 0.1).normalize(), 0.012)); g.push(put(cylX(0.009, 0.009, 0.012, 12), 0.062, 0.016, 0.18), put(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 14), 0, -0.062, 0.05));
+        add(jg, mergeG(ch), M.spoke, 0, 0, 0, 0, 0, 0, false); add(jg, mergeG(k), M.black, 0, 0, 0); add(jg, mergeG(g), M.rim, 0, 0, 0); add(body, mergeG([put(cylX(0.013, 0.015, 0.02, 14), 0.044, 0.894, 0.4), put(cylX(0.018, 0.018, 0.008, 14), 0.055, 0.894, 0.4)]), M.alu, 0, 0, 0); }
       const flameMat = (core) => new THREE.ShaderMaterial({
         uniforms: { uAB: { value: 0 }, uThr: { value: 0 }, uT: { value: 0 }, uCore: { value: core ? 1 : 0 } },
         vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
@@ -208,14 +235,24 @@
     const rider = new THREE.Group(); body.add(rider);
     const hip = V3(0, 1.04, 0.025), lean = 0.12;
     const tor = (x, y, z) => V3(hip.x + x, hip.y + y * Math.cos(lean) + z * Math.sin(lean), hip.z - y * Math.sin(lean) + z * Math.cos(lean));
-    { const torso = [[-0.04, 0.15, 0.09, 0.1], [0.1, 0.145, 0.09, 0.09], [0.26, 0.16, 0.1, 0.09], [0.4, 0.19, 0.09, 0.09], [0.48, 0.18, 0.07, 0.08], [0.53, 0.08, 0.05, 0.05]];
+    { const torso = [[0.05, 0.138, 0.08, 0.082], [0.1, 0.145, 0.09, 0.09], [0.26, 0.16, 0.1, 0.09], [0.4, 0.19, 0.09, 0.09], [0.48, 0.18, 0.07, 0.08], [0.53, 0.08, 0.05, 0.05]];
       const tg = loft(torso.map(([hh, w, dF, dB]) => ({ z: hh, w, yb: -dB, yt: dF, n: 2.6 })), 24); tg.rotateX(-Math.PI / 2); tg.rotateX(-lean);
       add(rider, tg, M.shirt, hip.x, hip.y, hip.z);
-      add(rider, loft([{ z: -0.08, w: 0.15, yb: -0.09, yt: 0.09, n: 2.4 }, { z: 0.08, w: 0.16, yb: -0.1, yt: 0.1, n: 2.4 }], 20).rotateX(-Math.PI / 2), M.jeans, hip.x, hip.y + 0.02, hip.z); }
+      add(rider, loft([{ z: -0.075, w: 0.1, yb: -0.07, yt: 0.06, n: 2.4 }, { z: -0.055, w: 0.142, yb: -0.095, yt: 0.082, n: 2.4 }, { z: 0.0, w: 0.156, yb: -0.105, yt: 0.095, n: 2.4 }, { z: 0.08, w: 0.15, yb: -0.088, yt: 0.1, n: 2.4 }], 24).rotateX(-Math.PI / 2), M.jeans, hip.x, hip.y + 0.02, hip.z); }
     const neck = tor(0, 0.58, 0), hd = tor(0, 0.71, -0.01);
     add(rider, new THREE.CylinderGeometry(0.045, 0.05, 0.12, 12), M.skin, neck.x, neck.y, neck.z, -lean, 0, 0);
     add(rider, new THREE.SphereGeometry(0.1, 20, 14), M.skin, hd.x, hd.y, hd.z);
-    { const hm = add(rider, new THREE.SphereGeometry(0.118, 22, 14, 0, Math.PI * 2, 0, 1.75), M.helmet, hd.x, hd.y + 0.012, hd.z + 0.01); hm.scale.set(0.95, 1, 1.1); }
+    { const hm = add(rider, new THREE.SphereGeometry(0.118, 22, 14, 0, Math.PI * 2, 0, 1.75), M.helmet, hd.x, hd.y + 0.012, hd.z + 0.01); hm.scale.set(0.95, 1, 1.1);
+      // (the skate helmet's vents, its brim and chin strap; ears; the jeans' belt and buckle, the shirt's collar)
+      const k = [], sk = [], C = V3(hd.x, hd.y + 0.012, hd.z + 0.01), on = (th, ph, o) => { const n = V3(Math.sin(th) * Math.sin(ph) * 0.95, Math.cos(th), -Math.sin(th) * Math.cos(ph) * 1.1); return [C.clone().addScaledVector(n, 0.118 + (o || 0)), n.normalize()]; };
+      for (const ph of [-0.62, 0, 0.62]) for (const th of [0.5, 0.88]) { const [p, n] = on(th, ph, 0); k.push(putN(new THREE.SphereGeometry(0.014, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.75, 0.12, 1.25), p, n, -0.0004)); const [q, m] = on(th, ph + Math.PI, 0); k.push(putN(new THREE.SphereGeometry(0.014, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.75, 0.12, 1.25), q, m, -0.0004)); }
+      { const p = []; for (let q = 0; q <= 32; q++) { const a = q / 32 * Math.PI * 2; p.push(V3(C.x + Math.sin(a) * 0.1105, C.y - 0.0205, C.z - Math.cos(a) * 0.128)); } k.push(wire(p, 0.0045, 6, 44, true)); }
+      for (const sx of [-1, 1]) { k.push(wire([V3(hd.x + sx * 0.101, hd.y - 0.01, hd.z - 0.012), V3(hd.x + sx * 0.092, hd.y - 0.055, hd.z - 0.02), V3(hd.x + sx * 0.05, hd.y - 0.092, hd.z - 0.036), V3(hd.x, hd.y - 0.099, hd.z - 0.042)], 0.0042, 5, 16)); sk.push(put(new THREE.SphereGeometry(0.02, 10, 8).scale(0.45, 1, 0.75), hd.x + sx * 0.1, hd.y - 0.024, hd.z + 0.014)); }
+      if (!JET) { for (const sx of [-1, 1]) { const g = new THREE.SphereGeometry(0.1045, 14, 6, -Math.PI / 2 + sx * 0.42 - 0.31, 0.62, 1.52, 0.33); k.push(put(g, hd.x, hd.y, hd.z)); } k.push(put(bx(0.03, 0.006, 0.006, 0.002), hd.x, hd.y - 0.002, hd.z - 0.104)); for (const sx of [-1, 1]) k.push(wire([V3(hd.x + sx * 0.07, hd.y, hd.z - 0.076), V3(hd.x + sx * 0.095, hd.y - 0.002, hd.z - 0.04), V3(hd.x + sx * 0.103, hd.y - 0.008, hd.z + 0.005)], 0.0032, 5, 10)); }
+      sk.push(put(new THREE.SphereGeometry(0.017, 10, 8).scale(0.75, 1, 1), hd.x, hd.y - 0.03, hd.z - 0.1));      // (the nose)
+      { const p = []; for (let q = 0; q <= 28; q++) { const a = q / 28 * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), e = 2 / 2.4; p.push(V3(hip.x + 0.151 * Math.sign(c) * Math.pow(Math.abs(c), e), hip.y + 0.088, hip.z - (n > 0 ? 0.1 : 0.09) * Math.sign(n) * Math.pow(Math.abs(n), e))); } const g = put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, true), 40, 0.007, 6, true)); g.applyMatrix4(new THREE.Matrix4().makeTranslation(0, -(hip.y + 0.088), 0)); g.scale(1, 2.2, 1); g.translate(0, hip.y + 0.088, 0); k.push(g); }
+      add(rider, mergeG(k), M.black, 0, 0, 0); add(rider, mergeG(sk), M.skin, 0, 0, 0); add(rider, put(bx(0.036, 0.03, 0.008, 0.002), hip.x, hip.y + 0.088, hip.z - 0.108), M.alu, 0, 0, 0, 0, 0, 0, false); }
+    const pads = [];                          // (the elbow pads and wrist guards, gathered as the arms are laid)
     if (JET) { for (const sx of [-1, 1]) add(rider, cylZ(0.026, 0.026, 0.03, 14), M.visor, hd.x + sx * 0.04, hd.y + 0.01, hd.z - 0.095); add(rider, new THREE.TorusGeometry(0.104, 0.007, 6, 24), M.black, hd.x, hd.y + 0.01, hd.z, 0, 0, 0); }
     const limb = (a, c, l1, l2, pole, r0, r1, r2, mat) => {
       const d = c.clone().sub(a), len = Math.min(d.length(), l1 + l2 - 1e-3), dir = d.normalize();
@@ -231,13 +268,20 @@
       const L = limb(sh, hand, 0.3, 0.29, JET && sx < 0 ? V3(-0.6, 0, 0.6) : V3(0, -0.5, 0.4));
       seg(rider, sh, L.j, 0.045, 0.04, M.shirt); seg(rider, L.j, L.e, 0.038, 0.032, M.skin);
       add(rider, new THREE.SphereGeometry(0.038, 10, 8), M.skin, L.e.x, L.e.y, L.e.z);
+      // (a hard cup out over the elbow on its two straps, a splinted guard round the wrist)
+      const up = L.j.clone().sub(sh).normalize(), fo = L.e.clone().sub(L.j).normalize(), out = up.clone().sub(fo).normalize(), ring = (p, d, r, l) => pads.push(putN(new THREE.CylinderGeometry(r, r, l, 14), p, d));
+      pads.push(putN(new THREE.SphereGeometry(0.05, 14, 6, 0, Math.PI * 2, 0, 1.25).scale(0.9, 1, 1), L.j.clone().addScaledVector(out, 0.004), out)); ring(L.j.clone().addScaledVector(up, -0.05), up, 0.0445, 0.024); ring(L.j.clone().addScaledVector(fo, 0.05), fo, 0.0405, 0.024); ring(L.e.clone().addScaledVector(fo, -0.055), fo, 0.0365, 0.07);
     }
+    add(rider, mergeG(pads), M.black, 0, 0, 0);
     // legs: rods placed each frame, hip to knee to the pedal
     const rodGeo = new THREE.CylinderGeometry(1, 1, 1, 12);
     const legRig = [-1, 1].map((sx) => {
       const mk = (mat) => { const m = new THREE.Mesh(rodGeo, mat); m.castShadow = true; rider.add(m); return m; };
       const knee = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), M.jeans); knee.castShadow = true; rider.add(knee);
       const shoe = new THREE.Mesh(rbox(0.1, 0.07, 0.26, 0.03), M.shoe); shoe.castShadow = true; rider.add(shoe);
+      // (the shoe's rubber sole and heel tab, its laces across the tongue; the knee pad's cup and straps)
+      { const s = [put(bx(0.104, 0.018, 0.264, 0.006), 0, -0.03, 0), put(bx(0.04, 0.04, 0.006, 0.002), 0, 0.012, 0.128)]; for (let k = 0; k < 4; k++) s.push(put(bx(0.056, 0.004, 0.008, 0.0015), 0, 0.036, -0.075 + k * 0.022, 0, k & 1 ? 0.25 : -0.25)); s.push(put(bx(0.105, 0.028, 0.04, 0.004), 0, -0.012, -0.112)); const m = new THREE.Mesh(mergeG(s), M.sole || (M.sole = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.8 }))); m.castShadow = true; shoe.add(m);
+        const kp = new THREE.Mesh(putN(new THREE.SphereGeometry(0.066, 16, 7, 0, Math.PI * 2, 0, 1.2).scale(0.92, 1, 1.05), V3(0, 0, 0), V3(sx * 0.12, 0.25, -1).normalize()), M.black); kp.castShadow = true; knee.add(kp); }
       return { sx, thigh: mk(M.jeans), shin: mk(M.jeans), knee, shoe };
     });
     const _u = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3();

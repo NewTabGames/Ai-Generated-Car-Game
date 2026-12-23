@@ -303,7 +303,7 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
       });
       this.light = new THREE.PointLight(0xff7a2a, 0, 6, 2);
       for (const t of tips) this.light.position.add(t);
-      this.light.position.multiplyScalar(1 / tips.length);
+      this.light.position.multiplyScalar(1 / (tips.length || 1));
       parent.add(this.light);
       this.t = 0; this.lvl = 0;
     }
