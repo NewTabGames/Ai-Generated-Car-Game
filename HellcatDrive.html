@@ -14419,7 +14419,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       }
       void wing;
       // detail: the wipers at the windscreen's foot, the flush door handles, the fuel door, the shark fin, a red tow strap,
-      // and inside: the rear-view mirror and the sun visors
+      // and inside: the rear-view mirror
       wiper(body, g, 0.55, ZW + 0.06, -0.12, ZW + 0.11, V3(0, -1, 0));
       wiper(body, g, -0.05, ZW + 0.06, -0.72, ZW + 0.11, V3(0, -1, 0));
       for (const sx of [-1, 1]) { const h = hitAt(g, V3(-sx, 0, 0), 0.84, 0.42); if (h) onSurf(body, rbox(0.15, 0.03, 0.016, 0.008), M.dchrome, h, 0.004); }
@@ -14428,7 +14428,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       { const h = hitAt(g, V3(0, 0, 1), 0.55, 0.3); if (h) { const t = onSurf(body, new THREE.TorusGeometry(0.035, 0.009, 6, 16), new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.7 }), h, 0.01); t.rotateX(1.2); } }
       { const h = hitAt(g, V3(0, -1, 0), 0, ZRF + 0.1); if (h) { const y = h.p.y - 0.06;
         add(body, rbox(0.22, 0.065, 0.025, 0.02), M.black, 0, y - 0.04, ZRF + 0.06, 0.15, 0, 0); add(body, new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), M.black, 0, y, ZRF + 0.07);
-        for (const sx of [-1, 1]) add(body, rbox(0.42, 0.012, 0.2, 0.006), M.black, sx * 0.33, y, ZRF + 0.16, 0.12, 0, 0); } }
+         } }
       // inside: red buckets, the dash, the wheel on the left (a US car)
       for (const sx of [-1, 1]) { add(body, rbox(0.46, 0.1, 0.46, 0.04), M.redSeat, sx * 0.38, 0.36, 0.28); add(body, rbox(0.46, 0.66, 0.1, 0.04), M.redSeat, sx * 0.38, 0.72, 0.5, 0.2, 0, 0);
         for (const dx of [-0.17, 0.17]) add(body, rbox(0.08, 0.5, 0.12, 0.03), M.redSeat, sx * 0.38 + dx, 0.68, 0.46, 0.2, 0, 0); }
@@ -15969,10 +15969,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       // the mast aerial at the back of the roof
       tubeAB(body, V3(0, yTz(0.82) - 0.01, 0.82), V3(0, yTz(0.82) + 0.3, 1.2), 0.004, M.black, 5);
       add(body, rbox(0.04, 0.025, 0.07, 0.01), M.black, 0, yTz(0.82) + 0.005, 0.83);
-      // detail: the rear-view mirror and sun visors under the roof's front edge, parking sensors along the rear bumper
+      // detail: the rear-view mirror under the roof's front edge, parking sensors along the rear bumper
       { const h = hb(V3(0, -1, 0), 0, -0.25); if (h && h.p.y > 1.1) { const y = h.p.y - 0.07;
           add(body, rbox(0.22, 0.06, 0.025, 0.02), M.black, 0, y - 0.05, -0.28, 0.15, 0, 0); add(body, new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), M.black, 0, y - 0.01, -0.27);
-          for (const sx of [-1, 1]) add(body, rbox(0.4, 0.012, 0.18, 0.006), M.grey, sx * 0.32, y, -0.18, 0.12, 0, 0); } }
+           } }
       for (const x of [-0.45, -0.15, 0.15, 0.45]) { const h = hb(V3(0, 0, -1), x, 0.42); if (h) onSurf(body, cylZ(0.012, 0.012, 0.008, 12), M.grey, h, 0.003); }
       // ---- inside: the floor, the dash (the display in its pod centred along the top, facing the driver), the centre
       // stack with the joystick shifter, cloth seats and the rear bench
@@ -16703,7 +16703,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, rbox(0.05, 0.05, 0.01, 0.02), M.chrome, 0, 0.86, ZT + 0.004);
       add(body, rbox(1.62, 0.08, 0.05, 0.02), M.black, 0, 0.34, ZT - 0.05);
       // detail: the side markers (amber ahead, red behind), the mast aerial on the right front fender, the rear-view mirror
-      // and the sun visors under the header
+      // under the header
       for (const sx of [-1, 1]) {
         const f = hb(V3(-sx, 0, 0), 0.72, ZN + 0.32); if (f) onSurf(body, rbox(0.1, 0.03, 0.012, 0.006), M.amber, f, 0.004);
         const r = hb(V3(-sx, 0, 0), 0.74, ZT - 0.3); if (r) onSurf(body, rbox(0.1, 0.03, 0.012, 0.006), M.tail, r, 0.004);
@@ -16711,7 +16711,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       { const h = hb(V3(0, -1, 0), 0.78, ZW - 0.25); if (h) tubeAB(body, h.p, h.p.clone().add(V3(0, 0.75, 0.04)), 0.0035, M.chrome, 5); }
       { const h = hb(V3(0, -1, 0), 0, ZH + 0.1); if (h) { const y = h.p.y - 0.07;
         add(body, rbox(0.22, 0.06, 0.025, 0.02), M.black, 0, y - 0.04, ZH + 0.06, 0.15, 0, 0); add(body, new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), M.chrome, 0, y, ZH + 0.07);
-        for (const sx of [-1, 1]) add(body, rbox(0.4, 0.012, 0.17, 0.006), M.black, sx * 0.34, y, ZH + 0.14, 0.12, 0, 0); } }
+         } }
       // ---- inside: red - the buckets and the rear bench, the door panels, the console with its shifter; a black dash
       // with its round gauges and the wheel
       add(body, rbox(1.66, 0.04, 2.0, 0.01), M.redIn, 0, 0.3, 0.3);
@@ -17006,12 +17006,12 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, rbox(1.62, 0.12, 0.05, 0.025), M.black, 0, 0.39, ZT - 0.03);
       add(body, rbox(0.33, 0.17, 0.012, 0.006), M.black, 0, 0.375, ZT + 0.025);
       add(body, rbox(0.3, 0.15, 0.01, 0.006), M.white, 0, 0.375, ZT + 0.032);
-      // detail: the black chin spoiler under the nose (the Superbird had one), the rear-view mirror and sun visors
+      // detail: the black chin spoiler under the nose (the Superbird had one), the rear-view mirror
       { const h = hb(V3(0, 0, 1), 0, 0.3); if (h) { add(body, rbox(1.4, 0.02, 0.16, 0.008), M.black, 0, 0.2, h.p.z + 0.02, -0.12, 0, 0);
         for (const sx of [-1, 1]) add(body, rbox(0.02, 0.07, 0.14, 0.006), M.black, sx * 0.55, 0.24, h.p.z + 0.04); } }
       { const h = hb(V3(0, -1, 0), 0, ZH + 0.1); if (h) { const y = h.p.y - 0.07;
         add(body, rbox(0.22, 0.06, 0.025, 0.02), M.black, 0, y - 0.04, ZH + 0.06, 0.15, 0, 0); add(body, new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), M.chrome, 0, y, ZH + 0.07);
-        for (const sx of [-1, 1]) add(body, rbox(0.4, 0.012, 0.17, 0.006), M.white, sx * 0.34, y, ZH + 0.14, 0.12, 0, 0); } }
+         } }
       // ---- inside: white buckets and rear bench, white door panels, a console; the black dash with its round gauges, the
       // wheel
       add(body, rbox(1.66, 0.04, 2.0, 0.01), M.black, 0, 0.3, 0.2);
@@ -18277,8 +18277,11 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const stock = [add(spin, G.carc, M.rubber, 0, 0, 0)].concat(G.tr ? [add(spin, G.tr, M.rubber, 0, 0, 0)] : []);
       const pkg = [add(spin, G.pk.carc, M.rubber, 0, 0, 0), add(spin, G.pk.tr, M.rubber, 0, 0, 0)]; for (const m of pkg) m.visible = false;
       rim(spin, G.R, G.W, G.rimR, CAR === 'diesel' && !frontW ? 'dualR' : wheelStyle.rim);
-      // (the valve stem poking out of the rim by its lip)
-      if (CAR !== 'rc' && G.rimR > 0.1) add(spin, cylX(0.005, 0.0065, 0.04, 6), M.chrome, G.W / 2 - 0.012, G.rimR * 0.86, 0, 0, 0, 0.35, false);
+      // (the valve stem: on whatever of the wheel's face stands furthest out near its lip - a spoke, the barrel's edge)
+      if (CAR !== 'rc' && G.rimR > 0.1) {
+        let vb = null; for (const f of [0.9, 0.82, 0.74]) for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6 + 0.13, h = hb(V3(-1, 0, 0), Math.cos(a) * G.rimR * f, Math.sin(a) * G.rimR * f, spin); if (h && h.n.x > 0.5 && (!vb || h.p.x > vb.p.x + 0.004)) vb = h; }
+        if (vb) add(spin, cylX(0.005, 0.0065, 0.036, 6), M.chrome, vb.p.x + 0.012, vb.p.y, vb.p.z, 0, 0, 0, false);
+      }
       if (frontW && CAR !== 'rc') add(flip, cylX(0.02, 0.02, 0.08, 8), M.steel, -G.W / 2 - 0.03, 0, 0);
       if (CAR === 'rc') add(flip, rbox(0.012, 0.03, 0.026, 0.004), M.rcPlast, -G.W / 2 - 0.008, 0, 0);    // (the hub carrier)
       if (CAR === 'rally') {
