@@ -100,9 +100,9 @@ A new offroad course is generated for every race - laid out from a random seed a
 
 - **Map type** - the land it's generated on:
   - **Dunes** - sand from horizon to horizon, the course marked by orange whip flags up the long faces and off the brinks.
-  - **Forest** - a dirt trail through the woods over rolling hills, with berms round the corners and mud holes in the dips.
+  - **Forest** - a dirt trail through the woods over rolling hills, with berms round the corners and slick mud holes in the dips.
   - **Desert** - fast hardpack across open desert: whoops, sandy washes to cross, saguaros and scrub, mesas on the horizon.
-  - **Mud Bog** - a low, wet bog: mud most of the way, water lying in the ruts, firmer dirt over the rises.
+  - **Mud Bog** - a low, wet bog: slick mud most of the way, water lying in the ruts, firmer dirt over the rises.
   - **Mountain** - gravel up and down the mountainside: cuttings and drops, pines below the tree line, snow up top.
 - **Length** (short ~2 km / medium ~3.5 km / long ~5.5 km a lap), **laps** (1 / 2 / 3 / 5 / 10), **corners** (flowing sweepers / mixed / technical - tight turns, esses and hairpins), **width**, **jumps** (none / some / lots - tabletops, and kickers with Lots, each with a JUMP sign 45 m before it) and **whoops** (runs of rollers ~9 m apart).
 - **How it's built:** a closed loop through control points at wandering radii round a centre, scaled to the length asked for, drawn again until it turns no tighter than the corner setting allows and never comes back near itself; the start goes on a straight that's near level, and the grid sits on a levelled pad (the terrain is turned with the course, so the same code always gives the same ground). The ground under it follows the terrain's own - smoothed, its grades held to what a car can climb (cuttings through the crests, fills across the dips, the brows rounded off so you stay on the ground over them), level across, with berms round the outside of the tighter corners - and blends back into the land either side. Jumps only go on a straight that runs level or downhill through the landing, graded to an even slope first, so nothing rises up to meet you.
