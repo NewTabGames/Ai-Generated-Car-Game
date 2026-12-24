@@ -28568,8 +28568,8 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
     hayT: 0, hayOn: new Set(), flash: '', flashT: 0, resetT: -1e9, walls: [], go: null, hold: null, cd: '', goT: 0, saveT: 0, boardT: 0, savedP: -1,
     wR: 0, wL: 0, bumpT: 0 };
   const RESET_WAIT = 30, HAY_PTS = 100, STREAK_M = 40, STREAK_MAX = 3, OFF_RATE = 0.25;
-  // (an offroad race: a reset whenever you like racing alone, every 10 s in a room)
-  const resetWait = () => OFFMODE ? (inRoom() ? 10 : 0) : RESET_WAIT;
+  // (an offroad race: a reset whenever you like racing alone; in a room every RESET_WAIT, like the other courses)
+  const resetWait = () => OFFMODE && !inRoom() ? 0 : RESET_WAIT;
   const raceNow = () => (inRoom() ? ONLINE.net.serverNow() : Date.now());
   // (the walls: this far from the centre line - 10 m past the road's edge on the rally stages, well into the trees; 6 m
   // on the mower tracks, well behind the bales. Far enough out that going off costs you - the trees, the grass, a quarter
@@ -29116,7 +29116,7 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
       + 'off the road a quarter, and the streak\'s gone. Hitting a straw bale costs ' + HAY_PTS + '. Invisible walls well off the road stop shortcuts, '
       + 'and you can reset (Backspace) once every ' + RESET_WAIT + ' s. Everyone waits on the start grid till the host starts the race.', el('<span></span>')));
     add(row('Offroad Racing · Unicycle Racing', 'Host on the Offroad Race or Unicycle Racing map and everyone races the track you set up in Game modes (Esc → Modes) - offroad in your car and tune, BMX on the unicycle you picked: laps, places by ground covered, then by finishing time. '
-      + 'A reset back onto the track every 10 s.', el('<span></span>')));
+      + 'A reset back onto the track every ' + RESET_WAIT + ' s.', el('<span></span>')));
     const inp = (ph, v, max, w) => el(`<input type="text" maxlength="${max}" placeholder="${ph}" value="${esc(v)}" style="width:${w}px;background:rgba(255,255,255,0.06);border:1px solid var(--line);color:var(--txt);padding:7px 10px;font-size:14px;border-radius:3px">`);
     const name = inp('Your name', S.netName, 16, 170);
     name.addEventListener('change', () => { const v = name.value.trim().slice(0, 16); if (v) { S.netName = v; saveS(); netProfileSync(); } });
