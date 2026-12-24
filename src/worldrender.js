@@ -1347,6 +1347,7 @@ void main(){
 
     // ---------------------------------------------------------------- the tracks (built once): straw bales, the start /
     // finish arch with a checkered line across the road under it, the mower course's bleachers
+    let stakes = null;               // (an offroad course's marker stakes: they get knocked down)
     if (TRK) {
       const TP = W.trackProps(), tg = new THREE.Group(); scene.add(tg);
       const gh = (x, z) => W.terrainHeight(x, z);
@@ -1387,11 +1388,70 @@ void main(){
             [(() => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.75, -0.17); sh.lineTo(0, -0.42); sh.closePath(); return new THREE.ShapeGeometry(sh).translate(0.012, 3.58, 0); })(), new THREE.MeshStandardMaterial({ color: 0xff5a10, roughness: 0.7, side: THREE.DoubleSide, emissive: 0x401000 })]]
           : [[new THREE.BoxGeometry(0.05, 1.0, 0.05).translate(0, 0.42, 0), new THREE.MeshStandardMaterial({ color: 0xe8e6df, roughness: 0.8 })],
             [new THREE.BoxGeometry(0.058, 0.17, 0.058).translate(0, 0.86, 0), new THREE.MeshStandardMaterial({ color: 0xff5a10, roughness: 0.6, emissive: 0x2a0a00 })]];
-        for (const [geo, mat] of parts) {
-          const im = new THREE.InstancedMesh(geo, mat, TP.stakes.length); im.castShadow = true;
-          TP.stakes.forEach((st, i) => { qq.setFromAxisAngle(up, W.hash01(i, 3, 17) * Math.PI * 2); pv.set(st.x, gh(st.x, st.z), st.z); m4.compose(pv, qq, one); im.setMatrixAt(i, m4); });
-          tg.add(im);
-        }
+        const ims = parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, TP.stakes.length); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); tg.add(im); return im; });
+        // Each stake stands till a car's body or a wheel touches it, then goes over the way the car was moving about its
+        // foot (th: its lean, om: how fast, dx / dz: which way). A quick hit pulls it out of the ground and throws it along
+        // (vx, vy, vz), and it slides to a stop. It ends flat along the slope and stays down till the race is run again. It
+        // weighs next to nothing: the car doesn't feel it. st: 0 standing, 1 going over, 2 down
+        const H = dun ? 3.6 : 0.92, FLAT = dun ? 0.05 : 0.03, axis = new THREE.Vector3(), q2 = new THREE.Quaternion(), inv = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3();
+        const list = TP.stakes.map((s, i) => ({ i, x0: s.x, z0: s.z, y0: gh(s.x, s.z), yaw: W.hash01(i, 3, 17) * Math.PI * 2, st: 0 }));
+        const place = (k) => {
+          // (a whip's flag rolls flat onto the sand as it goes down: its cloth square to the way it falls)
+          let yaw = k.yaw; if (dun && k.th) { const e = Math.atan2(k.dx, k.dz) - yaw; yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, k.th / 1.2); }
+          qq.setFromAxisAngle(up, yaw); if (k.th) qq.premultiply(q2.setFromAxisAngle(axis.set(k.dz, 0, -k.dx), k.th));
+          pv.set(k.x, k.y + FLAT * Math.sin(k.th), k.z); m4.compose(pv, qq, one);
+          for (const im of ims) { im.setMatrixAt(k.i, m4); im.instanceMatrix.needsUpdate = true; }
+        };
+        const stand = (k) => { Object.assign(k, { st: 0, x: k.x0, y: k.y0, z: k.z0, th: 0, om: 0, dx: 0, dz: 1, vx: 0, vy: 0, vz: 0 }); place(k); };
+        // (the lean at which it lies on the ground: the slope from its foot the way it falls)
+        const flatAt = (k) => Math.PI / 2 - Math.atan2(gh(k.x + k.dx * H, k.z + k.dz * H) - k.y, H);
+        list.forEach(stand);
+        // does the stake (in the car's own frame from a at the foot to b at the top) cut the body's box? How far up it, or -1
+        const inBody = (s) => {
+          let t0 = 0, t1 = 1;
+          for (const [p, d, lo, hi] of [[a.x, b.x - a.x, -s.bodyHalfW, s.bodyHalfW], [a.y, b.y - a.y, s.bodyBottom, s.bodyTop], [a.z, b.z - a.z, s.bodyFront, s.bodyRear]]) {
+            if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return -1; continue; }
+            const u = (lo - p) / d, v = (hi - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); if (t0 > t1) return -1;
+          }
+          return t0;
+        };
+        const onWheel = (c, w) => {
+          const p = c.corner.position, dy = b.y - a.y, dz = b.z - a.z, u = Math.max(0, Math.min(1, ((p.y - a.y) * dy + (p.z - a.z) * dz) / (dy * dy + dz * dz)));
+          return Math.abs(a.x + (b.x - a.x) * u - p.x) < ((w.tire && w.tire.width) || 0.25) / 2 + 0.03 && Math.hypot(a.y + dy * u - p.y, a.z + dz * u - p.z) < w.radius ? u : -1;
+        };
+        stakes = {
+          list,
+          reset() { for (const k of list) if (k.st) stand(k); },
+          // a car - where it's drawn (root, its wheels' corners), its spec and wheels, how it moves (the yaw rate wy too) -
+          // knocks down what it's touching. Returns the speed of the hardest hit, 0 for none
+          strike(root, corners, wheels, s, vx, vz, wy) {
+            let hit = 0; const P = root.position, reach = Math.max(-s.bodyFront, s.bodyRear, s.bodyHalfW) + 1.5;
+            if (Math.abs(vx) + Math.abs(vz) + Math.abs(wy) < 0.05) return 0;
+            inv.copy(root.quaternion).invert();
+            for (const k of list) {
+              if (k.st || Math.abs(k.x - P.x) > reach || Math.abs(k.z - P.z) > reach) continue;
+              a.set(k.x, k.y, k.z).sub(P).applyQuaternion(inv); b.set(k.x, k.y + H, k.z).sub(P).applyQuaternion(inv);
+              let u = inBody(s); for (let i = 0; u < 0 && i < corners.length; i++) if (corners[i] && wheels[i]) u = onWheel(corners[i], wheels[i]);
+              if (u < 0) continue;
+              const hx = vx + wy * (k.z - P.z), hz = vz - wy * (k.x - P.x), v = Math.hypot(hx, hz); if (v < 0.05) continue;
+              const throwV = Math.max(0, Math.min(v, 45) - 5);
+              Object.assign(k, { st: 1, dx: hx / v, dz: hz / v, th: 0.02, om: Math.min(dun ? 7 : 14, Math.max(0.8, v / Math.max(0.3, u * H))), vy: Math.min(3.2, throwV * 0.14) });
+              k.vx = k.dx * throwV * 0.42; k.vz = k.dz * throwV * 0.42; hit = Math.max(hit, v);
+            }
+            return hit;
+          },
+          update(dt) {
+            for (const k of list) {
+              if (k.st !== 1) continue;
+              k.om += 1.5 * 9.81 / H * Math.sin(k.th) * dt; k.th += k.om * dt;
+              const f = flatAt(k); if (k.th >= f) { k.th = f; k.om = k.om > 3 ? -k.om * 0.22 : 0; }
+              k.x += k.vx * dt; k.z += k.vz * dt; k.vy -= 9.81 * dt; k.y += k.vy * dt;
+              const g = gh(k.x, k.z), down = k.y <= g; if (down) { k.y = g; k.vy = k.vy < -1.5 ? -k.vy * 0.25 : 0; const v = Math.hypot(k.vx, k.vz), n = Math.max(0, v - 12 * dt) / (v || 1); k.vx *= n; k.vz *= n; }
+              if (down && !k.om && !k.vx && !k.vz && !k.vy) { k.th = flatAt(k); k.st = 2; }
+              place(k);
+            }
+          },
+        };
       }
       const chkC = document.createElement('canvas'); chkC.width = 256; chkC.height = 16;
       { const g = chkC.getContext('2d'); for (let k = 0; k < 32; k++) for (let r = 0; r < 2; r++) { g.fillStyle = (k + r) % 2 ? '#141414' : '#ecebe6'; g.fillRect(k * 8, r * 8, 8, 8); } }
@@ -1675,7 +1735,7 @@ void main(){
       };
     }
 
-    return { group, terrainMat, update, drag, arena, processJobs, pending, readyAround, frame, setTime, setQuality, rebuildAll, sunDir, sun, hemi, sky, water, get preset() { return preset; }, chunks, uniGate };
+    return { group, terrainMat, update, drag, arena, processJobs, pending, readyAround, frame, setTime, setQuality, rebuildAll, sunDir, sun, hemi, sky, water, get preset() { return preset; }, chunks, uniGate, stakes };
   }
 
   root.HCWorldRender = { create };

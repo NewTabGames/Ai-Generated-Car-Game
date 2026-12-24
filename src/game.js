@@ -2527,6 +2527,7 @@
       m.root.position.set(x, y, z); m.root.quaternion.copy(_gq);
       if (cd) m.root.position.add(_gv.set(0, cd, 0).applyQuaternion(_gq));
       const steer = L(11), rs = L(12);
+      if (world.stakes) world.stakes.strike(m.root, m.wheels, gv.wheels, gv.spec, A[8], A[10], 0);
       for (let i = 0; i < 4; i++) {
         const w = gv.wheels[i], vw = m.wheels[i];
         if (!vw) continue;
@@ -2903,6 +2904,7 @@
   function offReset() {
     Object.assign(ORACE, { on: false, t0: 0, dist: 0, debt: 0, prevS: null, lap: 0, lapT0: 0, laps: [], fin: 0, finT: 0, wrongT: 0, place: 0 });
     $('raceRes').classList.add('hidden');
+    if (world.stakes) world.stakes.reset();          // (the stakes knocked down last time, back up)
   }
   function offGo() { offReset(); ORACE.on = true; ORACE.t0 = veh.time; ORACE.lapT0 = veh.time; }
   // (what goes out with the car: metres covered racing, minus the finishing time in hundredths once finished)
@@ -3257,6 +3259,12 @@
       rumble(dt);
     }
     updateCarVisual(dt);
+    // (an offroad course's marker stakes: knocked down by the car - and by the others', in onlineTick)
+    if (world.stakes && !G.paused) {
+      const v = world.stakes.strike(car.root, car.wheels, veh.wheels, sp, veh.vx, veh.vz, veh.wy);
+      if (v) { audio.event('impact', clamp(v / 60, 0.08, 0.3)); input.rumble(0.25, 0.15, 60); }
+      world.stakes.update(dt);
+    }
     onlineTick(dt);
     if (G.started) updateCamera(dt); else attractCamera(G.time);
     worldT -= dt;

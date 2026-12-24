@@ -96,7 +96,7 @@ Rolled over? Every vehicle flips back GTA-style: when it's on its roof or side a
 
 ### Offroad Racing
 
-A new offroad course is generated for every race - laid out from a random seed and the settings you pick - and you race it in laps: against the clock on your own, or against the room online.
+A new offroad course is generated for every race - laid out from a random seed and the settings you pick - and you race it in laps: against the clock on your own, or against the room online. The marker stakes along its edges (whip flags in the dunes) go down when you hit them - a slow touch tips them over, a fast one rips them out - and stand up again for the next race.
 
 - **Map type** - the land it's generated on:
   - **Dunes** - sand from horizon to horizon, the course marked by orange whip flags up the long faces and off the brinks.
