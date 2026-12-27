@@ -7535,6 +7535,42 @@
     out.undo = () => { out.use(false); for (const m of out.shade) { m.parent.remove(m); m.geometry.dispose(); } out.shade = []; out.parts = []; out.built = false; };
     return out;
   }
+  // A little way off nobody sees the grain on a bracket: there, everything on a car that's plain - one colour, no pictures on
+  // it, not lit up, not lacquered - is one mesh, with each part's colour, roughness and metalness laid on its points
+  const plainMat = (THREE, m) => {
+    if (!m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || m.alphaTest || m.flatShading || m.vertexColors || m.wireframe || !m.visible || !m.depthWrite || !m.colorWrite || m.side === THREE.BackSide || m.emissive.getHex() || m.toneMapped === false || m.polygonOffset || m.opacity < 1) return false;
+    for (const k in m) if (/[mM]ap$/.test(k) && m[k]) return false;
+    return m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile || /^nmap(\|hollow)?$/.test(m.customProgramCacheKey());
+  };
+  const LITE = new Map();
+  function liteMat(THREE, side, env) {
+    const k = side + '|' + env; if (LITE.has(k)) return LITE.get(k);
+    const m = new THREE.MeshStandardMaterial({ side, roughness: 1, metalness: 1, envMapIntensity: env }); if (side === THREE.DoubleSide) m.shadowSide = THREE.BackSide;
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = 'attribute vec4 aCol;\nattribute vec4 aRm;\nvarying vec3 vLc;\nvarying vec3 vLr;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLc = aCol.rgb * aCol.rgb; vLr = aRm.rgb;');
+      s.fragmentShader = 'varying vec3 vLc;\nvarying vec3 vLr;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= vLc;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor *= vLr.x;')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor *= vLr.y;' + (side === THREE.DoubleSide ? '\n  bool hcBore = !gl_FrontFacing && vLr.z > 0.5; if (hcBore) { diffuseColor.rgb = diffuseColor.rgb * 0.1 + 0.004; roughnessFactor = 0.92; metalnessFactor *= 0.15; }' : ''));
+      if (side === THREE.DoubleSide) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'if (hcBore) outgoingLight *= 0.3;\n#include <opaque_fragment>');
+    };
+    m.customProgramCacheKey = () => 'hclite' + side; LITE.set(k, m); return m;
+  }
+  function liteMesh(THREE, L, side, env) {
+    L.sort((a, b) => b.r - a.r); let nv = 0, ni = 0; for (const { o } of L) { const g = o.geometry, c = g.attributes.position.count; nv += c; ni += g.index ? g.index.count : c; }
+    const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), R = new Uint8Array(nv * 4), idx = new Uint32Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(), q = (x) => Math.round(255 * Math.min(1, Math.max(0, x))); let at = 0, ii = 0, far = 0;
+    for (const { o, m, r } of L) {
+      const g = o.geometry, p = g.attributes.position, h = g.attributes.normal, c = p.count, t = o.material, col = [q(Math.sqrt(t.color.r)), q(Math.sqrt(t.color.g)), q(Math.sqrt(t.color.b))], rm = [q(t.roughness), q(t.metalness), t.userData.hollow ? 255 : 0], i0 = ii; nm.getNormalMatrix(m);
+      for (let i = 0; i < c; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(m); P[(at + i) * 3] = v.x; P[(at + i) * 3 + 1] = v.y; P[(at + i) * 3 + 2] = v.z;
+        v.fromBufferAttribute(h, i).applyMatrix3(nm).normalize(); const k = (at + i) * 4; N[k] = Math.round(v.x * 127); N[k + 1] = Math.round(v.y * 127); N[k + 2] = Math.round(v.z * 127); for (let j = 0; j < 3; j++) { C[k + j] = col[j]; R[k + j] = rm[j]; }
+      }
+      const n = g.index ? g.index.count : c; for (let i = 0; i < n; i++) idx[ii++] = at + (g.index ? g.index.getX(i) : i);
+      if (m.determinant() < 0) for (let i = i0; i + 2 < ii; i += 3) { const x = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = x; }
+      at += c; if (r > 0.16) far = ii;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); geo.setAttribute('aCol', new THREE.BufferAttribute(C, 4, true)); geo.setAttribute('aRm', new THREE.BufferAttribute(R, 4, true));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, liteMat(THREE, side, env)); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.batch = { far, lite: true }; mesh.userData.shaded = true; return mesh;
+  }
   // (hollow metal - hollow.js - is only drawn on its inside too for the eye: its shadow's the same as ever)
   const sideOf = (m) => (m.userData.hollow ? 0 : m.side);
   function make(THREE, model, exercise) {
@@ -7563,6 +7599,14 @@
       (sets.get(key) || sets.set(key, []).get(key)).push({ o: e.o, a: e.a, m: base[i].m, r: g.boundingSphere.radius * base[i].m.getMaxScaleOnAxis() });
     });
     const out = { meshes: [], hid: [], moves: moves.size, shade: [] }, casts = new Map();
+    // (the plain ones, for a little way off: by where they're fixed. In place of the merged ones below and of the odd ones out)
+    const lite = new Map(), odd = []; out.lite = []; out.near = [];
+    for (const S of sets.values()) {
+      const mt = S[0].o.material, one = S.length < 2; if (one && shadeable(mt)) odd.push(S[0]);
+      if (!plainMat(THREE, mt)) continue; const k = S[0].a.uuid + '|' + mt.side + '|' + mt.envMapIntensity, G = lite.get(k) || lite.set(k, { a: S[0].a, side: mt.side, env: mt.envMapIntensity, sets: new Set(), L: [] }).get(k);
+      G.sets.add(S); G.L.push(...S); S.lite = G;
+    }
+    for (const G of lite.values()) { if (G.sets.size < 2) { for (const S of G.sets) S.lite = null; continue; } const m = liteMesh(THREE, G.L, G.side, G.env); G.a.add(m); out.lite.push(m); for (const S of G.sets) if (S.length < 2) out.near.push(S[0].o); }
     for (const S of sets.values()) {
       if (S.length < 2) continue;
       S.sort((a, b) => b.r - a.r);                // (biggest first: far off, only the first so many of them are drawn)
@@ -7585,27 +7629,32 @@
       }
       for (const k of names) geo.setAttribute(k, new THREE.BufferAttribute(arr[k], G0.attributes[k].itemSize));
       geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geo, S[0].o.material); mesh.castShadow = S[0].o.castShadow; mesh.receiveShadow = S[0].o.receiveShadow; mesh.matrixAutoUpdate = false; mesh.userData.batch = { far, all: ni, cast: mesh.castShadow };
+      const mesh = new THREE.Mesh(geo, S[0].o.material); mesh.castShadow = S[0].o.castShadow; mesh.receiveShadow = S[0].o.receiveShadow; mesh.matrixAutoUpdate = false; mesh.userData.batch = { far, all: ni, cast: mesh.castShadow, near: !!S.lite };
       S[0].a.add(mesh); out.meshes.push(mesh);
       const mt = mesh.material; if (shadeable(mt)) { const k = S[0].a.uuid + sideOf(mt) + mesh.castShadow; (casts.get(k) || casts.set(k, { a: S[0].a, side: sideOf(mt), cast: mesh.castShadow, L: [] }).get(k)).L.push(mesh); }
       for (const e of S) { e.o.layers.set(OFF); e.o.matrixWorldAutoUpdate = false; out.hid.push(e.o); }
     }
-    for (const { a, side, cast, L } of casts.values()) {
+    // (an odd one out that's fixed as well throws its shadow with the rest)
+    out.odd = []; for (const e of odd) { const o = e.o, C = casts.get(e.a.uuid + sideOf(o.material) + o.castShadow); if (C) { (C.odd = C.odd || []).push(e); out.odd.push({ o, c: o.castShadow }); } }
+    for (const { a, side, cast, L, odd: O } of casts.values()) {
       for (const m of L) { m.castShadow = false; m.userData.batch.cast = false; m.userData.shaded = true; }
-      const mesh = shadeMesh(THREE, L.map((m) => ({ g: m.geometry })), side, cast); a.add(mesh); out.shade.push(mesh);
+      const mesh = shadeMesh(THREE, L.map((m) => ({ g: m.geometry })).concat((O || []).map((e) => ({ g: e.o.geometry, m: e.m }))), side, cast); a.add(mesh); out.shade.push(mesh);
     }
+    for (const e of out.odd) { e.o.castShadow = false; e.o.userData.shaded = true; }
     // the rest of it, for a car a long way off: the small bits left over
     out.loose = []; const gone = new Set(out.hid), sc = new THREE.Vector3(); root.traverse((o) => { if (!o.isMesh || gone.has(o) || o.userData.batch || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.getWorldScale(sc); out.loose.push({ o, r: o.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z), c: o.castShadow }); });
     out.level = -1;
-    // 0: all of it; 1: the bits that move throw no shadow; 2: no shadow at all; 3: none of the small parts either
+    const oddOnes = new Set(out.odd.map((e) => e.o)), nearOnes = new Set(out.near);
+    // 0: all of it; 1: the plain parts in one, the bits that move throw no shadow; 2: no shadow at all; 3: none of the small parts either
     out.detail = (n) => {
       if (n === out.level) return; out.level = n;
-      for (const m of out.meshes) { const u = m.userData.batch; m.castShadow = u.cast && n < 2; m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); m.visible = n < 3 || u.far > 0; }
+      for (const m of out.meshes) { const u = m.userData.batch; m.castShadow = u.cast && n < 2; m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); m.visible = !(n && u.near) && (n < 3 || u.far > 0); }
+      for (const m of out.lite) { const u = m.userData.batch; m.visible = n > 0 && (n < 3 || u.far > 0); m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); }
       for (const m of out.shade) m.castShadow = n < 2 && m.userData.batch.cast;
-      for (const e of out.loose) { e.o.castShadow = e.c && !n && e.r > 0.14; e.o.userData.shaded = n > 0 && e.r < 0.3; e.o.layers.set(n > 2 && e.r < 0.16 ? OFF : 0); }
+      for (const e of out.loose) { if (!oddOnes.has(e.o)) { e.o.castShadow = e.c && !n && e.r > 0.14; e.o.userData.shaded = n > 0 && e.r < 0.3; } e.o.layers.set((n > 2 && e.r < 0.16) || (n && nearOnes.has(e.o)) ? OFF : 0); }
     };
     // back to how it was (new paint can mean new materials)
-    out.undo = () => { out.detail(0); for (const m of out.meshes.concat(out.shade)) { m.parent.remove(m); m.geometry.dispose(); } for (const o of out.hid) { o.layers.set(0); o.matrixWorldAutoUpdate = true; } out.meshes = []; out.shade = []; out.hid = []; };
+    out.undo = () => { out.detail(0); for (const e of out.odd) { e.o.castShadow = e.c; e.o.userData.shaded = false; } for (const m of out.meshes.concat(out.shade, out.lite)) { m.parent.remove(m); m.geometry.dispose(); } for (const o of out.hid) { o.layers.set(0); o.matrixWorldAutoUpdate = true; } out.meshes = []; out.shade = []; out.lite = []; out.hid = []; };
     return out;
   }
   const api = { make, own, hook };
@@ -7641,7 +7690,7 @@
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
   const BUMPY = 0.25;       // (m of jump in 2 m that's as much as a long-travel truck wants at those speeds)
-  const RESET_S = 30, SLIDE = 0.6, LOOSE = 0.7, KICK = 0.5, WANT = 0.5, RIM = 12;       // (RIM: how much faster than the road, m/s, it lets its wheels go in the mud)       // (sideways on purpose: so much more grip, and the back's share of it - it hangs out and stays there. KICK: that share while the handbrake's breaking it loose)
+  const RESET_S = 30, SLIDE = 0.6, LOOSE = 0.7, KICK = 0.5, SEND = 0.6, WANT = 0.5, RIM = 12;       // (RIM: how much faster than the road, m/s, it lets its wheels go in the mud)       // (sideways on purpose: so much more grip, and the back's share of it - it hangs out and stays there. KICK: that share while the handbrake's breaking it loose)
   const ROUGH = { dunes: 28, forest: 31, desert: 40, mud: 24, mountain: 29 };
 
   // the place on a course nearest a point, followed along the line from where it was last (it never jumps to another bit
@@ -7786,6 +7835,7 @@
       this.bumpV = (8 + 45 * ((s.travelUp || 0) + (s.travelDown || 0))) * Math.min(1, 0.55 + 0.25 * s.wheelbase) * (0.7 + 0.3 * this.lv.cap);
       this.travel = (s.travelUp || 0) + (s.travelDown || 0);
       this.rnd = o.rnd || Math.random;
+      this.nerve = this.lv.foul === 1 ? 1 : this.lv.want || 0;        // (over jumps: God's as brave as they come)
       this.trust = this.tmax = this.can0 = s.bike && !s.uni ? 0.88 : 0.97; this.resets = 0; this.reverses = 0; this.hits = 0; this.hitV = 0; this.g = {}; this.p = {}; this.surf = 0;
       if (this.T) this.line = racingLine(this.T, Math.max(0, this.T.W / 2 - this.hw - 0.4), this.lv.line);
       this.line0 = this.line; this.ways = []; if (this.T && this.T.kind === 'offroad') this.findWays();
@@ -7937,7 +7987,7 @@
       this.uniK = this.v.spec.jet ? (this.lv.corner > 0.9 ? 0.78 : 0.88) : this.lv.corner > 0.9 ? 0.9 : 1;      // (at the limit a unicycle's a handful, more so with a jet on it)
       this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.foul = null; this.foulT = 0; this.fouls = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
       this.ignoreT = 0; this.boxedT = 0; this.wideT = 0; this.t = 0; this.thr = 0; this.done = false; this.far = undefined; this.farT = 0; this.hungT = 0; this.att = 0; this.cede = 0;
-      this.slip = null; this.slipT = this.nextSlip(); this.rev = null; this.revT = -99; this.turnT = 0; this.sulkT = 0; this.hitT = 0; this.wobA = this.rnd() * 6; this.onceAt = []; this.resets = this.reverses = this.hits = 0; this.trust = this.tmax = this.can0;
+      this.slip = null; this.slipT = this.nextSlip(); this.rev = null; this.revT = -99; this.turnT = 0; this.sulkT = 0; this.hitT = 0; this.wobA = this.rnd() * 6; this.onceAt = []; this.spills = 0; this.resets = this.reverses = this.hits = 0; this.trust = this.tmax = this.can0;
       for (let k = 0; k < this.lv.once; k++) this.onceAt.push((this.o.total || (this.T ? this.T.L : 1e3)) * (0.2 + 0.6 * this.rnd()));
     }
     // Nobody drives like a machine, nor like anybody else: each has habits - how much of a corner's grip it trusts, how late
@@ -7977,7 +8027,14 @@
       if (this.hands) return; const v = this.v;
       this.noTc = this.slowT > 0.5 && !this.done ? 1.5 : (this.noTc || 0) - dt; v.tcHold = this.noTc > 0;
       if (!v.running && !v.cranking && !v.spec.electric && !this.done) v.startEngine();
-      v.step(dt); v.tcHold = false;
+      this.level(dt); v.step(dt); v.tcHold = false;
+    }
+    // in the air: a good driver swings the nose with the gas and the brakes, and comes down level with the ground it lands on
+    level(dt) {
+      const v = this.v, k = 12 * this.nerve; if (!k || !(dt > 0) || this.o.uni || this.done || !this.T || v.wheels.some((w) => w.contact)) return;
+      const g = this.g2 || (this.g2 = {}), W = this.W, X = v.px + v.vx * 0.35, Z = v.pz + v.vz * 0.35, h = (x, z) => W.ground(x, z, g).h, nx = (h(X - 1.5, Z) - h(X + 1.5, Z)) / 3, nz = (h(X, Z - 1.5) - h(X, Z + 1.5)) / 3, l = Math.hypot(nx, 1, nz);
+      const ux = 2 * (v.qx * v.qy - v.qz * v.qw), uy = 1 - 2 * (v.qx * v.qx + v.qz * v.qz), uz = 2 * (v.qy * v.qz + v.qx * v.qw); if (uy < 0.4) return;       // (too far over: that's lost)
+      const d = Math.min(1, 1.4 * Math.sqrt(k) * dt); v.wx += (uy * nz - uz) / l * k * dt - v.wx * d; v.wz += (ux - uy * nx) / l * k * dt - v.wz * d;
     }
     // on the grid, left seconds from GO (null: nobody's counting yet): it blips the engine, and as the last second and a half
     // runs out holds it up on the launch control, so whatever boost there is to be had is there when it lets go. (Baby
@@ -8044,6 +8101,11 @@
       // line hardly counts)
       const toLine = this.done || !this.o.total || !lv.want ? 1e9 : Math.max(0, this.o.total - this.dist), sprint = toLine < 350;
       let vt = 1e3; const K = this.line.k, n0 = T.n;
+      // (how much harder than its wheels only just staying down it takes a jump: by how straight the road is where it comes down)
+      if (!uni && this.landK !== K) { this.landK = K; this.land = new Float32Array(n0); const m = T.L / n0; for (let i = 0; i < n0; i++) { let b = 0; for (let q = 0; q < 50; q += 4) b = Math.max(b, Math.abs(K[(i + Math.round(q / m)) % n0])); this.land[i] = clamp((0.02 - b) / 0.012, 0, 1); } }
+      // (four driven wheels, long springs or a bike can take it; anything else that's pushed along from behind lands sideways. And once
+      // it's gone wrong, less of it)
+      const send = uni ? 0 : SEND * this.nerve * this.trust * (s.awd || s.bike ? 1 : clamp((this.travel - 0.3) / 0.2, 0, 1)) * Math.pow(0.6, this.spills || 0);
       const far = 14 + spd * 1.2 + spd * spd / (2 * aB), step = Math.max(T.L / T.n, spd * 0.12), hc = this.hh;
       for (let a = 0; a < far; a += step) {
         pointAt(T, me.s + a, p);
@@ -8051,7 +8113,7 @@
         if (uni) { const b = T.uTurns && T.uTurns.find((q) => p.i >= 0 && T.s[p.i] > q.s0 - 2 && T.s[p.i] < q.s1 + 2); if (b && b.H) ac += G * b.H / T.W * lv.corner * this.uniK; }
         else if (hc) { const gr = (hc[(p.i + 3) % T.n] - hc[p.i]) / (3 * T.L / T.n); if (gr < 0) ac *= Math.max(0.4, 1 + 2 * gr); }
         // (over a crest it's lighter, and holds the road less; and what the tyres spend on cornering the brakes can't have)
-        const w4 = Math.max(1, Math.round(8 / (T.L / n0))), kv = uni ? 0 : (hc[(p.i + n0 - w4) % n0] - 2 * hc[p.i] + hc[(p.i + w4) % n0]) / Math.pow(w4 * T.L / n0, 2);
+        const w4 = Math.max(1, Math.round(8 / (T.L / n0))), kv = uni ? 0 : (hc[(p.i + n0 - w4) % n0] - 2 * hc[p.i] + hc[(p.i + w4) % n0]) / Math.pow(w4 * T.L / n0, 2) / (uni ? 1 : Math.pow(1 + send * this.land[p.i], 2));
         const u = Math.min(1, spd * spd / (R * Math.max(0.5, ac))); if (a > 1.5 + spd * 0.12) room2 += 2 * step * Math.max(0.4, m.brk * this.moreG * (uni ? Math.min(0.62, lv.brake) : lv.brake * late) * 0.88 * Math.sqrt(1 - 0.85 * u * u));
         let vc = Math.sqrt(ac * R / (1 + (kv < 0 ? -kv * ac * R / G : 0))); if (this.whoop[p.i]) vc = Math.min(vc, this.bumpV); if (a > toLine) vc *= 1.35;
         vt = Math.min(vt, Math.sqrt(vc * vc + room2));
@@ -8066,7 +8128,7 @@
         for (let a = 6; a < Math.min(toLine, 12 + spd * 1.5); a += 4) {
           const h = (q) => { const f = (((me.s + q) % T.L) + T.L) % T.L / T.L * T.n; return hc[Math.floor(f) % T.n]; };
           const kv = (h(a - 8) - 2 * h(a) + h(a + 8)) / 64;
-          if (kv < -1e-4) vt = Math.min(vt, Math.sqrt(G / -kv) * (0.75 + 0.3 * lv.cap + 0.06 * this.more));
+          if (kv < -1e-4) vt = Math.min(vt, Math.sqrt(G / -kv) * (0.75 + 0.3 * lv.cap + 0.06 * this.more) * (1 + send * this.land[Math.floor((((me.s + a) % T.L) + T.L) % T.L / T.L * n0) % n0]));
         }
       }
       if (T.yumps && T.yumps.length) {
@@ -8369,7 +8431,7 @@
       for (let k = 0; k < 15; k++) { const q = pointAt(this.T, s0 - run, this.p); if (!this.cars.some((c) => Math.hypot(c.x - q.x, c.z - q.z) < this.hl + c.hl + 0.8)) break; run += 3; }
       s0 -= run; this.dist -= run; this.far = this.dist; this.farT = 0; this.hungT = 0; this.push = run ? 12 : 0;
       const p = pointAt(this.T, s0, this.p);
-      this.resetAt = this.clk; this.resets++; if (why === 'over' || why === 'off') this.trust = Math.max(0.5, this.trust * 0.92);
+      this.resetAt = this.clk; this.resets++; if (why === 'over' || why === 'off') { this.trust = Math.max(0.5, this.trust * 0.92); this.spills = (this.spills || 0) + 1; }
       this.place(p.x, p.z, p.tx, p.tz);
       this.lane = 0; this.prevS = ((s0 % this.T.L) + this.T.L) % this.T.L; this.t = Math.max(this.t, 4.1); this.thr = 0; this.rev = null; this.slip = null; this.sulkT = 0; this.turnT = 0;
       this.v.selectDrive();
@@ -27731,7 +27793,8 @@ void main(){
       const m = o.material, I = D[o.isInstancedMesh ? 1 : 0], d = (x) => (!solid(x) || x.side === THREE.BackSide ? null : I[x.side === THREE.DoubleSide ? 1 : 0]);
       // (another car's fixed parts: the one mesh with all of them in stands in for them - batch.js)
       // (and the small bits of one that move are left out of it but for close to)
-      if (o.userData.shaded) { o.layers.disable(LAYER); return; }
+      // (nor is anything that isn't drawn at all: the parts that went into a merged one, on batch.js's layer 30)
+      if (o.userData.shaded || o.layers.mask & 0x40000000) { o.layers.disable(LAYER); return; }
       if (o.userData.batch && o.userData.batch.shade) { if (m.side !== THREE.BackSide) { o.layers.enable(LAYER); list.push({ o, m: null, t: D[0][m.side === THREE.DoubleSide ? 1 : 0] }); } return; }
       if (o.isInstancedMesh && !o.customDepthMaterial) o.customDepthMaterial = shadeI;
       const t = Array.isArray(m) ? (m.some(d) ? m.map((x) => d(x) || none) : null) : d(m);
@@ -31360,9 +31423,10 @@ void main(){ float r = length(vP), age = vQ.x;
     for (const g of ONLINE.ghosts.values()) {
       const r = g.model.root; if (!g.here) { r.matrixWorldAutoUpdate = true; continue; }
       _fs.center.copy(r.position); _fs.radius = 5 + (g.gv.spec.bodyRear - g.gv.spec.bodyFront || 5);
-      const d = camera.position.distanceTo(r.position), see = d < 30 || seat || _fr.intersectsSphere(_fs);
+      // (from the driver's seat, one that's only in the mirrors: small, and without a shadow)
+      const d = camera.position.distanceTo(r.position), ahead = _fr.intersectsSphere(_fs), see = d < 30 || ahead || (seat && d < 160), glass = seat && !ahead && d > 12;
       r.visible = see; r.matrixWorldAutoUpdate = see;
-      if (g.bat && see) g.bat.detail(many ? (d > 70 ? 3 : d > 45 ? 2 : d > 7 ? 1 : 0) : d > 90 ? 3 : d > 25 ? 1 : 0);
+      if (g.bat && see) g.bat.detail(glass ? (d > 40 ? 3 : 2) : many ? (d > 70 ? 3 : d > 45 ? 2 : d > 7 ? 1 : 0) : d > 90 ? 3 : d > 25 ? 1 : 0);
     }
   }
   function ghostRemove(uid, announce) {

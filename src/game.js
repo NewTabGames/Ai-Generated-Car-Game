@@ -2668,9 +2668,10 @@
     for (const g of ONLINE.ghosts.values()) {
       const r = g.model.root; if (!g.here) { r.matrixWorldAutoUpdate = true; continue; }
       _fs.center.copy(r.position); _fs.radius = 5 + (g.gv.spec.bodyRear - g.gv.spec.bodyFront || 5);
-      const d = camera.position.distanceTo(r.position), see = d < 30 || seat || _fr.intersectsSphere(_fs);
+      // (from the driver's seat, one that's only in the mirrors: small, and without a shadow)
+      const d = camera.position.distanceTo(r.position), ahead = _fr.intersectsSphere(_fs), see = d < 30 || ahead || (seat && d < 160), glass = seat && !ahead && d > 12;
       r.visible = see; r.matrixWorldAutoUpdate = see;
-      if (g.bat && see) g.bat.detail(many ? (d > 70 ? 3 : d > 45 ? 2 : d > 7 ? 1 : 0) : d > 90 ? 3 : d > 25 ? 1 : 0);
+      if (g.bat && see) g.bat.detail(glass ? (d > 40 ? 3 : 2) : many ? (d > 70 ? 3 : d > 45 ? 2 : d > 7 ? 1 : 0) : d > 90 ? 3 : d > 25 ? 1 : 0);
     }
   }
   function ghostRemove(uid, announce) {
