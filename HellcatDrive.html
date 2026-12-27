@@ -3502,6 +3502,9 @@
   // the off-road package each vehicle gets (road cars: the KO2s + lift; the More Cars: what suits each of them).
   // kind: a package choice where a vehicle has more than one (the dune buggy: 'knobby' - off-road knobbies, else
   // its dune tyres)
+  // (a dragster is 3 in off the ground, 25 ft long and has no suspension to speak of: over a bump it hung there on its belly
+  // with the back wheels in the air. On dirt or sand tyres it's jacked up on long soft springs)
+  for (const k of ['sandRib', 'sandRibFC', 'dirtRib', 'dirtRibFC', 'paddleTF', 'paddleTA', 'dirtTF', 'dirtTA']) Object.assign(TIRES[k], { jack: true, lift: 0.2, droop: 0.2, bump: 0.13, springK: /Rib/.test(k) ? 0.5 : 0.16 });
   function OFFROAD_PKG(car, cls, kind) {
     if (car === 'puller') return { front: 'tractorFrontLug', rear: 'pullingR2' };
     if (car === 'dragster' && kind === 'knobby') return { front: cls === 'fc' ? 'dirtRibFC' : 'dirtRib', rear: cls === 'tad' ? 'dirtTA' : 'dirtTF' };
@@ -3721,7 +3724,7 @@
       const s = this.spec;
       if (front) s.frontTire = front;
       if (rear) s.rearTire = rear;
-      let extra = 0;
+      let extra = 0; const jk = clamp(s.wheelbase / 7, 0, 1);       // (jack: how far a package jacks it up goes by how long it is - a short one would only fall over)
       for (const w of this.wheels) {
         const ty = w.tire = TIRES[w.front ? s.frontTire : s.rearTire];
         if (w.radius0 === undefined) w.radius0 = w.radius;
@@ -3730,8 +3733,9 @@
         w.inertia = (w.front ? s.wheelInertiaF : s.wheelInertiaR) + (ty.inertiaAdd || 0);
         if (w.mx0 === undefined) w.mx0 = w.mx;
         w.mx = w.mx0 + Math.sign(w.mx0) * (ty.trackAdd || 0) / 2;
-        w.s0 = s.suspS0 + (ty.lift || 0);
-        w.sMin = w.s0 - s.travelUp; w.sMax = w.s0 + s.travelDown + (ty.droop || 0);
+        const j = ty.jack ? jk : 1;
+        w.s0 = s.suspS0 + (ty.lift || 0) * j; w.softK = 1 - (1 - (ty.springK || 1)) * j;
+        w.sMin = w.s0 - s.travelUp - (ty.bump || 0) * j; w.sMax = w.s0 + s.travelDown + (ty.droop || 0) * j;
         extra += ty.massAdd || 0;
       }
       this.tireMass = extra;
@@ -3870,8 +3874,9 @@
       for (const w of this.wheels) {
         if (w.my0 === undefined) w.my0 = w.my;
         w.my = w.my0 + (s.cgDrop || 0);   // a lower CG = hard points (and body) higher above it
-        w.k = w.front ? s.springF : s.springR;
-        w.cb = w.front ? s.dampBumpF : s.dampBumpR; w.cr = w.front ? s.dampRebF : s.dampRebR;
+        const soft = w.softK || 1, sq = Math.sqrt(soft);       // (an off-road package's own springs: a dragster's, which has next to none)
+        w.k = (w.front ? s.springF : s.springR) * soft;
+        w.cb = (w.front ? s.dampBumpF : s.dampBumpR) * sq; w.cr = (w.front ? s.dampRebF : s.dampRebR) * sq;
         const staticLoad = (s.mass + (this.tireMass || 0)) * GRAV * (s.gravScale || 1) * (w.front ? s.frontWeight : 1 - s.frontWeight) / 2;
         w.sFree = w.s0 + staticLoad / w.k;   // keeps the ride height whatever the weight / gravity
       }
@@ -4765,6 +4770,9 @@
         const req = clamp(1 - (errA > 0 ? errA * (s.tcKp || 2.0) : 0) - this.tcI, 0, 1);
         const rec = s.tcRecover || 6;
         this.tcCut = req < this.tcCut ? req : Math.min(req, this.tcCut + rec * h);
+        // (it never chokes an engine that's being dragged down below its idle: a big diesel pulling away with grip to spare
+        // sat at 300 rpm, the module holding back what little torque it had)
+        if (!s.electric && !s.jet) this.tcCut = Math.max(this.tcCut, clamp((1 - this.eOmega * RAD2RPM / s.idleRpm) * 4, 0, 1));
         this.tcActive = this.tcCut < 0.96 && inp.throttle > 0.05;
       } else { this.tcCut = 1; this.tcI = 0; this.tcActive = false; }
       // ESC (Street & Sport): yaw-rate control like the real module. Reference yaw rate from the steering
@@ -7619,18 +7627,18 @@
   // And what it gets wrong - slips: mistakes a minute, of kinds [swerving off the road, braking too late, stopping to reverse,
   // giving up and starting again from the middle of the road] in those proportions; off: how far past the road's edge a
   // swerve takes it, m; wob: how much it wanders about; once: the reverses it's sure to do in a race; sulk: how often a hit
-  // makes it give up and reset. foul: how likely it is, each time you're in reach, to have a go at you - getting in your way, or a PIT manoeuvre. edge: that much more grip and power than yours (from Hard up). exit: how much of the gas it dares use while still turning. From Hard up it only reverses or resets when there's no other way to get going again
+  // makes it give up and reset. foul: how likely it is, each time you're in reach, to have a go at you - getting in your way, or a PIT manoeuvre. edge: that much more grip and power than yours (from Hard up). hold: the most grip its car can have, times yours, and bite: how much of its edge goes into that. exit: how much of the gas it dares use while still turning. From Hard up it only reverses or resets when there's no other way to get going again
   const LEVELS = {
     baby: { name: 'Baby', corner: 0.83, brake: 0.55, gas: 0.86, cap: 0.92, line: 0, rt: [0.55, 1.2], red: 0.11, warm: 0, strip: 0.83, slips: 3.7, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 0.9, once: 0, sulk: 0.28 },
     easy: { name: 'Easy', edge: 1.05, corner: 0.96, brake: 0.72, gas: 1, cap: 1.04, line: 0.55, rt: [0.21, 0.44], red: 0.02, warm: 0.6, strip: 0.99, slips: 0.9, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
-    medium: { name: 'Medium', foul: 0.4, edge: 1.1, corner: 0.99, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
-    hard: { name: 'Hard', foul: 0.65, drift: 0.6, corner: 1, brake: 0.8, gas: 1, cap: 1.1, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
-    impossible: { name: 'Impossible', foul: 0.8, drift: 0.35, edge: 1.85, corner: 1, brake: 0.8, gas: 1, cap: 1.1, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
-    god: { name: 'God', foul: 1, drift: 0.35, edge: 2.2, corner: 0.98, brake: 0.78, gas: 1, cap: 1.12, line: 0.9, exit: 1.4, rt: [0.05, 0.12], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    medium: { name: 'Medium', foul: 0.4, edge: 1.2, corner: 1.02, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
+    hard: { name: 'Hard', foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
+    impossible: { name: 'Impossible', foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    god: { name: 'God', foul: 1, drift: 0.35, edge: 2.2, hold: 2, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.4, rt: [0.05, 0.12], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
   const BUMPY = 0.25;       // (m of jump in 2 m that's as much as a long-travel truck wants at those speeds)
-  const RESET_S = 30, SLIDE = 0.6, LOOSE = 0.7;       // (sideways on purpose: so much more grip, and the back's share of it - it hangs out and stays there)
+  const RESET_S = 30, SLIDE = 0.6, LOOSE = 0.7, KICK = 0.5;       // (sideways on purpose: so much more grip, and the back's share of it - it hangs out and stays there. KICK: that share while the handbrake's breaking it loose)
   const ROUGH = { dunes: 28, forest: 31, desert: 40, mud: 24, mountain: 29 };
 
   // the place on a course nearest a point, followed along the line from where it was last (it never jumps to another bit
@@ -7762,8 +7770,8 @@
       this.g = {}; this.edge0 = v.edge = this.lv.edge || 1; v.edgeG = 1; this.v = v; const mu0 = this.grip(0);
       this.most = Math.max(1, 0.8 * this.stand / mu0); 
       // (and a better driver gets more out of it than that all the same, a tall or a heavy one too: low - what of it doesn't tip it)
-      this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(1.5, this.most * (1 + 0.5 * (v.edge - 1))))); this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
-      this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.4 : 0.15) : 1;       // (some of them drift better than they race: they keep it straight, most of the time)
+      this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1))))); this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
+      this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.4 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : 1;       // (some of them drift better than they race: they keep it straight, most of the time)
       this.more = 0; this.moreG = 1; this.g = {};
       this.hands = !!o.put;       // (driving somebody else's car - yours, when you'd rather watch: it only works the controls, and whoever's car it is runs it and puts it back on the road)
       this.hw = s.bodyHalfW || s.trackF / 2 + 0.15; this.hl = (s.bodyRear - s.bodyFront) / 2 || s.wheelbase * 0.75;
@@ -7802,6 +7810,12 @@
       for (const q of [off - this.hw - 0.1, off + this.hw + 0.1]) { const [x, z] = at(q); if (W.ground(x, z, g).surface === 4) return false; h.push(g.h); }
       if (Math.abs(h[0] - h[1]) > 0.3 * (2 * this.hw + 0.2)) return false;
       const [x, z] = at(off); W.collidersNear(x, z, this.hw + 2, C, B); return !B.length && !C.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + this.hw + 0.35);
+    }
+    // (and can it get there from where it is: nothing standing in between - a wall of tyres round the outside of a bend, say)
+    open(me, off) {
+      const T = this.T, C = this.c1 || (this.c1 = []), B = this.b1 || (this.b1 = []), v = this.v, q = pointAt(T, me.s + 7, this.p7 || (this.p7 = {})), x1 = q.x - q.tz * off, z1 = q.z + q.tx * off, l = Math.hypot(x1 - v.px, z1 - v.pz), n = Math.max(1, Math.ceil(l / 1.5));
+      for (let k = 1; k <= n; k++) { const x = v.px + (x1 - v.px) * k / n, z = v.pz + (z1 - v.pz) * k / n; this.W.collidersNear(x, z, this.hw + 1, C, B); if (C.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + this.hw)) return false; }
+      return true;
     }
     // The ways round the mud: for each hole across the road, how far off to each side there's firm ground all the way past.
     // It goes straight through like anybody would; a hole it's failed at, it goes round from then on (fail). (The bog's
@@ -7845,7 +7859,7 @@
     juice() {
       const v = this.v, d = this.dr && this.dr.on ? 1 : 0, q = this.soft || 0, Q = this.straight ? 1 : 1.3;
       // (soft: God holding back - its car no better than a good driver's)
-      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * this.more) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * this.more); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? LOOSE : 1;
+      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * this.more) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * this.more); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : 1;
       v.low = this.T && !this.straight ? 1 - Math.min(1, this.most * (d ? 0.8 : 1) / v.edgeG) : 0;             // (corners are where it's won: the extra grip mustn't tip it over)
     }
     // God won't be beaten: gap - how far ahead of it you are, m (- behind). The longer you're ahead, the more its car has; once
@@ -7911,7 +7925,7 @@
       this.more = 0; this.moreG = 1; this.v.edge = this.edge0; this.v.edgeG = this.edgeG0; this.v.edgeR = 1; this.v.low = this.low0; this.short = 0; this.lostT = 0; this.lope = 1; this.bogT = 0; this.escT = 0; this.dr = null; this.drT = 1; this.drN = 0; this.drS = 0; this.tipT = 0;
       this.uniK = this.v.spec.jet ? (this.lv.corner > 0.9 ? 0.78 : 0.88) : this.lv.corner > 0.9 ? 0.9 : 1;      // (at the limit a unicycle's a handful, more so with a jet on it)
       this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.foul = null; this.foulT = 0; this.fouls = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
-      this.ignoreT = 0; this.boxedT = 0; this.wideT = 0; this.t = 0; this.thr = 0; this.done = false;
+      this.ignoreT = 0; this.boxedT = 0; this.wideT = 0; this.t = 0; this.thr = 0; this.done = false; this.far = undefined; this.farT = 0; this.hungT = 0;
       this.slip = null; this.slipT = this.nextSlip(); this.rev = null; this.revT = -99; this.turnT = 0; this.sulkT = 0; this.hitT = 0; this.wobA = this.rnd() * 6; this.onceAt = []; this.resets = this.reverses = this.hits = 0; this.trust = this.tmax = this.can0;
       for (let k = 0; k < this.lv.once; k++) this.onceAt.push((this.o.total || (this.T ? this.T.L : 1e3)) * (0.2 + 0.6 * this.rnd()));
     }
@@ -8089,7 +8103,7 @@
       // (bogged down: for the nearest firm ground, never mind the road)
       if (!uni && this.sf && !air && spd < 2 && this.t > 3 && !this.done && this.W.ground(v.px, v.pz, this.g1 || (this.g1 = {})).surface === 4) this.bogT = (this.bogT || 0) + dt; else if (spd > 4) this.bogT = 0;
       if (this.bogT > 0.6 && !(this.escT > 0)) {
-        this.bogT = 0; this.fail(); let best = null; for (const sd of [-1, 1]) for (let e = 0.6; e < 6; e += 0.6) { const off = sd * (T.W / 2 + this.hw + e), i5 = (me.i + Math.round(7 / (T.L / n0))) % n0; if (this.firm(i5, off)) { if (best === null || Math.abs(off - me.sd) < Math.abs(best - me.sd)) best = off; break; } }
+        this.bogT = 0; this.fail(); let best = null; for (const sd of [-1, 1]) for (let e = 0.6; e < 6; e += 0.6) { const off = sd * (T.W / 2 + this.hw + e), i5 = (me.i + Math.round(7 / (T.L / n0))) % n0; if (this.firm(i5, off) && this.open(me, off)) { if (best === null || Math.abs(off - me.sd) < Math.abs(best - me.sd)) best = off; break; } }
         this.esc = best !== null ? best : clamp(me.sd, -T.W / 2, T.W / 2); this.escT = best !== null ? 9 : 4;
       }
       if (this.escT > 0) { this.escT -= dt; lt = this.lane = this.esc; la = Math.max(5, Math.min(la, 7)); if (Math.abs(me.sd - this.esc) < 0.8) this.escT = Math.min(this.escT, 1.5);
@@ -8282,13 +8296,23 @@
       this.stuckT = racing && spd < 0.6 && this.t > 4 && !this.done && !(this.boxedT > 0) ? this.stuckT + dt : racing ? 0 : this.stuckT;
       // (rolling back down what it can't climb, over and over: no further on than it was, for all its pedalling)
       if (racing && uni && !this.done) { if (this.dist > (this.far === undefined ? -1e9 : this.far) + 1) { this.far = this.dist; this.farT = 0; } else if ((this.farT += dt) > 7 && may) { this.farT = 0; return this.back('stuck'); } }
-      // (nor getting anywhere for a good while, whatever it is that's wrong)
-      if (racing && !uni && !this.done && this.t > 4) { if (Math.abs(this.dist - (this.wasD || 0)) > 6) { this.wasD = this.dist; this.wasT = 0; } else if ((this.wasT = (this.wasT || 0) + dt) > 12 && may) { this.wasT = 0; return this.back('stuck'); } }
+      // (nor getting any further round, whatever it is that's wrong and however busy it looks - the wheels spinning, rocking to
+      // and fro, backing up and driving into the same thing again: one go at backing out of it, and if that's no good, the reset)
+      if (!uni && !this.done && this.t > 4 && !(this.boxedT > 0)) {
+        if (this.dist > (this.far === undefined ? -1e9 : this.far) + 3 || this.dist < this.far - 40) { this.far = this.dist; this.farT = 0; } else this.farT = (this.farT || 0) + dt;
+        if (this.farT > 6.5 && may) return this.back('stuck');
+        // (and some things are plainly hopeless: hung up on its belly with nothing on the wheels that drive it, or propped
+        // against something on two of them)
+        let F = 0, N = 0; for (let i = v.spec.awd ? 0 : 2; i < v.wheels.length; i++) { F += v.wheels[i].contact ? v.wheels[i].Fz || 0 : 0; N++; }
+        const hung = spd < 1 && ((v.bodyContact > 0 && F < 0.3 * v.spec.mass * G * N / v.wheels.length) || up < 0.65);
+        this.hungT = hung ? (this.hungT || 0) + dt : Math.max(0, (this.hungT || 0) - 2 * dt);
+        if (this.hungT > 1.2 && may) return this.back('stuck');
+      }
       this.turnT = fx * me.tx + fz * me.tz < -0.3 ? this.turnT + dt : 0;
       this.offT = Math.abs(me.sd) > T.W / 2 + (uni ? 3.5 : 9) ? this.offT + dt : 0;
-      if (this.overT > 1.6) return this.back('over');
+      if (this.overT > (spd < 2 ? 0.8 : 1.6)) return this.back('over');
       if (this.offT > 0.8 && (may || gone)) return this.back('off');
-      if (this.turnT > 5 && may) return this.back('turned');
+      if (this.turnT > (spd < 3 ? 2.5 : 4) && may) return this.back('turned');
       if (this.stuckT > 1.8 && !(this.fly > 0.3) && this.t - this.revT > (may ? 8 : 3) && !uni && !v.spec.noReverse) { this.revT = this.t; this.reverse(1.6); return null; }
       if (this.stuckT > 4 && may) return this.back('stuck');
       return null;
@@ -8308,7 +8332,7 @@
       const G1 = this.goal && !this.goal.wait && !this.done && this.goal.err > 12 ? this.goal : null; if (G1) run = -Math.min(G1.err - 8, 160);
       // (never on top of somebody: further back till there's room)
       for (let k = 0; k < 15; k++) { const q = pointAt(this.T, s0 - run, this.p); if (!this.cars.some((c) => Math.hypot(c.x - q.x, c.z - q.z) < this.hl + c.hl + 0.8)) break; run += 3; }
-      s0 -= run; this.dist -= run; this.far = this.dist; this.farT = 0; this.push = run ? 12 : 0;
+      s0 -= run; this.dist -= run; this.far = this.dist; this.farT = 0; this.hungT = 0; this.push = run ? 12 : 0;
       const p = pointAt(this.T, s0, this.p);
       this.resetAt = this.clk; this.resets++; if (why === 'over' || why === 'off') this.trust = Math.max(0.5, this.trust * 0.92);
       this.place(p.x, p.z, p.tx, p.tz);

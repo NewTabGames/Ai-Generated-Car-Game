@@ -589,6 +589,9 @@
   // the off-road package each vehicle gets (road cars: the KO2s + lift; the More Cars: what suits each of them).
   // kind: a package choice where a vehicle has more than one (the dune buggy: 'knobby' - off-road knobbies, else
   // its dune tyres)
+  // (a dragster is 3 in off the ground, 25 ft long and has no suspension to speak of: over a bump it hung there on its belly
+  // with the back wheels in the air. On dirt or sand tyres it's jacked up on long soft springs)
+  for (const k of ['sandRib', 'sandRibFC', 'dirtRib', 'dirtRibFC', 'paddleTF', 'paddleTA', 'dirtTF', 'dirtTA']) Object.assign(TIRES[k], { jack: true, lift: 0.2, droop: 0.2, bump: 0.13, springK: /Rib/.test(k) ? 0.5 : 0.16 });
   function OFFROAD_PKG(car, cls, kind) {
     if (car === 'puller') return { front: 'tractorFrontLug', rear: 'pullingR2' };
     if (car === 'dragster' && kind === 'knobby') return { front: cls === 'fc' ? 'dirtRibFC' : 'dirtRib', rear: cls === 'tad' ? 'dirtTA' : 'dirtTF' };
@@ -808,7 +811,7 @@
       const s = this.spec;
       if (front) s.frontTire = front;
       if (rear) s.rearTire = rear;
-      let extra = 0;
+      let extra = 0; const jk = clamp(s.wheelbase / 7, 0, 1);       // (jack: how far a package jacks it up goes by how long it is - a short one would only fall over)
       for (const w of this.wheels) {
         const ty = w.tire = TIRES[w.front ? s.frontTire : s.rearTire];
         if (w.radius0 === undefined) w.radius0 = w.radius;
@@ -817,8 +820,9 @@
         w.inertia = (w.front ? s.wheelInertiaF : s.wheelInertiaR) + (ty.inertiaAdd || 0);
         if (w.mx0 === undefined) w.mx0 = w.mx;
         w.mx = w.mx0 + Math.sign(w.mx0) * (ty.trackAdd || 0) / 2;
-        w.s0 = s.suspS0 + (ty.lift || 0);
-        w.sMin = w.s0 - s.travelUp; w.sMax = w.s0 + s.travelDown + (ty.droop || 0);
+        const j = ty.jack ? jk : 1;
+        w.s0 = s.suspS0 + (ty.lift || 0) * j; w.softK = 1 - (1 - (ty.springK || 1)) * j;
+        w.sMin = w.s0 - s.travelUp - (ty.bump || 0) * j; w.sMax = w.s0 + s.travelDown + (ty.droop || 0) * j;
         extra += ty.massAdd || 0;
       }
       this.tireMass = extra;
@@ -957,8 +961,9 @@
       for (const w of this.wheels) {
         if (w.my0 === undefined) w.my0 = w.my;
         w.my = w.my0 + (s.cgDrop || 0);   // a lower CG = hard points (and body) higher above it
-        w.k = w.front ? s.springF : s.springR;
-        w.cb = w.front ? s.dampBumpF : s.dampBumpR; w.cr = w.front ? s.dampRebF : s.dampRebR;
+        const soft = w.softK || 1, sq = Math.sqrt(soft);       // (an off-road package's own springs: a dragster's, which has next to none)
+        w.k = (w.front ? s.springF : s.springR) * soft;
+        w.cb = (w.front ? s.dampBumpF : s.dampBumpR) * sq; w.cr = (w.front ? s.dampRebF : s.dampRebR) * sq;
         const staticLoad = (s.mass + (this.tireMass || 0)) * GRAV * (s.gravScale || 1) * (w.front ? s.frontWeight : 1 - s.frontWeight) / 2;
         w.sFree = w.s0 + staticLoad / w.k;   // keeps the ride height whatever the weight / gravity
       }
@@ -1852,6 +1857,9 @@
         const req = clamp(1 - (errA > 0 ? errA * (s.tcKp || 2.0) : 0) - this.tcI, 0, 1);
         const rec = s.tcRecover || 6;
         this.tcCut = req < this.tcCut ? req : Math.min(req, this.tcCut + rec * h);
+        // (it never chokes an engine that's being dragged down below its idle: a big diesel pulling away with grip to spare
+        // sat at 300 rpm, the module holding back what little torque it had)
+        if (!s.electric && !s.jet) this.tcCut = Math.max(this.tcCut, clamp((1 - this.eOmega * RAD2RPM / s.idleRpm) * 4, 0, 1));
         this.tcActive = this.tcCut < 0.96 && inp.throttle > 0.05;
       } else { this.tcCut = 1; this.tcI = 0; this.tcActive = false; }
       // ESC (Street & Sport): yaw-rate control like the real module. Reference yaw rate from the steering
