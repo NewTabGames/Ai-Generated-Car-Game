@@ -19,7 +19,7 @@ vec3 vnoiseD(vec2 p, float per){ vec2 i = floor(p), f = fract(p), j = mod(i + 1.
   float a = hash12(i), b = hash12(vec2(j.x, i.y)), c = hash12(vec2(i.x, j.y)), d = hash12(j);
   return vec3(a + (b-a)*u.x + (c-a)*u.y + (a-b-c+d)*u.x*u.y - 0.5, du * (vec2(b-a, c-a) + (a-b-c+d)*u.yx)); }
 void relOct(vec2 P, float f, float s, float px, inout vec3 r){
-  float w = s * (1.0 - smoothstep(0.22, 0.6, px * f));
+  float w = s * (1.0 - smoothstep(-2.7, -0.45, log2(max(px * f, 1e-4))));   // (over more than two doublings of distance: any quicker and the grain ends at a line across the road)
   if (w < 0.002) return;
   float a = f * 1.7, ca = cos(a), sa = sin(a);
   vec3 n = vnoiseD(mod(vec2(ca*P.x - sa*P.y, sa*P.x + ca*P.y), 256.0) * f, 256.0 * f);
@@ -536,17 +536,19 @@ float lampLight(float lat, float al){
       float crag = uMap < 0.5 || uMap > 5.5 ? smoothstep(0.2, 0.38, slope) * loose : 0.0;
       float k = loose * grain * (1.0 - 0.75 * snow);
       relOct(P, 0.8125, 0.1 * k + 0.5 * crag + 0.16 * wet, mpp, rl);
-      relOct(P, 2.875, 0.16 * k + 0.4 * crag + 0.12 * wet + 0.012 * paved, mpp, rl);
-      relOct(P, 10.75, 0.24 * k + 0.25 * crag + 0.03 * wet, mpp, rl);
-      relOct(P, 37.0, 0.26 * k + 0.24 * paved, mpp, rl);
-      relOct(P, 95.0, 0.13 * loose + 0.32 * paved, mpp, rl);
+      // (tarmac's go up evenly in size, each fainter than the next finer: as the chippings blur out with distance the
+      // coarser ones are still there, and there's no line where it turns smooth)
+      relOct(P, 2.875, 0.16 * k + 0.4 * crag + 0.12 * wet + 0.03 * paved, mpp, rl);
+      relOct(P, 10.75, 0.24 * k + 0.25 * crag + 0.03 * wet + 0.13 * paved, mpp, rl);
+      relOct(P, 37.0, 0.26 * k + 0.3 * paved, mpp, rl);
+      relOct(P, 95.0, 0.13 * loose + 0.38 * paved, mpp, rl);
       terrTilt += rl.yz;
       col *= 1.0 + clamp(rl.x * mix(0.9, 2.0, paved), -0.4, 0.4) * (1.0 - wet);   // (the hollows a little darker; tarmac: pale chippings, dark binder)
       // ---- and how dull or shiny each spot is: tarmac polished in patches, its dark parts - tar, laid rubber, oil - slicker
       // than the pale stone, painted lines smoother still; packed ground with a faint sheen, loose crumbs with none; wet mud
       // shining in the hollows, where the water stands
       float pat = vnoise(P * 0.37 + 11.0) * 0.6 + vnoise(P * 2.9 + 4.0) * 0.4, dk = 1.0 - smoothstep(0.02, 0.075, dot(col, vec3(0.3, 0.6, 0.1)));
-      rough = clamp(rough + paved * (0.26 * (pat - 0.55) - 0.2 * dk - 0.9 * clamp(rl.x, -0.15, 0.15)) + loose * min(0.0, 0.3 * (0.42 - pat) - 0.35 * rl.x) * (1.0 - snow) + wet * (0.3 * (pat - 0.5) + 0.8 * clamp(rl.x, -0.25, 0.25)), 0.12, 1.0);
+      rough = clamp(rough + paved * (0.1 * (pat - 0.5) + 0.05 * smoothstep(0.003, 0.03, mpp) - 0.1 * dk - 0.9 * clamp(rl.x, -0.15, 0.15)) + loose * min(0.0, 0.3 * (0.42 - pat) - 0.35 * rl.x) * (1.0 - snow) + wet * (0.3 * (pat - 0.5) + 0.8 * clamp(rl.x, -0.25, 0.25)), 0.12, 1.0);
     } else terrTilt = vec2(0.0);
     diffuseColor.rgb = col;
     terrRough = rough;
