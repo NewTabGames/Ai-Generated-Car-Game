@@ -660,10 +660,19 @@ float lampLight(float lat, float al){
       for (const g of parts) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
       const out = new THREE.BufferGeometry();
       out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-      out.computeBoundingSphere();
-      return out;
+      return weld(out);
     }
-    const cone = (r, h, y, seg, seed) => { const g = new THREE.ConeGeometry(r, h, seg || 9, 2); jitterGeo(g, r * 0.18, seed); g.translate(0, y, 0); return g; };
+    // (corners the triangles share kept once: there are thousands of trees in view, and each corner's worked out for each)
+    function weld(g) {
+      const p = g.attributes.position.array, m = g.attributes.normal.array, n = p.length / 3, map = new Map(), idx = new Uint16Array(n), P = [], N = [];
+      for (let i = 0; i < n; i++) {
+        const j = i * 3, k = Math.round(p[j] * 5000) + ',' + Math.round(p[j + 1] * 5000) + ',' + Math.round(p[j + 2] * 5000) + ',' + Math.round(m[j] * 200) + ',' + Math.round(m[j + 1] * 200) + ',' + Math.round(m[j + 2] * 200);
+        let v = map.get(k); if (v === undefined) { v = P.length / 3; map.set(k, v); P.push(p[j], p[j + 1], p[j + 2]); N.push(m[j], m[j + 1], m[j + 2]); } idx[i] = v;
+      }
+      const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); out.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); out.setIndex(new THREE.BufferAttribute(idx, 1));
+      out.computeBoundingSphere(); return out;
+    }
+    const cone = (r, h, y, seg, seed, hs) => { const g = new THREE.ConeGeometry(r, h, seg || 9, hs || 2); jitterGeo(g, r * 0.18, seed); g.translate(0, y, 0); return g; };
     const cyl = (r0, r1, h, seg) => { const g = new THREE.CylinderGeometry(r0, r1, h, seg || 6); g.translate(0, h / 2 - 0.3, 0); return g; };
     const GEO = {
       trunk: [cyl(0.12, 0.26, 3.2), cyl(0.18, 0.34, 3.6, 7), cyl(0.09, 0.15, 5.2)],
@@ -673,6 +682,13 @@ float lampLight(float lat, float al){
         merge([blob(1.2, 1, 0, 5.4, 0, 1.3, 0.35, 21), blob(0.9, 1, 0.6, 4.6, 0.3, 1.2, 0.3, 22), blob(0.9, 1, -0.5, 4.9, -0.4, 1.2, 0.3, 23)]),
       ],
       bush: merge([blob(0.9, 1, 0, 0.45, 0, 0.75, 0.35, 31), blob(0.7, 1, 0.55, 0.35, 0.2, 0.7, 0.3, 32)]),
+      // (the same trees from a couple of hundred metres off: a quarter of the triangles, the same outline to within a pixel or two)
+      leavesFar: [
+        merge([cone(1.9, 3.4, 3.0, 6, 3, 1), cone(1.55, 2.9, 4.5, 6, 5, 1), cone(1.1, 2.4, 5.9, 5, 7, 1), cone(0.62, 1.7, 7.1, 5, 9, 1)]),
+        merge([blob(2.0, 0, 0, 4.7, 0, 0.85, 0.3, 11), blob(1.6, 0, 1.25, 4.1, 0.5, 0.8, 0.3, 12), blob(1.6, 0, -1.1, 4.3, -0.6, 0.8, 0.3, 13), blob(1.38, 0, 0.2, 5.6, -0.3, 0.8, 0.25, 14)]),
+        merge([blob(1.27, 0, 0, 5.4, 0, 1.3, 0.2, 21), blob(0.96, 0, 0.6, 4.6, 0.3, 1.2, 0.2, 22), blob(0.96, 0, -0.5, 4.9, -0.4, 1.2, 0.2, 23)]),
+      ],
+      bushFar: merge([blob(0.96, 0, 0, 0.45, 0, 0.75, 0.2, 31), blob(0.75, 0, 0.55, 0.35, 0.2, 0.7, 0.2, 32)]),
       // (a saguaro: the column, a domed top; its two arms out and up)
       cactusBody: merge([cyl(0.24, 0.27, 4.6, 10), (() => { const g = new THREE.SphereGeometry(0.24, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2); g.translate(0, 4.3, 0); return g; })()]),
       cactusArms: merge([(() => { const g = new THREE.CylinderGeometry(0.15, 0.15, 0.55, 8); g.rotateZ(Math.PI / 2); g.translate(0.4, 1.9, 0); return g; })(),
@@ -810,7 +826,7 @@ float lampLight(float lat, float al){
       }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     });
-    const signMats = signTex.map((t) => new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.5, roughness: 0.5, side: THREE.DoubleSide }));
+    const signMats = signTex.map((t) => new THREE.MeshStandardMaterial({ map: t, transparent: true, forceSinglePass: true, alphaTest: 0.5, roughness: 0.5, side: THREE.DoubleSide }));
     // rally corner boards: red chevrons on white, pointing the way the road goes (0: left, 1: right), on two short posts
     const chevMats = [-1, 1].map((dir) => {
       const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
@@ -943,12 +959,56 @@ float lampLight(float lat, float al){
       im.computeBoundingSphere();
       return im;
     }
+    const placeTree = (a, o, m, c, X, Z) => {
+      _q.setFromAxisAngle(_up, a[o + 4]); const s = a[o + 3];
+      m.compose(_v.set(a[o] - X, a[o + 1], a[o + 2] - Z), _q, _s.set(s, s * (0.9 + 0.25 * ((a[o + 4] * 7.3) % 1)), s));
+      const v = 0.85 + 0.3 * ((a[o + 4] * 3.7) % 1); c.setRGB(v, v * (0.95 + 0.1 * ((a[o] * 0.37) % 1)), v * 0.95);
+    };
+    // the trees' shadows: a block of land is 256 m across and the shadow map 110, so drawing every tree on each block it
+    // touches was most of the triangles in a frame. Instead the few that can reach it, picked again as you move; they're
+    // there for the shadow map alone (none of them drawn when the picture is)
+    const cast = { list: [], x: 1e9, z: 0, ver: -1, sx: 0, sy: 0 }; let propVer = 0;
+    const hide = function () { this.userData.n = this.count; this.count = 0; }, show = function () { this.count = this.userData.n; };
+    const _cu = new THREE.Vector3(), _cv = new THREE.Vector3();
+    function casters(f) {
+      if (!q.shadows) { for (const e of cast.list) if (e) { e[0].visible = e[1].visible = false; } cast.x = 1e9; return; }
+      if (Math.hypot(f.x - cast.x, f.z - cast.z) < 8 && cast.ver === propVer && cast.sx === sunDir.x && cast.sy === sunDir.y) return;
+      cast.x = f.x; cast.z = f.z; cast.ver = propVer; cast.sx = sunDir.x; cast.sy = sunDir.y;
+      _cu.crossVectors(_up, sunDir).normalize(); _cv.crossVectors(sunDir, _cu);            // (across the shadow map and up it)
+      const pick = GEO.trunk.map(() => []);
+      for (const ch of chunks.values()) {
+        if (!ch.props || !ch.props.userData.trees || chunkDist(ch.cx, ch.cz) > 420) continue;
+        ch.props.userData.trees.forEach((a, k) => { for (let i = 0; i < a.length; i += 6) {
+          const x = a[i] - f.x, y = a[i + 1] - f.y, z = a[i + 2] - f.z, u = x * _cu.x + z * _cu.z, v = x * _cv.x + y * _cv.y + z * _cv.z, w = x * sunDir.x + y * sunDir.y + z * sunDir.z;
+          if (u > -70 && u < 70 && v > -80 && v < 68 && w > -300 && w < 200) for (let j = 0; j < 6; j++) pick[k].push(a[i + j]);
+        } });
+      }
+      pick.forEach((a, k) => {
+        const n = a.length / 6; let e = cast.list[k];
+        if (!e || e[0].instanceMatrix.count < n) {
+          if (!n) return;
+          if (e) for (const m of e) { group.remove(m); m.dispose(); }
+          e = cast.list[k] = [[GEO.trunk[k], MAT.trunk[k]], [GEO.leaves[k], MAT.leaves[k]]].map(([geo, mat]) => { const m = new THREE.InstancedMesh(geo, mat, Math.ceil(n * 1.5) + 32); m.setColorAt(0, _c.setRGB(1, 1, 1)); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.onBeforeRender = hide; m.onAfterRender = show; group.add(m); return m; });
+        }
+        for (let i = 0; i < n; i++) { placeTree(a, i * 6, _m4, _c, 0, 0); e[0].setMatrixAt(i, _m4); e[1].setMatrixAt(i, _m4); }
+        for (const m of e) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
+      });
+    }
+    // one of everything the land may bring along later, for the warm-up: its shaders are ready before it's first seen
+    function samples() {
+      const g = new THREE.Group(), one = (geo, mat) => { const im = new THREE.InstancedMesh(geo, mat, 1); im.setMatrixAt(0, _m4.identity()); im.setColorAt(0, _c.setRGB(1, 1, 1)); im.receiveShadow = true; im.frustumCulled = false; g.add(im); };
+      MAT.trunk.forEach((m, i) => one(GEO.trunk[i], m)); MAT.leaves.forEach((m, i) => one(GEO.leaves[i], m)); one(GEO.bush, MAT.bush); one(GEO.rock, MAT.rock); one(poleGeo, MAT.pole);
+      const box = new THREE.BoxGeometry(1, 1, 1); const t1 = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t1.colorSpace = THREE.SRGBColorSpace; t1.needsUpdate = true;
+      const lit = (o) => new THREE.MeshStandardMaterial(Object.assign({ map: t1 }, o));       // (the boards and signs drawn as they come up)
+      for (const m of [terrainMat, houseMats[0], ...signMats.slice(0, 1), lit(), lit({ side: THREE.DoubleSide })]) { const o = new THREE.Mesh(box, m); o.receiveShadow = true; o.frustumCulled = false; g.add(o); }
+      return g;
+    }
     function* buildProps(cx, cz, out) {
       const cp = W.chunkProps(cx, cz);
       yield;
       const x0 = cx * CH, z0 = cz * CH;
       const g = new THREE.Group(); g.position.set(x0, 0, z0);
-      const td = q.treeDensity;
+      const td = q.treeDensity, trees = [], lods = []; g.userData.trees = trees; g.userData.lods = lods;
       for (let kind = 0; kind < GEO.trunk.length; kind++) {
         const sel = [];
         for (let i = 0; i < cp.trees.length; i += 6) {
@@ -956,13 +1016,11 @@ float lampLight(float lat, float al){
           if (td < 1 && ((i / 6) * 0.618) % 1 > td) continue;
           for (let k = 0; k < 6; k++) sel.push(cp.trees[i + k]);
         }
-        const place = (a, o, m, c) => {
-          _q.setFromAxisAngle(_up, a[o + 4]); const s = a[o + 3];
-          m.compose(_v.set(a[o] - x0, a[o + 1], a[o + 2] - z0), _q, _s.set(s, s * (0.9 + 0.25 * ((a[o + 4] * 7.3) % 1)), s));
-          const v = 0.85 + 0.3 * ((a[o + 4] * 3.7) % 1); c.setRGB(v, v * (0.95 + 0.1 * ((a[o] * 0.37) % 1)), v * 0.95);
-        };
-        const t = instanced(GEO.trunk[kind], MAT.trunk[kind], sel, 6, x0, z0, place); if (t) g.add(t);
-        const l = instanced(GEO.leaves[kind], MAT.leaves[kind], sel, 6, x0, z0, place); if (l) g.add(l);
+        // (their shadows are the casters', below: only the ones that can reach the shadow map)
+        trees.push(sel);
+        const place = placeTree;
+        const t = instanced(GEO.trunk[kind], MAT.trunk[kind], sel, 6, x0, z0, place); if (t) { t.castShadow = false; g.add(t); }
+        const l = instanced(GEO.leaves[kind], MAT.leaves[kind], sel, 6, x0, z0, place); if (l) { l.castShadow = false; g.add(l); if (GEO.leavesFar[kind]) lods.push([l, GEO.leaves[kind], GEO.leavesFar[kind]]); }
         yield;
       }
       const placeSimple = (a, o, m, c) => {
@@ -970,7 +1028,7 @@ float lampLight(float lat, float al){
         m.compose(_v.set(a[o] - x0, a[o + 1] - 0.15 * s, a[o + 2] - z0), _q, _s.set(s, s, s));
         const v = 0.8 + 0.4 * ((a[o + 4] * 5.1) % 1); c.setRGB(v, v, v);
       };
-      const bu = instanced(GEO.bush, MAT.bush, cp.bushes, 6, x0, z0, placeSimple); if (bu) { bu.castShadow = false; g.add(bu); }
+      const bu = instanced(GEO.bush, MAT.bush, cp.bushes, 6, x0, z0, placeSimple); if (bu) { bu.castShadow = false; g.add(bu); lods.push([bu, GEO.bush, GEO.bushFar]); }
       const ro = instanced(GEO.rock, MAT.rock, cp.rocks, 6, x0, z0, placeSimple); if (ro) g.add(ro);
       for (const b of cp.buildings) g.add(buildBuilding(b, x0, z0));
       yield;
@@ -1077,8 +1135,9 @@ float lampLight(float lat, float al){
           ch.propJob = { gen: buildProps(cx, cz, o), out: o, ch, pri: d + 60, type: 'p' };
           jobs.push(ch.propJob);
         } else if (!wantProps && d > q.propDist + 120 && ch.props) {
-          group.remove(ch.props); disposeGroup(ch.props); ch.props = null;
+          group.remove(ch.props); disposeGroup(ch.props); ch.props = null; propVer++;
         }
+        if (ch.props && ch.props.userData.lods) { const far = d > (ch.far ? 115 : 130); if (far !== ch.far) { ch.far = far; for (const [m, a, b] of ch.props.userData.lods) m.geometry = far ? b : a; } }
       }
       for (const [key, ch] of chunks) {
         if (!want.has(key)) {
@@ -1112,14 +1171,14 @@ float lampLight(float lat, float al){
             if (ch.job !== j) continue;
             const mesh = new THREE.Mesh(j.out.geo, terrainMat);
             mesh.position.set(ch.cx * CH, 0, ch.cz * CH);
-            mesh.receiveShadow = true; mesh.castShadow = false;
+            mesh.receiveShadow = true; mesh.castShadow = false; mesh.renderOrder = 900;
             mesh.matrixAutoUpdate = false; mesh.updateMatrix();
             if (ch.mesh) { group.remove(ch.mesh); ch.mesh.geometry.dispose(); }
             ch.mesh = mesh; ch.lod = j.lod; ch.job = null; ch.wantLod = -1;
             group.add(mesh);
           } else {
             if (ch.propJob !== j) continue;
-            ch.props = j.out.group; ch.propJob = null;
+            ch.props = j.out.group; ch.propJob = null; ch.far = false; propVer++;
             group.add(ch.props);
           }
         }
@@ -1194,7 +1253,7 @@ void main(){
 }`,
     });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 16), skyMat);
-    sky.frustumCulled = false; sky.renderOrder = -1;
+    sky.frustumCulled = false; sky.renderOrder = 1000;       // (after everything solid, so only where it shows: the ground just before it, below)
     scene.add(sky);
 
     const sun = new THREE.DirectionalLight(0xffffff, 3);
@@ -1332,6 +1391,7 @@ void main(){
       _tv.x = Math.round(_tv.x / texel) * texel; _tv.z = Math.round(_tv.z / texel) * texel;
       sun.target.position.copy(_tv);
       sun.position.copy(_tv).addScaledVector(sunDir, 200);
+      casters(_tv);
     }
     function setQuality(o) {
       Object.assign(q, o);
@@ -1847,7 +1907,7 @@ void main(){
       };
     }
 
-    return { group, terrainMat, update, drag, arena, processJobs, pending, readyAround, frame, setTime, setQuality, rebuildAll, sunDir, sun, hemi, sky, water, get preset() { return preset; }, chunks, uniGate, stakes };
+    return { group, terrainMat, samples, update, drag, arena, processJobs, pending, readyAround, frame, setTime, setQuality, rebuildAll, sunDir, sun, hemi, sky, water, get preset() { return preset; }, chunks, uniGate, stakes };
   }
 
   root.HCWorldRender = { create };

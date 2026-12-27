@@ -80,8 +80,11 @@ void main(){ vec3 c = texelFetch(tS, ivec2(gl_FragCoord.xy), 0).rgb; if (!(c.r +
       mat.customProgramCacheKey = () => 'mirror'; mat.needsUpdate = true;
     };
     const size = new THREE.Vector2();
+    renderer.debug.checkShaderErrors = /[?&]debug/.test(root.location ? root.location.search : '');       // (asking waits for each one to finish)
+    // every shader the scene needs, all at once and in the background (one by one, as things are first drawn, is seconds of waiting)
+    const compile = (camera) => { if (HDR) mark(); return renderer.compileAsync(scene, camera); };
     return {
-      mirror,
+      mirror, compile,
       on: true, strength: 0.42, HDR, targets: { rt, lev },
       render(camera) {
         renderer.getDrawingBufferSize(size); const w = size.x, h = size.y;

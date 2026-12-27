@@ -7,7 +7,7 @@
    and the sky stay clean. */
 (function (root) {
   'use strict';
-  const LAYER = 7, LAYER2 = 8, FAR = 160;       // (one-sided things, two-sided things)
+  const LAYER = 7, FAR = 160;
   // distance in 16 bits (as its log: 0.05 m .. 3 km), beside the occlusion in 8
   const PACK = `
 vec2 aoPk(float z){ float l = clamp(log2(z * 20.0) / 16.0, 0.0, 1.0) * 255.0; return vec2(floor(l) / 255.0, fract(l)); }
@@ -53,7 +53,6 @@ float scrAO(float z) {
 #endif`;
     for (const k of ['standard', 'physical', 'lambert']) { const u = THREE.ShaderLib[k].uniforms; u.tScrAO = { value: uTex }; u.uScrAO = { value: uAO }; }
 
-    const depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false }), depthMat2 = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false });
     const quad = new THREE.Mesh(new THREE.BufferGeometry(), null), qs = new THREE.Scene(), qc = new THREE.Camera();
     quad.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); quad.frustumCulled = false; qs.add(quad);
     const pass = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
@@ -103,13 +102,20 @@ void main(){
     const solid = (m) => !!m && !m.transparent && m.depthWrite !== false && m.visible !== false && m.colorWrite !== false && !m.isShaderMaterial && !m.wireframe;
     // (one-sided things only from their own side: from the driver's seat the outer skin isn't there)
     // (a body in one mesh with its glass: only the parts of it that are solid)
-    const none = new THREE.MeshBasicMaterial({ visible: false }), mixed = [];
-    const mark = () => { mixed.length = 0; scene.traverse((o) => {
+    // (each thing takes its depth material for the pass and gives its own back: one kind each for one- and two-sided, single and
+    // instanced things. One material for the lot, three.js had to work its shader out again at every change from one to the other)
+    const none = new THREE.MeshBasicMaterial({ visible: false }), list = [];
+    const dep = (side) => new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, side }), D = [[dep(THREE.FrontSide), dep(THREE.DoubleSide)], [dep(THREE.FrontSide), dep(THREE.DoubleSide)]];
+    const shadeI = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });      // (and the same for instanced things in the shadow map)
+    const mark = () => { list.length = 0; scene.traverse((o) => {
+      // (the lights come along though nothing here is lit: a pass with a different number of them, and three.js goes over every
+      // material in the game again, there and back, every frame)
+      if (o.isLight) o.layers.enable(LAYER);
       if (!o.isMesh) return;
-      const m = o.material, is = (k) => (x) => solid(x) && x.side === k, f = is(THREE.FrontSide), d = is(THREE.DoubleSide), arr = Array.isArray(m);
-      if (arr ? m.some(f) : f(m)) o.layers.enable(LAYER); else o.layers.disable(LAYER);
-      if (arr ? m.some(d) : d(m)) o.layers.enable(LAYER2); else o.layers.disable(LAYER2);
-      if (arr) mixed.push({ o, m: null, f: m.map((x) => (f(x) ? depthMat : none)), d: m.map((x) => (d(x) ? depthMat2 : none)) });
+      const m = o.material, I = D[o.isInstancedMesh ? 1 : 0], d = (x) => (!solid(x) || x.side === THREE.BackSide ? null : I[x.side === THREE.DoubleSide ? 1 : 0]);
+      if (o.isInstancedMesh && !o.customDepthMaterial) o.customDepthMaterial = shadeI;
+      const t = Array.isArray(m) ? (m.some(d) ? m.map((x) => d(x) || none) : null) : d(m);
+      if (t) { o.layers.enable(LAYER); list.push({ o, m: null, t }); } else o.layers.disable(LAYER);
     }); };
 
     const size = new THREE.Vector2(), was = new THREE.Color();
@@ -125,16 +131,14 @@ void main(){
         if (n++ % 20 === 0) mark();
         const mask = camera.layers.mask, far = camera.far, bg = scene.background, sh = renderer.shadowMap.autoUpdate, mu = scene.matrixWorldAutoUpdate, ca = renderer.getClearAlpha(); renderer.getClearColor(was);
         uAO.z = 0;
-        camera.layers.set(LAYER); camera.far = FAR; camera.updateProjectionMatrix(); scene.background = null; scene.overrideMaterial = depthMat; renderer.shadowMap.autoUpdate = false;
-        for (const x of mixed) { x.m = x.o.material; x.o.material = x.f; }
+        camera.layers.set(LAYER); camera.far = FAR; camera.updateProjectionMatrix(); scene.background = null; renderer.shadowMap.autoUpdate = false;
+        for (const x of list) { x.m = x.o.material; x.o.material = x.t; }
         renderer.setRenderTarget(rtD); renderer.render(scene, camera);
-        for (const x of mixed) x.o.material = x.d;
-        const ac = renderer.autoClear; renderer.autoClear = false; scene.matrixWorldAutoUpdate = false;
-        camera.layers.set(LAYER2); scene.overrideMaterial = depthMat2; renderer.render(scene, camera); renderer.autoClear = ac;
-        for (const x of mixed) x.o.material = x.m;
+        scene.matrixWorldAutoUpdate = false;
+        for (const x of list) x.o.material = x.m;
         const e = camera.projectionMatrix.elements;
         aoMat.uniforms.uP.value.set(w, h, 1 / e[0], 1 / e[5]); aoMat.uniforms.uNF.value.set(camera.near, FAR); aoMat.uniforms.uScale.value = h * 0.5 * e[5];
-        camera.layers.mask = mask; camera.far = far; camera.updateProjectionMatrix(); scene.background = bg; scene.overrideMaterial = null;
+        camera.layers.mask = mask; camera.far = far; camera.updateProjectionMatrix(); scene.background = bg;
         quad.material = aoMat; renderer.setRenderTarget(rtA); renderer.render(qs, qc);
         quad.material = blMat; renderer.setRenderTarget(rtB); renderer.render(qs, qc);
         renderer.setRenderTarget(to); renderer.shadowMap.autoUpdate = sh; renderer.setClearColor(was, ca);

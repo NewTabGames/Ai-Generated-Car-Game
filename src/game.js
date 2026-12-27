@@ -730,7 +730,9 @@
   const jetSize = () => clamp(Math.sqrt(tune.power), 0.75, 1.8) * ((STOCK.jet && STOCK.jet.size) || 1);   // (engine diameter against stock: airflow ~ area)
   // the model for any vehicle, from its id, its CARS entry and its (constructed) spec - the other players' cars in online
   // play are built by the same
-  const buildModel = (id, def, s, paint) => { const m = window.HCSoftLight.dress(THREE, NMAP.dress(buildModelOf(id, def, s, paint))); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: id === 'bike' }) : m; };   // (its leather, rubber, castings ... given their normal maps)
+  // (bolts and the like: too small for the shadow map to show, so they aren't drawn into it)
+  const smallParts = (m) => { m.root.updateMatrixWorld(true); m.root.traverse((o) => { if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.035) o.castShadow = false; }); };
+  const buildModel = (id, def, s, paint) => { const m = window.HCSoftLight.dress(THREE, NMAP.dress(buildModelOf(id, def, s, paint))); smallParts(m); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: id === 'bike' }) : m; };   // (its leather, rubber, castings ... given their normal maps)
   function buildModelOf(id, def, s, paint) {
     const o = { variant: id === 'dragpak' ? 'dragpak' : id === 'demon' ? 'demon' : 'hellcat', paint, cgHeight: s.cgHeight, zOff: (s.cgToRear - s.cgToFront) / 2, cgToFront: s.cgToFront, cgToRear: s.cgToRear, trackF: s.trackF, trackR: s.trackR };
     if (id === 'tank') return TANKM.build(THREE, Object.assign(o, { wheelRadius: s.wheelRadius }));
@@ -3336,12 +3338,14 @@
     if (G.started) updateCamera(dt); else attractCamera(G.time);
     worldT -= dt;
     if (worldT <= 0) { world.update(camera.position); worldT = 0.2; }
-    const left = world.processJobs(G.loadDone ? 5 : 26);
+    const left = world.processJobs(G.loadDone ? Math.min(5, 2 + 0.06 * (G.jobsLeft || 0)) : 26); G.jobsLeft = left;       // (land being made ready ahead: a little a frame, more when there's a lot to do)
     if (!G.loadDone) {
       const ready = world.readyAround(veh.px, veh.pz, 420);
       const total = Math.max(1, world.chunks.size);
       loadBar.style.width = Math.round(100 * (1 - Math.min(1, left / (total * 1.6)))) + '%';
-      if (ready) { try { warmUp(); } catch (e) { console.warn('warm-up', e); } G.loadDone = true; loadBar.style.width = '100%'; $('startBtn').textContent = 'Start engine'; }
+      if (ready && !G.gpuT) G.gpuT = performance.now();
+      if (ready && G.gpu !== 2 && performance.now() - G.gpuT < 15000) $('startBtn').textContent = 'Preparing graphics…';
+      else if (ready) { try { warmUp(); } catch (e) { console.warn('warm-up', e); } scene.remove(G.samples); G.loadDone = true; loadBar.style.width = '100%'; $('startBtn').textContent = 'Start engine'; }
     }
     world.frame(dt, camera, car.root.position);
     if (G.started) { audioUpdate(); hudUpdate(dt); }
@@ -3363,7 +3367,13 @@
     if (G.started && cam.mode === 2 && car.mirrors.length && !G.debugCam) {
       drawMirror(car.mirrors[frames % car.mirrors.length]);
     }
-    POST.render(G.debugCam || camera);
+    // (while it loads there's nothing to show yet: the shaders are being made ready in the background)
+    if (G.loadDone) POST.render(G.debugCam || camera);
+    else if (!G.gpu) {
+      G.gpu = 1; G.samples = world.samples(); G.samples.position.set(veh.px, veh.py, veh.pz); G.samples.scale.setScalar(0.001); scene.add(G.samples);
+      for (const m of car.mirrors) POST.mirror(m.rt, m.mesh.material);
+      POST.compile(camera).then(() => { G.gpu = 2; }, () => { G.gpu = 2; });
+    }
     frames++; fpsT += dt;
     if (fpsT > 1) { G.fps = frames / fpsT; frames = 0; fpsT = 0; }
   }
