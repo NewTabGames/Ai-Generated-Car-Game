@@ -12,6 +12,7 @@
 (function (root) {
   'use strict';
   const GRAV = 9.81, LBFT = 1.3558179, RAD2RPM = 30 / Math.PI, RPM2RAD = Math.PI / 30;
+  const RUB = 0.9, REB = 0.75;       // (how much of a hit a bump stop swallows; how much of a damper's low-speed rate is left past its knee on the way back out)
 
   const SPEC = {
     name: 'Dodge Challenger SRT Hellcat',
@@ -665,6 +666,7 @@
       this.input = { steer: 0, throttle: 0, brake: 0, clutch: 0, handbrake: 0, lineLock: false, revHold: false };
       this.transType = 'auto';
       this.useClutchPedal = false;
+      this.edge = 1;          // (more grip and power than its spec has: the top computer drivers' cars)
       this.tcMode = 1;        // 0 Street, 1 Sport, 2 Track, 3 Off  (Hellcat ESC/TC modes)
       this.absOn = true;
       this.events = { shift: 0, backfire: 0, impact: 0, grind: 0, impactX: 0, impactZ: 0 };
@@ -930,7 +932,7 @@
     upshiftGain(rpm) {
       const s = this.spec;
       if (this.gear < 1 || this.gear >= this.nGears) return 0;
-      const T = (r) => curveAt(s.torqueCurve, r / (s.rpmStretch || 1)) * LBFT * (s.torqueScale || 1) - windage(s, r);
+      const T = (r) => curveAt(s.torqueCurve, r / (s.rpmStretch || 1)) * LBFT * (s.torqueScale || 1) * this.edge - windage(s, r);
       const g0 = Math.abs(this.ratioOf(this.gear)), g1 = Math.abs(this.ratioOf(this.gear + 1)), t0 = T(rpm);
       return t0 <= 0 ? 9 : T(rpm * g1 / g0) * g1 / (t0 * g0);
     }
@@ -1240,8 +1242,8 @@
         const c = w.comp;
         const cc = c > 0 ? w.cb : w.cr;
         const ac = Math.abs(c);
-        const kn = s.dampKnee || 0.13;      // (blow-off: above the knee the damper only adds 45 %)
-        let Fd = ac < kn ? cc * c : Math.sign(c) * cc * (kn + (ac - kn) * 0.45);
+        const kn = s.dampKnee || 0.13;      // (blow-off: above the knee the damper only adds 45 %, a bit more on the way back out)
+        let Fd = ac < kn ? cc * c : Math.sign(c) * cc * (kn + (ac - kn) * (c < 0 ? REB : 0.45));
         // (suspProg - nitrogen shocks: the gas spring rises steeply deep in the stroke and the bypass tubes close off, so
         // the damping climbs too - the last few inches soak up a landing that would otherwise slam the bump stops)
         let progF = 0;
@@ -1252,8 +1254,9 @@
         let F = w.k * (w.sFree - w.sRaw) + Fd + arb[i] + progF;
         // (bumpStopC: the stop's damping - a 2.6 kg RC truck needs a hundredth of a car's)
         // (bumpStopRebC: the stop's hysteresis coming back out - a big rubber jounce bumper gives back little of a heavy
-        // landing; without it a bus that bottomed out was thrown back up. Never pulls the wheel up)
-        if (w.sRaw < w.sMin) { const fs = s.bumpStopK * (w.sMin - w.sRaw); F += fs + (c > 0 ? (s.bumpStopC !== undefined ? s.bumpStopC : 2500) * c : Math.max(-fs, (s.bumpStopRebC || 0) * c)); }
+        // landing; without it a bus that bottomed out was thrown back up. Never pulls the wheel up. Where a car has no figure of
+        // its own: rubber, which gives back RUB less than it took)
+        if (w.sRaw < w.sMin) { const fs = s.bumpStopK * (w.sMin - w.sRaw); F += fs + (c > 0 ? (s.bumpStopC !== undefined ? s.bumpStopC : 2500) * c : s.bumpStopRebC === undefined ? -fs * RUB * Math.min(1, -c / 0.12) : Math.max(-fs, s.bumpStopRebC * c)); }
         // anti-squat: the rear links' angle turns part of the tyre's drive force into lift on the body at the axle
         // (and the same push down on the tyre). 100 % = no squat at all. Drag cars run more: the body is thrown up on
         // the hit, the tyres are planted, and the nose comes up
@@ -1387,7 +1390,7 @@
         let kd = fade * 0.03 / Lx;
         if (kd > 0) {
           const kpE = ty.kappaPeak * Math.pow(clamp(w.Fz / s.Fz0, 0.35, 2.5), 0.2);
-          const muE = ((w.surface >= 1 && w.surface <= 4) || w.surface === 6 ? (ty.loose || ty.muY) * (ty.looseKx ? ty.looseKx[w.surface] : 1) : ty.muX) * s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * tempGrip(w.temp, ty) * (s.gripScale || 1);
+          const muE = ((w.surface >= 1 && w.surface <= 4) || w.surface === 6 ? (ty.loose || ty.muY) * (ty.looseKx ? ty.looseKx[w.surface] : 1) : ty.muX) * s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edge;
           const gain = muE * w.Fz * ty.B * ty.C * kd / kpE * h * r * r / w.inertia;
           const cap = s.tireDampCap || 3;
           if (gain > cap) kd *= cap / gain;
@@ -1402,7 +1405,7 @@
         const loadF = clamp(1 - s.loadSens * (Fzn / s.Fz0 - 1), 0.72, 1.18);
         // burnout in a dragster (no front brakes to hold it): the slicks come out of the water box wet and spin up
         const wet = s.burnoutWet && this.lineLockActive && !w.front ? s.burnoutWet : 1;
-        const mu = s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * loadF * tempGrip(w.temp, ty) * (s.gripScale || 1) * wet;
+        const mu = s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * loadF * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edge * wet;
         const loose = (w.surface >= 1 && w.surface <= 4) || w.surface === 6;
         let Fxt = 0, Fyt = 0;
         if (rho > 1e-7) {
@@ -1987,7 +1990,7 @@
       // throttle-body / manifold lag
       const tau = thr > this.thrEff ? 0.065 : 0.045;
       this.thrEff += (thr - this.thrEff) * Math.min(1, h / tau);
-      let Twot = curveAt(s.torqueCurve, rpm / (s.rpmStretch || 1)) * LBFT * (s.torqueScale || 1) - windage(s, rpm);
+      let Twot = curveAt(s.torqueCurve, rpm / (s.rpmStretch || 1)) * LBFT * (s.torqueScale || 1) * this.edge - windage(s, rpm);
       // turbocharger (turbo): the torque curve is the engine on full boost, but the turbine takes a moment to spool -
       // boost follows the throttle and the exhaust flow (rpm) with a lag, and the torque climbs with it from its
       // off-boost base (on the launch limiter the throttle is held open, so it spools up on the line)
@@ -2095,7 +2098,7 @@
       // (not while it's held on the brakes at the line: a big tune's afterburner out-pushes any tyres - it lights on the release)
       const abOn = this.running && cmd > 0.97 && N > 0.96 && !this.launchHold ? 1 : 0, ab0 = this.jetAB || 0;
       this.jetAB = ab0 + (abOn - ab0) * Math.min(1, h / (abOn ? 0.35 : 0.1));
-      this.jetF = J.thrust * (s.torqueScale || 1) * x * (1 + J.ab * this.jetAB) * Math.max(0.5, 1 - J.ram * Math.max(0, this.forwardSpeed));
+      this.jetF = J.thrust * (s.torqueScale || 1) * this.edge * x * (1 + J.ab * this.jetAB) * Math.max(0.5, 1 - J.ram * Math.max(0, this.forwardSpeed));
       this.thrEff = clamp(x, 0, 1);
       if (this.gear < 0 && !this.park && this.running) {
         const t = clamp(inp.throttle, 0, 1) * clamp((J.revRpm - Math.abs(this.eOmega) * RAD2RPM) / 250, 0, 1);

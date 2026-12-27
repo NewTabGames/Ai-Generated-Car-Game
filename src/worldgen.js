@@ -1843,7 +1843,7 @@
       const T = TRK, hw = T.W / 2, tq = _ptq, TP = trackProps(), bm = T.biome, inC = (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH;
       const chevrons = [], tr = [], rk = [], bu = [];
       for (const b of TP.bales) if (inC(b.x, b.z)) circles.push({ x: b.x, z: b.z, r: 0.6 });
-      for (const c of TP.chevrons) if (inC(c.x, c.z)) { chevrons.push(c); circles.push({ x: c.x, z: c.z, r: 0.1 }); }
+      for (const c of TP.chevrons) if (inC(c.x, c.z)) chevrons.push(c);       // (not solid: they get knocked down)
       for (const [lx, lz] of TP.arch.legs) if (inC(lx, lz)) circles.push({ x: lx, z: lz, r: 0.22 });
       for (const sg of TP.signs) if (inC(sg.x, sg.z)) { signs.push(sg); circles.push({ x: sg.x, z: sg.z, r: 0.06 }); }
       if (bm !== 'dunes' && bm !== 'desert') {
@@ -1898,7 +1898,7 @@
       const T = TRK, hw = T.W / 2, tq = _ptq, TP = trackProps(), inC = (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH;
       const chevrons = [];
       for (const b of TP.bales) if (inC(b.x, b.z)) circles.push({ x: b.x, z: b.z, r: 0.6 });
-      for (const c of TP.chevrons) if (inC(c.x, c.z)) { chevrons.push(c); circles.push({ x: c.x, z: c.z, r: 0.1 }); }
+      for (const c of TP.chevrons) if (inC(c.x, c.z)) chevrons.push(c);       // (not solid: they get knocked down)
       for (const [lx, lz] of TP.arch.legs) if (inC(lx, lz)) circles.push({ x: lx, z: lz, r: 0.22 });
       if (TP.stands) { const ST = TP.stands, sx = ST.x + ST.d / 2, sz = (ST.z0 + ST.z1) / 2; if (inC(sx, sz)) boxes.push({ x: sx, z: sz, hx: ST.d / 2, hz: (ST.z1 - ST.z0) / 2, c: 1, s: 0 }); }
       const tr = [], rk = [], bu = [], cell = T.kind === 'mow' ? 8 : 7, nc = CH / cell | 0;

@@ -124,8 +124,11 @@ BMX on one wheel: a new BMX-style track is generated for every race - its own wi
 
 An opponent to race offline: on the rally stages, the mower tracks, a generated offroad course or BMX track, or side by side down either drag strip.
 
-- **Levels:** **Baby** (can barely drive: hits things, resets and reverses all the time), **Easy**, **Medium** (gets it wrong and reverses about once a race), **Hard**, **Impossible** (on the limit everywhere, in a car with 15% more grip and power than yours) and **God** (35% more). They all rev on the grid and, Baby aside, leave on the launch control.
-- **It really drives:** its car is a second car on the full physics, worked with only the wheel and pedals. Up to Hard it has nothing you haven't, and no level speeds up or slows down to stay with you. It's solid, too.
+- **Levels:** **Baby** (can barely drive: hits things, resets and reverses all the time), **Easy**, **Medium** (gets it wrong and reverses about once a race), **Hard** (20% more grip and power than your car), **Impossible** (35% more) and **God** (60% more). They all rev on the grid and, Baby aside, leave on the launch control.
+- **They play dirty:** from Medium up, when you're in reach they may block you or spin you out with a PIT manoeuvre: a 40% chance each time for Medium, 65% for Hard, 80% for Impossible, and God always tries.
+- **As many as you want:** *Add a CPU* puts up to 60 on the grid (as many as the course has room for; the drag strips have two lanes), each with its own level and car. They race each other too, and are solid to each other.
+- **Just watch:** a CPU drives your car as well, with all your cameras. Reset starts the race again.
+- **It really drives:** its car is a second car on the full physics, worked with only the wheel and pedals. Up to Medium it has nothing you haven't, and it doesn't speed up to stay with you (it may drop back to get in your way). It's solid, too.
 - **Its car:** the same as yours with your tune, a surprise, or any one you pick (Unicycle Racing puts it on the same unicycle as you).
 - **Drag strips:** it stages in the other lane and goes on the same tree with a reaction time of its own; its time is on your slip.
 
@@ -223,7 +226,8 @@ Supports standard controllers (Xbox, PlayStation) and PC racing wheels (PXN, Log
 │   ├── game.js             # Core game loop, scene management, cameras, and menus
 │   ├── hud.js              # Gauges, tachometer, minimap, and telemetry HUD
 │   ├── input.js            # Keyboard, gamepad, and steering wheel input handling
-│   ├── cpu.js              # The CPU opponent: racing line, driving, mistakes, the drag strip
+│   ├── batch.js            # Merges the other cars' fixed parts into far fewer draw calls
+│   ├── cpu.js              # The CPU drivers: racing line, driving, mistakes, the drag strip
 │   ├── menunav.js          # Getting round the menus with a controller, a wheel or the arrow keys
 │   ├── net.js              # Online rooms over Firebase (guest sign-in, Realtime Database), loaded only when you go online
 │   ├── vehicle.js          # Vehicle dynamics, suspension, engine torque curves, transmission
