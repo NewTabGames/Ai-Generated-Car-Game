@@ -9,6 +9,38 @@ float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
   return mix(mix(hash12(i), hash12(i+vec2(1.0,0.0)), u.x), mix(hash12(i+vec2(0.0,1.0)), hash12(i+vec2(1.0,1.0)), u.x), u.y); }
 float fbm3(vec2 p){ return vnoise(p)*0.55 + vnoise(p*2.03)*0.28 + vnoise(p*4.1)*0.17; }
 `;
+  // surface relief: the same value noise with its slope worked out exactly (x: height -0.5..0.5, yz: its gradient), so a
+  // surface can be tilted by it without a texture. relOct: one octave at f per metre, turned by its own angle (or the
+  // noise's grid would line up from one octave to the next), as steep as s, gone before it's finer than the pixels (px:
+  // metres per pixel) can show - it never shimmers, and costs nothing far off. The fold at 256 m keeps the fine octaves
+  // exact a long way from the origin; the noise repeats there without a seam (so every f must be a multiple of 1/256)
+  const GLSL_RELIEF = `
+vec3 vnoiseD(vec2 p, float per){ vec2 i = floor(p), f = fract(p), j = mod(i + 1.0, per); i = mod(i, per); vec2 u = f*f*(3.0-2.0*f), du = 6.0*f*(1.0-f);
+  float a = hash12(i), b = hash12(vec2(j.x, i.y)), c = hash12(vec2(i.x, j.y)), d = hash12(j);
+  return vec3(a + (b-a)*u.x + (c-a)*u.y + (a-b-c+d)*u.x*u.y - 0.5, du * (vec2(b-a, c-a) + (a-b-c+d)*u.yx)); }
+void relOct(vec2 P, float f, float s, float px, inout vec3 r){
+  float w = s * (1.0 - smoothstep(0.22, 0.6, px * f));
+  if (w < 0.002) return;
+  float a = f * 1.7, ca = cos(a), sa = sin(a);
+  vec3 n = vnoiseD(mod(vec2(ca*P.x - sa*P.y, sa*P.x + ca*P.y), 256.0) * f, 256.0 * f);
+  r += w * vec3(n.x, ca*n.y + sa*n.z, ca*n.z - sa*n.y);
+}
+`;
+  // the same in 3D, for the scenery (trees, bushes, rocks): bark, clumps of leaves, stone
+  const GLSL_NOISE3 = `
+float hash13(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+vec4 vnoise3D(vec3 p, vec3 per){ vec3 i = floor(p), f = fract(p), j = mod(i + 1.0, per); i = mod(i, per); vec3 u = f*f*(3.0-2.0*f), du = 6.0*f*(1.0-f);
+  float a = hash13(i), b = hash13(vec3(j.x, i.yz)), c = hash13(vec3(i.x, j.y, i.z)), d = hash13(vec3(j.xy, i.z));
+  float e = hash13(vec3(i.xy, j.z)), g = hash13(vec3(j.x, i.y, j.z)), h = hash13(vec3(i.x, j.yz)), k = hash13(j);
+  float k1 = b-a, k2 = c-a, k3 = e-a, k4 = a-b-c+d, k5 = a-c-e+h, k6 = a-b-e+g, k7 = -a+b+c-d+e-g-h+k;
+  return vec4(a + k1*u.x + k2*u.y + k3*u.z + k4*u.x*u.y + k5*u.y*u.z + k6*u.z*u.x + k7*u.x*u.y*u.z - 0.5,
+    du * vec3(k1 + k4*u.y + k6*u.z + k7*u.y*u.z, k2 + k5*u.z + k4*u.x + k7*u.z*u.x, k3 + k6*u.x + k5*u.y + k7*u.x*u.y)); }
+void relOct3(vec3 P, vec3 f, float s, float px, inout vec4 r){
+  float w = s * (1.0 - smoothstep(0.22, 0.6, px * max(f.x, f.y)));
+  if (w < 0.002) return;
+  r += w * vnoise3D(mod(P, 256.0) * f, 256.0 * f);
+}
+`;
   // All Road helpers: a painted line of half-width hw at distance d (metres), anti-aliased for a pixel footprint px and
   // fading out (not shimmering) once it's thinner than a pixel; street-light pools along an avenue (heads 6.2 m either
   // side of its centre line, every 48 m, 8.9 m up)
@@ -60,7 +92,9 @@ float lampLight(float lat, float al){
       trkBox.set(bx0, bz0, 1 / (w * res), 1 / (h * res));
     }
     const DUNEMAP = W.map === 'dunes';
-    const terrUniforms = { uRNS: { value: rns }, uREW: { value: rew }, uWater: { value: TRK || DUNEMAP ? -1e4 : C.WATER_LEVEL },   // (no lakes by the tracks, none in the desert)
+    const NM = root.HCNormalMap.get(THREE);                  // (normal maps for what's built: walls, roofs, stands, bales, ramps)
+    const uRelief = { value: q.relief === false ? 0 : 1 };
+    const terrUniforms = { uRelief, uRNS: { value: rns }, uREW: { value: rew }, uWater: { value: TRK || DUNEMAP ? -1e4 : C.WATER_LEVEL },   // (no lakes by the tracks, none in the desert)
       uMap: { value: DUNEMAP ? 8 : TRK ? (TRK.kind === 'uni' ? 10 : TRK.kind === 'offroad' ? 9 : TRK.kind === 'mow' ? 7 : 6) : W.map === 'drag' || W.map === 'dirtdrag' ? 2 : W.map === 'tarmac' ? 3 : W.map === 'arena' || W.map === 'ramps' ? 4 : W.map === 'mowtrack' ? 5 : 0 }, uLamp: { value: 0 }, uDirt: { value: W.map === 'dirtdrag' ? 1 : 0 }, uPrep: { value: W.prep ? 1 : 0 }, uRamps: { value: W.map === 'ramps' ? 1 : 0 },
       uTrk: { value: trkTex }, uTrkBox: { value: trkBox }, uTrkW: { value: TRK ? TRK.W / 2 : 0 },
       uBiome: { value: TRK && TRK.kind === 'offroad' ? ['dunes', 'forest', 'desert', 'mud', 'mountain'].indexOf(TRK.biome) : 0 } };
@@ -70,7 +104,7 @@ float lampLight(float lat, float al){
       sh.vertexShader = 'attribute vec2 aData;\nvarying vec3 vWPos;\nvarying vec2 vData;\nvarying vec3 vWN;\n' +
         sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
   vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vData = aData; vWN = normalize(mat3(modelMatrix) * objectNormal);`);
-      sh.fragmentShader = `uniform vec4 uRNS[15];\nuniform vec4 uREW[15];\nuniform float uWater;\nuniform float uMap;\nuniform float uLamp;\nuniform float uDirt;\nuniform float uPrep;\nuniform float uRamps;\nuniform sampler2D uTrk;\nuniform vec4 uTrkBox;\nuniform float uTrkW;\nuniform float uBiome;\nvarying vec3 vWPos;\nvarying vec2 vData;\nvarying vec3 vWN;\nfloat terrRough;\nvec3 terrGlow;\n` + GLSL_NOISE + GLSL_TARMAC +
+      sh.fragmentShader = `uniform vec4 uRNS[15];\nuniform vec4 uREW[15];\nuniform float uWater;\nuniform float uMap;\nuniform float uLamp;\nuniform float uDirt;\nuniform float uPrep;\nuniform float uRamps;\nuniform sampler2D uTrk;\nuniform vec4 uTrkBox;\nuniform float uTrkW;\nuniform float uBiome;\nuniform float uRelief;\nvarying vec3 vWPos;\nvarying vec2 vData;\nvarying vec3 vWN;\nfloat terrRough;\nvec3 terrGlow;\nvec2 terrTilt;\n` + GLSL_NOISE + GLSL_RELIEF + GLSL_TARMAC +
         sh.fragmentShader
           .replace('#include <color_fragment>', `
   {
@@ -91,8 +125,8 @@ float lampLight(float lat, float al){
     col = mix(col, vec3(0.22, 0.21, 0.19), 1.0 - smoothstep(uWater - 2.5, uWater + 0.1, h));
     float snow = smoothstep(120.0, 150.0, h + vnoise(P * 0.02) * 30.0) * (1.0 - smoothstep(0.2, 0.36, slope));
     col = mix(col, vec3(0.88, 0.9, 0.94), snow);
-    float rough = 1.0;
-    terrGlow = vec3(0.0);
+    float rough = 1.0, grain = 1.0;                          // grain: how coarse the relief is here (sand: finer)
+    terrGlow = vec3(0.0); terrTilt = vec2(0.0);
     // ---- road network (mirrors worldgen.roadInfo)
     float sdNS = 1e5, sdEW = 1e5;
     if (uMap < 2.5) for (int i = 0; i < 5; i++) {
@@ -156,6 +190,7 @@ float lampLight(float lat, float al){
         float rip = rf < 0.78 ? rf / 0.78 : (1.0 - rf) / 0.22;
         float rfade = (1.0 - smoothstep(6.0, 40.0, dist)) * (1.0 - smoothstep(0.2, 0.45, fwidth(rq))) * (1.0 - slip) * (1.0 - onT);
         base = c * (1.0 + 0.05 * slip) * (1.0 + 0.1 * (rip - 0.5) * rfade);
+        terrTilt = U * (0.018 - 0.085 * exp(-pow((rf - 0.86) / 0.09, 2.0))) * rfade; grain = mix(0.3, 0.8, onT);
         trk = c * (0.86 + 0.08 * m2) * (1.0 - 0.18 * ruts);
         vg = mix(base, trk, 0.5);
       } else if (uBiome < 1.5) {
@@ -215,6 +250,7 @@ float lampLight(float lat, float al){
       float rip = rf < 0.78 ? rf / 0.78 : (1.0 - rf) / 0.22;
       float rfade = (1.0 - smoothstep(6.0, 40.0, dist)) * (1.0 - smoothstep(0.2, 0.45, fwR)) * (1.0 - slip) * (0.55 + 0.45 * vnoise(P * 0.08));
       c *= 1.0 + 0.1 * (rip - 0.5) * rfade;
+      terrTilt = U * (0.018 - 0.085 * exp(-pow((rf - 0.86) / 0.09, 2.0))) * rfade; grain = 0.3;
       // old tyre tracks
       float px = max(length(fwidth(P)), 1e-4), trk = 0.0;
       for (int k = 0; k < 3; k++) {
@@ -231,6 +267,7 @@ float lampLight(float lat, float al){
       vec3 hp = mix(vec3(0.3, 0.19, 0.09), vec3(0.36, 0.24, 0.12), s3) * (0.92 + 0.08 * s4);
       hp *= 1.0 - 0.22 * clamp(trk * 1.6, 0.0, 1.0);
       col = mix(c, hp, hard);
+      terrTilt *= 1.0 - hard; grain = mix(0.3, 0.8, hard);
       rough = 0.96;
     } else if (uMap > 5.5) {
       // ---- the tracks: td = metres from the centre line (outside the baked area: far)
@@ -490,10 +527,28 @@ float lampLight(float lat, float al){
       float stopBar = (1.0 - smoothstep(0.25 - aa, 0.25 + aa, abs(dOther - 7.6))) * step(0.0, -sdr * sign(sdr + 1e-5)) ;
       col = mix(col, vec3(0.86) * wear, stopBar * asph * step(abs(sdr), 3.5) * 0.0);
     }
+    // ---- relief: the surface's own bumps, from noise - coarse lumps and crumbs on grass, dirt and gravel, crags on the
+    // rock faces, next to nothing on snow, fine chippings in tarmac and concrete, slow smooth swells on wet mud
+    if (uRelief > 0.5) {
+      float mpp = sqrt(length(dFdx(P)) * length(dFdy(P))) * 1.2;
+      vec3 rl = vec3(0.0);
+      float loose = smoothstep(0.92, 0.94, rough), wet = 1.0 - smoothstep(0.4, 0.75, rough), paved = (1.0 - loose) * (1.0 - wet);
+      float crag = uMap < 0.5 || uMap > 5.5 ? smoothstep(0.2, 0.38, slope) * loose : 0.0;
+      float k = loose * grain * (1.0 - 0.75 * snow);
+      relOct(P, 0.8125, 0.1 * k + 0.5 * crag + 0.16 * wet, mpp, rl);
+      relOct(P, 2.875, 0.16 * k + 0.4 * crag + 0.12 * wet + 0.012 * paved, mpp, rl);
+      relOct(P, 10.75, 0.24 * k + 0.25 * crag + 0.03 * wet, mpp, rl);
+      relOct(P, 37.0, 0.26 * k + 0.24 * paved, mpp, rl);
+      relOct(P, 95.0, 0.13 * loose + 0.32 * paved, mpp, rl);
+      terrTilt += rl.yz;
+      col *= 1.0 + clamp(rl.x * mix(0.9, 2.0, paved), -0.4, 0.4) * (1.0 - wet);   // (the hollows a little darker; tarmac: pale chippings, dark binder)
+    } else terrTilt = vec2(0.0);
     diffuseColor.rgb = col;
     terrRough = rough;
   }`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = terrRough;')
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 tl = vec3(terrTilt.x, 0.0, terrTilt.y); tl -= vWN * dot(tl, vWN); normal = normalize(normal - mat3(viewMatrix) * tl); }`)
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += terrGlow;');
     };
 
@@ -628,6 +683,35 @@ float lampLight(float lat, float al){
       pole: new THREE.MeshStandardMaterial({ color: 0x5b4633, roughness: 0.9 }),
       wire: new THREE.LineBasicMaterial({ color: 0x151515 }),
     };
+    // noise on the scenery, in world space (nothing here moves): each kind its own grain, colour and bumps together
+    const SCENERY = {
+      bark: 'relOct3(vNP, vec3(13.0, 1.625, 13.0), 0.5, mpp, nr); relOct3(vNP, vec3(31.0, 6.0, 31.0), 0.35, mpp, nr); tone = 0.75;',
+      birch: 'relOct3(vNP, vec3(9.0, 9.0, 9.0), 0.12, mpp, nr); tone = 0.4; vec4 bd = vec4(0.0); relOct3(vNP, vec3(2.25, 13.0, 2.25), 1.0, mpp, bd); diffuseColor.rgb *= 1.0 - 0.8 * smoothstep(0.2, 0.3, bd.x);',
+      leaf: 'relOct3(vNP, vec3(1.75), 0.32, mpp, nr); relOct3(vNP, vec3(5.25), 0.5, mpp, nr); relOct3(vNP, vec3(14.0), 0.45, mpp, nr); tone = 0.75;',
+      cactus: 'relOct3(vNP, vec3(16.0, 2.0, 16.0), 0.3, mpp, nr); tone = 0.5;',
+      stone: 'relOct3(vNP, vec3(2.25), 0.3, mpp, nr); relOct3(vNP, vec3(7.75), 0.35, mpp, nr); relOct3(vNP, vec3(27.0), 0.3, mpp, nr); tone = 0.6;',
+    };
+    function grainy(mat, kind) {
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uRelief = uRelief;
+        sh.vertexShader = 'varying vec3 vNP;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  { vec4 np = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+    np = instanceMatrix * np;
+  #endif
+    vNP = (modelMatrix * np).xyz; }`);
+        sh.fragmentShader = 'uniform float uRelief;\nvarying vec3 vNP;\nvec3 scTilt;\n' + GLSL_NOISE3 + sh.fragmentShader
+          .replace('#include <color_fragment>', `#include <color_fragment>
+  scTilt = vec3(0.0);
+  { float mpp = length(fwidth(vNP));
+    if (uRelief > 0.5) { vec4 nr = vec4(0.0); float tone = 0.0; ${SCENERY[kind]} diffuseColor.rgb *= clamp(1.0 + nr.x * tone * 1.6, 0.35, 1.6); scTilt = nr.yzw; } }`)
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 tl = mat3(viewMatrix) * scTilt; tl -= normal * dot(tl, normal); normal = normalize(normal - tl); }`);
+      };
+      mat.customProgramCacheKey = () => 'grainy-' + kind;   // (three.js would share one program between them all otherwise)
+    }
+    MAT.trunk.forEach((m, i) => grainy(m, i === 2 ? 'birch' : 'bark')); MAT.leaves.forEach((m) => grainy(m, 'leaf'));
+    grainy(MAT.bush, 'leaf'); grainy(MAT.cactus, 'cactus'); grainy(MAT.rock, 'stone'); grainy(MAT.pole, 'bark');
     GEO.trunk.push(GEO.cactusBody); GEO.leaves.push(GEO.cactusArms); MAT.trunk.push(MAT.cactus); MAT.leaves.push(MAT.cactus);
     // (an offroad course's scrub and stone: dry sage in the desert, bleached tufts on the dunes; red sandstone in the
     // desert, grey granite up the mountain)
@@ -653,7 +737,16 @@ float lampLight(float lat, float al){
       door: new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.8 }),
       found: new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 0.95 }),
     };
+    NM.apply(bMat.roof, 'shingle'); NM.apply(bMat.barnRoof, 'tin'); NM.apply(bMat.barn, 'boards'); NM.apply(bMat.door, 'boards', 0.5); NM.apply(bMat.found, 'concrete');
     const houseMats = HOUSE_COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, map: winTex, roughness: 0.85 }));
+    // (the walls' own map, laid out like winTex: lapped boards - each leans out to its lower edge - and the windows set in
+    // their frames, the glass flat)
+    houseMats.forEach((m, i) => { if (i) { m.normalMap = houseMats[0].normalMap; NM.share(m, houseMats[0]); return; }
+      NM.own(m, (u, v) => {
+        const x = u * 256, y = (1 - v) * 128; let win = 0, bar = 0;
+        for (const x0 of [30, 110, 190]) { const dx = Math.max(x0 - x, x - x0 - 36), dy = Math.max(38 - y, y - 82), d = Math.max(dx, dy); if (d < 2) { win = 1; bar = d > -2 || Math.abs(x - x0 - 18) < 2 || Math.abs(y - 60) < 2 ? 1 : 0; } }
+        return win ? bar * 1.2 : (y % 8) / 8;
+      }, 512, 256, 0.22); });
     function prism(w, h, d) {
       const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.lineTo(-w / 2, 0);
       const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g;
@@ -738,7 +831,7 @@ float lampLight(float lat, float al){
     }
     const lineMat = new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
     const lineMatStart = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xa9a7a2, roughness: 0.9 });
+    const wallMat = NM.apply(new THREE.MeshStandardMaterial({ color: 0xa9a7a2, roughness: 0.9 }), 'concrete');
     const wallStripe = new THREE.MeshStandardMaterial({ color: 0xc81d1d, roughness: 0.7 });
     const poleGeo = new THREE.CylinderGeometry(0.12, 0.16, 10.5, 7); poleGeo.translate(0, 5.0, 0);
     // All Road street lights: galvanised pole on a footing, an arm rising out over the outer lane, LED head
@@ -772,6 +865,7 @@ float lampLight(float lat, float al){
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
     })();
     const rampMat = new THREE.MeshStandardMaterial({ map: rampTex, roughness: 0.55, metalness: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    NM.apply(rampMat, 'treadplate');
     // All Ramps: a dirt jump meshed from worldgen's own height function (what the tyres feel) and painted by the terrain
     // shader, so it's the same clay as the ground it rises out of
     let jumpMat = null;
@@ -1180,7 +1274,7 @@ void main(){
       for (let i = 0; i < ns; i++) for (let j = 0; j < nl; j++) { const a = i * (nl + 1) + j, b = a + 1, cc = a + nl + 1, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
       if (geo.attributes.normal.getY(Math.floor(nl / 2)) < 0) { for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } geo.setIndex(idx); geo.computeVertexNormals(); }
-      const track = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })); track.receiveShadow = true; tg.add(track);
+      const track = new THREE.Mesh(geo, NM.apply(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }), 'clay')); track.receiveShadow = true; tg.add(track);
       // the start gate: two posts, the plate across the track hinged at its foot (eight lanes, numbered), START over it
       W.trackPoint(0, p);
       const gy = W.uniHeight(p.x, p.z), rot = Math.atan2(-p.tx, -p.tz), gg = new THREE.Group(); gg.position.set(p.x, gy, p.z); gg.rotation.y = rot; tg.add(gg);
@@ -1227,6 +1321,7 @@ void main(){
     function setQuality(o) {
       Object.assign(q, o);
       sun.castShadow = q.shadows;
+      uRelief.value = q.relief === false ? 0 : 1; NM.set(q.relief !== false);
       scene.fog.far = Math.max(600, q.viewDist - 50);
       scene.fog.near = Math.min(300, q.viewDist * 0.2);
     }
@@ -1237,7 +1332,7 @@ void main(){
     if (W.map === 'drag' || W.map === 'dirtdrag') {
       const dg = new THREE.Group(); scene.add(dg);
       const dark = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.6, metalness: 0.4 });
-      const concrete = new THREE.MeshStandardMaterial({ color: 0x8d8b86, roughness: 0.95 });
+      const concrete = NM.apply(new THREE.MeshStandardMaterial({ color: 0x8d8b86, roughness: 0.95 }), 'concrete');
       // Christmas tree between the lanes, 6 m past the start line, facing the cars
       const tree = new THREE.Group(); tree.position.set(0, 0, -6); dg.add(tree);
       const tm = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; tree.add(m); return m; };
@@ -1305,7 +1400,7 @@ void main(){
         for (let i = 0; i < 420; i++) { g.strokeStyle = Math.random() < 0.5 ? 'rgba(236,205,120,0.7)' : 'rgba(120,88,34,0.5)'; g.lineWidth = 1; const x = Math.random() * 128, y = Math.random() * 64; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6 + Math.random() * 14, y + (Math.random() - 0.5) * 3); g.stroke(); }
         g.fillStyle = 'rgba(40,30,20,0.8)'; g.fillRect(34, 0, 3, 64); g.fillRect(90, 0, 3, 64); }
       const strawT = new THREE.CanvasTexture(strawC); strawT.colorSpace = THREE.SRGBColorSpace;
-      const baleMat = new THREE.MeshStandardMaterial({ map: strawT, roughness: 0.95 });
+      const baleMat = NM.apply(new THREE.MeshStandardMaterial({ map: strawT, roughness: 0.95 }), 'straw');
       const bales = W.mowtrackBales();
       const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.18, 0.46, 0.48), baleMat, bales.length);
       im.castShadow = true; im.receiveShadow = true;
@@ -1327,7 +1422,7 @@ void main(){
       const banner = new THREE.Mesh(new THREE.BoxGeometry(xb - xa + 0.4, 0.8, 0.06), [dark, dark, dark, dark, new THREE.MeshStandardMaterial({ map: banT, roughness: 0.7 }), new THREE.MeshStandardMaterial({ map: banT, roughness: 0.7 })]);
       banner.position.set((xa + xb) / 2, 4.0, 0); banner.castShadow = true; mg.add(banner);
       // bleachers beyond the outside of the front straight, climbing away from the track, a crowd on every row
-      const ST = M.STANDS, concrete = new THREE.MeshStandardMaterial({ color: 0x8e8c87, roughness: 0.95 });
+      const ST = M.STANDS, concrete = NM.apply(new THREE.MeshStandardMaterial({ color: 0x8e8c87, roughness: 0.95 }), 'concrete');
       const crowdC = document.createElement('canvas'); crowdC.width = 256; crowdC.height = 64;
       { const g = crowdC.getContext('2d'); g.fillStyle = '#6a6a6a'; g.fillRect(0, 0, 256, 64); const cols = ['#c33', '#36c', '#eee', '#222', '#eb3', '#3a3', '#a5c', '#f80'];
         for (let i = 0; i < 520; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect(Math.random() * 256, 10 + Math.random() * 50, 3, 6); } }
@@ -1357,7 +1452,7 @@ void main(){
         g.fillStyle = 'rgba(40,30,20,0.8)'; g.fillRect(34, 0, 3, 64); g.fillRect(90, 0, 3, 64); }
       const strawT = new THREE.CanvasTexture(strawC); strawT.colorSpace = THREE.SRGBColorSpace;
       if (TP.bales.length) {
-        const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.18, 0.46, 0.48), new THREE.MeshStandardMaterial({ map: strawT, roughness: 0.95 }), TP.bales.length);
+        const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.18, 0.46, 0.48), NM.apply(new THREE.MeshStandardMaterial({ map: strawT, roughness: 0.95 }), 'straw'), TP.bales.length);
         im.castShadow = true; im.receiveShadow = true;
         const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler(), pv = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
         TP.bales.forEach((b, i) => {
@@ -1460,7 +1555,7 @@ void main(){
       line.rotation.set(-Math.PI / 2, 0, rotA, 'YXZ'); line.position.set(A.x, ay + 0.03, A.z); line.receiveShadow = true; if (!UNIT) tg.add(line);
       if (TP.stands) {
         // bleachers back from the outside of the start straight, climbing away from it, a crowd on every row
-        const ST = TP.stands, concrete = new THREE.MeshStandardMaterial({ color: 0x8e8c87, roughness: 0.95 });
+        const ST = TP.stands, concrete = NM.apply(new THREE.MeshStandardMaterial({ color: 0x8e8c87, roughness: 0.95 }), 'concrete');
         const crowdC = document.createElement('canvas'); crowdC.width = 256; crowdC.height = 64;
         { const g = crowdC.getContext('2d'); g.fillStyle = '#6a6a6a'; g.fillRect(0, 0, 256, 64); const cols = ['#c33', '#36c', '#eee', '#222', '#eb3', '#3a3', '#a5c', '#f80'];
           for (let i = 0; i < 520; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect(Math.random() * 256, 10 + Math.random() * 50, 3, 6); } }
@@ -1658,7 +1753,7 @@ void main(){
         panels.forEach(([bg, fg, t], i) => { g.fillStyle = bg; g.fillRect(i * pw, 0, pw, 128); g.fillStyle = fg; g.font = 'italic 900 56px Impact, "Arial Black", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, i * pw + pw / 2, 66, pw - 30); });
         const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t;
       })();
-      const concreteM = new THREE.MeshStandardMaterial({ color: 0x8e8c87, roughness: 0.92 });
+      const concreteM = NM.apply(new THREE.MeshStandardMaterial({ color: 0x8e8c87, roughness: 0.92 }), 'concrete');
       const darkM = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.7, metalness: 0.3 });
       // wall: banner face on the inside (1.3 m tall above the dirt - banked corners included), concrete cap, outside face
       ring([[0, (p) => p.g - 0.2], [0, (p) => p.g + 1.3]], new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.6 }), 36, (r) => r ? 0.96 : 0.04);
