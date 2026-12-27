@@ -124,8 +124,8 @@ BMX on one wheel: a new BMX-style track is generated for every race - its own wi
 
 An opponent to race offline: on the rally stages, the mower tracks, a generated offroad course or BMX track, or side by side down either drag strip.
 
-- **Levels:** **Baby** (can barely drive: hits things, resets and reverses all the time), **Easy**, **Medium** (gets it wrong and reverses about once a race), **Hard**, **Impossible** (on the car's limit everywhere) and **God** (the same, in a car with 20% more grip and power than yours).
-- **It really drives:** its car is a second car on the full physics, worked with only the wheel and pedals. Below God it has nothing you haven't, and no level speeds up or slows down to stay with you. It's solid, too.
+- **Levels:** **Baby** (can barely drive: hits things, resets and reverses all the time), **Easy**, **Medium** (gets it wrong and reverses about once a race), **Hard**, **Impossible** (on the limit everywhere, in a car with 15% more grip and power than yours) and **God** (35% more). They all rev on the grid and, Baby aside, leave on the launch control.
+- **It really drives:** its car is a second car on the full physics, worked with only the wheel and pedals. Up to Hard it has nothing you haven't, and no level speeds up or slows down to stay with you. It's solid, too.
 - **Its car:** the same as yours with your tune, a surprise, or any one you pick (Unicycle Racing puts it on the same unicycle as you).
 - **Drag strips:** it stages in the other lane and goes on the same tree with a reaction time of its own; its time is on your slip.
 

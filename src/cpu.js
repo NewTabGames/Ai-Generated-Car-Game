@@ -14,14 +14,14 @@
   // And what it gets wrong - slips: mistakes a minute, of kinds [swerving off the road, braking too late, stopping to reverse,
   // giving up and starting again from the middle of the road] in those proportions; off: how far past the road's edge a
   // swerve takes it, m; wob: how much it wanders about; once: the reverses it's sure to do in a race; sulk: how often a hit
-  // makes it give up and reset. edge: God's car alone has that much more grip and power than yours. From Hard up it only reverses or resets when there's no other way to get going again
+  // makes it give up and reset. edge: that much more grip and power than yours (Impossible's and God's cars only). exit: how much of the gas it dares use while still turning. From Hard up it only reverses or resets when there's no other way to get going again
   const LEVELS = {
-    baby: { name: 'Baby', corner: 0.5, brake: 0.3, gas: 0.55, cap: 0.6, line: 0, rt: [0.8, 1.7], red: 0.2, warm: 0, strip: 0.55, slips: 11, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 1.1, once: 0, sulk: 0.7 },
-    easy: { name: 'Easy', corner: 0.64, brake: 0.42, gas: 0.75, cap: 0.75, line: 0, rt: [0.35, 0.7], red: 0.08, warm: 0.3, strip: 0.8, slips: 2.6, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.5, once: 0, sulk: 0.35 },
-    medium: { name: 'Medium', corner: 0.8, brake: 0.55, gas: 0.92, cap: 0.9, line: 0.25, rt: [0.17, 0.36], red: 0.02, warm: 0.6, strip: 0.95, slips: 0.6, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.15, once: 1, sulk: 0 },
-    hard: { name: 'Hard', corner: 0.86, brake: 0.62, gas: 1, cap: 1, line: 0.5, rt: [0.07, 0.17], red: 0, warm: 0.85, strip: 1, slips: 0.12, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
-    impossible: { name: 'Impossible', corner: 0.97, brake: 0.74, gas: 1, cap: 1.08, line: 0.8, rt: [0.02, 0.06], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
-    god: { name: 'God', edge: 1.2, corner: 0.95, brake: 0.74, gas: 1, cap: 1.14, line: 0.85, rt: [0.001, 0.004], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    baby: { name: 'Baby', corner: 0.64, brake: 0.42, gas: 0.72, cap: 0.75, line: 0, rt: [0.6, 1.3], red: 0.15, warm: 0, strip: 0.7, slips: 5, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 0.9, once: 0, sulk: 0.35 },
+    easy: { name: 'Easy', corner: 0.8, brake: 0.55, gas: 0.92, cap: 0.9, line: 0.2, rt: [0.25, 0.5], red: 0.05, warm: 0.5, strip: 0.92, slips: 1.4, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.1 },
+    medium: { name: 'Medium', corner: 0.9, brake: 0.66, gas: 1, cap: 1.03, line: 0.5, rt: [0.1, 0.24], red: 0.01, warm: 0.8, strip: 1, slips: 0.35, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
+    hard: { name: 'Hard', corner: 1, brake: 0.8, gas: 1, cap: 1.06, line: 0.9, exit: 1.45, rt: [0.03, 0.09], red: 0, warm: 1, strip: 1, slips: 0.06, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
+    impossible: { name: 'Impossible', edge: 1.15, corner: 1, brake: 0.8, gas: 1, cap: 1.06, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    god: { name: 'God', edge: 1.35, corner: 0.98, brake: 0.78, gas: 1, cap: 1.06, line: 0.9, exit: 1.4, rt: [0.001, 0.004], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
   const ROUGH = { dunes: 28, forest: 31, desert: 40, mud: 24, mountain: 29 };
@@ -107,7 +107,7 @@
   }
   // what a car can really do on a surface, tried out on a flat pad of it: the hardest it corners (short of leaning right
   // over) and the hardest it stops, m/s^2. Kept, so the same car isn't tried twice
-  const tried = new Map();
+  const tried = new Map(), TIP = 0.72;
   function measure(Vehicle, v0, surface) {
     const s0 = v0.spec, key = surface + JSON.stringify(s0), kept = tried.get(key); if (kept) return kept;
     const pad = { C: { WATER_LEVEL: -1e4 }, ground(x, z, o) { o.h = 0; o.nx = 0; o.ny = 1; o.nz = 0; o.surface = surface; return o; }, collidersNear(x, z, r, c, b) { c.length = 0; b.length = 0; } };
@@ -118,16 +118,16 @@
       // (rolled up to speed, rather than waiting for a slow one to get there)
       v.vz = -spd; for (const w of v.wheels) w.omega = spd / w.radius; return v;
     };
-    const small = s0.wheelRadius < 0.1, spd = small ? 7 : 14; let lat = 0, brk = 0;
+    const small = s0.wheelRadius < 0.1, spd = small ? 7 : 14; let lat = 0, brk = 0, tip = 1;
     { const v = mk(spd); let a = 0, h0 = null; for (let t = 0; t < 4.5; t += 1 / 60) {
       v.input.steer = Math.min(1, t * 0.2); v.input.throttle = clamp(0.25 + (spd - Math.hypot(v.vx, v.vz)) * 0.35, 0, 1); v.step(1 / 60);
-      const roll = Math.abs(Math.asin(clamp(2 * (v.qx * v.qy + v.qz * v.qw), -1, 1))), sp = Math.hypot(v.vx, v.vz); if (roll > 0.42 || sp < 2) break;
+      const roll = Math.abs(Math.asin(clamp(2 * (v.qx * v.qy + v.qz * v.qw), -1, 1))), sp = Math.hypot(v.vx, v.vz); if (roll > 0.42) tip = TIP; if (roll > 0.42 || sp < 2) break;      // (it goes over before it slides: well short of that, on a road that isn't flat)
       // (how fast its path bends - not how fast it's turning round: a car that's spinning isn't cornering)
       const hd = Math.atan2(v.vx, v.vz); let dh = h0 === null ? 0 : hd - h0; h0 = hd; if (dh > Math.PI) dh -= 2 * Math.PI; else if (dh < -Math.PI) dh += 2 * Math.PI;
       a += (Math.abs(dh) * 60 * sp - a) * 0.05; const beta = Math.abs(v.forwardSpeed) / sp; if (t > 0.5 && beta > 0.9) lat = Math.max(lat, a);
     } }
     { const v = mk(spd); let t = 0; for (; t < 5 && v.forwardSpeed > spd * 0.3; t += 1 / 60) { v.input.brake = 1; v.input.throttle = 0; v.step(1 / 60); } brk = spd * 0.7 / Math.max(0.1, t); }
-    const out = { lat: clamp(lat, 0.8, 25), brk: clamp(brk, 0.8, 25) }; tried.set(key, out); return out;
+    const out = { lat: clamp(lat * tip, 0.8, 25), brk: clamp(brk, 0.8, 25) }; tried.set(key, out); return out;
   }
 
   class Driver {
@@ -190,7 +190,22 @@
       v.step(dt);
       v.px = x; v.pz = z; v.vx = 0; v.vz = 0; v.wy = 0;
     }
-    go() { this.v.input.brake = 0; this.v.input.handbrake = 0; this.v.selectDrive(); this.t = 0; }
+    // on the grid, left seconds from GO (null: nobody's counting yet): it blips the engine, and as the last second and a half
+    // runs out holds it up on the launch control, so whatever boost there is to be had is there when it lets go. (Baby
+    // doesn't know about that; pedals have nothing to rev, nor has an electric motor)
+    grid(dt, left) {
+      const v = this.v, s = v.spec, revs = !s.electric && !(this.o.uni && !s.jet);
+      if (!revs) { this.hold(dt, 0); return; }
+      if (left !== null && left < 1.5 && this.lv.warm > 0 && !s.jet) {
+        const x = v.px, z = v.pz; v.input.revHold = false; v.park = false; if (v.gear < 1) v.selectDrive();
+        v.input.steer = 0; v.input.brake = 0; v.input.handbrake = 1; v.input.throttle = v.launchHold ? 1 : 0; v.step(dt);
+        v.px = x; v.pz = z; v.vx = 0; v.vz = 0; v.wy = 0; this.held = true; return;
+      }
+      this.blipT = (this.blipT || 0) - dt;
+      if (this.blipT <= 0) { this.blip = this.blip ? 0 : 0.5 + 0.5 * Math.random(); this.blipT = this.blip ? 0.16 + 0.3 * Math.random() : 0.25 + (left === null ? 1.6 : 0.5) * Math.random(); }
+      v.input.revHold = v.transType !== 'auto' && !s.jet; this.hold(dt, this.blip || 0.06);
+    }
+    go() { const v = this.v; v.input.revHold = false; v.input.brake = 0; v.input.handbrake = 0; v.selectDrive(); this.t = 0; if (this.held) this.thr = this.lv.gas; this.held = false; }
     // the grip there is on a surface with these tyres (the weaker end), in g
     grip(surface) {
       const v = this.v, s = v.spec, mu = (ty) => (((surface >= 1 && surface <= 4) || surface === 6) ? ty.loose || ty.muY : ty.muY) * (surface === 5 ? ty.prep || 1 : 1);
@@ -409,7 +424,7 @@
         this.rho = (this.rho || 0) + (rho - (this.rho || 0)) * Math.min(1, dt * 6); if (this.rho > 2.5) thr *= clamp(1 - (this.rho - 2.5) * 0.15, 0.45, 1);
       }
       // (and cornering hard, the tyres haven't the grip left for all the gas as well)
-      if (mudN && spd < 9 && e > 0) thr = gas; else if (this.use > 0.6 && !uni && spd > 4) thr *= clamp(1.35 - 0.6 * this.use, 0.35, 1);
+      if (mudN && spd < 9 && e > 0) thr = gas; else if (this.use > 0.6 && !uni && spd > 4) thr *= clamp((lv.exit || 1.35) - 0.6 * this.use, 0.35, 1);
       if (Math.abs(this.beta) > 0.35 && spd > 5) { thr *= 0.5; brk = Math.min(brk, 0.2); }
       this.thr += clamp(thr - this.thr, -dt * 9, dt * 4);
       v.input.throttle = air ? Math.min(0.3, this.thr) : this.thr; v.input.brake = air ? 0 : brk; v.input.handbrake = 0;

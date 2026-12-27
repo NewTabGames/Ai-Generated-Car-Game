@@ -2739,7 +2739,7 @@
   const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'uni'];
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
     medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way',
-    impossible: 'Right on the limit of the car, every corner, and it doesn\'t hit things', god: 'Perfect. Its car also has 20% more grip and power than yours - practically impossible to beat' };
+    impossible: 'Right on the limit, every corner, and it doesn\'t hit things. Its car has 15% more grip and power than yours', god: 'Perfect. Its car also has 35% more grip and power than yours - practically impossible to beat' };
   const CPU = { g: null, v: null, d: null, same: true, def: null, begun: false, going: false, wait: 0, fin: 0, pick: '', smk: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]), strip: { st: 'wait', side: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 } };
   const cpuLevel = () => (CPUM.LEVELS[S.cpu] ? S.cpu : '');
   function cpuOn() { return !!cpuLevel() && !inRoom() && !S.netRoom && (COURSE || DRAGMAP); }
@@ -2827,8 +2827,8 @@
   }
   function cpuCourse(dt) {
     const d = CPU.d;
-    if (!RACE.on || raceHolding()) { CPU.going = false; d.hold(dt, 0.12 + 0.12 * Math.sin(G.time * 3)); return; }
-    if (!CPU.going) { CPU.wait -= dt; if (CPU.wait > 0) { d.hold(dt, 0.3); return; } CPU.going = true; d.go(); }
+    if (!RACE.on || raceHolding()) { CPU.going = false; d.grid(dt, RACE.on && RACE.go ? (RACE.go - raceNow()) / 1000 : null); return; }
+    if (!CPU.going) { CPU.wait -= dt; if (CPU.wait > 0) { d.grid(dt, 0); return; } CPU.going = true; d.go(); }
     d.race(dt, { x: veh.px, z: veh.pz, vx: veh.vx, vz: veh.vz, hw: sp.bodyHalfW, hl: (sp.bodyRear - sp.bodyFront) / 2 });
     if (!CPU.fin && ORACE.on && d.dist >= CRS_T.L * raceLaps()) {
       CPU.fin = veh.time - ORACE.t0; d.done = true;
