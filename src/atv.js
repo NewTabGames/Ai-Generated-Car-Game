@@ -404,7 +404,7 @@
     }
     const knob = (R, W, N) => blocks(R - 0.016, W, N, [[0.15, 0.24, 0.42, 0], [-0.15, 0.24, 0.42, 0.5], [0.4, 0.2, 0.4, 0.25], [-0.4, 0.2, 0.4, 0.75]], 0.022, 1);
     const tyF = carcass(RF - 0.016, WF, rimR), trF = knob(RF, WF, 18);
-    const tyR = carcass(RR - 0.016, WRr, rimR), trR = TURBO ? null : knob(RR, WRr, 20);
+    const tyR = carcass(RR - 0.016, WRr, rimR), trR = knob(RR, WRr, 20);       // (the drag quad's knobbies are its off-road tyres: on slicks to start with)
     const slickR = TURBO ? carcass(RR, WRr, rimR) : null;
     // (the package: sand paddles on the back, ribbed fronts)
     // (the paddles' tips on RR - the physics' radius - their feet sunk in the carcass under them, down its shoulders too:
@@ -420,7 +420,7 @@
       const corner = new THREE.Group(); corner.position.set(side * HX, R - cgH, (frontW ? zF : zR) + zOff); rootG.add(corner);
       const flip = new THREE.Group(); if (left) flip.rotation.y = Math.PI; corner.add(flip);
       const spin = new THREE.Group(); flip.add(spin);
-      const w = { corner, flip, spin, left, front: frontW, side, stock: [], pkg: [] };
+      const w = { corner, flip, spin, left, front: frontW, side, stock: [], pkg: [], knob: [] };
       if (frontW) {
         w.stock.push(add(spin, tyF, M.rubber, 0, 0, 0), add(spin, trF, M.rubber, 0, 0, 0));
         w.pkg.push(add(spin, tyRib, M.rubber, 0, 0, 0), add(spin, ribG, M.rubber, 0, 0, 0));
@@ -429,11 +429,11 @@
         add(flip, rbox(0.03, 0.05, 0.04, 0.008), M.black, -WF * 0.36, 0.06, 0.03);              // (its caliper)
         add(flip, hubG, M.engine, 0, 0, 0);                                                     // (the hub from the knuckle out to the wheel)
       } else {
-        w.stock.push(add(spin, TURBO ? slickR : tyR, M.rubber, 0, 0, 0)); if (trR) w.stock.push(add(spin, trR, M.rubber, 0, 0, 0));
+        w.stock.push(add(spin, TURBO ? slickR : tyR, M.rubber, 0, 0, 0)); (TURBO ? w.knob : w.stock).push(add(spin, trR, M.rubber, 0, 0, 0)); if (TURBO) w.knob.push(add(spin, tyR, M.rubber, 0, 0, 0));
         w.pkg.push(add(spin, tyP, M.rubber, 0, 0, 0), add(spin, padG, M.rubber, 0, 0, 0));
         rim(spin, WRr);
       }
-      for (const m of w.pkg) m.visible = false;
+      for (const m of w.pkg.concat(w.knob)) m.visible = false;
       wheels.push(w);
     }
     // ---------------------------------------------------------------- suspension
@@ -629,7 +629,8 @@
     function setTires(front, rear) {
       for (const w of wheels) {
         const t = w.front ? front : rear, pkg = t === 'atvRib' || t === 'atvPaddle';
-        for (const m of w.stock) m.visible = !pkg; for (const m of w.pkg) m.visible = pkg;
+        const kn = t === 'atvKnobR' && w.knob.length > 0;
+        for (const m of w.stock) m.visible = !pkg && !kn; for (const m of w.pkg) m.visible = pkg; for (const m of w.knob) m.visible = kn;
       }
     }
     // cockpit view: the rider goes (the camera is in their helmet) - the arms too

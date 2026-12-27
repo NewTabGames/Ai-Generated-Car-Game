@@ -301,7 +301,7 @@
           g.beginPath(); g.moveTo(zx(-2.2), yy(1.08)); g.bezierCurveTo(zx(-1.2), yy(1.1), zx(-0.6), yy(1.36), zx(0.4), yy(1.37));
           g.lineTo(zx(0.4), yy(1.31)); g.bezierCurveTo(zx(-0.5), yy(1.29), zx(-1.1), yy(1.1), zx(-2.2), yy(1.08)); g.closePath();
           g.fillStyle = '#f4f4f4'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#111'; g.stroke();
-          // stickers along the bed side and the front fender (no brands: coloured patches with lettering bars)
+          // stickers along the bed side and the front fender (no brands: colored patches with lettering bars)
           let sd = 99 + s; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
           const cols = ['#f4f4f4', '#111111', '#ffd21a', '#1f4fd1', '#f2570f', '#2f9e44'];
           const sticker = (z0, y0, wz, hy) => {

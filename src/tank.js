@@ -3,7 +3,7 @@
    front, rubber-padded tracks that run at each track's own speed (the physics drives them apart to steer); the flat-
    faced turret with the bustle rack behind, the commander's cupola with a .50 cal, the loader's M240, the gunner's
    sight and the commander's viewer on the roof, smoke dischargers on the cheeks, and the 120 mm gun with its thermal
-   sleeve and fume extractor. Three-tone camouflage laid on in the tank's own space (the paint colour is its base
+   sleeve and fume extractor. Three-tone camouflage laid on in the tank's own space (the paint color is its base
    tone). setTurret(yaw, elevation): the game turns the turret and lifts the gun - it follows where you look.
    Model space: origin on the ground under the wheelbase centre, +X right, +Y up, forward = -Z.
    Returns the same interface as HCCarModel.build, plus afterWheels() and setTurret(). */

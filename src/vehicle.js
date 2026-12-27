@@ -320,6 +320,14 @@
     chevR: { name: '255/60R17 redline radial', short: 'Redline radials', width: 0.255,
       muX: 1.2, muY: 1.02, loose: 1.0, kappaPeak: 0.12, alphaPeak: 0.13, relaxX: 0.18, relaxY: 0.38,
       B: 1.75, C: 1.4, E: -0.22, heatCap: 3600, cold: 0.95, coldT: 10, warmT: 40, hotT: 110, overheat: 0.003, prep: 1.08 },
+    // the Viper ACR: Kumho Ecsta V720s - a track-day tyre with a few grooves cut in it, as near a slick as the law allows:
+    // better warm than cold, and next to nothing on dirt
+    viperF: { name: 'Kumho Ecsta V720 295/25ZR19', short: 'Ecsta V720', width: 0.295,
+      muX: 1.55, muY: 1.34, loose: 0.9, kappaPeak: 0.1, alphaPeak: 0.115, relaxX: 0.14, relaxY: 0.3,
+      B: 1.85, C: 1.43, E: -0.25, heatCap: 3600, cold: 0.93, coldT: 20, warmT: 60, hotT: 115, overheat: 0.003, prep: 1.12 },
+    viperR: { name: 'Kumho Ecsta V720 355/30ZR19', short: 'Ecsta V720', width: 0.355,
+      muX: 1.62, muY: 1.38, loose: 0.9, kappaPeak: 0.11, alphaPeak: 0.115, relaxX: 0.15, relaxY: 0.3,
+      B: 1.85, C: 1.43, E: -0.25, heatCap: 4400, cold: 0.93, coldT: 20, warmT: 60, hotT: 115, overheat: 0.003, prep: 1.15 },
     // the Superbird: F70-14 Goodyear Polyglas GTs - bias-belted, 1970's best street tyre, a long way short of a radial's grip
     sbirdF: { name: 'F70-14 Polyglas GT', short: 'F70-14 Polyglas', width: 0.21,
       muX: 1.02, muY: 0.92, loose: 1.0, kappaPeak: 0.12, alphaPeak: 0.14, relaxX: 0.19, relaxY: 0.42,
@@ -572,7 +580,7 @@
   // the peak left where it was, the stiffer build-up read as wheelspin and it cut the power on tyres that were hooked up.
   // DRAG_SIDE: tall, narrow things that would tip over before they slid - no more side grip for them; DRAG_BITE: what would
   // go over backwards)
-  const DRAG_SIDE = { golf: 1, tiny10: 1.05, scooter10: 1 }, DRAG_BITE = { mowerSlickR: 1.22, kartR: 1.2 };
+  const DRAG_SIDE = { golf: 1, tiny10: 1.05, scooter10: 1 }, DRAG_BITE = { mowerSlickR: 1.22, kartR: 1.2, scooter10: 1.12 };
   for (const [k, t] of Object.entries(TIRES)) for (const end of ['F', 'R']) {
     const R = end === 'R', d = Object.assign({}, t, { name: R ? 'Drag slicks' : 'Front runners', short: R ? 'Drag slicks' : 'Front runners', dragOf: k,
       muX: Math.max(t.muX * 1.12, Math.min(t.muX * (R ? DRAG_BITE[k] || 1.4 : 1.15), 2.25)), muY: t.muY * (DRAG_SIDE[k] || 1.1), loose: t.loose * 0.85, looseY: t.looseY && t.looseY * 0.85,
@@ -587,7 +595,7 @@
   const DRAG_OK = (car) => !['tank', 'sandcrawler', 'landspeeder', 'unicycle', 'dragster', 'dragpak'].includes(car);
   const DRAG_PKG = (front, rear) => ({ front: (DRAG_BASE(front) || front) + '~F', rear: (DRAG_BASE(rear) || rear) + '~R' });
   // the off-road package each vehicle gets (road cars: the KO2s + lift; the More Cars: what suits each of them).
-  // kind: a package choice where a vehicle has more than one (the dune buggy: 'knobby' - off-road knobbies, else
+  // kind: a package choice where a vehicle has more than one (the dune buggy, the ATV: 'knobby' - off-road knobbies, else
   // its dune tyres)
   // (a dragster is 3 in off the ground, 25 ft long and has no suspension to speak of: over a bump it hung there on its belly
   // with the back wheels in the air. On dirt or sand tyres it's jacked up on long soft springs)
@@ -604,7 +612,7 @@
     if (car === 'rally') return { front: 'rallyKnob', rear: 'rallyKnob' };
     if (car === 'tank') return { front: 'trackGrouser', rear: 'trackGrouser' };
     if (car === 'bike') return { front: 'ccKnob', rear: 'ccKnob' };
-    if (car === 'atv') return { front: 'atvRib', rear: 'atvPaddle' };
+    if (car === 'atv') return kind === 'knobby' ? { front: 'atvKnobF', rear: 'atvKnobR' } : { front: 'atvRib', rear: 'atvPaddle' };
     if (CARS[car] && CARS[car].cc) return { front: 'ccKnob', rear: 'ccKnob' };
     return { front: 'offroad', rear: 'offroad' };
   }
@@ -3293,12 +3301,12 @@
     bodyHalfW: 0.8, bodyFront: -3.6, bodyRear: 4.6, bodyBottom: -0.42, bodyTop: 0.72,
     bodyPts: ccPts(0.62, 0.5, 4.17, ccBox(0.55, 0.2, 1.1, -3.9, 3.2).concat(ccBox(0.25, 0.4, 1.9, 3.2, 4.3)).concat([[0, 1.3, 0.8], [0, 0.6, -4.4]])),
   } };
-  // Nissan GT-R (R35), in the Liberty Walk widebody the game's car wears: the 2017 car's VR38DETT 3.8 L twin-turbo V6
+  // Nissan GT-R (R35): the 2017 car's VR38DETT 3.8 L twin-turbo V6
   // (565 hp at 6,800, 467 lb-ft from 3,300 to 5,800), the GR6 6-speed dual-clutch, ATTESA E-TS all-wheel drive
   // (rear-biased; a clutch sends up to half to the front), 1,752 kg. Bolt-on overfenders, wider track, air ride, a GT
   // wing. 0-60 ~2.9 s with launch control, ~196 mph
-  CARS.gtr = { name: 'Nissan GT-R (R35) Liberty Walk', short: 'Nissan GTR', car: 'VR38DETT', hp: 565, tq: 467, cc: true, spec: {
-    name: 'Nissan GT-R (R35) Liberty Walk',
+  CARS.gtr = { name: 'Nissan GT-R (R35)', short: 'Nissan GTR', car: 'VR38DETT', hp: 565, tq: 467, cc: true, spec: {
+    name: 'Nissan GT-R (R35)',
     mass: 1830, Ipitch: 2500, Iyaw: 2750, Iroll: 600, cgHeight: 0.47, wheelbase: 2.78, frontWeight: 0.54,
     trackF: 1.66, trackR: 1.68, wheelRadius: 0.354, wheelInertiaF: 1.5, wheelInertiaR: 1.7,
     frontTire: 'street', rearTire: 'street',
@@ -3315,6 +3323,30 @@
     awd: true, awdFront: 0.25, lsdPreload: 180, lsdPreloadF: 50, centerPreload: 700, lsdRamp: 0.25, driveEff: 0.87,
     CdA: 0.64, ClA: 0.15,
     bodyHalfW: 1.0, bodyFront: -2.28, bodyRear: 2.43, bodyBottom: -0.33, bodyTop: 0.86,
+  } };
+  // Dodge Viper ACR (2016) with the Extreme Aero package: the 8.4 L V10, naturally aspirated - 645 hp at 6,200, 600 lb-ft at
+  // 5,000 - a Tremec TR6060 6-speed (its clutch worked for you) and 3.55s to a limited-slip rear axle; 1,535 kg and a driver,
+  // half on each end; springs twice a road Viper's, carbon-ceramic brakes, 295s and 355s of Kumho's near-slick V720. The big
+  // wing, the splitter, the dive planes and the diffuser push it down with ~1,900 lb at its top speed, and hold it to 177 mph.
+  // 0-60 ~3.5 s, the quarter in the low 11s, ~1.2 g on a skid pad and more the faster it goes
+  CARS.viper = { name: 'Dodge Viper ACR', short: 'Viper ACR', car: '8.4 L V10', hp: 645, tq: 600, cc: true, spec: {
+    name: 'Dodge Viper ACR',
+    mass: 1615, Ipitch: 2000, Iyaw: 2250, Iroll: 500, cgHeight: 0.46, wheelbase: 2.51, frontWeight: 0.495,
+    trackF: 1.598, trackR: 1.549, wheelRadius: 0.348, wheelRadiusF: 0.315, wheelRadiusR: 0.348, wheelInertiaF: 1.2, wheelInertiaR: 1.8,
+    frontTire: 'viperF', rearTire: 'viperR',
+    springF: 90000, springR: 105000, dampBumpF: 4600, dampRebF: 7200, dampBumpR: 5000, dampRebR: 7800,
+    arbF: 30000, arbR: 14000, travelUp: 0.06, travelDown: 0.08, suspS0: 0.22,
+    brakeTorqueF: 4600, brakeTorqueR: 3000, handbrakeTorque: 2600,
+    maxSteer: 0.56, steerRate: 5, steerRatio: 16.7,
+    idleRpm: 750, limiterRpm: 6400, redlineRpm: 6300, shiftRpm: 6250, engineInertia: 0.3, fricA: 30, fricB: 24, starterTorque: 220,
+    torqueCurve: [[0, 260], [1000, 400], [1800, 480], [2500, 520], [3200, 548], [4000, 578], [5000, 600], [5600, 582], [6200, 546], [6400, 520], [6800, 430]],
+    boostMax: 0, popScale: 1.1,
+    autoRatios: [2.26, 1.58, 1.19, 1.0, 0.77, 0.63], autoRev: 2.9, autoFinal: 3.55, shiftTimeWOT: 0.24, shiftTimePart: 0.36, shiftCutDepth: 0.8,
+    launchRpm: 3200, engineTc: true, tcRefBody: true,
+    dragClutch: { rpm0: 1700, rpm1: 3400, kc: 0, base: [[0, 1300]], muSlip: 0.15, slipRef: 150, rev: 500 },
+    lsdPreload: 160, lsdRamp: 0.4, driveEff: 0.87,
+    CdA: 0.88, wings: [{ ClA: 1.35, CdA: 0.24, z: 1.45, y: 0.72 }, { ClA: 1.0, CdA: 0.04, z: -1.35, y: -0.28 }],
+    bodyHalfW: 0.97, bodyFront: -2.25, bodyRear: 2.2, bodyBottom: -0.33, bodyTop: 0.79,
   } };
   // Mini Dookie: the game's Pamingo Mini (the Fiat Pongo concept) - a one-seat electric city pod, a 15 kW / 60 Nm motor
   // through a single 9:1 reduction, skinny eco tyres. 670 kg; ~55 mph and in no hurry getting there
@@ -4022,9 +4054,9 @@
       // (the bike's gears; its 1.596 primary and the chain make 1.9 overall before them)
       autoRatios: [2.615, 1.937, 1.526, 1.285, 1.136, 1.043], autoRev: 2.615, autoFinal: 1.9, shiftTimeWOT: 0.05, shiftTimePart: 0.09, shiftCutDepth: 0.4,
       launchRpm: 6500, engineTc: true,
-      dragClutch: { rpm0: 3000, rpm1: 6000, kc: 0, rev: 60, base: [[0, 360]], muSlip: 0.25, slipRef: 220 },
-      outriggers: { pts: ccPts(0.57, 0.43, 1.1, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
-      bodyPts: ccPts(0.57, 0.43, 1.1, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
+      dragClutch: { rpm0: 3000, rpm1: 6000, kc: 0, rev: 60, base: [[0, 360]], muSlip: 0.25, slipRef: 220 }, wheelieCtl: 3,
+      outriggers: { pts: ccPts(0.456, 0.43, 1.1, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
+      bodyPts: ccPts(0.456, 0.43, 1.1, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
         .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9], [-0.26, 0.62, 0.72], [0.26, 0.62, 0.72]])),
     } },
   });

@@ -45,7 +45,7 @@
     M.led = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, emissive: 0xf4f8ff, emissiveIntensity: 0, roughness: 0.15, metalness: 0.5 });
     M.tail = new THREE.MeshStandardMaterial({ color: 0x3a0306, emissive: 0xff1010, emissiveIntensity: 0.4, roughness: 0.25 });
     M.hole = new THREE.MeshBasicMaterial({ color: 0x050505 });
-    // burnt titanium / stainless headers: straw -> blue -> brown heat colours from the port outwards (uv.x runs along a tube)
+    // burnt titanium / stainless headers: straw -> blue -> brown heat colors from the port outwards (uv.x runs along a tube)
     const headerTex = canvasTex(256, 16, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, w, 0);
       gr.addColorStop(0, '#6b5a3a'); gr.addColorStop(0.12, '#c9a24a'); gr.addColorStop(0.3, '#6a4a8a'); gr.addColorStop(0.45, '#2f4f9a');

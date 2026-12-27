@@ -237,8 +237,12 @@
     'TorRed': 0xb3121a, 'Pitch Black': 0x0a0a0c, 'Plum Crazy': 0x4b1f78, 'Go Mango': 0xf2570f, 'B5 Blue': 0x1e6fc4,
     'F8 Green': 0x2f3d25, 'White Knuckle': 0xe6e6e3, 'Destroyer Grey': 0x55595e, 'Octane Red': 0x5e0b14,
     'Sinamon Stick': 0x7a3317, 'Frostbite': 0x2753a6, 'Triple Nickel': 0x8b8e92, 'Hellraisin': 0x2c1227, 'Smoke Show': 0x474c52, 'Sublime': 0x6cbf2a,
-    // (the Car Crushers 2 cars' colours)
+    // (the Car Crushers 2 cars' colors)
     'Stainless': 0xaeb2b6, 'Sand': 0xbfa07e, 'Avenger Green': 0x6fd21e, 'Diamond Black': 0x0b0c0e, 'Saddle': 0x7b4a2b, 'Buttercup': 0xf2c21b, 'Bluebird': 0x2f6fd0, 'Bay Blue': 0x1f4fd1, 'Bronze Yellow': 0xc6cf2e, 'Potty Blue': 0x3d7cc9, 'Crimson': 0xb01020, 'Patriot Blue': 0x1b3a94, 'Magnetic Gray': 0x5f6266, 'Liquid Silver': 0xc8cbcf, 'Racing Silver': 0xc9cbc6, 'Vitamin C': 0xf0560c, 'Lime Light': 0x7cc423, 'Lemon Twist': 0xf2d21a, 'Petty Blue': 0x3f8fd8, 'Alpine White': 0xeceae2, 'Bus Yellow': 0xf0a21e, 'Landspeeder Brown': 0xa8754f, 'Sandcrawler Rust': 0x7d5539, 'Fire Engine Red': 0xc4161c,
+    // (and some more of every kind)
+    'Viper Red': 0xd0121b, 'Candy Apple': 0x8e0b16, 'Burgundy': 0x4a0b1c, 'Coral': 0xf4685a, 'Hot Pink': 0xf23d9a, 'Bubblegum': 0xf79ac5, 'Magenta': 0xc4167f, 'Lavender': 0xa58bd6, 'Electric Purple': 0x7a1fd6, 'Midnight Purple': 0x24123f,
+    'Navy': 0x0c1a3a, 'Royal Blue': 0x123a9e, 'Electric Blue': 0x0a7bff, 'Sky Blue': 0x74b9ea, 'Baby Blue': 0xa9d3ee, 'Teal': 0x0d7f80, 'Turquoise': 0x1fc4bd, 'Seafoam': 0x6fcfa6, 'Mint': 0x9fe3c0, 'Emerald': 0x0c7a45, 'Racing Green': 0x0b3a24, 'Army Green': 0x4a5230, 'Highlighter': 0xdcf41c,
+    'Gold': 0xc39a32, 'Champagne': 0xcdb98e, 'Millennium Jade': 0x7a7d67, 'Cream': 0xefe5c9, 'Peach': 0xf7b48a, 'Tangerine': 0xff7f1a, 'Burnt Orange': 0xb8480f, 'Copper': 0xa65a31, 'Bronze': 0x7d5a33, 'Chocolate': 0x3d2318, 'Pearl White': 0xf4f3ee, 'Gunmetal': 0x363b42,
   };
 
   // ------------------------------------------------------------------ builder
@@ -635,7 +639,7 @@
     opening(FASCIA_INTAKE, 0.03, 0.016, grilleMat);
     for (const sx of [-1, 1]) {
       opening(FASCIA_DUCT(sx), 0.022, 0.012, grilleMat);
-      // a body-colour bar across each duct, with a round LED fog lamp above it (lights up with the headlamps)
+      // a body-color bar across each duct, with a round LED fog lamp above it (lights up with the headlamps)
       add(front, new THREE.BoxGeometry(0.15, 0.014, 0.03), M.paintPlain, sx * 0.69, 0.352, FACE + 0.012, 0, 0, sx * 0.1, false);
       const fogX = sx * 0.692, fogY = 0.398;
       add(front, new THREE.CylinderGeometry(0.03, 0.032, 0.02, 24), M.gloss, fogX, fogY, -0.028, Math.PI / 2, 0, 0, false);
@@ -643,7 +647,7 @@
       add(front, new THREE.TorusGeometry(0.025, 0.004, 6, 24), M.chrome, fogX, fogY, -0.04, 0, 0, 0, false);
       add(ext, sideSkin(sx, -2.34, -2.21, 0.6, 0.645, 0.006), M.amber, 0, 0, 0, 0, 0, 0, false);              // side marker, let into the bumper's flank
     }
-    // the bumper's crease under the grille: a body-colour blade that juts forward with a sharp nose and an undercut,
+    // the bumper's crease under the grille: a body-color blade that juts forward with a sharp nose and an undercut,
     // so the upper grille and the lower intakes sit in shadow like the real fascia
     {
       const bs = new THREE.Shape();
@@ -759,7 +763,7 @@
     // ---------------- side details
     const mirrors = [], seams = bag(ext, M.black), pull = bag(ext, M.paintPlain), stays = bag(ext, M.gloss);
     for (const sx of [-1, 1]) {
-      // side mirror: body-colour rounded housing on a short black foot standing on the door's shoulder, live glass facing back
+      // side mirror: body-color rounded housing on a short black foot standing on the door's shoulder, live glass facing back
       const mir = new THREE.Group(); mir.position.set(sx * 0.95, 1.035, -0.47); ext.add(mir);
       // (out of the panel, up into the housing's inner corner, tapering)
       stays(new THREE.CylinderGeometry(0.02, 0.034, 0.17, 18).scale(1, 1, 1.5), sx * 0.952, 1.008, -0.46, 0, 0, -sx * 1.03);

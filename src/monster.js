@@ -181,7 +181,7 @@
 
     // ---------------------------------------------------------------- the WRECKONING's body (the default)
     function bodyWreckoning() {
-      // ---------------------------------------------------------------- livery (redrawn for the paint colour)
+      // ---------------------------------------------------------------- livery (redrawn for the paint color)
       // one canvas per body part side: top half = left side, bottom half = right side (drawn so the text reads on both)
       const hex = (c) => '#' + c.toString(16).padStart(6, '0');
       const liveryTex = canvasTex(2048, 1024, () => {});
@@ -403,7 +403,7 @@
         add(bwG, new THREE.ExtrudeGeometry(bw, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.03, bevelSegments: 3, curveSegments: 6 }), M.paint, 0, 0, 0);
         add(bwG, new THREE.ShapeGeometry(bw), M.black, 0, 0, -0.025, 0, Math.PI, 0, false);
         add(bwG, new THREE.PlaneGeometry(2.24, 0.5), M.glass, 0, 0.59, 0.015, 0, 0, 0, false);
-        // windshield: the frame (body colour) and a black gasket round the glass, and the wipers parked at its foot.
+        // windshield: the frame (body color) and a black gasket round the glass, and the wipers parked at its foot.
         // (its face runs (z -0.5, y 2.44) -> (-0.05, 3.36): 1.02 m long, raked back 26 deg; local y up the glass, z inwards)
         const wsG = new THREE.Group(); wsG.position.set(0, 2.9 + 0.439 * 0.03, -0.275 - 0.898 * 0.03); wsG.rotation.x = 0.4545; cabG.add(wsG);
         const fr = rrect(new THREE.Shape(), -CHW - 0.01, -0.53, CHW + 0.01, 0.53, 0.07); fr.holes.push(rrect(new THREE.Path(), -1.31, -0.44, 1.31, 0.44, 0.06));
@@ -954,7 +954,7 @@
           g.fillStyle = gr; g.fillRect(0, 0, LW, HS);
           flames(g, FL_SIDE, BZ0, 1.62, 2.4, 1);
           flames(g, FL_TAIL.map(([z, y]) => [z, y]), BZ1, 1.66, 2.36, -1);
-          // the sticker wall under the name (no brands: coloured patches with lettering bars, a few round ones)
+          // the sticker wall under the name (no brands: colored patches with lettering bars, a few round ones)
           let sd = 4242 + s; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
           const cols = ['#f4f4f4', '#111111', '#ffd21a', '#1f4fd1', '#f2570f', '#d8141a', '#2f9e44', '#8a2be2'];
           for (let row = 0; row < 3; row++) for (let k = 0; k < 7; k++) {
@@ -1008,10 +1008,10 @@
             for (const z of [z0, z1]) { const x = z === z0 ? x0 : x1; g.beginPath(); g.moveTo(tzx(z), tyy(-x)); g.lineTo(tzx(z), tyy(x)); g.stroke(); }
             g.lineWidth = 1.6; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(tzx(z0), tyy(sx * x0)); g.lineTo(tzx(z1), tyy(sx * x1)); g.stroke(); } g.lineWidth = 4; }   // (the canvas is three times coarser across the body than along it)
           g.restore(); }
-        // (the plain patches: body colour, and dark for the underside)
+        // (the plain patches: body color, and dark for the underside)
         g.fillStyle = P; g.fillRect(LW - 14, LH - 14, 14, 14); g.fillStyle = '#0d0d0e'; g.fillRect(0, LH - 14, 14, 14);
         livTex.needsUpdate = true;
-        // the cab: body colour, the windows dark with a black seal - the side windows on the side views, the windshield and
+        // the cab: body color, the windows dark with a black seal - the side windows on the side views, the windshield and
         // the back glass on the front and back views (1024 x 1536: sides in rows 0-800, front 800-1150, back 1150-1500)
         const c2 = cabTex.userData.canvas, g2 = c2.getContext('2d');
         g2.fillStyle = P; g2.fillRect(0, 0, 1024, 1536);
@@ -1093,7 +1093,7 @@
       { const CT = [[-0.66, 2.6], [-0.56, 2.86], [-0.42, 3.28], [-0.28, 3.44], [0.4, 3.48], [0.8, 3.43], [1.05, 3.24], [1.3, 2.94], [1.52, 2.66]];
         const CW = [[-0.66, 1.4], [-0.3, 1.48], [0.9, 1.48], [1.52, 1.38]];
         // (sideways faces: the side views at their (z, y); forward / backward faces: the front / back views at their (x, y);
-        // the roof: plain - every boundary between them is body colour, so no seam shows)
+        // the roof: plain - every boundary between them is body color, so no seam shows)
         const placeCab = (k, x, y, z) => { const u = (z - CZ0) / (CZ1 - CZ0) * 1024, v = (CY1 - y) / (CY1 - CY0) * 400, fx = (x + 1.6) / 3.2 * 1024, fv = (CY1 - y) / (CY1 - CY0) * 350;
           return k === 'L' ? [u, v] : k === 'R' ? [1024 - u, 400 + v] : k === 'F' ? [fx, 800 + fv] : k === 'B' ? [fx, 1150 + fv] : [1012, 1522]; };
         const kindCab = (nx, ny, nz) => (Math.abs(nx) >= 0.45 ? (nx < 0 ? 'L' : 'R') : nz <= -0.3 ? 'F' : nz >= 0.3 ? 'B' : 'P');
@@ -1148,7 +1148,7 @@
         for (const sx of SX) bright.push(gTube(V3(sx * 0.7, 1.74, 2.92), V3(sx * 0.7, 1.77, 2.8), 0.02, 10));
         add(bodyG, joinGeos(bright), M.chrome, 0, 0, 0);
         add(bodyG, hoodPins(bodyG, [[-0.92, -2.5], [0.92, -2.5], [-1.0, -0.95], [1.0, -0.95]]), M.chrome, 0, 0, 0);
-        // louvres punched in the deck lid, two rows: body-coloured blisters, a dark slot under each one's back edge
+        // louvres punched in the deck lid, two rows: body-colored blisters, a dark slot under each one's back edge
         const lv = [], sl = [];
         for (const sx of SX) for (let k = 0; k < 9; k++) { const z = 1.86 + k * 0.058, h = top(sx * 0.32, z); if (!h) continue; const t = Math.atan2(h.n.z, h.n.y);
           const g = new THREE.CylinderGeometry(0.024, 0.024, 0.36, 7, 1, true, 0, Math.PI); g.rotateY(-Math.PI / 2); g.rotateZ(Math.PI / 2); g.scale(1, 0.75, 1); const e = [0, 1].map((q) => new THREE.SphereGeometry(0.024, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.8, 0.75, 1).translate(q ? 0.18 : -0.18, 0, 0));

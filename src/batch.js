@@ -57,8 +57,8 @@
     out.undo = () => { out.use(false); for (const m of out.shade) { m.parent.remove(m); m.geometry.dispose(); } out.shade = []; out.parts = []; out.built = false; };
     return out;
   }
-  // A little way off nobody sees the grain on a bracket: there, everything on a car that's plain - one colour, no pictures on
-  // it, not lit up, not lacquered - is one mesh, with each part's colour, roughness and metalness laid on its points
+  // A little way off nobody sees the grain on a bracket: there, everything on a car that's plain - one color, no pictures on
+  // it, not lit up, not lacquered - is one mesh, with each part's color, roughness and metalness laid on its points
   const plainMat = (THREE, m) => {
     if (!m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || m.alphaTest || m.flatShading || m.vertexColors || m.wireframe || !m.visible || !m.depthWrite || !m.colorWrite || m.side === THREE.BackSide || m.emissive.getHex() || m.toneMapped === false || m.polygonOffset || m.opacity < 1) return false;
     for (const k in m) if (/[mM]ap$/.test(k) && m[k]) return false;

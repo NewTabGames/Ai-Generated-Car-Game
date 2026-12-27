@@ -63,7 +63,7 @@
       g.instanceCount = 0;
       this.geo = g;
       this.uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: smokeTexture(THREE) }, uWisp: { value: wispTexture(THREE) }, uLight: { value: new THREE.Color(0.6, 0.6, 0.6) }, uAmb: { value: new THREE.Color(0.5, 0.54, 0.6) }, uGnd: { value: new THREE.Color(0.34, 0.34, 0.33) }, uSun: { value: new THREE.Vector3(0, 1, 0) },
-        // lamps on it, for the dark: position + reach, colour, and (the headlights) the way they point and their beam's edge
+        // lamps on it, for the dark: position + reach, color, and (the headlights) the way they point and their beam's edge
         uLp: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uLc: { value: [0, 1, 2].map(() => new THREE.Color(0, 0, 0)) }, uLd: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, -1)) },
         // the car's tyres (centre, axle direction, radius + half width) for soft intersections, see setWheel
         uWc: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uWa: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0, 0)) },
@@ -272,7 +272,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
       const va = this.veilA = (this.veilA || 0) + (Math.min(0.85, 1 - clear) - (this.veilA || 0)) * Math.min(1, dt * 12);
       this.veil.visible = va > 0.003 && !(this.uniforms.uNear.value > 0);
       if (this.veil.visible) {
-        // the puffs' own colour (tyre smoke white-grey .. soil brown) under the same light, texture brightness ~0.8
+        // the puffs' own color (tyre smoke white-grey .. soil brown) under the same light, texture brightness ~0.8
         if (vw > 0) this.veilSh = vs / vw;
         const sh = this.veilSh || 0, u = this.uniforms, col = this.veilU.uCol.value;
         const lit = this._lit || (this._lit = col.clone());
@@ -309,12 +309,12 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
     }
     // a car going through it: its tail's place and speed, and how far it stirs the air
     setWake(x, y, z, vx, vz, r) { const w = this.wake || (this.wake = {}); w.x = x; w.y = y; w.z = z; w.vx = vx; w.vz = vz; w.v = Math.hypot(vx, vz); w.r = r; }
-    // lamp k (0..2) on the smoke: where, its colour times its strength, its reach (m); dir and edge (a cosine) for a beam
+    // lamp k (0..2) on the smoke: where, its color times its strength, its reach (m); dir and edge (a cosine) for a beam
     setLamp(k, pos, color, i, reach, dir, edge) { const u = this.uniforms; u.uLp.value[k].set(pos.x, pos.y, pos.z, reach); u.uLc.value[k].set(color).multiplyScalar(i); if (dir) u.uLd.value[k].set(dir.x, dir.y, dir.z, edge); }
     // on-screen size bins for the fill budget: log-spaced half-heights 0.01 .. 3 half-screens
     static bin(ph) { return Math.max(0, Math.min(Particles.NB - 1, Math.floor(Math.log(ph / 0.01) / Math.log(300) * Particles.NB))); }
     static edge(b) { return 0.01 * Math.pow(300, b / Particles.NB); }
-    // the light on it: the sun's colour, strength and direction, and the sky's and the ground's glow by the time of day
+    // the light on it: the sun's color, strength and direction, and the sky's and the ground's glow by the time of day
     setLight(sunColor, sunI, preset, dir) {
       const u = this.uniforms; u.uLight.value.copy(sunColor).lerp(WHITE || (WHITE = sunColor.clone().setRGB(1, 1, 1)), 0.4).multiplyScalar(Math.min(0.54, sunI * 0.23)); u.uSun.value.copy(dir);
       if (preset === 'night') { u.uAmb.value.setRGB(0.05, 0.056, 0.078); u.uGnd.value.setRGB(0.026, 0.028, 0.034); }
@@ -355,7 +355,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
       this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true;
     }
     // p: contact point, (fx,fz): wheel forward dir (XZ), w: tyre width, a: intensity 0..1, h(x,z): ground height,
-    // rgb: mark colour (rubber by default; soil for ruts on dirt / grass / gravel)
+    // rgb: mark color (rubber by default; soil for ruts on dirt / grass / gravel)
     add(wi, px, pz, fx, fz, w, a, h, rgb) {
       const L = this.last[wi];
       const rx = -fz, rz = fx; // lateral

@@ -59,7 +59,7 @@
   }
   function cardEnd() { const T = timer; if (T && T.on) { T.gl.endQuery(T.x.TIME_ELAPSED_EXT); T.wait.push(T.on); T.on = null; } }
   // (a helper with nothing to do but look at the clock: if it stood still as well, it wasn't the game)
-  let helper = null, askN = 0; const asked = {};
+  let lastFroze = 0, helper = null, askN = 0; const asked = {};
   try {
     helper = new Worker(URL.createObjectURL(new Blob(['let p=performance.now(),G=[];const o=performance.timeOrigin;setInterval(()=>{const t=performance.now();if(t-p>36)G.push([o+p,o+t]);if(G.length>60)G.shift();p=t},10);onmessage=(e)=>{const [n,a,b]=e.data;let m=0;for(const g of G)m=Math.max(m,Math.min(g[1],b)-Math.max(g[0],a));postMessage([n,m])}'], { type: 'text/javascript' })));
     helper.onmessage = (e) => { const f = asked[e.data[0]]; delete asked[e.data[0]]; if (f) f(e.data[1]); }; helper.onerror = () => { helper = null; };
@@ -73,13 +73,15 @@
     const d = b - a, press0 = press, slowest = f.sm > 1.5 ? nameOf(f.so, f.mat) : '', o = performance.timeOrigin; let still = helper ? 0 : -1; f.so = f.mat = null;
     if (helper) { const n = ++askN; asked[n] = (m) => { still = m; }; setTimeout(() => { if (helper) helper.postMessage([n, o + a, o + b]); }, 120); }
     setTimeout(() => {
-      const card = cardT.filter((c) => c[0] >= a - 2 && c[0] <= b).reduce((m, c) => Math.max(m, c[1]), -1), draw = Object.entries(P).filter((p) => /^drawing/.test(p[0])).reduce((m, p) => m + p[1], 0), lf = longF.find((l) => l.a < b && l.b > a), lay = lf ? lf.s.reduce((m, s) => m + s.l, 0) : 0, up = f.ut + f.tt, top = Object.entries(P).sort((p, q) => q[1] - p[1])[0];
+      const card = cardT.filter((c) => c[0] >= a - 2 && c[0] <= b).reduce((m, c) => Math.max(m, c[1]), -1), draw = Object.entries(P).filter((p) => /^drawing/.test(p[0])).reduce((m, p) => m + p[1], 0), lf = longF.filter((l) => Math.min(l.b, b) - Math.max(l.a, a) > d * 0.4).map((l) => ({ s: l.s.filter((s) => s.n !== 'loop') })).pop(), lay = lf ? lf.s.reduce((m, s) => m + s.l, 0) : 0, up = f.ut + f.tt, top = Object.entries(P).sort((p, q) => q[1] - p[1])[0];
+      const after = lastFroze && a - lastFroze < 200; if (still > Math.max(30, d * 0.4)) lastFroze = b;
       let why;
       if (still > Math.max(30, d * 0.4)) why = 'the whole browser stood still, not only the game: something else on the computer was busy (another program starting, a scan, another browser)';
+      else if (after && own < d * 0.5) why = 'still catching up after the one before it';
       else if (f.st > d * 0.35) why = 'getting ' + (f.sh ? f.sh + ' new shader' + (f.sh > 1 ? 's' : '') : 'a shader') + ' ready, the first time something was drawn' + (f.s1 > f.st * 0.4 && slowest ? ': ' + slowest : '');
       else if (up > d * 0.35) why = 'sending new shapes or pictures to the graphics card' + (f.u1 > up * 0.4 && slowest ? ': ' + slowest : '');
-      else if (freed > 8 && draw < d * 0.5) why = 'the browser clearing up memory (' + freed + ' MB)';
       else if (card > d * 0.5) why = 'too much for the graphics card to draw on that frame';
+      else if (freed > 8 && draw < d * 0.5) why = 'the browser clearing up memory (' + freed + ' MB)';
       else if (draw > d * 0.5) why = 'waiting for the graphics driver' + (card >= 0 ? ', though the card itself only worked ' + card.toFixed(0) + ' ms on it' : '') + ': most often another program using the graphics card';
       else if (own < d * 0.5 && lf && lf.s.some((s) => s.d > d * 0.4 && s.d > own * 2)) why = 'something in the page between two frames: ' + (lf.s.slice().sort((p, q) => q.d - p.d)[0].n || 'a script');
       else if (own < d * 0.5) why = lay > d * 0.3 ? 'the browser laying out the page' : 'the browser or Windows holding the picture back, not the game';

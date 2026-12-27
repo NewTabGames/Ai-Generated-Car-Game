@@ -5,11 +5,14 @@ const W = require('../src/worldgen.js'), V = require('../src/vehicle.js'), C = r
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 W.setOffroad({ biome: 'forest', len: 'short', twist: 'mixed', width: 'normal', jumps: 'some', whoops: 'some', laps: 1, seed: 4242 }); W.setMap('offroad');
 const T = W.track, dt = 1 / 60;
+// (how deep two footprints are in each other, m; less than 0: apart)
+const corners = (b) => [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([i, j]) => [b.x + i * b.hx * b.c + j * b.hz * b.s, b.z - i * b.hx * b.s + j * b.hz * b.c]);
+function inside(a, b) { let m = 1e9; for (const q of [a, b]) for (const [x, z] of [[q.c, -q.s], [q.s, q.c]]) { const A = corners(a).map((k) => k[0] * x + k[1] * z), B = corners(b).map((k) => k[0] * x + k[1] * z); m = Math.min(m, Math.min(Math.max(...A), Math.max(...B)) - Math.max(Math.min(...A), Math.min(...B))); } return m; }
 function race(list, tmax) {
   const F = [], end = T.L; let s = -10;
   list.forEach((e, k) => {
     const [id, op, l] = e, D = V.CARS[id], def = !D ? { spec: V.SPEC } : D.make ? D.make(op) : D, o = { k, id, l, fin: 0, fly: 0, off: 0, place: {} };
-    const w = { C: W.C, ground: W.ground, collidersNear: (x, z, r, c, b) => { if (o.d && o.d.fly > 0.5 && !o.d.done) { c.length = b.length = 0; return; } W.collidersNear(x, z, r, c, b); for (const f of F) if (f.k > k && !f.d.thru && Math.hypot(f.box.x - x, f.box.z - z) < r + 8 + Math.max(0, f.box.hz - 4)) b.push(f.box); } };
+    const w = { C: W.C, ground: W.ground, collidersNear: (x, z, r, c, b) => { if (o.d && o.d.fly > 0.5 && !o.d.done) c.length = b.length = 0; else W.collidersNear(x, z, r, c, b); for (const f of F) if (f.k > k && Math.hypot(f.box.x - x, f.box.z - z) < r + 8 + Math.max(0, f.box.hz - 4)) b.push(f.box); } };
     const v = o.v = new V.Vehicle(w, JSON.parse(JSON.stringify(def.spec))); v.setTransmission('auto'); const c = id === 'sandcrawler' ? null : V.OFFROAD_PKG(id, def.cls, null); if (c && V.TIRES[c.front] && V.TIRES[c.rear]) v.setTires(c.front, c.rear); v.applySpec(); v.tcMode = 1;
     let rs = 7 + k * 31; for (let i = 0; i < 5; i++) rs = rs * 16807 % 2147483647;
     o.d = new C.Driver(W, v, { level: l, T, biome: 'forest', Vehicle: V.Vehicle, aLat: def.kbLat, total: end, rnd: () => (rs = rs * 16807 % 2147483647) / 2147483647 });
@@ -25,6 +28,7 @@ function race(list, tmax) {
     for (const f of F) {
       if (f.l === 'god') { const O = F.filter((q) => q.l !== 'god' && !q.fin).sort((a, b) => b.d.dist - a.d.dist), vs = O.map((q) => Math.hypot(q.v.vx, q.v.vz)); f.d.hunt(dt, f.fin || !O.length ? null : { gap: O[0].d.dist - f.d.dist, v: vs[0], left: Math.max(1, end - O[0].d.dist), gaps: O.map((q) => q.d.dist - f.d.dist), vs, ds: O.map((q) => q.d) }); if (t > 3 && !f.fin) { const p = 1 + F.filter((q) => q !== f && (q.fin || q.d.dist > f.d.dist)).length; f.place[p] = (f.place[p] || 0) + dt; if (f.d.dist < end * 0.4) f.early = Math.max(f.early || 0, f.d.fly); } }
       f.d.race(dt, f.others); for (const q of F) if (q.k > f.k && (q.box.jx || q.box.jz)) { q.v.pushAt(-q.box.jx, -q.box.jz, q.box.cx, q.box.cz); q.v.events.impact = 0; } box(f);
+      if (f.l === 'god' && t > 3) for (const q of F) if (q !== f && !q.fin && Math.abs(q.v.py - f.v.py) < 1.2) f.deep = Math.max(f.deep || 0, inside(f.box, q.box));
       if (Math.abs(f.d.me.sd) > T.W / 2 + 1) f.off += dt; if (!f.fin && f.d.dist >= end) { f.fin = t; f.d.done = true; f.d.parkN = F.filter((q) => q.fin).length - 1; }
     }
   }
@@ -39,5 +43,6 @@ for (const [id, op, most] of [['gtr', , 78], ['hellcat', , 79], ['demon', , 79],
 for (const [id, op] of [['gtr'], ['coach'], ['golf'], ['sandcrawler']]) {
   const F = race([[id, op, 'god'], ['gtr', , R], ['ram', , 'hard'], ['chevelle', , 'hard'], ['rally', , 'hard']], 200), g = F[0], n = Object.values(g.place).reduce((a, b) => a + b, 0);
   ok(g.fin && F.every((f) => f === g || !f.fin || f.fin > g.fin), 'God in a ' + id + ' wins'); ok(((g.place[1] || 0) + 0) / n < 0.25, '  and led for only ' + (100 * (g.place[1] || 0) / n).toFixed(0) + '% of it'); if (id === 'gtr') ok(!(g.early > 0), '  with no help in the first part of the race');
+  if (id !== 'sandcrawler') ok((g.deep || 0) < 0.6, '  going round the others, not through them (' + (g.deep || 0).toFixed(2) + ' m into one at worst)');
 }
 console.log(bad ? bad + ' FAILED' : 'all good'); process.exit(bad ? 1 : 0);

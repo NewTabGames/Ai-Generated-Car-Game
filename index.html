@@ -45,7 +45,7 @@
   #nbList.cars { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; }
   #nbList.cars div { display: contents; }
   #nbList.cars span { padding: 1px 0; white-space: nowrap; }
-  #nbList.cars .car { overflow: hidden; text-overflow: ellipsis; max-width: 170px; opacity: 0.8; }
+  #nbList.cars .car { white-space: normal; max-width: 200px; opacity: 0.8; }
   #nbList.many { font-size: 11px; }
   #nbList.many div { padding: 0; line-height: 1.32; }
   #resetCd { position: absolute; left: 18px; bottom: 218px; width: 190px; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 9px 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -92,6 +92,7 @@
   #playBar { display: flex; align-items: center; gap: 8px; padding: 11px 18px; border-top: 1px solid var(--line); background: rgba(255,255,255,0.03); }
   #playBar .btn:first-of-type { order: 9; padding: 11px 20px; font-size: 14px; }
   #playBar .btn { white-space: nowrap; }
+  .lnk { background: none; border: 0; padding: 0; font: inherit; color: #fff; text-decoration: underline; cursor: pointer; }
   .pbTxt { flex: 1; min-width: 0; font-size: 14px; } .pbTxt small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
   .cards { display: grid; gap: 8px; margin: 8px 0 4px; } .cards.who, .cards.maps { grid-template-columns: repeat(3, 1fr); }
   .card { text-align: left; background: rgba(255,255,255,0.05); border: 1px solid var(--line); color: var(--txt); padding: 10px 12px; border-radius: 6px; cursor: pointer; }
@@ -150,7 +151,7 @@
   .simout b { color: var(--txt); }
   .val { width: 74px; text-align: right; color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
   .swatches { display: flex; flex-wrap: wrap; gap: 6px; max-width: 460px; justify-content: flex-end; }
-  .sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; } .sw:not(.on) { box-shadow: 0 0 0 1px rgba(255,255,255,0.28); }
   .sw.on { border-color: #fff; }
   table.keys { width: 100%; border-collapse: collapse; font-size: 13px; }
   table.keys td { padding: 5px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
@@ -192,9 +193,10 @@
   .rrLaps { max-width: 260px; margin: 0 auto 12px; text-align: left; }
   .rrLaps div { display: flex; justify-content: space-between; padding: 2px 0; font-variant-numeric: tabular-nums; color: var(--dim); border-bottom: 1px solid rgba(255,255,255,0.05); }
   .rrLaps div.best { color: #fff; font-weight: 700; }
-  .rrLaps.cars { max-width: 400px; }
-  .rrLaps.cars div { display: grid; grid-template-columns: 10.5em minmax(0, 1fr) auto; column-gap: 12px; }
-  .rrLaps.cars .car { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
+  #raceRes .panel:has(.rrLaps.cars) { width: min(680px, 94vw); }
+  .rrLaps.cars { max-width: 600px; }
+  .rrLaps.cars div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; }
+  .rrLaps.cars .car { overflow-wrap: anywhere; opacity: 0.8; }
   .rrMeta { color: var(--dim); font-size: 12px; line-height: 1.6; margin-bottom: 14px; }
   .rrMeta b { color: #fff; letter-spacing: 0.08em; }
   .rrBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
@@ -338,38 +340,38 @@
   </div>
 </div>
 
-<script src="src/logger.js?v=efddfc7187"></script>
+<script src="src/logger.js?v=c9d8035d81"></script>
 <script src="src/net.js?v=61591c9549"></script>
 <script src="src/worldgen.js?v=d74dc3665a"></script>
-<script src="src/vehicle.js?v=0bcfdb2409"></script>
-<script src="src/batch.js?v=52a10a4d22"></script>
-<script src="src/cpu.js?v=7f93091128"></script>
+<script src="src/vehicle.js?v=e291be4f9a"></script>
+<script src="src/batch.js?v=60f866f10a"></script>
+<script src="src/cpu.js?v=f2a94c9ff2"></script>
 <script src="src/audio.js?v=d8c35e7370"></script>
 <script src="src/input.js?v=426db91611"></script>
 <script src="src/menunav.js?v=6e3a54a9b5"></script>
 <script src="src/normalmap.js?v=6a08eaf3c0"></script>
-<script src="src/carmodel.js?v=c383f147f2"></script>
-<script src="src/puller.js?v=70bec9a8ff"></script>
+<script src="src/carmodel.js?v=5a55e21a65"></script>
+<script src="src/puller.js?v=b6c667ddd9"></script>
 <script src="src/dragster.js?v=e4aeac0b2b"></script>
-<script src="src/monster.js?v=8f208a4bee"></script>
+<script src="src/monster.js?v=56fe181db8"></script>
 <script src="src/kart.js?v=9b7e5a7836"></script>
 <script src="src/mower.js?v=3670b149a6"></script>
-<script src="src/crushers.js?v=0bfaaa7e80"></script>
-<script src="src/tank.js?v=e2e6fb242d"></script>
-<script src="src/sandcrawler.js?v=5bc54e768a"></script>
+<script src="src/crushers.js?v=1db455611d"></script>
+<script src="src/tank.js?v=4b8babe756"></script>
+<script src="src/sandcrawler.js?v=5a7421ff1f"></script>
 <script src="src/bike.js?v=5b5d665b77"></script>
-<script src="src/offroad.js?v=4141ee25a3"></script>
-<script src="src/atv.js?v=f2b5af22d7"></script>
+<script src="src/offroad.js?v=94baa016cb"></script>
+<script src="src/atv.js?v=eb04644353"></script>
 <script src="src/unicycle.js?v=4c6d7f8791"></script>
 <script src="src/dragwheels.js?v=20bc1c2bdb"></script>
 <script src="src/softlight.js?v=d09fef6a12"></script>
 <script src="src/jetfire.js?v=d9c263d7cb"></script>
 <script src="src/hollow.js?v=c9f99f2824"></script>
-<script src="src/worldrender.js?v=a89d941f9d"></script>
+<script src="src/worldrender.js?v=2ef9975fee"></script>
 <script src="src/ao.js?v=a73ca71790"></script>
-<script src="src/post.js?v=3bf566bbdf"></script>
-<script src="src/fx.js?v=327daa5f4b"></script>
+<script src="src/post.js?v=4aa900bd66"></script>
+<script src="src/fx.js?v=0bafe49f0b"></script>
 <script src="src/hud.js?v=26485cdea2"></script>
-<script src="src/game.js?v=f53a4bebe0"></script>
+<script src="src/game.js?v=b82ddbc0f8"></script>
 </body>
 </html>

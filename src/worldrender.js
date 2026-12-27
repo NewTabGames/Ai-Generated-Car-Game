@@ -706,7 +706,7 @@ float lampLight(float lat, float al){
       pole: new THREE.MeshStandardMaterial({ color: 0x5b4633, roughness: 0.9 }),
       wire: new THREE.LineBasicMaterial({ color: 0x151515 }),
     };
-    // noise on the scenery, in world space (nothing here moves): each kind its own grain, colour and bumps together
+    // noise on the scenery, in world space (nothing here moves): each kind its own grain, color and bumps together
     const SCENERY = {
       bark: 'relOct3(vNP, vec3(13.0, 1.625, 13.0), 0.5, mpp, nr); relOct3(vNP, vec3(31.0, 6.0, 31.0), 0.35, mpp, nr); tone = 0.75;',
       birch: 'relOct3(vNP, vec3(9.0, 9.0, 9.0), 0.12, mpp, nr); tone = 0.4; vec4 bd = vec4(0.0); relOct3(vNP, vec3(2.25, 13.0, 2.25), 1.0, mpp, bd); diffuseColor.rgb *= 1.0 - 0.8 * smoothstep(0.2, 0.3, bd.x);',

@@ -1,7 +1,7 @@
 /* Hellcat Drive — from the light in the scene to the picture on the screen.
    The scene is drawn into a buffer that can hold more than white. What glows in it - lamps, flames, hot metal, the sun and
    its glints - spreads a soft halo (bloom), and then the whole picture goes through one ACES filmic curve, the way film takes
-   it: bright colours ease off towards white instead of stopping dead. (It used to go on each surface by itself, before the
+   it: bright colors ease off towards white instead of stopping dead. (It used to go on each surface by itself, before the
    smoke, glass and flames were laid over it.)
    What glows is known, not guessed at from brightness: each solid surface writes how much of its light is its own into the
    buffer's alpha, and smoke or glass in front covers it as it covers the rest. */
@@ -25,7 +25,7 @@ vec3 aces(vec3 c){ vec3 v = ${mat(IN)} * (c / 0.6); v = (v * (v + 0.0245786) - 0
     if (!HDR) root.HCPost.DISP = 'vec3 hcDisp(vec3 c){ return c; }';
     if (HDR) {
       C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', 'vec3 CustomToneMapping( vec3 color ) { return toneMappingExposure * color; }');
-      // (a screen or a gauge face is to come out the colour it was drawn: taken back through the curve that's to come)
+      // (a screen or a gauge face is to come out the color it was drawn: taken back through the curve that's to come)
       C.colorspace_pars_fragment += `
 #ifdef HC_RAW
 vec3 hcBack(vec3 c){ vec3 y = clamp(${mat(inv(OUT))} * min(c, vec3(0.88)), 0.0, 0.9), a = 1.0 - 0.983729 * y, b = 0.0245786 - 0.4329510 * y, k = -0.000090537 - 0.238081 * y; return max(vec3(0.0), 0.6 * (${mat(inv(IN))} * ((-b + sqrt(max(b * b - 4.0 * a * k, 0.0))) / (2.0 * a)))); }
@@ -38,7 +38,7 @@ vec3 hcBack(vec3 c){ vec3 y = clamp(${mat(inv(OUT))} * min(c, vec3(0.88)), 0.0, 
     }
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: HDR ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: 4, depthBuffer: true, generateMipmaps: false });
     rt.texture.colorSpace = THREE.SRGBColorSpace; rt.texture.internalFormat = HDR ? 'RGBA16F' : 'RGBA8';
-    rt.isXRRenderTarget = true;           // (what tells three.js to finish its colours here as it would on the canvas)
+    rt.isXRRenderTarget = true;           // (what tells three.js to finish its colors here as it would on the canvas)
     const N = 6, lev = []; for (let i = 0; i < N; i++) lev.push(new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
 
     const pass = (fs, u, o) => new THREE.ShaderMaterial(Object.assign({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending }, o || {}));
@@ -102,7 +102,7 @@ void main(){ vec3 c = texelFetch(tS, ivec2(gl_FragCoord.xy), 0).rgb; if (!(c.r +
       },
     };
   }
-  // (for a shader that mixes its colours as they'll look on the screen, like the smoke's: laid out so they still do)
+  // (for a shader that mixes its colors as they'll look on the screen, like the smoke's: laid out so they still do)
   const DISP = 'vec3 hcDisp(vec3 c){ c = clamp(c, 0.0, 1.0); vec3 d = c * c; d *= d; d *= d; return c * 0.93 + 0.95 * d * d; }';
   root.HCPost = { create, DISP };
 })(typeof self !== 'undefined' ? self : this);

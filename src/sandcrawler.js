@@ -52,7 +52,7 @@
 
     // ---------------------------------------------------------------- materials
     // the hull's skin: plates of every shade riveted over each other, seams, rust run down from the rivets, grime - a
-    // neutral patchwork the paint colour tints (rust brown as it comes), the rust streaks warmer still. One tile is 16 m
+    // neutral patchwork the paint color tints (rust brown as it comes), the rust streaks warmer still. One tile is 16 m
     function rustTex() {
       const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d');
       g.fillStyle = '#b4aaa0'; g.fillRect(0, 0, 1024, 1024);
