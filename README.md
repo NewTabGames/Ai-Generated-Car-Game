@@ -104,7 +104,7 @@ A new offroad course is generated for every race - laid out from a random seed a
   - **Desert** - fast hardpack across open desert: whoops, sandy washes to cross, saguaros and scrub, mesas on the horizon.
   - **Mud Bog** - a low, wet bog: slick mud most of the way, water lying in the ruts, firmer dirt over the rises.
   - **Mountain** - gravel up and down the mountainside: cuttings and drops, pines below the tree line, snow up top.
-- **Length** (short ~2 km / medium ~3.5 km / long ~5.5 km a lap), **laps** (1 / 2 / 3 / 5 / 10), **corners** (flowing sweepers / mixed / technical - tight turns, esses and hairpins), **width**, **jumps** (none / some / lots - tabletops, and kickers with Lots, each with a JUMP sign 45 m before it) and **whoops** (runs of rollers ~9 m apart).
+- **Length** (short ~1.2 mi / medium ~2.2 mi / long ~3.4 mi a lap; km with Units on KM/H), **laps** (1 / 2 / 3 / 5 / 10), **corners** (flowing sweepers / mixed / technical - tight turns, esses and hairpins), **width**, **jumps** (none / some / lots - tabletops, and kickers with Lots, each with a JUMP sign 45 m before it) and **whoops** (runs of rollers ~9 m apart).
 - **How it's built:** a closed loop through control points at wandering radii round a centre, scaled to the length asked for, drawn again until it turns no tighter than the corner setting allows and never comes back near itself; the start goes on a straight that's near level, and the grid sits on a levelled pad (the terrain is turned with the course, so the same code always gives the same ground). The ground under it follows the terrain's own - smoothed, its grades held to what a car can climb (cuttings through the crests, fills across the dips, the brows rounded off so you stay on the ground over them), level across, with berms round the outside of the tighter corners - and blends back into the land either side. Jumps only go on a straight that runs level or downhill through the landing, graded to an even slope first, so nothing rises up to meet you.
 - **Your car** - any car, set up your way: the Play tab shows it, with a few that suit the terrain, and its Tune-tab tune is what races. The **air assist** (on by default, Play tab) helps every vehicle over the jumps and brows: it eases the gas or brake in the air and nudges the car level for the slope it's landing on.
 - **The race:** the countdown runs by itself (and starts over if you open the menu before GO). Marker stakes line both edges (flags across the dunes), and invisible walls 12 m out stop shortcuts. The board (top right) shows your time, the lap and your last and best laps; Backspace puts you back on the course whenever you like. At the flag you get your time, every lap and your **personal best** for that course in that car - then race it again, take a new course, change the settings or go back to free roam.
@@ -124,14 +124,16 @@ BMX on one wheel: a new BMX-style track is generated for every race - its own wi
 
 An opponent to race offline: on the rally stages, the mower tracks, a generated offroad course or BMX track, or side by side down either drag strip.
 
-- **Levels:** **Baby** (can barely drive: hits things, resets and reverses all the time), **Easy**, **Medium** (gets it wrong and reverses about once a race), **Hard** (up to 20% more grip and power than your car), **Impossible** (up to 35% more) and **God** (always wins, whatever it's driving, but it doesn't run away with it: it sits in the pack for most of the race, comes up to the front now and then and lets the others past again on purpose, and only goes for the win near the end. If its car isn't up to it, it's helped along). Tall cars get less of the grip, or they'd only roll over. They all rev on the grid and, Baby aside, leave on the launch control.
+- **Levels:** **Baby** (can barely drive: hits things, resets and reverses all the time), **Easy**, **Medium** (gets it wrong and reverses about once a race), **Hard** (up to 20% more grip and power than your car), **Impossible** (up to 35% more) and **God** (always wins, whatever it's driving, but it doesn't run away with it: it sits third or fourth for most of the race, in a car no better than the others' and waiting for its resets like them, then second, and only takes the lead near the end. If its car isn't up to it, it's helped along - in the run to the line only, unless it has so much to make up that it would never get there). Tall cars get less of the grip, or they'd only roll over. They all rev on the grid and, Baby aside, leave on the launch control. A driver that keeps running wide or spinning takes a bit less out of its car from then on, and dares more again as it holds its line. In a big field the one in front eases off a little when it's well clear, and those a long way back push harder, so it stays a race.
+- **Settings** on a CPU's row: its version, colour, tyres, power and grip, each car its own.
+- **The Sandcrawler** fills the road and holds the middle of it: the others drive under it, between its tracks (monster trucks and coaches fit too).
 - **They play dirty:** from Medium up, on you and on each other: whoever's in reach may be blocked, or spun out with a PIT manoeuvre - a 40% chance each time for Medium, 65% for Hard, 80% for Impossible, and God always tries.
 - **They drive like people:** each has habits of its own (how late it brakes, how much it trusts a corner, its line) and good and bad moments. Hard and up drift through corners, with a bit more grip and power while they're sideways.
 - **One reset every 30 s**, for them and for you. On its roof or thrown off the course is free.
 - **As many as you want:** *Add a CPU* puts up to 60 on the grid (as many as the course has room for; the drag strips have two lanes), each with its own level and car. They race each other too, and are solid to each other.
 - **Mud:** they go straight through a mud hole like anybody would; one that stops them they steer out of to the side, and go round from then on.
 - **Surprise me** picks from every car, bike, kart and mower, but not the insane ones (Sandcrawler, tank, coach, Derby Bus, Jet Fire Truck, tractor, dragster, land-speed cars, Porta Potty, RC truck): those you pick yourself. Anything long starts at the back, spaced by its real length.
-- **Just watch:** the first CPU drives your car, or any other you pick for it (yours comes back when you stop watching), with all your cameras, and the controller doesn't shake. The bumpers, the paddles or E / Q switch to the next car. Drag the camera (or use a controller's left stick) and it goes all the way round, from the ground to straight above, and stays where you put it; the mouse wheel or the triggers zoom (right: closer, left: further off), and the camera button puts it back behind the car. A car that's finished pulls off the road and stops, and the race is over when the last one's home. Pausing offers **Keep watching**, **Restart** (the same cars), **New cars** and **New course** (another course, the same cars). Reset starts the race again.
+- **Just watch:** the first CPU drives your car, or any other you pick for it (yours comes back when you stop watching), with all your cameras, and the controller doesn't shake. The bumpers, the paddles or E / Q switch to the next car still racing, and C goes round the cameras, its driver's seat included. Drag the camera (or use a controller's left stick) and it goes all the way round, from the ground to straight above, and stays where you put it; the mouse wheel or the triggers zoom (right: closer, left: further off), and the camera button puts it back behind the car. A car that's finished pulls off the road and stops, and the race is over when the last one's home. Pausing offers **Keep watching**, **Restart** (the same cars), **New cars** and **New course** (another course, the same cars). Reset starts the race again.
 - **It really drives:** its car is a second car on the full physics, worked with only the wheel and pedals. Up to Medium it has nothing you haven't, and it doesn't speed up to stay with you (it may drop back to get in your way). It's solid, too.
 - **Its car:** the same as yours with your tune, a surprise, or any one you pick (Unicycle Racing puts it on the same unicycle as you). A car that isn't the same as yours gets the best tyres it has for the course: off-road ones in the forest, paddles in the dunes, drag wheels on the strip.
 - **Drag strips:** it stages in the other lane and goes on the same tree with a reaction time of its own; its time is on your slip.
@@ -232,6 +234,9 @@ Supports standard controllers (Xbox, PlayStation) and PC racing wheels (PXN, Log
 │   ├── input.js            # Keyboard, gamepad, and steering wheel input handling
 │   ├── batch.js            # Merges the other cars' fixed parts into far fewer draw calls
 │   ├── cpu.js              # The CPU drivers: racing line, driving, mistakes, the drag strip
+│   ├── logger.js           # The game log (F8): errors, stutters and what caused them, frame rate
+│   ├── jetfire.js          # The jet engines' flames (a ray-marched plume with shock diamonds)
+│   ├── hollow.js           # Hollow metal (exhaust tips, pipes) drawn inside as well, dark and sooty
 │   ├── menunav.js          # Getting round the menus with a controller, a wheel or the arrow keys
 │   ├── net.js              # Online rooms over Firebase (guest sign-in, Realtime Database), loaded only when you go online
 │   ├── vehicle.js          # Vehicle dynamics, suspension, engine torque curves, transmission
@@ -240,6 +245,12 @@ Supports standard controllers (Xbox, PlayStation) and PC racing wheels (PXN, Log
 ├── test/                   # Physics benchmarks and audio sanity tests
 └── viewer/                 # Standalone vehicle model viewer files
 ```
+
+---
+
+## 🩺 Game log
+
+**F8** (or Esc → Display → Game log) opens a box with what the game's been doing: errors, warnings, every stutter with how long it was and what caused it, the frame rate every ten seconds, resets, menus and settings. **F9** (or **Mark**) puts a line in it the moment something looks wrong, **Copy all** copies the lot for pasting. It always listens, open or not, and keeps the last of it for after a crash. Nothing is sent anywhere, and names, room codes and folders are left out.
 
 ---
 
@@ -279,6 +290,7 @@ node test/rc-test.js
 node test/bus-test.js
 node test/landspeeder-firetruck-test.js
 node test/sandcrawler-test.js       # the Sandcrawler: loads, 0-30 km/h and top speed on tarmac and sand, braking, full-lock turns, left and right, sand slopes up and down (the speed the drive holds, the fuel never cut), across a slope, the real dunes
+node test/cpu-race-test.js          # whole CPU races: each problem car's lap, a field of the same car staying together, past the Sandcrawler, God in the pack and winning
 node test/pops-test.js
 node test/offroad-course-test.js    # Offroad Racing: every terrain / length / corners - generation time, length, grades, jumps, surfaces, codes
 node test/offroad-drive-test.js     # Offroad Racing: a driver bot takes the trophy truck round a lap of each terrain (CARS, BIOMES, LEN, SEED)

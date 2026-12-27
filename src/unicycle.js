@@ -208,25 +208,8 @@
         for (const z of [0.1, 0.36]) k.push(put(bx(0.07, 0.03, 0.03, 0.004), 0, -0.064, z)); k.push(put(bx(0.035, 0.028, 0.07, 0.005), 0.044, 0.052, 0.2, 0, 0, -0.7)); k.push(wire([V3(0.056, 0.06, 0.24), V3(0.06, 0.058, 0.28), V3(0.05, 0.05, 0.33), V3(0.038, 0.044, 0.37)], 0.0028, 5, 14)); k.push(wire([V3(0.02, -0.075, 0.09), V3(0.062, -0.09, 0.1), V3(0.085, -0.045, 0.13), V3(0.072, 0.0, 0.16), V3(0.058, 0.016, 0.18)], 0.0045, 6, 20));
         for (let q = 0; q < 12; q++) { const a = q * Math.PI / 6; g.push(put(cylZ(0.004, 0.004, 0.012, 6), Math.cos(a) * 0.0585, Math.sin(a) * 0.0585, zN + 0.002)); } g.push(put(cylZ(0.0645, 0.0645, 0.006, 28), 0, 0, zN - 0.006)); g.push(putN(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 8), V3(-0.036, 0.036, zN + 0.045), V3(-0.7, 0.7, 0.1).normalize(), 0.012)); g.push(put(cylX(0.009, 0.009, 0.012, 12), 0.062, 0.016, 0.18), put(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 14), 0, -0.062, 0.05));
         add(jg, mergeG(ch), M.spoke, 0, 0, 0, 0, 0, 0, false); add(jg, mergeG(k), M.black, 0, 0, 0); add(jg, mergeG(g), M.rim, 0, 0, 0); add(body, mergeG([put(cylX(0.013, 0.015, 0.02, 14), 0.044, 0.894, 0.4), put(cylX(0.018, 0.018, 0.008, 14), 0.055, 0.894, 0.4)]), M.alu, 0, 0, 0); }
-      const flameMat = (core) => new THREE.ShaderMaterial({
-        uniforms: { uAB: { value: 0 }, uThr: { value: 0 }, uT: { value: 0 }, uCore: { value: core ? 1 : 0 } },
-        vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-        fragmentShader: `uniform float uAB; uniform float uThr; uniform float uT; uniform float uCore; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-          void main() {
-            float t = 1.0 - vUv.y;
-            float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
-            float flick = 0.85 + 0.15 * sin(uT * 53.0 + t * 9.0) * sin(uT * 31.0 + 1.3);
-            vec3 hot = mix(vec3(1.0, 0.93, 0.78), vec3(1.0, 0.52, 0.14), smoothstep(0.0, 0.45, t));
-            hot = mix(hot, vec3(0.85, 0.2, 0.06), smoothstep(0.45, 1.0, t));
-            float a = edge * (1.0 - smoothstep(0.15, 1.0, t)) * flick * (uCore > 0.5 ? 1.5 : 0.8) * (0.08 + uThr * 0.7);
-            gl_FragColor = vec4(hot * a, a);
-            #include <colorspace_fragment>
-          }`,
-        transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-      });
-      const plumeGeo = (r0, r1) => { const g = new THREE.CylinderGeometry(r0, r1, 1, 20, 6, true); g.translate(0, -0.5, 0); g.rotateX(-Math.PI / 2); return g; };
-      jetFx = { outer: add(jg, plumeGeo(0.045, 0.025), flameMat(false), 0, 0, zN + 0.1, 0, 0, 0, false), core: add(jg, plumeGeo(0.032, 0.006), flameMat(true), 0, 0, zN + 0.1, 0, 0, 0, false), t: 0 };
-      jetFx.outer.renderOrder = 5; jetFx.core.renderOrder = 6;
+      // (its fire: jetfire.js. No afterburner on one this small, but it burns well past the nozzle flat out)
+      jetFx = window.HCJetFire.make(THREE, { R: 0.05, rich: 0.35, len: 17, deep: 0.03 }); jetFx.g.position.set(0, 0, zN + 0.1); jg.add(jetFx.g);
       tips.push(toRoot(V3(0, 1.0, 0.24 + zN + 0.12)));
     }
 
@@ -328,13 +311,8 @@
     function setJetSize(sz) { if (jg) jg.scale.setScalar(clamp(sz, 0.6, 2)); }
     function setJet(N, ab, thr, dt) {
       if (!jetFx) return;
-      jetFx.t += dt;
       jetFan.rotation.z += N * 45 * dt;
-      const on = thr > 0.05;
-      jetFx.outer.visible = jetFx.core.visible = on;
-      if (!on) return;
-      jetFx.outer.scale.z = 0.3 + 0.9 * thr; jetFx.core.scale.z = 0.2 + 0.5 * thr;
-      for (const m of [jetFx.outer.material, jetFx.core.material]) { m.uniforms.uAB.value = ab; m.uniforms.uThr.value = thr; m.uniforms.uT.value = jetFx.t; }
+      jetFx.set(Math.max(ab, 0.75 * Math.max(0, thr - 0.05)), thr, dt);
     }
     const noop = () => {};
     afterWheels();
@@ -344,7 +322,7 @@
       setPaint, setLights, setInteriorVisible,
       // (the off-road package's knobby - ccKnob - in place of the street tyre)
       setTires(front, rear) { const on = front === 'ccKnob' || rear === 'ccKnob'; for (const m of tyreStock) m.visible = !on; for (const m of tyreKnob) m.visible = on; }, setTransmission: noop, drawCluster: noop, drawScreen: noop, setChute: noop,
-      afterWheels, setRider, setJet: JET ? setJet : undefined, setJetSize: JET ? setJetSize : undefined, variant: 'unicycle', cls: JET ? 'jet' : 'pedal',
+      afterWheels, setRider, setJet: JET ? setJet : undefined, jetFire: jetFx, setJetSize: JET ? setJetSize : undefined, variant: 'unicycle', cls: JET ? 'jet' : 'pedal',
     };
   }
 

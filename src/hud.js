@@ -249,7 +249,7 @@
       this._mmOverlay(g, c, S, heading);
     }
     _mmOverlay(g, c, S, heading) {
-      // online: the other drivers, blue dots (at the edge, pointing the way, when they're off the map)
+      // the other drivers, blue dots - whoever's leading a race in gold, on top (at the edge, pointing the way, when they're off the map)
       if (this.mmPlayers && this._mm) {
         const m = this._mm, ch = Math.cos(m.heading), shh = Math.sin(m.heading);
         for (const p of this.mmPlayers) {
@@ -257,12 +257,12 @@
           let x = dx * ch - dz * shh, y = dx * shh + dz * ch;
           const d = Math.hypot(x, y), lim = c - 16;
           if (d > lim) { x *= lim / d; y *= lim / d; }
-          g.fillStyle = '#3aa0ff'; g.strokeStyle = '#fff'; g.lineWidth = 3;
-          g.beginPath(); g.arc(c + x, c + y, d > lim ? 8 : 11, 0, 7); g.fill(); g.stroke();
+          g.fillStyle = p.lead ? '#ffc02e' : '#3aa0ff'; g.strokeStyle = p.lead ? '#201500' : '#fff'; g.lineWidth = 3;
+          g.beginPath(); g.arc(c + x, c + y, (d > lim ? 8 : 11) + (p.lead ? 2 : 0), 0, 7); g.fill(); g.stroke();
         }
       }
       // car arrow
-      g.fillStyle = '#e22'; g.strokeStyle = '#fff'; g.lineWidth = 3;
+      g.fillStyle = this.mmLead ? '#ffc02e' : '#e22'; g.strokeStyle = this.mmLead ? '#201500' : '#fff'; g.lineWidth = 3;
       g.beginPath(); g.moveTo(c, c - 18); g.lineTo(c + 11, c + 13); g.lineTo(c, c + 6); g.lineTo(c - 11, c + 13); g.closePath(); g.fill(); g.stroke();
       // north marker: world north (-Z) is canvas (0,-1) before the heading-up rotation
       const mx = c + Math.sin(heading) * (c - 20), my = c - Math.cos(heading) * (c - 20);

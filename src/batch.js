@@ -42,7 +42,7 @@
     const out = { on: false, built: false, shade: [], parts: [], all }; let first = true;
     out.learn = () => { root.updateMatrixWorld(); each((e, m, v) => { if (!first && (v !== e.v || !same(m, e.m))) moves.add(e); e.m.copy(m); e.v = v; }); first = false; };
     out.build = () => {
-      const S = new Map(); for (const e of all) if (e.v && !moves.has(e)) { const side = e.o.material.side, k = e.a.uuid + side + e.cast; (S.get(k) || S.set(k, { a: e.a, side, cast: e.cast, L: [] }).get(k)).L.push(e); }
+      const S = new Map(); for (const e of all) if (e.v && !moves.has(e)) { const side = sideOf(e.o.material), k = e.a.uuid + side + e.cast; (S.get(k) || S.set(k, { a: e.a, side, cast: e.cast, L: [] }).get(k)).L.push(e); }
       for (const { a, side, cast, L } of S.values()) { if (L.length < 2) continue; const m = shadeMesh(THREE, L.map((e) => ({ g: e.o.geometry, m: e.m })), side, cast); a.add(m); out.shade.push(m); out.parts.push(...L); }
       out.built = true; out.use(true);
     };
@@ -57,6 +57,8 @@
     out.undo = () => { out.use(false); for (const m of out.shade) { m.parent.remove(m); m.geometry.dispose(); } out.shade = []; out.parts = []; out.built = false; };
     return out;
   }
+  // (hollow metal - hollow.js - is only drawn on its inside too for the eye: its shadow's the same as ever)
+  const sideOf = (m) => (m.userData.hollow ? 0 : m.side);
   function make(THREE, model, exercise) {
     const root = model.root, anchors = new Set([root]), M4 = THREE.Matrix4;
     for (const w of model.wheels || []) if (w) { if (w.corner) anchors.add(w.corner); if (w.spin) anchors.add(w.spin); }
@@ -107,7 +109,7 @@
       geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, S[0].o.material); mesh.castShadow = S[0].o.castShadow; mesh.receiveShadow = S[0].o.receiveShadow; mesh.matrixAutoUpdate = false; mesh.userData.batch = { far, all: ni, cast: mesh.castShadow };
       S[0].a.add(mesh); out.meshes.push(mesh);
-      const mt = mesh.material; if (shadeable(mt)) { const k = S[0].a.uuid + mt.side + mesh.castShadow; (casts.get(k) || casts.set(k, { a: S[0].a, side: mt.side, cast: mesh.castShadow, L: [] }).get(k)).L.push(mesh); }
+      const mt = mesh.material; if (shadeable(mt)) { const k = S[0].a.uuid + sideOf(mt) + mesh.castShadow; (casts.get(k) || casts.set(k, { a: S[0].a, side: sideOf(mt), cast: mesh.castShadow, L: [] }).get(k)).L.push(mesh); }
       for (const e of S) { e.o.layers.set(OFF); e.o.matrixWorldAutoUpdate = false; out.hid.push(e.o); }
     }
     for (const { a, side, cast, L } of casts.values()) {

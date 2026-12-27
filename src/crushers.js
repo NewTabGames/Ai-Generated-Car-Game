@@ -2936,28 +2936,8 @@
         const cone = new THREE.LatheGeometry([[0.17, 0], [0.16, 0.08], [0.13, 0.18], [0.08, 0.29], [0.02, 0.37], [0.001, 0.38]].map(([r, y]) => new THREE.Vector2(r, y)), 28);
         cone.rotateX(-Math.PI / 2); cone.scale(1.3, 0.8, 1);
         add(body, cone, M.paint, 0, 0.42 - low, zF - 0.44);
-        // the exhaust: a hot core and the plume around it, both additive - barely there dry, a long orange flame with
-        // shock diamonds on the afterburner
-        const flameMat = (core) => new THREE.ShaderMaterial({
-          uniforms: { uAB: { value: 0 }, uThr: { value: 0 }, uT: { value: 0 }, uCore: { value: core ? 1 : 0 } },
-          vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-          fragmentShader: `uniform float uAB; uniform float uThr; uniform float uT; uniform float uCore; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-            void main() {
-              float t = 1.0 - vUv.y;
-              float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
-              float dia = 0.6 + 0.4 * pow(abs(sin(t * 16.0 - uT * 2.0)), 3.0);
-              float flick = 0.85 + 0.15 * sin(uT * 53.0 + t * 9.0) * sin(uT * 31.0 + 1.3);
-              vec3 hot = mix(vec3(1.0, 0.93, 0.78), vec3(1.0, 0.52, 0.14), smoothstep(0.0, 0.45, t));
-              hot = mix(hot, vec3(0.85, 0.2, 0.06), smoothstep(0.45, 1.0, t));
-              float a = edge * (1.0 - smoothstep(0.15, 1.0, t)) * flick * (uCore > 0.5 ? dia * 1.7 : 0.8) * (uAB * 2.4 + uThr * 0.18);
-              gl_FragColor = vec4(hot * a, a);
-              #include <colorspace_fragment>
-            }`,
-          transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-        });
-        const plumeGeo = (r0, r1) => { const g = new THREE.CylinderGeometry(r0, r1, 1, 24, 6, true); g.translate(0, -0.5, 0); g.rotateX(-Math.PI / 2); return g; };
-        jetFx = { outer: add(jg, plumeGeo(0.14, 0.07), flameMat(false), 0, 0, zN + 0.1, 0, 0, 0, false), core: add(jg, plumeGeo(0.1, 0.015), flameMat(true), 0, 0, zN + 0.1, 0, 0, 0, false), t: 0 };
-        jetFx.outer.renderOrder = 5; jetFx.core.renderOrder = 6;
+        // the fire (jetfire.js): a clean turbojet's, blue at the nozzle with its shock diamonds, orange further back
+        jetFx = window.HCJetFire.make(THREE, { R: 0.128, rich: ENGINE === 'mega' ? 0.12 : 0.3, len: ENGINE === 'mega' ? 21 : 19, deep: 0.09 }); jetFx.g.position.set(0, 0, zN + 0.1); jg.add(jetFx.g);
         // a bigger engine (s: its diameter against stock): fatter by s, longer by less, sat a little higher to clear the axle -
         // and a huge one high enough that its intake clears the back tyres and its belly the frame rails
         const up = V3(0, 1, 0), dv = V3(0, 0, 0), RY = 0.2815, RH = 0.077;   // (their undersides just inside the deck's: level with it, they flickered)
@@ -5463,8 +5443,8 @@
     // Luke's X-34 the way the film and its museum prop have it: a long low body with a blunt rounded bullet of a nose and
     // a flat deck; a long grille of chrome slats down each flank in a recess rounded at its front end, two vents behind
     // it at the back of each flank, another grille across the nose; a big clear bubble far back over the two seats (the
-    // pilot on the right); three turbines - two low on stalks off the back corners (the left one's cowling gone, its
-    // bare engine showing) and one up on a swept pylon on the centre line behind the bubble - their intakes facing
+    // pilot on the right); three turbines - two low on stalks off the back corners
+    // and one up on a swept pylon on the centre line behind the bubble - their intakes facing
     // forward round red lips, the fans inside turning with the spool, the exhausts dark, the cowlings red-orange worn to
     // grey. Dusty tan-brown paint under a dark red stripe, sand-scoured down to grey primer, and to bare metal
     // round the nose. It floats on its repulsors half a metre up: no wheels (the physics' four pads are invisible)
@@ -5726,19 +5706,10 @@
       P.jetFans = [];
       M.lsPyl = new THREE.MeshStandardMaterial({ color: 0x6a6660, roughness: 0.6, metalness: 0.55 });
       const nozzle = () => { const L2 = [gAt(new THREE.TorusGeometry(PR - 0.071, 0.009, 6, 24), 0, 0, PL)]; for (let k = 0; k < 10; k++) L2.push(gAt(gAt(new THREE.BoxGeometry(0.005, 0.05, 0.012), 0, 0.058, 0), 0, 0, PL + 0.002, 0, 0, k * Math.PI / 5)); return L2; };
-      const nozGeo = mergeGeos(nozzle()), cowlGeo = mergeGeos(nozzle().concat([0.15, 0.37].map((z) => gAt(new THREE.TorusGeometry(PR + 0.0125, 0.0055, 5, 32), 0, 0, z)), Array.from({ length: 16 }, (_, k) => gAt(new THREE.SphereGeometry(0.006, 5, 3), Math.cos(k * Math.PI / 8) * (PR + 0.012), Math.sin(k * Math.PI / 8) * (PR + 0.012), 0.345))));
-      const pod = (x, y, z, bare) => {
+      const cowlGeo = mergeGeos(nozzle().concat([0.15, 0.37].map((z) => gAt(new THREE.TorusGeometry(PR + 0.0125, 0.0055, 5, 32), 0, 0, z)), Array.from({ length: 16 }, (_, k) => gAt(new THREE.SphereGeometry(0.006, 5, 3), Math.cos(k * Math.PI / 8) * (PR + 0.012), Math.sin(k * Math.PI / 8) * (PR + 0.012), 0.345))));
+      const pod = (x, y, z) => {
         const pg = new THREE.Group(); pg.position.set(x, y, z); body.add(pg);
-        if (bare) {
-          // (Luke's: the left one's cowling is gone - the bare engine inside, a ribbed core with its pipes, between the
-          // intake ring and the exhaust cone, on three bars)
-          add(pg, latheZ([[PR - 0.015, 0.0], [PR + 0.008, 0.05], [PR + 0.008, 0.16], [PR - 0.03, 0.2]], 36), M.lsPod, 0, 0, 0);
-          add(pg, latheZ([[0.085, 0.18], [0.1, 0.24], [0.1, 0.5], [0.08, PL - 0.05], [PR - 0.07, PL]], 28), M.steel, 0, 0, 0);
-          for (let k = 0; k < 6; k++) add(pg, new THREE.TorusGeometry(0.102, 0.011, 6, 28), M.alu, 0, 0, 0.25 + k * 0.05);
-          for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.4; tubeAB(pg, V3(Math.cos(a) * (PR - 0.01), Math.sin(a) * (PR - 0.01), 0.16), V3(Math.cos(a) * 0.09, Math.sin(a) * 0.09, PL - 0.04), 0.009, M.steel, 6); }
-          pipe(pg, [V3(0.06, 0.1, 0.2), V3(0.13, 0.06, 0.33), V3(0.12, -0.02, 0.48), V3(0.07, -0.08, 0.58)], 0.012, M.alu, 6);
-          pipe(pg, [V3(-0.08, 0.09, 0.22), V3(-0.12, 0.0, 0.38), V3(-0.09, -0.08, 0.52)], 0.01, M.chrome, 6);
-        } else add(pg, podGeo, M.lsPod, 0, 0, 0);
+        add(pg, podGeo, M.lsPod, 0, 0, 0);
         add(pg, ductGeo, M.lsDuct, 0, 0, 0, 0, 0, 0, false);
         const lip = new THREE.TorusGeometry(PR - 0.022, 0.022, 10, 36); add(pg, lip, M.lsLip, 0, 0, 0.012);
         // (the fan: a dark disc and its blades, with the spinner)
@@ -5748,7 +5719,7 @@
         add(fan, new THREE.ConeGeometry(0.035, 0.06, 14), M.lsSlat, 0, 0, -0.03, -Math.PI / 2, 0, 0, false);
         P.jetFans.push(fan);
         // (the cowling's two bands and its ring of fasteners; the nozzle's rim and the vanes round its cone)
-        add(pg, bare ? nozGeo : cowlGeo, M.lsPyl, 0, 0, 0, 0, 0, 0, false);
+        add(pg, cowlGeo, M.lsPyl, 0, 0, 0, 0, 0, 0, false);
         // (the exhaust: a dark ring and a cone in it)
         add(pg, new THREE.CircleGeometry(PR - 0.07, 24), M.lsDuct, 0, 0, PL - 0.002, 0, 0, 0, false);
         add(pg, new THREE.ConeGeometry(0.04, 0.08, 14), M.steel, 0, 0, PL - 0.03, Math.PI / 2, 0, 0, false);
@@ -5761,7 +5732,7 @@
         hoses.push(gPipe([V3(sx * 0.62, 0.7, ZT - 0.01), V3(sx * 0.63, 0.69, ZT + 0.05), V3(sx * 0.7, 0.68, ZT + 0.13), V3(sx * 0.8, 0.71, ZT + 0.22), V3(sx * 0.9, 0.775, ZT + 0.3)], 0.013, 8, 26));
         fl.push(gAt(cylZ(0.024, 0.024, 0.03, 12), sx * 0.62, 0.7, ZT + 0.008)); for (const [dx, dz] of [[-0.05, 0.05], [0.05, 0.05], [-0.05, 0.2], [0.05, 0.2]]) fl.push(gAt(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 6), sx * (W0 - 0.1) + dx, 0.857, ZT + dz));
         const x = sx * (W0 + 0.12), y = 0.82, z = ZT - 0.02;
-        pod(x, y, z, sx < 0);
+        pod(x, y, z);
         add(body, rbox(0.3, 0.07, 0.36, 0.03), M.lsPyl, sx * (W0 - 0.04), y, ZT + 0.08);
       }
       // the third up on the centre line on a swept pylon, behind the bubble
@@ -6246,13 +6217,8 @@
     function setJet(N, ab, thr, dt) {
       if (P.jetFans) for (const f of P.jetFans) f.rotation.z += N * 60 * dt;    // (the landspeeder's three turbines)
       if (!jetFx) return;
-      jetFx.t += dt;
       if (jetFan) jetFan.rotation.z += N * 45 * dt;
-      const on = ab > 0.02 || thr > 0.3;
-      jetFx.outer.visible = jetFx.core.visible = on;
-      if (!on) return;
-      jetFx.outer.scale.z = 0.35 + 1.9 * ab + 0.25 * thr; jetFx.core.scale.z = 0.2 + 0.95 * ab + 0.1 * thr;
-      for (const m of [jetFx.outer.material, jetFx.core.material]) { m.uniforms.uAB.value = ab; m.uniforms.uThr.value = thr; m.uniforms.uT.value = jetFx.t; }
+      jetFx.set(ab, thr, dt);
     }
 
     if (P.rcSusp) P.rcSusp(wheels);
@@ -6277,7 +6243,7 @@
     return {
       root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW.sw, eye: toRoot(eye),
       exhaustTips: P.tips, sootTips: P.soot || null, materials: M, headlights: P.spots, tailLens: [], mirrors: [],
-      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, variant: 'cc', cls: CAR,
+      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, jetFire: jetFx, variant: 'cc', cls: CAR,
       setEngine: P.couchTurbo ? setEngine : undefined,
       setTurbo: P.setTurbo,
       afterWheels: P.rcSusp ? () => P.rcSusp(wheels) : P.tandem ? () => { for (const w of wheels) if (w.tag) w.tag.rotation.x = w.spin.rotation.x; } : undefined,

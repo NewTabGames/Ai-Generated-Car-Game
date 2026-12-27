@@ -820,28 +820,8 @@
       { const z0 = ZB0 + 0.1, z1 = ZB1 - 0.32, yT = YBS + 0.62, yH = YBS + 0.36, x = 1.1;
         pipeTo(bodyG, [V3(-x, YBS, z0), V3(-x, yT - 0.1, z0), V3(-x, yT, z0 + 0.1), V3(-x, yT, z1 - 0.1), V3(-x, yT - 0.1, z1), V3(-x, YBS, z1)], 0.045, M.rack, true);
         pipeTo(bodyG, [V3(-x, yH, z1), V3(x - 0.1, yH, z1), V3(x, yH - 0.1, z1), V3(x, YBS, z1)], 0.04, M.rack, true); }
-      // ---- the jet's flame: a hot core and the plume round it, both additive - a shimmer dry, a long flame lit
-      const flameMat = (core) => new THREE.ShaderMaterial({
-        uniforms: { uAB: { value: 0 }, uThr: { value: 0 }, uT: { value: 0 }, uCore: { value: core ? 1 : 0 }, uK: { value: core ? 0.1 : 0.135 } },
-        vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-        fragmentShader: `uniform float uAB; uniform float uThr; uniform float uT; uniform float uCore; uniform float uK; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-          void main() {
-            float t = 1.0 - vUv.y;
-            float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
-            float dia = 0.6 + 0.4 * pow(abs(sin(t * 16.0 - uT * 2.0)), 3.0);
-            float flick = 0.85 + 0.15 * sin(uT * 53.0 + t * 9.0) * sin(uT * 31.0 + 1.3);
-            vec3 hot = mix(vec3(1.0, 0.93, 0.78), vec3(1.0, 0.52, 0.14), smoothstep(0.0, 0.45, t));
-            hot = mix(hot, vec3(0.85, 0.2, 0.06), smoothstep(0.45, 1.0, t));
-            float a = edge * (1.0 - smoothstep(0.15, 1.0, t)) * flick * (uCore > 0.5 ? dia * 1.7 : 0.8) * (uAB * 2.4 + uThr * 0.18) * uK;
-            gl_FragColor = vec4(hot * a, a);
-            #include <colorspace_fragment>
-          }`,
-        transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-      });
-      const plumeGeo = (r0, r1) => { const g = new THREE.CylinderGeometry(r0, r1, 1, 24, 6, true); g.translate(0, -0.5, 0); g.rotateX(-Math.PI / 2); return g; };
-      const fx = new THREE.Group(); fx.position.set(0, JY, JZ1 - 0.05); bodyG.add(fx);
-      const jetFx = { g: fx, outer: add(fx, plumeGeo(0.3, 0.16), flameMat(false), 0, 0, 0, 0, 0, 0, false), core: add(fx, plumeGeo(0.22, 0.03), flameMat(true), 0, 0, 0, 0, 0, 0, false), t: 0 };
-      jetFx.outer.renderOrder = 5; jetFx.core.renderOrder = 6; jetFx.outer.visible = jetFx.core.visible = false;
+      // ---- the jet's fire (jetfire.js): a show truck's - far more fuel than it needs, thick and yellow
+      const jetFx = window.HCJetFire.make(THREE, { R: 0.325, rich: 0.72, len: 20, deep: 0.38 }); jetFx.g.position.set(0, JY, JZ1); bodyG.add(jetFx.g);
       // ---- detail
       { const SX = [-1, 1], Z = V3(0, 0, 1), HX2 = HC + 0.34, chrome = [], cabC = [], blk = [], cabB = [];
         // the hose bed: two loads of flat hose, folded back and forth over the length of the bed, an aluminium divider between
@@ -1563,12 +1543,7 @@
     // the jet fire truck's afterburner: a shimmer running dry, a long flame out of the tailpipe lit (the tune's bigger
     // engine a bigger flame)
     function setJet(N, ab, thr, dt) {
-      const J = BODY.jetFx; J.t += dt;
-      const on = ab > 0.02 || thr > 0.3;
-      J.outer.visible = J.core.visible = on;
-      if (!on) return;
-      J.outer.scale.z = (0.35 + 1.9 * ab + 0.25 * thr) * 1.4; J.core.scale.z = (0.2 + 0.95 * ab + 0.1 * thr) * 1.4;
-      for (const m of [J.outer.material, J.core.material]) { m.uniforms.uAB.value = ab; m.uniforms.uThr.value = thr; m.uniforms.uT.value = J.t; }
+      BODY.jetFx.set(ab, thr, dt);
     }
     function setJetSize(sz) { BODY.jetFx.g.scale.setScalar(clamp(sz / 2.6, 0.7, 1.6)); }
     function setTransmission() {}
@@ -1586,7 +1561,7 @@
       root: rootG, model, exterior: model, interior: cage, wheels, steerWheel, eye: toRoot(eye),
       exhaustTips: tips, materials: M, headlights, tailLens: [], mirrors: [], afterWheels,
       setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, variant: 'monster',
-      setJet: FT ? setJet : undefined, setJetSize: FT ? setJetSize : undefined,
+      setJet: FT ? setJet : undefined, jetFire: BODY.jetFx || null, setJetSize: FT ? setJetSize : undefined,
     };
   }
 
