@@ -3296,6 +3296,28 @@
     t.looseKy = (t.looseKy || [1, 1, 1, 1, 1, 1]).slice(0, 6).concat([ky]);
     t.crr = (t.crr || [1, 1, 1, 1, 1, 1]).slice(0, 6).concat([cr]);
   }
+  // Drag wheels, for anything with wheels: slicks in the vehicle's own size, made from the tyre they replace ('street' gives
+  // 'street~R' and 'street~F'). A soft compound and a fat footprint at the back: ~40 % more bite off the line (less on top of
+  // a tyre that's a drag tyre already), ~10 % more round a corner at both ends, so it keeps the balance it had. They want
+  // some heat, but even cold they out-grip what they replace; off the pavement a smooth tread skates.
+  // (their soft sidewall winds up: the extra bite comes at that much more slip, and traction control aims there - tcK. With
+  // the peak left where it was, the stiffer build-up read as wheelspin and it cut the power on tyres that were hooked up.
+  // DRAG_SIDE: tall, narrow things that would tip over before they slid - no more side grip for them; DRAG_BITE: what would
+  // go over backwards)
+  const DRAG_SIDE = { golf: 1, tiny10: 1.05, scooter10: 1 }, DRAG_BITE = { mowerSlickR: 1.22, kartR: 1.2 };
+  for (const [k, t] of Object.entries(TIRES)) for (const end of ['F', 'R']) {
+    const R = end === 'R', d = Object.assign({}, t, { name: R ? 'Drag slicks' : 'Front runners', short: R ? 'Drag slicks' : 'Front runners', dragOf: k,
+      muX: Math.max(t.muX * 1.12, Math.min(t.muX * (R ? DRAG_BITE[k] || 1.4 : 1.15), 2.25)), muY: t.muY * (DRAG_SIDE[k] || 1.1), loose: t.loose * 0.85, looseY: t.looseY && t.looseY * 0.85,
+      width: t.width * (R ? 1.12 : 0.66), prep: Math.max(t.prep || 1, Math.min((t.prep || 1) * 1.15, 1.6)) });
+    d.tcK = d.muX / t.muX; d.kappaPeak = t.kappaPeak * d.tcK;
+    if (R && t.cold < 1) { d.cold = t.cold * 0.93; d.coldT = 20; d.warmT = Math.max(t.warmT, 50); }
+    TIRES[k + '~' + end] = d;
+  }
+  // (the tyre a drag wheel stands in for, or null; and who can have them: not what floats, runs on tracks, balances on one
+  // wheel, or is on drag slicks to begin with)
+  const DRAG_BASE = (n) => (TIRES[n] && TIRES[n].dragOf) || null;
+  const DRAG_OK = (car) => !['tank', 'sandcrawler', 'landspeeder', 'unicycle', 'dragster', 'dragpak'].includes(car);
+  const DRAG_PKG = (front, rear) => ({ front: (DRAG_BASE(front) || front) + '~F', rear: (DRAG_BASE(rear) || rear) + '~R' });
   // the off-road package each vehicle gets (road cars: the KO2s + lift; the More Cars: what suits each of them).
   // kind: a package choice where a vehicle has more than one (the dune buggy: 'knobby' - off-road knobbies, else
   // its dune tyres)
@@ -4537,6 +4559,7 @@
         // (and a tyre can bring its own: the puller's deep-lug off-road package bites at more slip than its cut pullers)
         const tgts = W[2].tire.tcTargets || s.tcTargets;
         let target = tgts ? tgts[this.tcMode] : Math.min(this.tcMode === 0 ? 0.06 : this.tcMode === 1 ? 0.11 : 0.17, peak);
+        if (W[2].tire.tcK && (tgts || target < peak)) target = tgts ? target * W[2].tire.tcK : Math.min(target * W[2].tire.tcK, peak);      // (drag wheels)
         // (tcCombined - dragsters: keep the driven tyres inside their friction circle. The more cornering load the rears
         // carry, the less wheelspin is allowed, so a hard-driven slick can't be pushed past its limit in a turn. Without
         // it, part throttle on street asphalt used all the rear grip and the short Funny Car swapped ends in a lane change)
@@ -7230,7 +7253,7 @@
     s.lsdPreload = b.lsdPreload * Math.max(1, Math.sqrt(tr));
     return s;
   }
-  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG };
+  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, DRAG_BASE, DRAG_OK };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HCVehicle = API;
 })(typeof self !== 'undefined' ? self : this);
@@ -23890,6 +23913,134 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
+<script>/* src/dragwheels.js */
+/* Hellcat Drive — drag wheels, for anything with wheels: fat smooth slicks on deep polished beadlocks at the back, tall
+   skinny front runners at the front. Built to each vehicle's own wheels (their radius, width and place), so the physics' tyres
+   (vehicle.js: DRAG_PKG) and what's drawn agree. Made the first time they're put on; the stock wheels are hidden, not lost. */
+(function (root) {
+  'use strict';
+  const TAU = Math.PI * 2;
+
+  function merge(THREE, list) {
+    let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni); let v = 0, k = 0;
+    for (const g of list) {
+      const c = g.attributes.position.count; P.set(g.attributes.position.array, v * 3); N.set(g.attributes.normal.array, v * 3); if (g.attributes.uv) U.set(g.attributes.uv.array, v * 2);
+      if (g.index) for (let i = 0; i < g.index.count; i++) I[k++] = g.index.array[i] + v; else for (let i = 0; i < c; i++) I[k++] = i + v;
+      v += c; g.dispose();
+    }
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.BufferAttribute(N, 3)); o.setAttribute('uv', new THREE.BufferAttribute(U, 2)); o.setIndex(new THREE.BufferAttribute(I, 1));
+    return o;
+  }
+
+  let shared = null;
+  function mats(THREE) {
+    if (shared) return shared;
+    // the slick: scuffed smooth rubber, white letters round the outer wall (u round the tyre, v across it, outer side up)
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d');
+    g.fillStyle = '#1b1b1c'; g.fillRect(0, 0, 2048, 512);
+    for (let i = 0; i < 900; i++) { const s = 20 + (i * 37) % 14; g.fillStyle = `rgba(${s},${s},${s},0.5)`; g.fillRect((i * 619) % 2048, 170 + (i * 83) % 172, 30 + (i * 13) % 90, 1); }
+    g.fillStyle = '#e9e9e4'; g.font = 'italic 900 66px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let k = 0; k < 4; k++) { g.save(); g.translate(256 + k * 512, 72); g.scale(k & 1 ? 1.25 : 1.5, 1); g.fillText(k & 1 ? 'SLICK' : 'DRAG', 0, 0); g.restore(); }
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping; map.anisotropy = 8;
+    const D = THREE.DoubleSide;
+    return (shared = {
+      tyre: new THREE.MeshStandardMaterial({ map, roughness: 0.86, metalness: 0 }),
+      polish: new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.2, metalness: 0.88, side: D }),
+      dark: new THREE.MeshStandardMaterial({ color: 0x121315, roughness: 0.42, metalness: 0.55, side: D }),
+    });
+  }
+
+  // one wheel, its outer face at +x. R, W: the tyre; rear: the slick on its beadlock; round: a bike's (it leans)
+  const cache = new Map();
+  function wheelGeos(THREE, R, W, rear, round) {
+    const key = [R.toFixed(3), W.toFixed(3), rear, round].join();
+    if (cache.has(key)) return cache.get(key);
+    const h = W / 2, rr = R * (rear ? 0.55 : 0.7), S = R - rr, rh = h * (rear ? 0.86 : 0.8);
+    const X = (geo, x, y, z) => geo.translate(x, y, z), cyl = (r0, r1, w, n, open) => new THREE.CylinderGeometry(r0, r1, w, n, 1, !!open).rotateZ(-Math.PI / 2);
+    // tyre: bead, the wall bulging out over the rim, a square shoulder, the flat tread (a bike's crowned right over)
+    const pts = [], wall = [[rr - 0.004 * R, rh * 0.96, 0], [rr + S * 0.1, rh * 1.05, 0.06], [rr + S * 0.32, h * 0.99, 0.13], [rr + S * 0.55, h, 0.2], [rr + S * 0.78, h * 0.97, 0.27]];
+    const sh = round ? [[R - S * 0.13, h * 0.84, 0.31], [R - S * 0.05, h * 0.6, 0.36], [R - S * 0.012, h * 0.32, 0.42], [R, 0.0001, 0.5]] : [[R - S * 0.07, h * 0.93, 0.31], [R - S * 0.02, h * 0.86, 0.34], [R, h * 0.76, 0.37], [R, 0.0001, 0.5]];
+    const half = wall.concat(sh); for (const p of half) pts.push([p[0], p[1], 1 - p[2]]); for (let i = half.length - 2; i >= 0; i--) pts.push([half[i][0], -half[i][1], half[i][2]]);
+    const N = 64, lathe = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), N), uv = lathe.attributes.uv;
+    for (let i = 0; i <= N; i++) for (let j = 0; j < pts.length; j++) uv.setXY(i * pts.length + j, i / N, pts[j][2]);
+    lathe.rotateZ(-Math.PI / 2);            // (its axis along +x)
+    { const id = lathe.index, p = lathe.attributes.position, n = lathe.attributes.normal, a = Math.floor(pts.length / 2); if (p.getY(a) * n.getY(a) + p.getZ(a) * n.getZ(a) < 0) for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+      // (the faces wound the way the normals point)
+      const A = id.getX(0), B = id.getX(1), C = id.getX(2), v = (q) => new THREE.Vector3().fromBufferAttribute(p, q), f = v(B).sub(v(A)).cross(v(C).sub(v(A)));
+      const m = new THREE.Vector3().fromBufferAttribute(n, A); if (f.lengthSq() > 0 ? f.dot(m) < 0 : false) for (let i = 0; i < id.count; i += 3) { const t = id.getX(i + 1); id.setX(i + 1, id.getX(i + 2)); id.setX(i + 2, t); } }
+    const pol = [], drk = [], T = R * 0.012, face = rh * (rear ? 0.3 : 0.42);
+    // the barrel, stepped down to a deep dish, and its lips
+    pol.push(cyl(rr * 0.985, rr * 0.985, rh * 2, 48, true));
+    for (const s of [1, -1]) pol.push(X(new THREE.TorusGeometry(rr * 0.995, T, 8, 56).rotateY(Math.PI / 2), s * rh, 0, 0));
+    pol.push(X(new THREE.TorusGeometry(rr * 0.9, T * 0.9, 6, 48).rotateY(Math.PI / 2), face + T * 1.5, 0, 0));
+    if (rear) {          // the beadlock: a black ring clamping the bead, its bolts all the way round
+      drk.push(X(new THREE.RingGeometry(rr * 0.97, rr * 1.13, 56).rotateY(Math.PI / 2), rh * 1.05 + T * 1.6, 0, 0), X(cyl(rr * 1.13, rr * 1.13, T * 2.4, 56, true), rh * 1.05 + T * 0.4, 0, 0));
+      for (let k = 0; k < 20; k++) { const a = (k + 0.5) * TAU / 20; pol.push(X(cyl(T * 0.95, T * 0.95, T * 1.6, 6), rh * 1.05 + T * 2.1, Math.cos(a) * rr * 1.055, Math.sin(a) * rr * 1.055)); }
+    }
+    // five spokes: a broad polished blade each, waisted, a black slot milled down its middle
+    const w0 = rr * (rear ? 0.17 : 0.13), w1 = rr * (rear ? 0.12 : 0.075), r0 = rr * 0.2, r1 = rr * 0.985, d = R * (rear ? 0.055 : 0.04);
+    for (let k = 0; k < 5; k++) {
+      const s = new THREE.Shape(); s.moveTo(-w0, r0); s.quadraticCurveTo(-w1 * 0.8, (r0 + r1) / 2, -w1 * 1.5, r1); s.lineTo(w1 * 1.5, r1); s.quadraticCurveTo(w1 * 0.8, (r0 + r1) / 2, w0, r0); s.closePath();
+      const b = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: T * 0.6, bevelSize: T * 0.5, bevelSegments: 2, curveSegments: 6 });
+      b.rotateY(Math.PI / 2); b.translate(face - d, 0, 0); b.rotateX(k * TAU / 5); pol.push(b);
+      const m = new THREE.BoxGeometry(T * 0.5, (r1 - r0) * 0.52, w1 * 0.7); m.translate(face + T * 0.62, r0 + (r1 - r0) * 0.52, 0); m.rotateX(k * TAU / 5); drk.push(m);
+    }
+    // the hub, its spun cap and five nuts; the dark back of the wheel (the brake behind it out of sight)
+    pol.push(X(cyl(rr * 0.27, rr * 0.29, d * 1.4, 32), face - d * 0.45, 0, 0), X(cyl(rr * 0.105, rr * 0.13, d * 0.9, 24), face + d * 0.65, 0, 0));
+    for (let k = 0; k < 5; k++) { const a = (k + 0.5) * TAU / 5; drk.push(X(cyl(rr * 0.03, rr * 0.03, d * 0.7, 6), face + d * 0.5, Math.cos(a) * rr * 0.195, Math.sin(a) * rr * 0.195)); }
+    drk.push(X(new THREE.CircleGeometry(rr * 0.98, 40).rotateY(Math.PI / 2), -rh * 0.35, 0, 0));
+    // (the valve in the barrel)
+    drk.push(X(cyl(T * 0.4, T * 0.4, R * 0.06, 6), rh * 0.75, Math.cos(0.63) * rr * 0.93, Math.sin(0.63) * rr * 0.93));
+    const out = { tyre: lathe, polish: merge(THREE, pol), dark: merge(THREE, drk) };
+    cache.set(key, out); return out;
+  }
+
+  // a wheel's stock size, as drawn: how far out it reaches and how wide its tyre is, in its own frame
+  function measure(THREE, holder) {
+    holder.updateWorldMatrix(true, true);
+    const inv = holder.matrixWorld.clone().invert(), v = new THREE.Vector3(), M = new THREE.Matrix4(); let R = 0; const seen = [];
+    const visit = (o) => { if (!o.visible) return; if (o.isMesh && !o.isInstancedMesh) { const p = o.geometry.attributes.position; M.multiplyMatrices(inv, o.matrixWorld); for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k).applyMatrix4(M); const q = Math.hypot(v.y, v.z); if (q > R) R = q; seen.push(v.x, q); } } for (const c of o.children) visit(c); };
+    for (const c of holder.children) visit(c);
+    let lo = 0, hi = 0; for (let i = 0; i < seen.length; i += 2) if (seen[i + 1] > R * 0.8) { if (seen[i] < lo) lo = seen[i]; if (seen[i] > hi) hi = seen[i]; }
+    return { R, W: 2 * Math.min(-lo, hi) || 2 * Math.max(-lo, hi) };
+  }
+
+  // teach a model the drag wheels: its own setTires sees the tyre they replace, the wheels are swapped over it
+  function fit(THREE, model, opts) {
+    const V = (opts && opts.VEH) || root.HCVehicle, own = model.setTires, round = !!(opts && opts.round);
+    if (!V.DRAG_BASE || !model.wheels || !own) return model;
+    const kit = [];
+    model.setTires = function (front, rear) {
+      const f = V.DRAG_BASE(front), r = V.DRAG_BASE(rear);
+      own.call(model, f || front, r || rear);
+      for (const w of model.wheels) {
+        const name = w.front ? front : rear, on = !!V.DRAG_BASE(name);
+        for (const holder of [w.spin, w.tag]) {
+          if (!holder) continue;
+          let k = kit.find((x) => x.holder === holder);
+          if (!k && !on) continue;
+          if (!k) {
+            // (the stock wheel into a group of its own, to hide as one)
+            const m = measure(THREE, holder), T = V.TIRES[V.DRAG_BASE(name)], stock = new THREE.Group(); for (const c of holder.children.slice()) stock.add(c); holder.add(stock);
+            const R = T && T.radius ? T.radius / holder.scale.x : opts && opts.radius ? opts.radius(w.front) : m.R, W0 = m.W;
+            const W = w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
+            const G = wheelGeos(THREE, R, W, !w.front, round), M = mats(THREE), g = new THREE.Group();
+            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], M[q]); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
+            g.position.x = w.front ? 0 : round ? 0 : -(W - W0) * 0.25;      // (most of the extra width goes inboard)
+            holder.add(g); k = { holder, stock, g }; kit.push(k);
+          }
+          k.stock.visible = !on; k.g.visible = on;
+        }
+      }
+    };
+    return model;
+  }
+
+  root.HCDragWheels = { fit, wheelGeos, mats };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
 <script>/* src/worldrender.js */
 /* Hellcat Drive — world rendering: streamed LOD terrain chunks (roads drawn per-pixel in the terrain shader),
    instanced vegetation / rocks, farm buildings, power lines, signs, water, sky and lighting presets. */
@@ -27200,7 +27351,9 @@ void main(){ float r = length(vP), age = vQ.x;
   veh.setTransmission(FIXED ? 'auto' : S.trans);
   // off-road package, saved per car: KO2 all-terrains + lift on the road cars; each of the More Cars gets its own
   // (the dune buggy has two packages: its dune tyres - true - or off-road knobbies - 'knobby')
-  const OFFROAD = () => !(CC && CCD.noPkg) && !!(S.offroad && S.offroad[S.car]);
+  // (or drag wheels - 'drag' - which go on anything with wheels)
+  const DRAGW = () => VEH.DRAG_OK(S.car) && !!S.offroad && S.offroad[S.car] === 'drag';
+  const OFFROAD = () => !(CC && CCD.noPkg) && !!(S.offroad && S.offroad[S.car]) && S.offroad[S.car] !== 'drag';
   // (the trophy truck too: its mud-terrains - true - or sand paddles - 'paddle')
   const PKG_KIND = () => { const v = S.offroad && S.offroad[S.car]; return typeof v === 'string' ? v : null; };
   const pkg = () => VEH.OFFROAD_PKG(S.car, CARDEF.cls, PKG_KIND());
@@ -27226,8 +27379,9 @@ void main(){ float r = length(vP), age = vQ.x;
       + 'Far more bite on dirt, gravel and grass, more ground clearance and gentle, catchable slides · on pavement: close to the street tyres with a little less grip, tread hum, and taller effective gearing'];
   // (a Car Crushers car with a choice of tyres - the RC truck's knobbies or slicks: S.ccTyre[car], the first the stock ones)
   const ccTyre = () => (CC && CCD.tyreOpts && S.ccTyre && CCD.tyreOpts.find((t) => t[0] === S.ccTyre[S.car])) || null;
-  const tireF = () => (OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
-  const tireR = () => (OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
+  const dragW = () => VEH.DRAG_PKG(ccTyre() ? ccTyre()[0] : FIXED ? carSpec.frontTire || VEH.SPEC.frontTire : 'street', ccTyre() ? ccTyre()[0] : FIXED ? carSpec.rearTire || VEH.SPEC.rearTire : 'street');
+  const tireF = () => (DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
+  const tireR = () => (DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
   veh.setTires(tireF(), tireR());
   veh.tcMode = S.tcMode; veh.absOn = S.abs;
   const DRAGMAP = S.map === 'drag' || S.map === 'dirtdrag', DIRTSTRIP = S.map === 'dirtdrag', ARENAMAP = S.map === 'arena', MOWTRACK = S.map === 'mowtrack';
@@ -27419,7 +27573,7 @@ void main(){ float r = length(vP), age = vQ.x;
   const jetSize = () => clamp(Math.sqrt(tune.power), 0.75, 1.8) * ((STOCK.jet && STOCK.jet.size) || 1);   // (engine diameter against stock: airflow ~ area)
   // the model for any vehicle, from its id, its CARS entry and its (constructed) spec - the other players' cars in online
   // play are built by the same
-  const buildModel = (id, def, s, paint) => NMAP.dress(buildModelOf(id, def, s, paint));   // (its leather, rubber, castings ... given their normal maps)
+  const buildModel = (id, def, s, paint) => { const m = NMAP.dress(buildModelOf(id, def, s, paint)); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: id === 'bike' }) : m; };   // (its leather, rubber, castings ... given their normal maps)
   function buildModelOf(id, def, s, paint) {
     const o = { variant: id === 'dragpak' ? 'dragpak' : id === 'demon' ? 'demon' : 'hellcat', paint, cgHeight: s.cgHeight, zOff: (s.cgToRear - s.cgToFront) / 2, cgToFront: s.cgToFront, cgToRear: s.cgToRear, trackF: s.trackF, trackR: s.trackR };
     if (id === 'tank') return TANKM.build(THREE, Object.assign(o, { wheelRadius: s.wheelRadius }));
@@ -27455,6 +27609,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (id === 'hellcat') add('street', 'drag');
     if (id === 'dragpak') { add(f0, 'etdrag'); add(f0, 'etdragpro'); }
     if (cc && cc.tyreOpts) for (const t of cc.tyreOpts) add(t[0], t[0]);
+    if (VEH.DRAG_OK(id)) { const d = VEH.DRAG_PKG(f0, r0); add(d.front, d.rear); }
     if (!(cc && cc.noPkg)) for (const k of id === 'trophy' ? [null, 'paddle'] : id === 'buggy' ? [null, 'knobby'] : [null]) { const p = VEH.OFFROAD_PKG(id, def.cls, k); add(p.front, p.rear); }
     return out;
   }
@@ -27940,23 +28095,29 @@ void main(){ float r = length(vP), age = vQ.x;
       }
       if (!FIXED) add(row('Transmission', 'TorqueFlite 8HP90 8-speed automatic with paddles, or Tremec TR-6060 6-speed manual', seg([['auto', '8-speed auto'], ['manual', '6-speed manual']], S.trans, (v) => { if (carLocked()) return; S.trans = v; applyVehicleSettings(); })));
       if (!FIXED) add(row('Manual clutch', input.hasClutchPedal ? 'Use your clutch pedal (can stall!) or let the car work the clutch for you' : 'Map a clutch pedal in Controls → Wheel setup to use it', seg([[false, 'Auto-clutch'], [true, 'Clutch pedal']], S.clutchPedal, (v) => { S.clutchPedal = v; })));
+      if (VEH.DRAG_OK(S.car)) add(row('Drag wheels', 'Fat slicks on polished beadlock wheels at the back, skinny front runners up front, in this vehicle\'s own size: a lot more grip off the line and a bit more in the corners, '
+        + 'best once they\'re warm (do a burnout: hold B) · on dirt, grass and gravel they skate. They take the place of the off-road tyres',
+        seg([[false, 'Off'], [true, 'Drag wheels']], DRAGW(), (v) => {
+          if (carLocked()) return;
+          S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'drag' : false }); applyVehicleSettings(); renderMenu();
+        })));
       if (S.car === 'buggy') add(row('Tyres', 'Buggy tyres: a narrow bias front, a fat street-tread rear · Sand paddles: rubber scoops across a smooth rear carcass and ribbed fronts - made for the dunes: '
         + 'huge bite in sand (and dirt and mud), they float over it, next to none on pavement · Off-road knobbies: 27 in fronts, 31 in rears - they bite in dirt, gravel, grass and mud and hold their own in sand, less grip on pavement',
-        seg([[false, 'Buggy tyres'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], (S.offroad && S.offroad.buggy) || false, (v) => {
+        seg([[false, 'Buggy tyres'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() ? 'drag' : (S.offroad && S.offroad.buggy) || false, (v) => {
           if (carLocked()) return;
-          S.offroad = Object.assign({}, S.offroad, { buggy: v }); applyVehicleSettings();
+          S.offroad = Object.assign({}, S.offroad, { buggy: v }); applyVehicleSettings(); renderMenu();
         })));
       else if (S.car === 'trophy') add(row('Tyres', 'Desert tyres: 39 in, interlocking blocks - made for the rough stuff at speed · Sand paddles: 39 in paddles on the back, ribbed fronts - '
         + 'the dune buggy\'s sand tyres in the truck\'s size: huge bite in sand (and dirt and mud), they float over it, next to none on pavement · Mud-terrains: 40 in, open lugs for mud and grass',
-        seg([[false, 'Desert tyres'], ['paddle', 'Sand paddles'], [true, '40 in mud-terrains']], (S.offroad && S.offroad.trophy) || false, (v) => {
+        seg([[false, 'Desert tyres'], ['paddle', 'Sand paddles'], [true, '40 in mud-terrains']], DRAGW() ? 'drag' : (S.offroad && S.offroad.trophy) || false, (v) => {
           if (carLocked()) return;
-          S.offroad = Object.assign({}, S.offroad, { trophy: v }); applyVehicleSettings();
+          S.offroad = Object.assign({}, S.offroad, { trophy: v }); applyVehicleSettings(); renderMenu();
         })));
       else if (!(CC && CCD.noPkg)) add(row('Off-road package', PKG_UI[2], seg([[false, 'Off'], [true, PKG_UI[1]]], OFFROAD(), (v) => {
         if (carLocked()) return;
-        S.offroad = Object.assign({}, S.offroad, { [S.car]: v }); applyVehicleSettings();
+        S.offroad = Object.assign({}, S.offroad, { [S.car]: v }); applyVehicleSettings(); renderMenu();
       })));
-      if (!FIXED && !OFFROAD()) add(row('Rear tyres', 'Drag radials: huge launch grip once warm (do a burnout!), soft sidewall, less cornering grip, slick when cold', seg([['street', 'Pirelli P Zero 275/40ZR20'], ['drag', 'Nitto NT555R II 315/35R20 drag radials']], S.rearTire, (v) => { if (carLocked()) return; S.rearTire = v; applyVehicleSettings(); })));
+      if (!FIXED && !OFFROAD() && !DRAGW()) add(row('Rear tyres', 'Drag radials: huge launch grip once warm (do a burnout!), soft sidewall, less cornering grip, slick when cold', seg([['street', 'Pirelli P Zero 275/40ZR20'], ['drag', 'Nitto NT555R II 315/35R20 drag radials']], S.rearTire, (v) => { if (carLocked()) return; S.rearTire = v; applyVehicleSettings(); })));
       add(row(DRAGPAK || PULLER || DRAGSTER || MONSTER ? 'Traction control' + (DRAGPAK ? ' (Holley EFI)' : DRAGSTER ? ' (clutch management)' : '') : 'Drive mode (ESC / traction)', DRAGPAK ? 'Timing-based wheel-speed traction management — Street: most intervention · Track: least · Off: all on you (no ESC on a race car)' : 'Street: full nannies · Sport: some slip · Track: TC only, ESC off · Off: everything off', seg(TC_NAMES.map((n, i) => [i, n]), S.tcMode, (v) => { S.tcMode = v; applyVehicleSettings(); })));
       if (!sp.noABS) add(row('ABS', '', seg([[true, 'On'], [false, 'Off']], S.abs, (v) => { S.abs = v; applyVehicleSettings(); })));
       const sw = el('<div class="swatches"></div>');
@@ -28627,7 +28788,7 @@ void main(){ float r = length(vP), age = vQ.x;
       { html: '<b>' + CARDEF.short + '</b>' + (DEMON ? ' · ' + (S.fuel === 'e10' ? '91 oct' : 'E85') : DRAGPAK ? ' · race gas' : MONSTER || KART || MOWER || CC ? ' · ' + CARDEF.car : PULLER ? ' · ' + VEH.CARS.puller.engines[CARDEF.engine].short : DRAGSTER ? (NITRO ? ' · nitro' : ' · methanol') : '') },
       { html: CC ? CCD.trans : MOWER ? (CARDEF.cls === 'bp' ? '5-speed transaxle · foot clutch' : CARDEF.cls === 'fx' ? 'Centrifugal clutch · 3-speed · chain' : '6-speed + quickshifter · chain')
         : KART ? (CARDEF.cls === 'kz' ? '6-speed sequential · chain drive' : CARDEF.cls === 'sc' ? '6-speed + quickshifter · chain drive' : 'Centrifugal clutch · chain drive') : MONSTER ? '2-speed · 4x4 · lockers' : PULLER ? 'Slider clutch · 3-speed planetary' : DRAGSTER ? (NITRO ? 'Direct drive · 6-disc clutch' : '2-speed · 5-disc clutch') : veh.transType === 'auto' ? (DRAGPAK ? '3-speed race auto' : '8HP90 auto') : 'TR-6060 manual' + (veh.useClutchPedal ? ' · pedal' : '') },
-      { html: OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
+      { html: DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
       { html: input.source === 'wheel' ? 'Wheel' : 'Keyboard' },
     ];
     if (MONSTER) chips.push({ html: '4WS <b>' + S.rsMode.toUpperCase() + '</b>' });

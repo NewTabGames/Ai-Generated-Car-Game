@@ -559,6 +559,28 @@
     t.looseKy = (t.looseKy || [1, 1, 1, 1, 1, 1]).slice(0, 6).concat([ky]);
     t.crr = (t.crr || [1, 1, 1, 1, 1, 1]).slice(0, 6).concat([cr]);
   }
+  // Drag wheels, for anything with wheels: slicks in the vehicle's own size, made from the tyre they replace ('street' gives
+  // 'street~R' and 'street~F'). A soft compound and a fat footprint at the back: ~40 % more bite off the line (less on top of
+  // a tyre that's a drag tyre already), ~10 % more round a corner at both ends, so it keeps the balance it had. They want
+  // some heat, but even cold they out-grip what they replace; off the pavement a smooth tread skates.
+  // (their soft sidewall winds up: the extra bite comes at that much more slip, and traction control aims there - tcK. With
+  // the peak left where it was, the stiffer build-up read as wheelspin and it cut the power on tyres that were hooked up.
+  // DRAG_SIDE: tall, narrow things that would tip over before they slid - no more side grip for them; DRAG_BITE: what would
+  // go over backwards)
+  const DRAG_SIDE = { golf: 1, tiny10: 1.05, scooter10: 1 }, DRAG_BITE = { mowerSlickR: 1.22, kartR: 1.2 };
+  for (const [k, t] of Object.entries(TIRES)) for (const end of ['F', 'R']) {
+    const R = end === 'R', d = Object.assign({}, t, { name: R ? 'Drag slicks' : 'Front runners', short: R ? 'Drag slicks' : 'Front runners', dragOf: k,
+      muX: Math.max(t.muX * 1.12, Math.min(t.muX * (R ? DRAG_BITE[k] || 1.4 : 1.15), 2.25)), muY: t.muY * (DRAG_SIDE[k] || 1.1), loose: t.loose * 0.85, looseY: t.looseY && t.looseY * 0.85,
+      width: t.width * (R ? 1.12 : 0.66), prep: Math.max(t.prep || 1, Math.min((t.prep || 1) * 1.15, 1.6)) });
+    d.tcK = d.muX / t.muX; d.kappaPeak = t.kappaPeak * d.tcK;
+    if (R && t.cold < 1) { d.cold = t.cold * 0.93; d.coldT = 20; d.warmT = Math.max(t.warmT, 50); }
+    TIRES[k + '~' + end] = d;
+  }
+  // (the tyre a drag wheel stands in for, or null; and who can have them: not what floats, runs on tracks, balances on one
+  // wheel, or is on drag slicks to begin with)
+  const DRAG_BASE = (n) => (TIRES[n] && TIRES[n].dragOf) || null;
+  const DRAG_OK = (car) => !['tank', 'sandcrawler', 'landspeeder', 'unicycle', 'dragster', 'dragpak'].includes(car);
+  const DRAG_PKG = (front, rear) => ({ front: (DRAG_BASE(front) || front) + '~F', rear: (DRAG_BASE(rear) || rear) + '~R' });
   // the off-road package each vehicle gets (road cars: the KO2s + lift; the More Cars: what suits each of them).
   // kind: a package choice where a vehicle has more than one (the dune buggy: 'knobby' - off-road knobbies, else
   // its dune tyres)
@@ -1800,6 +1822,7 @@
         // (and a tyre can bring its own: the puller's deep-lug off-road package bites at more slip than its cut pullers)
         const tgts = W[2].tire.tcTargets || s.tcTargets;
         let target = tgts ? tgts[this.tcMode] : Math.min(this.tcMode === 0 ? 0.06 : this.tcMode === 1 ? 0.11 : 0.17, peak);
+        if (W[2].tire.tcK && (tgts || target < peak)) target = tgts ? target * W[2].tire.tcK : Math.min(target * W[2].tire.tcK, peak);      // (drag wheels)
         // (tcCombined - dragsters: keep the driven tyres inside their friction circle. The more cornering load the rears
         // carry, the less wheelspin is allowed, so a hard-driven slick can't be pushed past its limit in a turn. Without
         // it, part throttle on street asphalt used all the rear grip and the short Funny Car swapped ends in a lane change)
@@ -4493,7 +4516,7 @@
     s.lsdPreload = b.lsdPreload * Math.max(1, Math.sqrt(tr));
     return s;
   }
-  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG };
+  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, DRAG_BASE, DRAG_OK };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HCVehicle = API;
 })(typeof self !== 'undefined' ? self : this);
