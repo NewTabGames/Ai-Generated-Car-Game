@@ -28216,6 +28216,11 @@ void main(){ float r = length(vP), age = vQ.x;
     if (S.car !== 'unicycle' && !S.netOwn && !S.carBeforeUni) S.carBeforeUni = { car: S.car, uniEng: S.uniEng, tcMode: S.tcMode };
     S.car = 'unicycle'; S.uniEng = W.uniNormalize(S.uniCfg || null).ver;
   } else if (S.carBeforeUni && !S.netOwn) { Object.assign(S, S.carBeforeUni); delete S.carBeforeUni; }
+  // (watching the CPUs with the first of them in a car of its own: that's the car that's loaded, on its stock tune, and
+  // yours is kept here till you've stopped watching. seat: { c: what was asked for, id: the car that is, opt: your own car's version, own: your settings })
+  function ownBack() { if (S.seat) { const o = S.seat.own; for (const k in o) if (o[k] === null) delete S[k]; else S[k] = o[k]; delete S.seat; } }
+  if (S.seat && !(S.cpuWatch && S.cpu && S.cpu !== 'off' && S.map !== 'uni' && !S.netOwn && S.seat.id === S.car)) ownBack();
+  const SEAT = S.seat || null; let seatTyres = null;
 
   // ------------------------------------------------------------------ renderer / scene
   const canvas = $('gl');
@@ -28712,8 +28717,8 @@ void main(){ float r = length(vP), age = vQ.x;
   // (a Car Crushers car with a choice of tyres - the RC truck's knobbies or slicks: S.ccTyre[car], the first the stock ones)
   const ccTyre = () => (CC && CCD.tyreOpts && S.ccTyre && CCD.tyreOpts.find((t) => t[0] === S.ccTyre[S.car])) || null;
   const dragW = () => VEH.DRAG_PKG(ccTyre() ? ccTyre()[0] : FIXED ? carSpec.frontTire || VEH.SPEC.frontTire : 'street', ccTyre() ? ccTyre()[0] : FIXED ? carSpec.rearTire || VEH.SPEC.rearTire : 'street');
-  const tireF = () => (DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
-  const tireR = () => (DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
+  const tireF = () => (seatTyres ? seatTyres.front : DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
+  const tireR = () => (seatTyres ? seatTyres.rear : DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
   veh.setTires(tireF(), tireR());
   veh.tcMode = S.tcMode; veh.absOn = S.abs;
   const DRAGMAP = S.map === 'drag' || S.map === 'dirtdrag', DIRTSTRIP = S.map === 'dirtdrag', ARENAMAP = S.map === 'arena', MOWTRACK = S.map === 'mowtrack';
@@ -28800,8 +28805,8 @@ void main(){ float r = length(vP), age = vQ.x;
     t._stock = d;
     return t;
   }
-  const tune = loadTune(S.tune[TKEY]);
-  S.tune[TKEY] = tune;
+  const tune = loadTune(SEAT ? null : S.tune[TKEY]);
+  if (!SEAT) S.tune[TKEY] = tune;
   let onTune = null;                           // (the car's model, once it's built: its turbo drawn at the tune's size)
   function applyTune() {
     VEH.tuneSpec(veh.spec, STOCK, tune);
@@ -29157,6 +29162,7 @@ void main(){ float r = length(vP), age = vQ.x;
     const m = MORE_CARS.find((x) => x.id === id);
     if (id === S.car && (!m || !opt || S[m.optKey] === opt)) { $('moreCars').classList.add('hidden'); return; }
     S.map = homeFor(id, opt, S.map, true); if (S.map !== 'uni') delete S.carBeforeUni;
+    if (S.seat) { ownBack(); if (S.cpus && S.cpus[0]) S.cpus[0].c = 'same'; }
     applyPick(id, opt); saveS(); location.reload();
   }
   // where a car picked now would be driven: its home map if it has one (and the map you came from when you leave it)
@@ -30196,7 +30202,7 @@ void main(){ float r = length(vP), age = vQ.x;
       { html: '<b>' + CARDEF.short + '</b>' + (DEMON ? ' · ' + (S.fuel === 'e10' ? '91 oct' : 'E85') : DRAGPAK ? ' · race gas' : MONSTER || KART || MOWER || CC ? ' · ' + CARDEF.car : PULLER ? ' · ' + VEH.CARS.puller.engines[CARDEF.engine].short : DRAGSTER ? (NITRO ? ' · nitro' : ' · methanol') : '') },
       { html: CC ? CCD.trans : MOWER ? (CARDEF.cls === 'bp' ? '5-speed transaxle · foot clutch' : CARDEF.cls === 'fx' ? 'Centrifugal clutch · 3-speed · chain' : '6-speed + quickshifter · chain')
         : KART ? (CARDEF.cls === 'kz' ? '6-speed sequential · chain drive' : CARDEF.cls === 'sc' ? '6-speed + quickshifter · chain drive' : 'Centrifugal clutch · chain drive') : MONSTER ? '2-speed · 4x4 · lockers' : PULLER ? 'Slider clutch · 3-speed planetary' : DRAGSTER ? (NITRO ? 'Direct drive · 6-disc clutch' : '2-speed · 5-disc clutch') : veh.transType === 'auto' ? (DRAGPAK ? '3-speed race auto' : '8HP90 auto') : 'TR-6060 manual' + (veh.useClutchPedal ? ' · pedal' : '') },
-      { html: DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
+      { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
       { html: input.source === 'wheel' ? 'Wheel' : 'Keyboard' },
     ];
     if (MONSTER) chips.push({ html: '4WS <b>' + S.rsMode.toUpperCase() + '</b>' });
@@ -30512,7 +30518,7 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   // (a joiner's own car, kept while they drive the host's, back when they leave)
   const OWN_KEYS = ['car', 'fuel', 'trans', 'rearTire', 'dpRear', 'offroad', 'tcMode'].concat(MORE_CARS.filter((m) => m.optKey).map((m) => m.optKey));
-  function ownCarKeep() { if (!S.netOwn) S.netOwn = JSON.parse(JSON.stringify(OWN_KEYS.reduce((o, k) => { o[k] = S[k]; return o; }, {}))); }
+  function ownCarKeep() { ownBack(); if (!S.netOwn) S.netOwn = JSON.parse(JSON.stringify(OWN_KEYS.reduce((o, k) => { o[k] = S[k]; return o; }, {}))); }
   // (the host's tune goes on the car live; your own tune for it stays saved as it was)
   let tuneOwnKept = false;
   function hostTune(t) {
@@ -31036,19 +31042,22 @@ void main(){ float r = length(vP), age = vQ.x;
     CPU.list = []; CPU.built = CPU.begun = false; ONLINE.boxes.length = 0; autoOff();
     if (COURSE && !OFFMODE && !inRoom()) { offReset(); RACE.go = null; RACE.hold = null; }
   }
+  // (what "Surprise me" picks from)
+  const cpuPool = (map) => (map === 'drag' || map === 'dirtdrag' ? ['hellcat', 'demon', 'dragpak', 'gtr', 'chevelle', 'hotrod', 'superbird', 'sixseven', 'couch', 'razor'] : ['rally', 'trophy', 'buggy', 'ram', 'gtr', 'hellcat', 'chevelle', 'demon', 'hotrod']);
   function cpuBuild() {
     const rnd = (a) => a[Math.floor(Math.random() * a.length)], F = cpuField(), w = watching(), all = F.length > 1, had = CPU.list;
-    const POOL = DRAGMAP ? ['hellcat', 'demon', 'dragpak', 'gtr', 'chevelle', 'hotrod', 'superbird', 'sixseven', 'couch', 'razor'] : ['rally', 'trophy', 'buggy', 'ram', 'gtr', 'hellcat', 'chevelle', 'demon', 'hotrod'];
     const name = (k) => (all ? '#' + (k + 1) + ' ' : 'CPU · ') + CPUM.LEVELS[F[k].l].name;
-    if (w) { if (!CPU.auto) CPU.auto = { auto: true, v: veh, same: true, strip: stripNew() }; Object.assign(CPU.auto, { lvl: F[0].l, n: name(0), def: CARDEF, tc: S.tcMode, d: null }); if (!FIXED && veh.transType !== 'auto') { veh.setTransmission('auto'); car.setTransmission('auto'); } } else autoOff();
-    let bag = []; CPU.list = []; if (w) { eyeOff(); if (!input.still) { input.stopRumble(); input.still = true; } }          // (nobody's hands on the wheel: no shaking the controller)
+    if (w) { if (!CPU.auto) CPU.auto = { auto: true, v: veh, same: true, strip: stripNew() }; Object.assign(CPU.auto, { lvl: F[0].l, n: name(0), def: CARDEF, tc: S.tcMode, d: null }); if (!FIXED && veh.transType !== 'auto') { veh.setTransmission('auto'); car.setTransmission('auto'); }
+      if (SEAT && !seatTyres) { const m = MORE_CARS.find((x) => x.id === S.car); seatTyres = cpuTyres(S.car, defOf(S.car, optOf())); applyVehicleSettings(); veh.tcMode = CPU.auto.tc = DRAGMAP ? 2 : Math.min(m && m.tc !== undefined ? m.tc : 1, 1); } } else autoOff();
+    let bag = [], k0 = 0; CPU.list = []; if (w) { eyeOff(); if (!input.still) { input.stopRumble(); input.still = true; } }          // (nobody's hands on the wheel: no shaking the controller)
     F.forEach((e, k) => {
       if (w && !k) return;
       if (DRAGMAP && CPU.list.length) return;             // (two lanes)
       let id = e.c;
-      if (id === 'random') { if (!bag.length) bag = POOL.slice(); id = bag.splice(Math.floor(Math.random() * bag.length), 1)[0]; }
+      if (id === 'random') { if (!bag.length) { bag = cpuPool(S.map); if (SEAT && !k0) { k0 = 1; bag = bag.filter((q) => q !== S.car); } } id = bag.splice(Math.floor(Math.random() * bag.length), 1)[0]; }
       if (UNIMODE || id === 'same' || !(id === 'hellcat' || id === 'demon' || id === 'dragpak' || MORE_IDS.includes(id))) id = 'same';
-      const same = id === 'same', m = MORE_CARS.find((x) => x.id === id), opt = same ? optOf() : m && m.options ? m.options[0][0] : '';
+      const mine = id === 'same' && SEAT && !UNIMODE; if (mine) id = SEAT.own.car;       // (yours, while the first of them has another)
+      const same = id === 'same', m = MORE_CARS.find((x) => x.id === id), opt = same ? optOf() : mine ? SEAT.opt : m && m.options ? m.options[0][0] : '';
       if (same) id = S.car;
       const n = CPU.list.length, R = { uid: 'cpu' + (n ? n + 1 : ''), k: n, lvl: e.l, n: name(k), same, def: same ? CARDEF : defOf(id, opt), tc: same ? S.tcMode : m && m.tc !== undefined ? m.tc : 1,
         g: null, v: null, d: null, going: false, wait: 0, fin: 0, smk: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]), strip: stripNew(), rv: {}, box: null, others: [] };
@@ -31157,6 +31166,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (level !== 'off' && Array.isArray(S.cpus) && S.cpus[0] && S.cpus[0].l !== level) S.cpus = [{ l: level, c: S.cpuCar || 'same' }];
     S.cpu = level; saveS();
     $('raceRes').classList.add('hidden');
+    if (SEAT && !watching()) { ownBack(); saveS(); reloadInto(60); return; }          // (your own car back)
     if (!cpuOn()) { cpuGone(); if (OFFMODE && !inRoom()) offRestart(); return; }
     cpuBuild(); CPU.begun = true;
     if (COURSE) offRestart(); else { putCar(spawn); dragReset(); }
@@ -31734,12 +31744,13 @@ void main(){ float r = length(vP), age = vQ.x;
   const guestHere = () => inRoom() && !ONLINE.net.isHost;
   const loadedOpt = () => { const m = MORE_CARS.find((x) => x.id === S.car); return m && m.options ? optOf() || S[m.optKey] || m.options[0][0] : ''; };
   // (the car it would be: a BMX track puts you on its unicycle)
+  const seatWant = () => { const P = plan(); return planLevel() !== 'off' && P.watch && P.map !== 'uni' ? P.cpus[0].c : 'same'; }, seatNow = () => (SEAT ? SEAT.c : 'same');
   function plannedCar() {
     const P = plan();
     if (P.map === 'uni') return { id: 'unicycle', opt: guestHere() ? loadedOpt() : UNI_D.d.ver };
     if (P.car) return P.car;
     if (S.map === 'uni' && S.carBeforeUni && P.map !== 'uni') { const id = S.carBeforeUni.car, m = MORE_CARS.find((x) => x.id === id); return { id, opt: m && m.optKey ? S[m.optKey] : '' }; }
-    return { id: S.car, opt: loadedOpt() };
+    return SEAT ? { id: SEAT.own.car, opt: SEAT.opt } : { id: S.car, opt: loadedOpt() };
   }
   const plannedLabel = () => { const c = plannedCar(), P = plan(); return carLabel(c.id, c.opt) + (c.id === 'demon' && P.fuel ? (P.fuel === 'e10' ? ' on 91 octane' : ' on E85') : ''); };
   function stageCar(id, opt) {
@@ -31750,7 +31761,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (id !== S.car) P.fuel = P.tog = null;
     if (P.map === 'uni' && id === 'unicycle') { UNI_D.d.ver = opt; S.uniDraft = Object.assign({}, UNI_D.d); P.cfg = null; }
     else {
-      P.car = id === S.car && opt === loadedOpt() && !(S.map === 'uni') ? null : { id, opt };
+      P.car = (SEAT ? id === SEAT.own.car && opt === SEAT.opt : id === S.car && opt === loadedOpt()) && !(S.map === 'uni') ? null : { id, opt };
       // (a car made for one of the maps suggests it - unless you've picked where to go yourself)
       if (!P.mapSet || (P.map === 'uni' && id !== 'unicycle')) { P.map = homeFor(id, opt, S.map, false); if (P.who === 'cpu' && !CPU_MAPS.includes(P.map)) P.map = CPU_MAPS.includes(S.map) && S.map !== 'uni' ? S.map : 'rally'; }
     }
@@ -31773,7 +31784,7 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   const planLevel = () => { const P = plan(); return !inRoom() && P.who === 'cpu' && CPU_MAPS.includes(P.map) ? P.cpus[0].l : 'off'; };
   // (what needs the game loaded again, and what only needs the race set up again)
-  function planLoads() { const P = plan(); return !guestHere() && (P.map !== S.map || !!courseDiff(P.map) || (!!P.car && P.map !== 'uni') || !!P.fuel || !!P.tog); }
+  function planLoads() { const P = plan(); return !guestHere() && (P.map !== S.map || seatWant() !== seatNow() || !!courseDiff(P.map) || (!!P.car && P.map !== 'uni') || !!P.fuel || !!P.tog); }
   const planRace = () => { const P = plan(); return planLevel() !== (cpuLevel() || 'off') || (planLevel() !== 'off' && (JSON.stringify(P.cpus) !== JSON.stringify(cpuField()) || P.watch !== !!S.cpuWatch || P.laps !== raceLapsSet())); };
   function planUndo() {
     PLAN = null;
@@ -31781,14 +31792,20 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   // the picks go into the settings, ready for the reload
   function planCommit(cfg) {
-    const P = plan(), gm = GMODES[P.map];
+    const P = plan(), gm = GMODES[P.map], seat = seatWant(); ownBack();
     if (P.car && P.map !== 'uni') { delete S.carBeforeUni; homeFor(P.car.id, P.car.opt, S.map, true); applyPick(P.car.id, P.car.opt); }
     if (P.fuel) S.fuel = P.fuel;
     if (P.tog) S[P.tog.key] = P.tog.val;
     if (P.map !== S.map && !GMODES[S.map]) S.mapPrev = S.map;
     if (P.map === 'uni') { if (S.map !== 'uni' && S.car !== 'unicycle' && !S.netOwn) S.carBeforeUni = { car: S.car, uniEng: S.uniEng, tcMode: S.tcMode }; S.car = 'unicycle'; S.uniEng = (cfg || W.uni || UNI_D.d).ver; }
     if (gm && cfg) { S[gm.key] = cfg; S[gm.draft] = Object.assign({}, cfg); }
-    S.map = P.map; saveS();
+    S.map = P.map;
+    if (seat !== 'same') {
+      const o = MORE_CARS.find((x) => x.id === S.car), own = S.car, opt = o && o.options ? S[o.optKey] || o.options[0][0] : '', pool = cpuPool(P.map), id = seat === 'random' ? pool[Math.floor(Math.random() * pool.length)] : seat, m = MORE_CARS.find((x) => x.id === id);
+      const keep = { car: own, paint: S.paint, tcMode: S.tcMode, tcModePrev: S.tcModePrev === undefined ? null : S.tcModePrev }; if (m && m.optKey) keep[m.optKey] = S[m.optKey] === undefined ? null : S[m.optKey];
+      applyPick(id, m && m.options ? m.options[0][0] : ''); S.seat = { c: seat, id: S.car, opt, own: keep };
+    }
+    saveS();
   }
   // back to the driving (from the title: start)
   function enterGame() { openMenu(false); if (!G.started) startGame(); }
@@ -31812,7 +31829,7 @@ void main(){ float r = length(vP), age = vQ.x;
     }
     if (!inRoom()) S.cpu = level;
     planCommit(cfg);
-    const what = gm && cfg ? 'the ' + gm.what + ' · ' + gm.code(cfg) : MAP_NAMES[S.map] + ' · ' + carLabel(S.car, plannedCar().opt);
+    const what = gm && cfg ? 'the ' + gm.what + ' · ' + gm.code(cfg) : MAP_NAMES[S.map] + ' · ' + (S.seat ? 'CPU 1 in ' + carLabel(S.car, '') : carLabel(S.car, plannedCar().opt));
     if (inRoom()) {
       // (the map and the car in one message, so everyone loads once. The tune follows when the car's here)
       ONLINE.reloading = true; const cs = carSetup(); delete cs.tune;
@@ -31839,7 +31856,7 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   function renderPlayBar() {
     const P = plan(), bar = $('playBar'), gm = GMODES[P.map], loads = planLoads(), lv = planLevel();
-    bar.innerHTML = ''; const bits = ['<b>' + esc(plannedLabel()) + '</b>', esc(MAP_NAMES[P.map])];
+    bar.innerHTML = ''; const sw = seatWant(), bits = ['<b>' + esc(sw === 'same' ? plannedLabel() : 'CPU 1: ' + (sw !== 'random' ? carLabel(sw) : seatNow() === sw ? carLabel(S.car, optOf()) : 'a surprise car')) + '</b>', esc(MAP_NAMES[P.map])];
     if (lv !== 'off') bits.push(fieldText(plan().cpus, plan().watch));
     if (gm && !guestHere()) bits.push(draftOf(P.map).laps + (draftOf(P.map).laps > 1 ? ' laps' : ' lap')); else if (lv !== 'off' && !/drag/.test(P.map)) bits.push(P.laps + (P.laps > 1 ? ' laps' : ' lap'));
     bar.appendChild(el(`<div class="pbTxt">${bits.join(' · ')}<small>${guestHere() ? 'The host picks the car and the map' : loads ? 'Picked, not loaded yet' + (inRoom() ? ': everyone comes with you' : '') : 'Loaded now'}</small></div>`));
@@ -31896,7 +31913,7 @@ void main(){ float r = length(vP), age = vQ.x;
         const pick = (opts, v, f) => { const x = el('<select class="txt"></select>'); for (const [k, t] of opts) { const o = document.createElement('option'); o.value = k; o.textContent = t; o.selected = k === v; x.appendChild(o); } x.addEventListener('change', () => { f(x.value); renderMenu(); }); return x; };
         const CARS = [['same', 'The same as mine'], ['random', 'Surprise me'], ...['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => k !== 'unicycle').map((k) => [k, carLabel(k)])];
         sect(many ? 'The CPUs · ' + Q.length : 'The CPU');
-        add(row('You', P.watch ? 'Just watching: CPU 1 drives your car, with every camera to see it from. The bumpers, paddles or E / Q switch to the others. Reset starts it again' : 'In the race, in your own car', seg([['race', 'Race them'], ['watch', 'Just watch']], P.watch ? 'watch' : 'race', (v) => { P.watch = v === 'watch'; if (P.watch && P.cpus.length < 2) P.cpus.push(Object.assign({}, P.cpus[0])); })));
+        add(row('You', P.watch ? 'Just watching, from CPU 1 to start with: every camera works on that one. The bumpers, paddles or E / Q switch to the others. Reset starts it again' : 'In the race, in your own car', seg([['race', 'Race them'], ['watch', 'Just watch']], P.watch ? 'watch' : 'race', (v) => { P.watch = v === 'watch'; if (P.watch && P.cpus.length < 2) P.cpus.push(Object.assign({}, P.cpus[0])); })));
         add(row(many ? 'Everyone\'s level' : 'Level', one ? CPU_TXT[Q[0].l] : 'A mix: set each one below, or pick a level for all of them', seg(many ? LV.concat([['mix', 'Mixed']]) : LV, one ? Q[0].l : 'mix', (v) => { P.cpus.forEach((e, k) => { e.l = v === 'mix' ? LV[LV.length - 1 - k % LV.length][0] : v; }); })));
         if (P.map !== 'uni' && !many) add(row('It drives', Q[0].c === 'same' ? 'Your car with your tune, so it comes down to the driving' : 'As it comes, on its own tyres', pick(CARS, Q[0].c, (v) => { P.cpus[0].c = v; })));
         if (P.map !== 'uni' && many) add(row('Everyone\'s car', 'Or set each one below', pick([['', Q.every((e) => e.c === Q[0].c) ? 'All the same' : 'A mix'], ...CARS], Q.every((e) => e.c === Q[0].c) ? Q[0].c : '', (v) => { if (v) P.cpus.forEach((e) => { e.c = v; }); })));
@@ -31905,9 +31922,9 @@ void main(){ float r = length(vP), age = vQ.x;
         add(row('More of them', /drag/.test(P.map) && Q.length > (P.watch ? 2 : 1) ? 'The strip only has two lanes, so the rest sit this one out' : Q.length >= 16 ? 'That\'s a lot of cars to draw: if it gets slow, take some out' : 'Each new one starts as a copy of the last', w));
         if (many) Q.forEach((e, k) => {
           const w = el('<div class="btns"></div>'); w.appendChild(pick(LV, e.l, (v) => { e.l = v; }));
-          if (P.map !== 'uni' && !(P.watch && !k)) w.appendChild(pick(CARS, e.c, (v) => { e.c = v; }));
+          if (P.map !== 'uni') w.appendChild(pick(P.watch && !k ? [['same', 'My car'], ...CARS.slice(1)] : CARS, e.c, (v) => { e.c = v; }));
           const x = el('<button class="btn small ghost">Remove</button>'); x.addEventListener('click', () => { P.cpus.splice(k, 1); renderMenu(); }); w.appendChild(x);
-          add(row('CPU ' + (k + 1), P.watch && !k ? 'In your car' : '', w));
+          add(row('CPU ' + (k + 1), P.watch && !k ? (e.c === 'same' ? 'In your car, with your tune' : 'Yours comes back when you stop watching') : '', w));
         });
       }
       for (const [title, ids] of MAP_GROUPS) {

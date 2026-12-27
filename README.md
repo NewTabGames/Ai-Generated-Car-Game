@@ -129,7 +129,7 @@ An opponent to race offline: on the rally stages, the mower tracks, a generated 
 - **They drive like people:** each has habits of its own (how late it brakes, how much it trusts a corner, its line) and good and bad moments. Hard and up drift through corners, with a bit more grip and power while they're sideways.
 - **One reset every 30 s**, for them and for you. On its roof or thrown off the course is free.
 - **As many as you want:** *Add a CPU* puts up to 60 on the grid (as many as the course has room for; the drag strips have two lanes), each with its own level and car. They race each other too, and are solid to each other.
-- **Just watch:** a CPU drives your car as well, with all your cameras, and the controller doesn't shake. The bumpers, the paddles or E / Q switch to the next car. Reset starts the race again.
+- **Just watch:** the first CPU drives your car, or any other you pick for it (yours comes back when you stop watching), with all your cameras, and the controller doesn't shake. The bumpers, the paddles or E / Q switch to the next car. Reset starts the race again.
 - **It really drives:** its car is a second car on the full physics, worked with only the wheel and pedals. Up to Medium it has nothing you haven't, and it doesn't speed up to stay with you (it may drop back to get in your way). It's solid, too.
 - **Its car:** the same as yours with your tune, a surprise, or any one you pick (Unicycle Racing puts it on the same unicycle as you). A car that isn't the same as yours gets the best tyres it has for the course: off-road ones in the forest, paddles in the dunes, drag wheels on the strip.
 - **Drag strips:** it stages in the other lane and goes on the same tree with a reaction time of its own; its time is on your slip.
