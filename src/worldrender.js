@@ -98,7 +98,7 @@ float lampLight(float lat, float al){
       uMap: { value: DUNEMAP ? 8 : TRK ? (TRK.kind === 'uni' ? 10 : TRK.kind === 'offroad' ? 9 : TRK.kind === 'mow' ? 7 : 6) : W.map === 'drag' || W.map === 'dirtdrag' ? 2 : W.map === 'tarmac' ? 3 : W.map === 'arena' || W.map === 'ramps' ? 4 : W.map === 'mowtrack' ? 5 : 0 }, uLamp: { value: 0 }, uDirt: { value: W.map === 'dirtdrag' ? 1 : 0 }, uPrep: { value: W.prep ? 1 : 0 }, uRamps: { value: W.map === 'ramps' ? 1 : 0 },
       uTrk: { value: trkTex }, uTrkBox: { value: trkBox }, uTrkW: { value: TRK ? TRK.W / 2 : 0 },
       uBiome: { value: TRK && TRK.kind === 'offroad' ? ['dunes', 'forest', 'desert', 'mud', 'mountain'].indexOf(TRK.biome) : 0 } };
-    const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+    const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); terrainMat.defines.HC_LIT = '';      // (post: the lamps' pools on the ground are light on it, not a glow of its own)
     terrainMat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, terrUniforms);
       sh.vertexShader = 'attribute vec2 aData;\nvarying vec3 vWPos;\nvarying vec2 vData;\nvarying vec3 vWN;\n' +
@@ -720,6 +720,7 @@ float lampLight(float lat, float al){
     }
     MAT.trunk.forEach((m, i) => grainy(m, i === 2 ? 'birch' : 'bark')); MAT.leaves.forEach((m) => grainy(m, 'leaf'));
     grainy(MAT.bush, 'leaf'); grainy(MAT.cactus, 'cactus'); grainy(MAT.rock, 'stone'); grainy(MAT.pole, 'bark');
+    if (root.HCSoftLight) { const S = root.HCSoftLight; MAT.leaves.forEach((m) => S.apply(THREE, m, 'leaf', true)); S.apply(THREE, MAT.bush, 'bush', true); S.apply(THREE, MAT.cactus, 'cactus', true); }
     GEO.trunk.push(GEO.cactusBody); GEO.leaves.push(GEO.cactusArms); MAT.trunk.push(MAT.cactus); MAT.leaves.push(MAT.cactus);
     // (an offroad course's scrub and stone: dry sage in the desert, bleached tufts on the dunes; red sandstone in the
     // desert, grey granite up the mountain)
@@ -1197,6 +1198,7 @@ void main(){
     scene.add(sky);
 
     const sun = new THREE.DirectionalLight(0xffffff, 3);
+    const SOFT = root.HCSoftLight; if (SOFT) SOFT.patch(THREE, 110, 499);          // (the shadow camera's box, just below)
     sun.castShadow = q.shadows;
     sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera; sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55; sc.near = 1; sc.far = 500;
@@ -1306,7 +1308,7 @@ void main(){
       const sl = new THREE.Mesh(new THREE.PlaneGeometry(T.W, 0.14), new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
       sl.rotation.x = -Math.PI / 2; sl.position.set(0, 0.03, -0.12); gg.add(sl);
       // (flags round the top of the hill)
-      const fm = [0xd22020, 0xf2c200, 0x2050c8, 0x20a040].map((cl) => new THREE.MeshStandardMaterial({ color: cl, roughness: 0.7, side: THREE.DoubleSide }));
+      const fm = [0xd22020, 0xf2c200, 0x2050c8, 0x20a040].map((cl) => new THREE.MeshStandardMaterial({ color: cl, roughness: 0.7, side: THREE.DoubleSide })); if (root.HCSoftLight) fm.forEach((m) => root.HCSoftLight.apply(THREE, m, 'cloth', true));
       for (let k = 0; k < 6; k++) {
         W.trackPoint(-2 - k * 3.2, p);
         for (const sx of [-1, 1]) {
@@ -1334,6 +1336,8 @@ void main(){
     function setQuality(o) {
       Object.assign(q, o);
       sun.castShadow = q.shadows;
+      sun.shadow.radius = q.soft === false ? 0 : 0.07;        // (softlight: metres of blur per metre from what casts it; 0: sharp)
+      if (SOFT) SOFT.set(q.sss !== false, scene);
       uRelief.value = q.relief === false ? 0 : 1; NM.set(q.relief !== false);
       scene.fog.far = Math.max(600, q.viewDist - 50);
       scene.fog.near = Math.min(300, q.viewDist * 0.2);

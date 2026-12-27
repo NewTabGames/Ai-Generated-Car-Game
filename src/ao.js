@@ -115,9 +115,10 @@ void main(){
     const size = new THREE.Vector2(), was = new THREE.Color();
     return {
       on: true, strength: 1, targets: { rtD, rtA, rtB }, uniform: uAO, mark,
-      // draw the scene for this camera with it (into the canvas)
-      render(camera) {
-        if (!this.on || !camera.isPerspectiveCamera) { uAO.z = 0; renderer.render(scene, camera); return; }
+      // draw the scene for this camera with it (into the canvas, or the target given)
+      render(camera, to) {
+        to = to || null;
+        if (!this.on || !camera.isPerspectiveCamera) { uAO.z = 0; renderer.setRenderTarget(to); renderer.render(scene, camera); renderer.setRenderTarget(null); return; }
         renderer.getDrawingBufferSize(size);
         const w = Math.max(2, size.x >> 1), h = Math.max(2, size.y >> 1);
         if (rtA.width !== w || rtA.height !== h) { rtD.setSize(w, h); rtA.setSize(w, h); rtB.setSize(w, h); }
@@ -136,9 +137,10 @@ void main(){
         camera.layers.mask = mask; camera.far = far; camera.updateProjectionMatrix(); scene.background = bg; scene.overrideMaterial = null;
         quad.material = aoMat; renderer.setRenderTarget(rtA); renderer.render(qs, qc);
         quad.material = blMat; renderer.setRenderTarget(rtB); renderer.render(qs, qc);
-        renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = sh; renderer.setClearColor(was, ca);
+        renderer.setRenderTarget(to); renderer.shadowMap.autoUpdate = sh; renderer.setClearColor(was, ca);
         uAO.set(w / size.x, h / size.y, this.strength, 0);
         renderer.render(scene, camera);                 // (its matrices were worked out for the depth pass)
+        renderer.setRenderTarget(null);
         scene.matrixWorldAutoUpdate = mu; uAO.z = 0;      // (the mirrors and anything else drawn go without)
       },
     };

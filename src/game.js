@@ -21,7 +21,7 @@
     car: 'hellcat', fuel: 'e85', tree: 'pro', rollout: true, pullerEng: 'hemi4', dragClass: 'tf', kartClass: 'tag', mowerClass: 'bp',
     miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
     trans: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
-    viewDist: 1700, treeDensity: 1, shadows: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
+    viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
     map: 'country', rsMode: 'auto', airAssist: true, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
   let S;
@@ -44,12 +44,12 @@
 
   // ------------------------------------------------------------------ renderer / scene
   const canvas = $('gl');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(S.chaseFov, 1, 0.1, 6000);
   const AO = window.HCAO.create(THREE, renderer, scene); AO.on = S.ao !== false;      // (before any material compiles: it goes into three.js's own lighting)
+  const POST = window.HCPost.create(THREE, renderer, scene, AO); POST.on = S.bloom !== false;      // (bloom, then ACES tone mapping; smooth edges come from its buffer, not the canvas)
   function resize() {
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * S.resScale);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -61,7 +61,7 @@
   if (GMODES[S.map]) GMODES[S.map].set(S[GMODES[S.map].key] || null);
   W.setMap(S.map);
   const NMAP = NMAPS.get(THREE);
-  const world = WR.create(THREE, scene, W, { viewDist: S.viewDist, treeDensity: S.treeDensity, shadows: S.shadows, relief: S.relief });
+  const world = WR.create(THREE, scene, W, { viewDist: S.viewDist, treeDensity: S.treeDensity, shadows: S.shadows, soft: S.softShadows, sss: S.sss, relief: S.relief });
   world.setTime(S.time, renderer);
 
   // ------------------------------------------------------------------ vehicle
@@ -730,7 +730,7 @@
   const jetSize = () => clamp(Math.sqrt(tune.power), 0.75, 1.8) * ((STOCK.jet && STOCK.jet.size) || 1);   // (engine diameter against stock: airflow ~ area)
   // the model for any vehicle, from its id, its CARS entry and its (constructed) spec - the other players' cars in online
   // play are built by the same
-  const buildModel = (id, def, s, paint) => { const m = NMAP.dress(buildModelOf(id, def, s, paint)); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: id === 'bike' }) : m; };   // (its leather, rubber, castings ... given their normal maps)
+  const buildModel = (id, def, s, paint) => { const m = window.HCSoftLight.dress(THREE, NMAP.dress(buildModelOf(id, def, s, paint))); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: id === 'bike' }) : m; };   // (its leather, rubber, castings ... given their normal maps)
   function buildModelOf(id, def, s, paint) {
     const o = { variant: id === 'dragpak' ? 'dragpak' : id === 'demon' ? 'demon' : 'hellcat', paint, cgHeight: s.cgHeight, zOff: (s.cgToRear - s.cgToFront) / 2, cgToFront: s.cgToFront, cgToRear: s.cgToRear, trackF: s.trackF, trackR: s.trackR };
     if (id === 'tank') return TANKM.build(THREE, Object.assign(o, { wheelRadius: s.wheelRadius }));
@@ -1305,7 +1305,12 @@
     } else if (curTab === 'Graphics') {
       add(row('View distance', '', slider(900, 2600, 100, S.viewDist, (v) => v + ' m', (v) => { S.viewDist = v; world.setQuality({ viewDist: v }); })));
       add(row('Tree density', 'Applies to newly loaded areas', slider(0.2, 1, 0.1, S.treeDensity, (v) => Math.round(v * 100) + '%', (v) => { S.treeDensity = v; world.setQuality({ treeDensity: v }); world.rebuildAll(); })));
-      add(row('Shadows', '', seg([[true, 'On'], [false, 'Off']], S.shadows, (v) => { S.shadows = v; world.setQuality({ shadows: v }); })));
+      add(row('Shadows', 'Soft: sharp where a shadow touches what casts it, softer the further away that is. Sharp = faster',
+        seg([['soft', 'Soft'], ['sharp', 'Sharp'], ['off', 'Off']], !S.shadows ? 'off' : S.softShadows === false ? 'sharp' : 'soft', (v) => { S.shadows = v !== 'off'; if (S.shadows) S.softShadows = v === 'soft'; world.setQuality({ shadows: S.shadows, soft: S.softShadows }); })));
+      add(row('Subsurface scattering', 'Sunlight comes through leaves, cactus, flags and skin: trees glow at the edges with the sun behind them',
+        seg([[true, 'On'], [false, 'Off']], S.sss !== false, (v) => { S.sss = v; world.setQuality({ sss: v }); })));
+      add(row('Bloom', 'Headlights, brake lights, flames and the sun glow. Off = faster',
+        seg([[true, 'On'], [false, 'Off']], S.bloom !== false, (v) => { S.bloom = v; POST.on = v; })));
       add(row('Ambient occlusion', 'Soft shade where things crowd out the light from around them: under the car, in the wheel arches and seams, at the foot of a tree. Off = faster',
         seg([[true, 'On'], [false, 'Off']], S.ao !== false, (v) => { S.ao = v; AO.on = v; })));
       add(row('Surface detail', 'Bumps and grain in the ground, trees and rocks, and in the vehicles\' leather, rubber, plastic and metal. Off = faster',
@@ -3273,7 +3278,7 @@
   // (back in the room you were in after a reload - a new car, the host's map)
   if (S.netRoom) onlineJoin(S.netRoom, true);
 
-  window.__hc = { veh, input, world, car, flames, camera, scene, renderer, AO, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
+  window.__hc = { veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
   Object.assign(window.__hc, { VEH, buildModel, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });
@@ -3344,7 +3349,7 @@
       renderer.shadowMap.autoUpdate = true;
       m.mesh.visible = true;
     }
-    AO.render(G.debugCam || camera);
+    POST.render(G.debugCam || camera);
     frames++; fpsT += dt;
     if (fpsT > 1) { G.fps = frames / fpsT; frames = 0; fpsT = 0; }
   }

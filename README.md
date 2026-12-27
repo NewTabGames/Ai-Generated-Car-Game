@@ -136,6 +136,9 @@ BMX on one wheel: a new BMX-style track is generated for every race - its own wi
 - **Unicycle Racing online:** host on the Unicycle Racing map and the room races your BMX track, everyone on the unicycle you picked for it - the same as Offroad Racing online, the gate dropping at GO. Leaving the room keeps you on the track; your own vehicle's back when you pick another map.
 - The others' cars are solid: a bump is shared by weight, and whichever game sees it sends the other car its share, so the car that's hit gets shoved. Their engines play from where they are, and their names float over them.
 - **Drag wheels** (in each vehicle's setup, next to the off-road tyres) puts fat slicks on polished beadlocks at the back and skinny front runners up front, in the vehicle's own size: a lot more grip off the line, a bit more in the corners, best once warm, and they skate off the pavement. For everything but the tank, sandcrawler, landspeeder and unicycle, and the dragsters and Drag Pak, which are on drag slicks already. `node test/drag-wheels-test.js` compares each vehicle with and without them.
+- **Graphics → Shadows** Soft, Sharp or Off. Soft: a shadow is sharp where it touches what casts it and blurs with distance, like the real sun's.
+- **Graphics → Subsurface scattering** sunlight comes through leaves, cactus, flags and skin: trees glow at the edges with the sun behind them.
+- **Graphics → Bloom** lamps, flames, neon and the sun glow. The whole picture then goes through one ACES filmic tone curve.
 - **Graphics → Ambient occlusion** shades the places the light from around can't reach: under the car, in the wheel arches and seams, round the dash, at the foot of a tree. Off = faster.
 - **Graphics → Surface detail** puts bumps and grain in the ground (tarmac chippings, grass, dirt, gravel, sand, glistening mud), bark, leaves and rocks from procedural noise, and normal maps (worked out at start-up, nothing to download) on the vehicles - leather, cloth, rubber, moulded plastic, castings, brushed metal, a hint of orange peel in the paint - and on the walls, roofs, stands, hay bales, ramps and the unicycle track. Roughness maps go with them: worn leather, streaked metal, smudges and dust on paint and chrome, smooth window glass, tarmac polished in patches. **Off** is a little faster.
 - **Graphics → Tyre smoke & dust → Small** keeps a few little puffs at the tyres - no big drift smoke or dirt clouds to see through (the other players' cars too).
@@ -200,6 +203,8 @@ Supports standard controllers (Xbox, PlayStation) and PC racing wheels (PXN, Log
 │   ├── unicycle.js         # Procedural unicycle and its rider (the wheel, cranks and pedals turning with the physics' four wheels, the legs following the pedals; the jet version's turbojet and flame)
 │   ├── atv.js              # Procedural ATV (plastics, A-arms and shocks that follow the suspension, the bars turning on the raked column, the rider leaning into turns)
 │   ├── ao.js               # Ambient occlusion (a half-size depth pass, fed into three.js's lighting)
+│   ├── softlight.js        # Soft sun shadows and subsurface scattering (in three.js's lighting)
+│   ├── post.js             # The final picture: HDR buffer, bloom, ACES tone mapping
 │   ├── dragwheels.js       # Drag wheels for every vehicle, built to its own wheel sizes
 │   ├── fx.js               # Smoke, dust, skidmarks and flames (smoke/dust drawn to a screen-fill budget)
 │   ├── game.js             # Core game loop, scene management, cameras, and menus

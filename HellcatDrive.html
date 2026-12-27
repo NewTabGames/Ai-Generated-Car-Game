@@ -12609,10 +12609,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
             vec3 hot = mix(vec3(1.0, 0.93, 0.78), vec3(1.0, 0.52, 0.14), smoothstep(0.0, 0.45, t));
             hot = mix(hot, vec3(0.85, 0.2, 0.06), smoothstep(0.45, 1.0, t));
             float a = edge * (1.0 - smoothstep(0.15, 1.0, t)) * flick * (uCore > 0.5 ? dia * 1.7 : 0.8) * (uAB * 2.4 + uThr * 0.18) * uK;
-            gl_FragColor = vec4(hot * a, 1.0);
+            gl_FragColor = vec4(hot * a, a);
             #include <colorspace_fragment>
           }`,
-        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+        transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
       });
       const plumeGeo = (r0, r1) => { const g = new THREE.CylinderGeometry(r0, r1, 1, 24, 6, true); g.translate(0, -0.5, 0); g.rotateX(-Math.PI / 2); return g; };
       const fx = new THREE.Group(); fx.position.set(0, JY, JZ1 - 0.05); bodyG.add(fx);
@@ -17396,10 +17396,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
               vec3 hot = mix(vec3(1.0, 0.93, 0.78), vec3(1.0, 0.52, 0.14), smoothstep(0.0, 0.45, t));
               hot = mix(hot, vec3(0.85, 0.2, 0.06), smoothstep(0.45, 1.0, t));
               float a = edge * (1.0 - smoothstep(0.15, 1.0, t)) * flick * (uCore > 0.5 ? dia * 1.7 : 0.8) * (uAB * 2.4 + uThr * 0.18);
-              gl_FragColor = vec4(hot * a, 1.0);
+              gl_FragColor = vec4(hot * a, a);
               #include <colorspace_fragment>
             }`,
-          transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+          transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
         });
         const plumeGeo = (r0, r1) => { const g = new THREE.CylinderGeometry(r0, r1, 1, 24, 6, true); g.translate(0, -0.5, 0); g.rotateX(-Math.PI / 2); return g; };
         jetFx = { outer: add(jg, plumeGeo(0.14, 0.07), flameMat(false), 0, 0, zN + 0.1, 0, 0, 0, false), core: add(jg, plumeGeo(0.1, 0.015), flameMat(true), 0, 0, zN + 0.1, 0, 0, 0, false), t: 0 };
@@ -23780,10 +23780,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
             vec3 hot = mix(vec3(1.0, 0.93, 0.78), vec3(1.0, 0.52, 0.14), smoothstep(0.0, 0.45, t));
             hot = mix(hot, vec3(0.85, 0.2, 0.06), smoothstep(0.45, 1.0, t));
             float a = edge * (1.0 - smoothstep(0.15, 1.0, t)) * flick * (uCore > 0.5 ? 1.5 : 0.8) * (0.08 + uThr * 0.7);
-            gl_FragColor = vec4(hot * a, 1.0);
+            gl_FragColor = vec4(hot * a, a);
             #include <colorspace_fragment>
           }`,
-        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+        transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
       });
       const plumeGeo = (r0, r1) => { const g = new THREE.CylinderGeometry(r0, r1, 1, 20, 6, true); g.translate(0, -0.5, 0); g.rotateX(-Math.PI / 2); return g; };
       jetFx = { outer: add(jg, plumeGeo(0.045, 0.025), flameMat(false), 0, 0, zN + 0.1, 0, 0, 0, false), core: add(jg, plumeGeo(0.032, 0.006), flameMat(true), 0, 0, zN + 0.1, 0, 0, 0, false), t: 0 };
@@ -24041,6 +24041,117 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
+<script>/* src/softlight.js */
+/* Hellcat Drive — two things about sunlight.
+   Soft shadows: the sun has a size, so a shadow is sharp where it touches what casts it and blurs with distance. For every
+   pixel: a look round the shadow map for what's in the way and how far off it is, then a blur as wide as that calls for.
+   Subsurface scattering: light goes into a leaf, a cactus, a cheek or a flag, spreads, and comes out somewhere else: a tree
+   with the sun behind it glows at its edges, skin has no hard line where the light stops. How far the light had to come
+   through is read off the same shadow map.
+   Both go into three.js's own shader chunks, so every material gets them. */
+(function (root) {
+  'use strict';
+  // tint of the light that's been through; how far it gets (m), size of the thing (m), how far it creeps round past the
+  // edge of the light, strength; map: how thick it is comes from the shadow map (a crown of leaves), or from its size
+  const KINDS = {
+    leaf: { t: [1.25, 1.3, 0.4], p: [0.9, 1.5, 0.3, 1.9], map: true },
+    bush: { t: [1.2, 1.3, 0.45], p: [0.45, 0.5, 0.3, 1.7], map: true },
+    cactus: { t: [0.95, 1.25, 0.5], p: [0.1, 0.18, 0.25, 1.6] },
+    skin: { t: [1.0, 0.34, 0.2], p: [0.05, 0.08, 0.4, 1.2] },
+    cloth: { t: [1.05, 1.0, 0.95], p: [0.05, 0.001, 0.1, 1.9] },
+  };
+  const f = (x) => { const s = String(+x.toFixed(6)); return /[.e]/.test(s) ? s : s + '.0'; };
+
+  // BOX: the shadow camera's width and depth in metres (worldrender's)
+  function patch(THREE, BOX, DEEP) {
+    const C = THREE.ShaderChunk; if (C.hcSoft) return; C.hcSoft = '1';
+    C.shadowmap_pars_fragment += `
+float hcThick = 0.0, hcIn = 0.0;      // what the light came through on its way here (m); 1 inside the shadow map, 0 out of it
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+float hcSun(sampler2D map, vec2 size, float bias, float soft, vec4 sc) {
+  vec3 p = sc.xyz / sc.w, dx = dFdx(p), dy = dFdy(p); vec2 e = abs(p.xy * 2.0 - 1.0); float edge = max(e.x, e.y);
+  hcIn = 0.0; hcThick = 0.0;
+  if (edge >= 1.0 || p.z > 1.0) return 1.0;
+  hcIn = 1.0 - smoothstep(0.86, 1.0, edge);
+  if (soft <= 0.0) {
+    #ifdef HC_SSS_T
+      hcThick = max(0.0, p.z - unpackRGBAToDepth(texture2D(map, p.xy))) * ${f(DEEP)};
+    #endif
+    return getShadow(map, size, bias, 1.0, sc);
+  }
+  // how the surface itself runs through the map: or it shades itself wherever the blur is wide
+  float det = dx.x * dy.y - dx.y * dy.x; vec2 g = abs(det) > 1e-16 ? vec2(dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z) / det : vec2(0.0);
+  float gl = length(g) * ${f(DEEP / BOX)}; g *= min(1.0, 9.0 / max(gl, 1e-6));
+  float z = p.z + bias, a0 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853, a = a0;
+  float sr = min(soft * 9.0, 0.65) / ${f(BOX)}, n = 0.0, far = 0.0, th = 0.0; vec2 tx = 1.5 / size;
+  for (int k = 0; k < 16; k++) {
+    vec2 o = k < 12 ? vec2(cos(a), sin(a)) * sr * sqrt((float(k) + 0.5) / 12.0) : (k < 14 ? vec2(float(k * 2 - 25) * tx.x, 0.0) : vec2(0.0, float(k * 2 - 29) * tx.y));
+    a += 2.3999632; float d = unpackRGBAToDepth(texture2D(map, p.xy + o)), q = z + dot(g, o);
+    if (d < q) { n += 1.0; far += q - d; } th += max(0.0, p.z - d);
+  }
+  hcThick = th / 16.0 * ${f(DEEP)};
+  if (n < 0.5) return 1.0;
+  if (n > 15.5) return 1.0 - hcIn;
+  float r = min(soft * far / n * ${f(DEEP)}, 0.65) / ${f(BOX)}, wide = smoothstep(1.0, 3.0, r * size.x), s = 0.0;
+  if (wide < 1.0) s = getShadow(map, size, bias, 1.0, sc);          // (close to: the map's own resolution, smoothed)
+  if (wide > 0.0) {
+    float t = 0.0; a = a0 + 1.0;
+    for (int k = 0; k < 20; k++) { vec2 o = vec2(cos(a), sin(a)) * r * sqrt((float(k) + 0.5) / 20.0); a += 2.3999632; t += step(z + dot(g, o), unpackRGBAToDepth(texture2D(map, p.xy + o))); }
+    s = mix(s, t / 20.0, wide);
+  }
+  return mix(1.0, s, hcIn);
+}
+#endif
+#ifdef HC_SSS_T
+// sun: the light before any shadow; L, V: towards it and towards the eye
+vec3 hcScatter(vec3 sun, vec3 L, vec3 N, vec3 V, vec3 albedo) {
+  vec4 P = HC_SSS_P; float nl = dot(N, L), chord = 2.0 * P.y * max(0.0, -nl);
+  #ifdef HC_SSS_MAP
+    float th = mix(chord, hcThick, hcIn);
+  #else
+    float th = chord + hcIn * max(0.0, hcThick - 2.0 * P.y - 0.1);
+  #endif
+  float T = exp(-th / P.x), ahead = pow(saturate(dot(V, -normalize(L + N * 0.25))), 3.0);
+  float through = smoothstep(0.35, -0.5, nl) * (0.3 + 1.1 * ahead) * P.w;
+  float creep = max(0.0, saturate((nl + P.z) / ((1.0 + P.z) * (1.0 + P.z))) - saturate(nl));
+  return sun * T * (through + creep) * HC_SSS_T * albedo * RECIPROCAL_PI;
+}
+#endif`;
+    const was = C.lights_fragment_begin;
+    C.lights_fragment_begin = was
+      .replace(/getShadow\( directionalShadowMap\[ i \]/, 'hcSun( directionalShadowMap[ i ]')
+      .replace(/(directionalLightShadow\.shadowRadius, vDirectionalShadowCoord\[ i \] \) : 1\.0;\s*#endif\s*RE_Direct\([^;]*;)/, `$1
+		#if defined( HC_SSS_T ) && ( defined( STANDARD ) || defined( LAMBERT ) )
+		reflectedLight.directDiffuse += hcScatter( directionalLight.color, directLight.direction, geometryNormal, geometryViewDir, material.diffuseColor );
+		#endif`);
+    if (!/hcSun/.test(C.lights_fragment_begin) || !/hcScatter/.test(C.lights_fragment_begin)) console.warn('softlight: the light chunk has changed');
+  }
+
+  let on = true; const kept = [];
+  function lay(m) {
+    const K = KINDS[m.userData.sss]; m.defines = m.defines || {};
+    if (on) {
+      m.defines.HC_SSS_T = 'vec3(' + K.t.map(f).join(', ') + ')'; m.defines.HC_SSS_P = 'vec4(' + K.p.map(f).join(', ') + ')';
+      if (K.map) m.defines.HC_SSS_MAP = '';
+    } else { delete m.defines.HC_SSS_T; delete m.defines.HC_SSS_P; delete m.defines.HC_SSS_MAP; }
+    m.needsUpdate = true;
+  }
+  // light gets into this one. keep: a material of the world's own (it may not be on anything just now)
+  function apply(THREE, m, kind, keep) {
+    if (m.userData.sss) return m;
+    m.userData.sss = kind; if (KINDS[kind].map) m.shadowSide = THREE.FrontSide;       // (the map has to hold where the light goes in)
+    if (keep) kept.push(m); lay(m); return m;
+  }
+  function dress(THREE, model) { const M = model.materials || {}; if (M.skin && M.skin.isMeshStandardMaterial) apply(THREE, M.skin, 'skin'); return model; }
+  function set(v, scene) {
+    if (on === !!v) return; on = !!v; const all = new Set(kept);
+    scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.userData.sss) all.add(m); });
+    all.forEach(lay);
+  }
+  root.HCSoftLight = { patch, apply, dress, set, KINDS };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
 <script>/* src/worldrender.js */
 /* Hellcat Drive — world rendering: streamed LOD terrain chunks (roads drawn per-pixel in the terrain shader),
    instanced vegetation / rocks, farm buildings, power lines, signs, water, sky and lighting presets. */
@@ -24142,7 +24253,7 @@ float lampLight(float lat, float al){
       uMap: { value: DUNEMAP ? 8 : TRK ? (TRK.kind === 'uni' ? 10 : TRK.kind === 'offroad' ? 9 : TRK.kind === 'mow' ? 7 : 6) : W.map === 'drag' || W.map === 'dirtdrag' ? 2 : W.map === 'tarmac' ? 3 : W.map === 'arena' || W.map === 'ramps' ? 4 : W.map === 'mowtrack' ? 5 : 0 }, uLamp: { value: 0 }, uDirt: { value: W.map === 'dirtdrag' ? 1 : 0 }, uPrep: { value: W.prep ? 1 : 0 }, uRamps: { value: W.map === 'ramps' ? 1 : 0 },
       uTrk: { value: trkTex }, uTrkBox: { value: trkBox }, uTrkW: { value: TRK ? TRK.W / 2 : 0 },
       uBiome: { value: TRK && TRK.kind === 'offroad' ? ['dunes', 'forest', 'desert', 'mud', 'mountain'].indexOf(TRK.biome) : 0 } };
-    const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+    const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); terrainMat.defines.HC_LIT = '';      // (post: the lamps' pools on the ground are light on it, not a glow of its own)
     terrainMat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, terrUniforms);
       sh.vertexShader = 'attribute vec2 aData;\nvarying vec3 vWPos;\nvarying vec2 vData;\nvarying vec3 vWN;\n' +
@@ -24764,6 +24875,7 @@ float lampLight(float lat, float al){
     }
     MAT.trunk.forEach((m, i) => grainy(m, i === 2 ? 'birch' : 'bark')); MAT.leaves.forEach((m) => grainy(m, 'leaf'));
     grainy(MAT.bush, 'leaf'); grainy(MAT.cactus, 'cactus'); grainy(MAT.rock, 'stone'); grainy(MAT.pole, 'bark');
+    if (root.HCSoftLight) { const S = root.HCSoftLight; MAT.leaves.forEach((m) => S.apply(THREE, m, 'leaf', true)); S.apply(THREE, MAT.bush, 'bush', true); S.apply(THREE, MAT.cactus, 'cactus', true); }
     GEO.trunk.push(GEO.cactusBody); GEO.leaves.push(GEO.cactusArms); MAT.trunk.push(MAT.cactus); MAT.leaves.push(MAT.cactus);
     // (an offroad course's scrub and stone: dry sage in the desert, bleached tufts on the dunes; red sandstone in the
     // desert, grey granite up the mountain)
@@ -25241,6 +25353,7 @@ void main(){
     scene.add(sky);
 
     const sun = new THREE.DirectionalLight(0xffffff, 3);
+    const SOFT = root.HCSoftLight; if (SOFT) SOFT.patch(THREE, 110, 499);          // (the shadow camera's box, just below)
     sun.castShadow = q.shadows;
     sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera; sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55; sc.near = 1; sc.far = 500;
@@ -25350,7 +25463,7 @@ void main(){
       const sl = new THREE.Mesh(new THREE.PlaneGeometry(T.W, 0.14), new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
       sl.rotation.x = -Math.PI / 2; sl.position.set(0, 0.03, -0.12); gg.add(sl);
       // (flags round the top of the hill)
-      const fm = [0xd22020, 0xf2c200, 0x2050c8, 0x20a040].map((cl) => new THREE.MeshStandardMaterial({ color: cl, roughness: 0.7, side: THREE.DoubleSide }));
+      const fm = [0xd22020, 0xf2c200, 0x2050c8, 0x20a040].map((cl) => new THREE.MeshStandardMaterial({ color: cl, roughness: 0.7, side: THREE.DoubleSide })); if (root.HCSoftLight) fm.forEach((m) => root.HCSoftLight.apply(THREE, m, 'cloth', true));
       for (let k = 0; k < 6; k++) {
         W.trackPoint(-2 - k * 3.2, p);
         for (const sx of [-1, 1]) {
@@ -25378,6 +25491,8 @@ void main(){
     function setQuality(o) {
       Object.assign(q, o);
       sun.castShadow = q.shadows;
+      sun.shadow.radius = q.soft === false ? 0 : 0.07;        // (softlight: metres of blur per metre from what casts it; 0: sharp)
+      if (SOFT) SOFT.set(q.sss !== false, scene);
       uRelief.value = q.relief === false ? 0 : 1; NM.set(q.relief !== false);
       scene.fog.far = Math.max(600, q.viewDist - 50);
       scene.fog.near = Math.min(300, q.viewDist * 0.2);
@@ -26012,9 +26127,10 @@ void main(){
     const size = new THREE.Vector2(), was = new THREE.Color();
     return {
       on: true, strength: 1, targets: { rtD, rtA, rtB }, uniform: uAO, mark,
-      // draw the scene for this camera with it (into the canvas)
-      render(camera) {
-        if (!this.on || !camera.isPerspectiveCamera) { uAO.z = 0; renderer.render(scene, camera); return; }
+      // draw the scene for this camera with it (into the canvas, or the target given)
+      render(camera, to) {
+        to = to || null;
+        if (!this.on || !camera.isPerspectiveCamera) { uAO.z = 0; renderer.setRenderTarget(to); renderer.render(scene, camera); renderer.setRenderTarget(null); return; }
         renderer.getDrawingBufferSize(size);
         const w = Math.max(2, size.x >> 1), h = Math.max(2, size.y >> 1);
         if (rtA.width !== w || rtA.height !== h) { rtD.setSize(w, h); rtA.setSize(w, h); rtB.setSize(w, h); }
@@ -26033,9 +26149,10 @@ void main(){
         camera.layers.mask = mask; camera.far = far; camera.updateProjectionMatrix(); scene.background = bg; scene.overrideMaterial = null;
         quad.material = aoMat; renderer.setRenderTarget(rtA); renderer.render(qs, qc);
         quad.material = blMat; renderer.setRenderTarget(rtB); renderer.render(qs, qc);
-        renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = sh; renderer.setClearColor(was, ca);
+        renderer.setRenderTarget(to); renderer.shadowMap.autoUpdate = sh; renderer.setClearColor(was, ca);
         uAO.set(w / size.x, h / size.y, this.strength, 0);
         renderer.render(scene, camera);                 // (its matrices were worked out for the depth pass)
+        renderer.setRenderTarget(null);
         scene.matrixWorldAutoUpdate = mu; uAO.z = 0;      // (the mirrors and anything else drawn go without)
       },
     };
@@ -26044,10 +26161,108 @@ void main(){
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
+<script>/* src/post.js */
+/* Hellcat Drive — from the light in the scene to the picture on the screen.
+   The scene is drawn into a buffer that can hold more than white. What glows in it - lamps, flames, hot metal, the sun and
+   its glints - spreads a soft halo (bloom), and then the whole picture goes through one ACES filmic curve, the way film takes
+   it: bright colours ease off towards white instead of stopping dead. (It used to go on each surface by itself, before the
+   smoke, glass and flames were laid over it.)
+   What glows is known, not guessed at from brightness: each solid surface writes how much of its light is its own into the
+   buffer's alpha, and smoke or glass in front covers it as it covers the rest. */
+(function (root) {
+  'use strict';
+  const VS = 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  // the buffer holds gamma-coded light, so everything see-through blends the way it always did - only it doesn't stop at 1
+  const CODE = `
+vec3 dec(vec3 c){ c = max(c, vec3(0.0)); return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(0.04045)))); }
+vec3 enc(vec3 c){ c = max(c, vec3(0.0)); return mix(1.055 * pow(c, vec3(0.41666)) - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }`;
+  // ACES, as three.js has it (Stephen Hill's fit), and the way back
+  const IN = [0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777], OUT = [1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602];
+  const mat = (m) => 'mat3(' + m.map((x) => x.toFixed(6)).join(', ') + ')';
+  const ACES = `
+vec3 aces(vec3 c){ vec3 v = ${mat(IN)} * (c / 0.6); v = (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081); return clamp(${mat(OUT)} * v, 0.0, 1.0); }`;
+
+  function create(THREE, renderer, scene, AO) {
+    const inv = (m) => new THREE.Matrix3().fromArray(m).invert().toArray();
+    const C = THREE.ShaderChunk, ext = renderer.extensions, HDR = ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float');
+    renderer.toneMapping = HDR ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping;
+    if (!HDR) root.HCPost.DISP = 'vec3 hcDisp(vec3 c){ return c; }';
+    if (HDR) {
+      C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', 'vec3 CustomToneMapping( vec3 color ) { return toneMappingExposure * color; }');
+      // (a screen or a gauge face is to come out the colour it was drawn: taken back through the curve that's to come)
+      C.colorspace_pars_fragment += `
+#ifdef HC_RAW
+vec3 hcBack(vec3 c){ vec3 y = clamp(${mat(inv(OUT))} * min(c, vec3(0.88)), 0.0, 0.9), a = 1.0 - 0.983729 * y, b = 0.0245786 - 0.4329510 * y, k = -0.000090537 - 0.238081 * y; return max(vec3(0.0), 0.6 * (${mat(inv(IN))} * ((-b + sqrt(max(b * b - 4.0 * a * k, 0.0))) / (2.0 * a)))); }
+#endif`;
+      C.tonemapping_fragment += '\n#ifdef HC_RAW\n\tgl_FragColor.rgb = hcBack( gl_FragColor.rgb );\n#endif';
+      C.opaque_fragment += `
+#if defined( OPAQUE ) && ( defined( STANDARD ) || defined( LAMBERT ) ) && !defined( HC_LIT )
+  { float hcE = max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)); gl_FragColor.a = 1.0 - clamp(hcE / max(max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), 1e-3), 0.0, 1.0); }
+#endif`;
+    }
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: HDR ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: 4, depthBuffer: true, generateMipmaps: false });
+    rt.texture.colorSpace = THREE.SRGBColorSpace; rt.texture.internalFormat = HDR ? 'RGBA16F' : 'RGBA8';
+    rt.isXRRenderTarget = true;           // (what tells three.js to finish its colours here as it would on the canvas)
+    const N = 6, lev = []; for (let i = 0; i < N; i++) lev.push(new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
+
+    const pass = (fs, u, o) => new THREE.ShaderMaterial(Object.assign({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending }, o || {}));
+    const first = pass(`uniform sampler2D tS; ${CODE}
+vec4 glow(vec2 uv){ vec4 t = texture2D(tS, uv); if (!(t.r + t.g + t.b + t.a < 1e4)) return vec4(0.0); vec3 c = min(dec(t.rgb), vec3(24.0)); float m = max(c.r, max(c.g, c.b)), e = clamp(1.0 - t.a, 0.0, 1.0);
+  c *= e * smoothstep(0.35, 1.6, m) + 0.4 * (1.0 - e) * max(0.0, m - 4.0) / max(m, 1e-3); return vec4(c, 1.0) / (1.0 + max(c.r, max(c.g, c.b))); }
+void main(){ vec2 p = 1.0 / vec2(textureSize(tS, 0)), uv = gl_FragCoord.xy * 2.0 * p;       // (each look weighed down by its brightness: one hot pixel doesn't twinkle)
+  vec4 s = glow(uv + p * vec2(-1, -1)) + glow(uv + p * vec2(1, -1)) + glow(uv + p * vec2(-1, 1)) + glow(uv + p * vec2(1, 1)); gl_FragColor = vec4(s.rgb / max(s.a, 1e-4), 1.0); }`, { tS: { value: rt.texture } });
+    const down = pass(`uniform sampler2D tS; uniform vec2 uS; void main(){ vec2 uv = gl_FragCoord.xy / uS, p = 1.0 / vec2(textureSize(tS, 0));
+  gl_FragColor = (texture2D(tS, uv) * 4.0 + texture2D(tS, uv + p) + texture2D(tS, uv - p) + texture2D(tS, uv + vec2(p.x, -p.y)) + texture2D(tS, uv - vec2(p.x, -p.y))) / 8.0; }`, { tS: { value: null }, uS: { value: new THREE.Vector2() } });
+    const up = pass(`uniform sampler2D tS; uniform vec2 uS; void main(){ vec2 uv = gl_FragCoord.xy / uS, p = 1.0 / vec2(textureSize(tS, 0)); vec2 q = vec2(p.x, -p.y) * 0.5, h = p * 0.5;
+  gl_FragColor = (texture2D(tS, uv + vec2(p.x, 0.0)) + texture2D(tS, uv - vec2(p.x, 0.0)) + texture2D(tS, uv + vec2(0.0, p.y)) + texture2D(tS, uv - vec2(0.0, p.y)) + 2.0 * (texture2D(tS, uv + h) + texture2D(tS, uv - h) + texture2D(tS, uv + q) + texture2D(tS, uv - q))) / 12.0; }`,
+      { tS: { value: null }, uS: { value: new THREE.Vector2() } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
+    const last = pass(`uniform sampler2D tS, tB; uniform float uB; ${CODE} ${ACES}
+void main(){ vec3 c = texelFetch(tS, ivec2(gl_FragCoord.xy), 0).rgb; if (!(c.r + c.g + c.b < 1e4)) c = vec3(0.0);
+  #ifdef HDR
+    c = dec(c); if (uB > 0.0) c += texture2D(tB, gl_FragCoord.xy / vec2(textureSize(tS, 0))).rgb * uB; c = enc(aces(c));
+    c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;      // (no bands in a night sky)
+  #endif
+  gl_FragColor = vec4(c, 1.0); }`, { tS: { value: rt.texture }, tB: { value: lev[0].texture }, uB: { value: 0 } }, { defines: HDR ? { HDR: '' } : {} });
+    const quad = new THREE.Mesh(new THREE.BufferGeometry(), null), qs = new THREE.Scene(), qc = new THREE.Camera();
+    quad.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); quad.frustumCulled = false; qs.add(quad);
+    const draw = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(qs, qc); };
+
+    // screens and gauge faces (materials that ask for no tone mapping): marked now and then, cars come and go
+    let n = 0; const seen = new WeakSet();
+    // (and what's added on to the picture - flames, a jet's fire, neon on the ground - takes the alpha down as it goes on: it glows)
+    const mark = () => scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isSprite) for (const m of [].concat(o.material)) if (m && !seen.has(m)) { seen.add(m);
+      if (m.blending === THREE.AdditiveBlending && !m.premultipliedAlpha) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
+      if (m.isMeshBasicMaterial && m.toneMapped === false && m.blending === THREE.NormalBlending) { m.defines = Object.assign({ HC_RAW: '' }, m.defines); m.needsUpdate = true; } } });
+    const size = new THREE.Vector2();
+    return {
+      on: true, strength: 0.42, HDR, targets: { rt, lev },
+      render(camera) {
+        renderer.getDrawingBufferSize(size); const w = size.x, h = size.y;
+        if (rt.width !== w || rt.height !== h) { rt.setSize(w, h); lev.forEach((t, i) => t.setSize(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1)))); }
+        if (HDR && n++ % 20 === 0) mark();
+        AO.render(camera, rt);
+        const sh = renderer.shadowMap.autoUpdate, ac = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false;
+        const bloom = HDR && this.on; last.uniforms.uB.value = bloom ? this.strength : 0;
+        if (bloom) {
+          draw(first, lev[0]);
+          for (let i = 1; i < N; i++) { down.uniforms.tS.value = lev[i - 1].texture; down.uniforms.uS.value.set(lev[i].width, lev[i].height); draw(down, lev[i]); }
+          for (let i = N - 2; i >= 0; i--) { up.uniforms.tS.value = lev[i + 1].texture; up.uniforms.uS.value.set(lev[i].width, lev[i].height); draw(up, lev[i]); }
+        }
+        draw(last, null); renderer.shadowMap.autoUpdate = sh; renderer.autoClear = ac;
+      },
+    };
+  }
+  // (for a shader that mixes its colours as they'll look on the screen, like the smoke's: laid out so they still do)
+  const DISP = 'vec3 hcDisp(vec3 c){ c = clamp(c, 0.0, 1.0); vec3 d = c * c; d *= d; d *= d; return c * 0.93 + 0.95 * d * d; }';
+  root.HCPost = { create, DISP };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
 <script>/* src/fx.js */
 /* Hellcat Drive — effects: burnout smoke & dust (instanced soft billboards), skid marks, exhaust flames. */
 (function (root) {
   'use strict';
+  const DISP = () => (root.HCPost ? root.HCPost.DISP : 'vec3 hcDisp(vec3 c){ return c; }');
 
   // Four billowing puffs, drawn once: each a heap of round lobes with smaller ones budding off them, like a cauliflower.
   // rg: which way the surface faces there (so the light can come from where the sun is), a: how thick it is.
@@ -26154,6 +26369,7 @@ float tyreHit(vec3 ro, vec3 rd, int k) {
   }
   return th;
 }
+${DISP()}
 void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
   // (it doesn't just fade: the wisps' noise eats it away from its thin parts in)
   float w = texture2D(uWisp, vNuv).r, d = t.a * (0.35 + 1.15 * w), er = 0.02 + 0.26 * vLit.z, a = min(1.0, smoothstep(er, er + (vShade < 0.0 ? 0.5 : 0.85), d) * vA * (vShade < 0.0 ? 1.35 : 1.15));   // (soot's denser)
@@ -26179,6 +26395,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
   vec3 col = base * (mix(uGnd, uAmb, 0.5 + 0.5 * n.y) * vLit.y + uLight * vLit.x * (0.92 * l + 1.1 * fwd * (0.35 + thin)) + vLamp * (0.6 + 0.4 * nz));
   gl_FragColor = vec4(col, a);
   #include <fog_fragment>
+  gl_FragColor.rgb = hcDisp(gl_FragColor.rgb);
 }`,
       });
       this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
@@ -26190,7 +26407,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
       this.veilU = { uCol: { value: new THREE.Color() }, uA: { value: 0 } };
       this.veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.veilU, transparent: true, depthTest: false, depthWrite: false,
         vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
-        fragmentShader: 'uniform vec3 uCol; uniform float uA; void main(){ gl_FragColor = vec4(uCol, uA); }' }));
+        fragmentShader: DISP() + ' uniform vec3 uCol; uniform float uA; void main(){ gl_FragColor = vec4(hcDisp(uCol), uA); }' }));
       this.veil.frustumCulled = false; this.veil.renderOrder = 6; this.veil.visible = false;
       this.mesh.add(this.veil);
       this.coverage = 0; this.budget = 1;
@@ -26453,7 +26670,7 @@ void main(){ float r = length(vP), age = vQ.x;
   vec3 c = mix(vec3(0.62, 0.07, 0.015), vec3(1.0, 0.4, 0.06), smoothstep(0.08, 0.42, t));
   c = mix(c, vec3(1.0, 0.8, 0.36), smoothstep(0.4, 0.75, t)); c = mix(c, vec3(1.0, 0.97, 0.88), smoothstep(0.72, 1.05, t));
   c = mix(c, vec3(0.35, 0.5, 1.0), 0.45 * smoothstep(0.16, 0.0, age) * smoothstep(0.25, 0.75, r));   // (blue where it leaves the pipe)
-  gl_FragColor = vec4(c * a, a * 0.62); }`;                          // (mostly added on, but it covers too: it has to show against a bright sky)
+  gl_FragColor = vec4(c * a * 0.82, a * 0.62); }`;                          // (mostly added on, but it covers too: it has to show against a bright sky)
   class Flames {
     // size: 1 for a big V8's pipes. light: a flash that lights the ground (only the player's own: a light joining the scene
     // recompiles every material)
@@ -26468,7 +26685,7 @@ void main(){ float r = length(vP), age = vQ.x;
       const at = (name, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
       this.iP = at('iP', 4); this.iQ = at('iQ', 4); this.iV = at('iV', 3); g.instanceCount = 0;
       this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: FLAME_V, fragmentShader: FLAME_F, transparent: true, depthWrite: false,
-        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
       this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.visible = false; parent.add(this.mesh);
       if (o.light) { this.light = new THREE.PointLight(0xff7a2a, 0, 8, 2); if (this.tips.length) this.light.position.copy(this.tips[0].p); parent.add(this.light); }
     }
@@ -26864,7 +27081,7 @@ void main(){ float r = length(vP), age = vQ.x;
     car: 'hellcat', fuel: 'e85', tree: 'pro', rollout: true, pullerEng: 'hemi4', dragClass: 'tf', kartClass: 'tag', mowerClass: 'bp',
     miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
     trans: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
-    viewDist: 1700, treeDensity: 1, shadows: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
+    viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
     map: 'country', rsMode: 'auto', airAssist: true, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
   let S;
@@ -26887,12 +27104,12 @@ void main(){ float r = length(vP), age = vQ.x;
 
   // ------------------------------------------------------------------ renderer / scene
   const canvas = $('gl');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(S.chaseFov, 1, 0.1, 6000);
   const AO = window.HCAO.create(THREE, renderer, scene); AO.on = S.ao !== false;      // (before any material compiles: it goes into three.js's own lighting)
+  const POST = window.HCPost.create(THREE, renderer, scene, AO); POST.on = S.bloom !== false;      // (bloom, then ACES tone mapping; smooth edges come from its buffer, not the canvas)
   function resize() {
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * S.resScale);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -26904,7 +27121,7 @@ void main(){ float r = length(vP), age = vQ.x;
   if (GMODES[S.map]) GMODES[S.map].set(S[GMODES[S.map].key] || null);
   W.setMap(S.map);
   const NMAP = NMAPS.get(THREE);
-  const world = WR.create(THREE, scene, W, { viewDist: S.viewDist, treeDensity: S.treeDensity, shadows: S.shadows, relief: S.relief });
+  const world = WR.create(THREE, scene, W, { viewDist: S.viewDist, treeDensity: S.treeDensity, shadows: S.shadows, soft: S.softShadows, sss: S.sss, relief: S.relief });
   world.setTime(S.time, renderer);
 
   // ------------------------------------------------------------------ vehicle
@@ -27573,7 +27790,7 @@ void main(){ float r = length(vP), age = vQ.x;
   const jetSize = () => clamp(Math.sqrt(tune.power), 0.75, 1.8) * ((STOCK.jet && STOCK.jet.size) || 1);   // (engine diameter against stock: airflow ~ area)
   // the model for any vehicle, from its id, its CARS entry and its (constructed) spec - the other players' cars in online
   // play are built by the same
-  const buildModel = (id, def, s, paint) => { const m = NMAP.dress(buildModelOf(id, def, s, paint)); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: id === 'bike' }) : m; };   // (its leather, rubber, castings ... given their normal maps)
+  const buildModel = (id, def, s, paint) => { const m = window.HCSoftLight.dress(THREE, NMAP.dress(buildModelOf(id, def, s, paint))); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: id === 'bike' }) : m; };   // (its leather, rubber, castings ... given their normal maps)
   function buildModelOf(id, def, s, paint) {
     const o = { variant: id === 'dragpak' ? 'dragpak' : id === 'demon' ? 'demon' : 'hellcat', paint, cgHeight: s.cgHeight, zOff: (s.cgToRear - s.cgToFront) / 2, cgToFront: s.cgToFront, cgToRear: s.cgToRear, trackF: s.trackF, trackR: s.trackR };
     if (id === 'tank') return TANKM.build(THREE, Object.assign(o, { wheelRadius: s.wheelRadius }));
@@ -28148,7 +28365,12 @@ void main(){ float r = length(vP), age = vQ.x;
     } else if (curTab === 'Graphics') {
       add(row('View distance', '', slider(900, 2600, 100, S.viewDist, (v) => v + ' m', (v) => { S.viewDist = v; world.setQuality({ viewDist: v }); })));
       add(row('Tree density', 'Applies to newly loaded areas', slider(0.2, 1, 0.1, S.treeDensity, (v) => Math.round(v * 100) + '%', (v) => { S.treeDensity = v; world.setQuality({ treeDensity: v }); world.rebuildAll(); })));
-      add(row('Shadows', '', seg([[true, 'On'], [false, 'Off']], S.shadows, (v) => { S.shadows = v; world.setQuality({ shadows: v }); })));
+      add(row('Shadows', 'Soft: sharp where a shadow touches what casts it, softer the further away that is. Sharp = faster',
+        seg([['soft', 'Soft'], ['sharp', 'Sharp'], ['off', 'Off']], !S.shadows ? 'off' : S.softShadows === false ? 'sharp' : 'soft', (v) => { S.shadows = v !== 'off'; if (S.shadows) S.softShadows = v === 'soft'; world.setQuality({ shadows: S.shadows, soft: S.softShadows }); })));
+      add(row('Subsurface scattering', 'Sunlight comes through leaves, cactus, flags and skin: trees glow at the edges with the sun behind them',
+        seg([[true, 'On'], [false, 'Off']], S.sss !== false, (v) => { S.sss = v; world.setQuality({ sss: v }); })));
+      add(row('Bloom', 'Headlights, brake lights, flames and the sun glow. Off = faster',
+        seg([[true, 'On'], [false, 'Off']], S.bloom !== false, (v) => { S.bloom = v; POST.on = v; })));
       add(row('Ambient occlusion', 'Soft shade where things crowd out the light from around them: under the car, in the wheel arches and seams, at the foot of a tree. Off = faster',
         seg([[true, 'On'], [false, 'Off']], S.ao !== false, (v) => { S.ao = v; AO.on = v; })));
       add(row('Surface detail', 'Bumps and grain in the ground, trees and rocks, and in the vehicles\' leather, rubber, plastic and metal. Off = faster',
@@ -30116,7 +30338,7 @@ void main(){ float r = length(vP), age = vQ.x;
   // (back in the room you were in after a reload - a new car, the host's map)
   if (S.netRoom) onlineJoin(S.netRoom, true);
 
-  window.__hc = { veh, input, world, car, flames, camera, scene, renderer, AO, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
+  window.__hc = { veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
   Object.assign(window.__hc, { VEH, buildModel, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });
@@ -30187,7 +30409,7 @@ void main(){ float r = length(vP), age = vQ.x;
       renderer.shadowMap.autoUpdate = true;
       m.mesh.visible = true;
     }
-    AO.render(G.debugCam || camera);
+    POST.render(G.debugCam || camera);
     frames++; fpsT += dt;
     if (fpsT > 1) { G.fps = frames / fpsT; frames = 0; fpsT = 0; }
   }

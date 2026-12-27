@@ -1,6 +1,7 @@
 /* Hellcat Drive — effects: burnout smoke & dust (instanced soft billboards), skid marks, exhaust flames. */
 (function (root) {
   'use strict';
+  const DISP = () => (root.HCPost ? root.HCPost.DISP : 'vec3 hcDisp(vec3 c){ return c; }');
 
   // Four billowing puffs, drawn once: each a heap of round lobes with smaller ones budding off them, like a cauliflower.
   // rg: which way the surface faces there (so the light can come from where the sun is), a: how thick it is.
@@ -107,6 +108,7 @@ float tyreHit(vec3 ro, vec3 rd, int k) {
   }
   return th;
 }
+${DISP()}
 void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
   // (it doesn't just fade: the wisps' noise eats it away from its thin parts in)
   float w = texture2D(uWisp, vNuv).r, d = t.a * (0.35 + 1.15 * w), er = 0.02 + 0.26 * vLit.z, a = min(1.0, smoothstep(er, er + (vShade < 0.0 ? 0.5 : 0.85), d) * vA * (vShade < 0.0 ? 1.35 : 1.15));   // (soot's denser)
@@ -132,6 +134,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
   vec3 col = base * (mix(uGnd, uAmb, 0.5 + 0.5 * n.y) * vLit.y + uLight * vLit.x * (0.92 * l + 1.1 * fwd * (0.35 + thin)) + vLamp * (0.6 + 0.4 * nz));
   gl_FragColor = vec4(col, a);
   #include <fog_fragment>
+  gl_FragColor.rgb = hcDisp(gl_FragColor.rgb);
 }`,
       });
       this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
@@ -143,7 +146,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
       this.veilU = { uCol: { value: new THREE.Color() }, uA: { value: 0 } };
       this.veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.veilU, transparent: true, depthTest: false, depthWrite: false,
         vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
-        fragmentShader: 'uniform vec3 uCol; uniform float uA; void main(){ gl_FragColor = vec4(uCol, uA); }' }));
+        fragmentShader: DISP() + ' uniform vec3 uCol; uniform float uA; void main(){ gl_FragColor = vec4(hcDisp(uCol), uA); }' }));
       this.veil.frustumCulled = false; this.veil.renderOrder = 6; this.veil.visible = false;
       this.mesh.add(this.veil);
       this.coverage = 0; this.budget = 1;
@@ -406,7 +409,7 @@ void main(){ float r = length(vP), age = vQ.x;
   vec3 c = mix(vec3(0.62, 0.07, 0.015), vec3(1.0, 0.4, 0.06), smoothstep(0.08, 0.42, t));
   c = mix(c, vec3(1.0, 0.8, 0.36), smoothstep(0.4, 0.75, t)); c = mix(c, vec3(1.0, 0.97, 0.88), smoothstep(0.72, 1.05, t));
   c = mix(c, vec3(0.35, 0.5, 1.0), 0.45 * smoothstep(0.16, 0.0, age) * smoothstep(0.25, 0.75, r));   // (blue where it leaves the pipe)
-  gl_FragColor = vec4(c * a, a * 0.62); }`;                          // (mostly added on, but it covers too: it has to show against a bright sky)
+  gl_FragColor = vec4(c * a * 0.82, a * 0.62); }`;                          // (mostly added on, but it covers too: it has to show against a bright sky)
   class Flames {
     // size: 1 for a big V8's pipes. light: a flash that lights the ground (only the player's own: a light joining the scene
     // recompiles every material)
@@ -421,7 +424,7 @@ void main(){ float r = length(vP), age = vQ.x;
       const at = (name, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
       this.iP = at('iP', 4); this.iQ = at('iQ', 4); this.iV = at('iV', 3); g.instanceCount = 0;
       this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: FLAME_V, fragmentShader: FLAME_F, transparent: true, depthWrite: false,
-        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
       this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.visible = false; parent.add(this.mesh);
       if (o.light) { this.light = new THREE.PointLight(0xff7a2a, 0, 8, 2); if (this.tips.length) this.light.position.copy(this.tips[0].p); parent.add(this.light); }
     }
