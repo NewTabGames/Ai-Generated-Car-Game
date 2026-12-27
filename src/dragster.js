@@ -814,6 +814,13 @@
       }
       return mergeGeos(list);
     })();
+    // the dirt tyres' tread: five rows of square knobs round the carcass, every other row half a step on, the outer ones over the shoulder
+    const knobGeo = (() => {
+      const list = [], N = 30, rows = 5, wd = TWR - 0.07;
+      for (let r = 0; r < rows; r++) for (let k = 0; k < N; k++) { const edge = r === 0 || r === rows - 1, b = new THREE.BoxGeometry(wd / rows * (edge ? 0.86 : 0.68), 0.032, 0.05); b.translate((r - (rows - 1) / 2) * wd / rows, RR + (edge ? 0.004 : 0.012), 0); b.rotateX((k + (r % 2) / 2) * Math.PI * 2 / N); list.push(b); }
+      return mergeGeos(list);
+    })();
+    M.dirtT = new THREE.MeshStandardMaterial({ map: sideTex(TF ? 'DIRT KNOBBY  ·  36 x 17.5-16' : 'DIRT KNOBBY  ·  34.5 x 17-16'), roughness: 0.92, metalness: 0 });
     function ribGeo(R, W, rr) {
       const h = W / 2, pts = [[rr + 0.004, -0.03], [rr + 0.03, -h + 0.012], [R - 0.035, -h], [R - 0.012, -h + 0.006]];
       for (let x = -h + 0.018, k = 0; x < h - 0.017; x += 0.013, k++) pts.push([k & 1 ? R - 0.011 : R, x]);
@@ -860,19 +867,19 @@
       const flip = new THREE.Group(); if (left) flip.rotation.y = Math.PI; corner.add(flip);
       const spin = new THREE.Group(); flip.add(spin);
       let tyre = null;
-      let stock, pkg;
+      let stock, pkg, dirt;
       if (frontW) {
-        stock = [add(spin, tyreFGeo, M.rubber, 0, 0, 0)]; pkg = [add(spin, ribF, M.rubber, 0, 0, 0)]; frontRim(spin);
+        stock = [add(spin, tyreFGeo, M.rubber, 0, 0, 0)]; pkg = [add(spin, ribF, M.rubber, 0, 0, 0)]; dirt = pkg; frontRim(spin);
         add(flip, new THREE.BoxGeometry(0.05, 0.08, 0.06), M.polish, -0.06, 0, 0);          // spindle
         // steering arm, spindle back to the tie rod's end (it ended in mid-air 4 cm behind the spindle). On the corner, not
         // the flip, so it points rearward on both sides
         add(corner, new THREE.BoxGeometry(0.016, 0.016, 0.06), M.polish, -side * (FC ? 0.086 : 0.078), -0.04, 0.05);
       } else {
         tyre = add(spin, slickGeo, M.slick, 0, 0, 0); rearRim(spin);
-        stock = [tyre]; pkg = [add(spin, slickGeo, M.paddle, 0, 0, 0), add(spin, paddleGeo, M.rubber, 0, 0, 0)];
+        stock = [tyre]; pkg = [add(spin, slickGeo, M.paddle, 0, 0, 0), add(spin, paddleGeo, M.rubber, 0, 0, 0)]; dirt = [add(spin, slickGeo, M.dirtT, 0, 0, 0), add(spin, knobGeo, M.rubber, 0, 0, 0)];
       }
-      for (const m of pkg) m.visible = false;
-      wheels.push({ corner, flip, spin, left, front: frontW, side, tyre, growMax: GROW, stock, pkg });
+      for (const m of pkg.concat(dirt)) m.visible = false;
+      wheels.push({ corner, flip, spin, left, front: frontW, side, tyre, growMax: GROW, stock, pkg, dirt });
     }
     // front axle through the nose, tie rod (the Funny Car's shows through its wheel openings: its wheels hung on nothing)
     {
@@ -926,8 +933,8 @@
     function setTransmission() {}
     function setTires(front, rear) {
       for (const w of wheels) {
-        const on = /^(paddle|sandRib)/.test(w.front ? front : rear);
-        for (const m of w.stock) m.visible = !on; for (const m of w.pkg) m.visible = on;
+        const t = w.front ? front : rear, set = /^(paddle|sandRib)/.test(t) ? w.pkg : /^dirt/.test(t) ? w.dirt : w.stock;
+        for (const m of w.stock.concat(w.pkg, w.dirt)) m.visible = set.includes(m);
       }
     }
     // parachutes: out = deployed, infl 0..1 (from the physics), t = seconds since the pins were pulled. Two canopies

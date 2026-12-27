@@ -702,12 +702,30 @@
   const trackCache = {};
   /** Nearest point of the current track's centre line: d (unsigned distance), sd (signed: + to the right, driving it the
    *  right way), s (distance along it from the start line), tx / tz (its direction there), i (segment) */
-  function trackQuery(x, z, out) {
+  // (fine: asked all the time, for the wheels - then each 4 m square remembers which of the pieces round it can be the nearest
+  // to anywhere in it, a handful instead of a hundred. The answer's the same)
+  const FINE = 4, FINE_R = 2 * FINE * Math.SQRT1_2 + 1e-6;
+  function fineList(T, x, z) {
+    const a = Math.floor(x / FINE), b = Math.floor(z / FINE), key = (a + 131072) * 262144 + (b + 131072), M = T.fine || (T.fine = new Map()); let l = M.get(key);
+    if (l !== undefined) return l;
+    const all = T.grid.get((Math.floor(x / TRK_CELL) + 32768) * 65536 + (Math.floor(z / TRK_CELL) + 32768)); l = null;
+    if (all) {
+      const cx = (a + 0.5) * FINE, cz = (b + 0.5) * FINE, D = []; let lo = 1e18;
+      for (let k = 0; k < all.length; k++) {
+        const i = all[k], j = i + 1 === T.n ? 0 : i + 1, ax = T.x[i], az = T.z[i], dx = T.x[j] - ax, dz = T.z[j] - az; let t = ((cx - ax) * dx + (cz - az) * dz) / (dx * dx + dz * dz); t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const d = Math.hypot(cx - ax - dx * t, cz - az - dz * t); D.push(d); if (d < lo) lo = d;
+      }
+      l = all.filter((i, k) => D[k] <= lo + FINE_R);
+    }
+    if (M.size > 50000) M.clear();
+    M.set(key, l); return l;
+  }
+  function trackQuery(x, z, out, fine) {
     out = out || {};
     const T = TRK;
     out.d = 1e4; out.sd = 1e4; out.s = 0; out.i = -1; out.tx = 0; out.tz = -1;
     if (!T) return out;
-    const list = T.grid.get((Math.floor(x / TRK_CELL) + 32768) * 65536 + (Math.floor(z / TRK_CELL) + 32768));
+    const list = fine ? fineList(T, x, z) : T.grid.get((Math.floor(x / TRK_CELL) + 32768) * 65536 + (Math.floor(z / TRK_CELL) + 32768));
     if (!list) return out;
     let best = 1e18, bi = -1, bt = 0;
     for (let k = 0; k < list.length; k++) {
@@ -2161,14 +2179,18 @@
 
   // physics-grid height cache (LOD0 grid vertices)
   const gridCache = new Map();
+  // (in front of it, the last height asked for at each of 65,536 places: a look in an array, not in a map)
+  const ghK = new Float64Array(65536).fill(-1), ghH = new Float64Array(65536);
   function gridHeight(ix, iz) {
-    const key = (ix + 1048576) * 2097152 + (iz + 1048576);
+    const key = (ix + 1048576) * 2097152 + (iz + 1048576), at = (Math.imul(ix, 73856093) ^ Math.imul(iz, 19349663)) & 65535;
+    if (ghK[at] === key) return ghH[at];
     let h = gridCache.get(key);
     if (h === undefined) {
       h = terrainHeight(ix * C.GRID, iz * C.GRID);
       if (gridCache.size > 60000) gridCache.clear();
       gridCache.set(key, h);
     }
+    ghK[at] = key; ghH[at] = h;
     return h;
   }
 
@@ -2216,7 +2238,7 @@
       // an offroad course: dunes all sand; the forest's dirt with mud holes in the dips; the desert's hardpack with sandy
       // washes across it, gravel at its edges, sand and gravel patches off it; the bog mud but for firm dirt over the
       // rises; the mountain's gravel, grass off it but gravel and scree on the steep bits
-      const q = trackQuery(x, z, _gtq), d = q.d, hw = TRK.W / 2, b = TRK.biome, zn = q.i >= 0 ? TRK.zone[q.i] : 0, nz = nDet(x * 0.05 + 40, z * 0.05);
+      const q = trackQuery(x, z, _gtq, true), d = q.d, hw = TRK.W / 2, b = TRK.biome, zn = q.i >= 0 ? TRK.zone[q.i] : 0, nz = nDet(x * 0.05 + 40, z * 0.05);
       out.roadD = d;
       if (d < hw + 0.4) out.surface = b === 'dunes' ? 6 : b === 'forest' ? (zn === 1 ? 4 : 3) : b === 'desert' ? (zn === 2 ? 6 : 3) : b === 'mud' ? (zn === 3 ? 3 : 4) : 1;
       else if (b === 'dunes') out.surface = 6;
@@ -2228,7 +2250,7 @@
     }
     if (TRK) {
       // rally stages: a gravel road (with a strip of loose stuff along its edges); the mower course: dirt. Grass or dirt off it
-      const d = trackQuery(x, z, _gtq).d;
+      const d = trackQuery(x, z, _gtq, true).d;
       out.roadD = d;
       out.surface = TRK.kind === 'mow' ? (d < TRK.W / 2 ? 3 : 2) : d < TRK.W / 2 + 0.6 ? 1 : nDet(x * 0.05 + 40, z * 0.05) > 0.45 ? 3 : 2;
       return out;
@@ -2749,7 +2771,7 @@
     C.MUD_K = MAP === 'offroad' ? 0.6 : 1;         // (the mud on an offroad course: its grip and drag against the surface table's)
     trkPropList = null;
     jumpCache.clear();
-    roadCache.clear(); gridCache.clear(); propCache.clear(); rampCache.clear(); spawnRampV = undefined;
+    roadCache.clear(); gridCache.clear(); ghK.fill(-1); propCache.clear(); rampCache.clear(); spawnRampV = undefined;
   }
   const W = {
     setMap, get map() { return MAP; }, get prep() { return PREP; }, get track() { return TRK; },
@@ -3324,6 +3346,10 @@
   // (sandKx) and sideways (sandKy), and its rolling drag there (sandCrr). A narrow, hard tyre digs in and ploughs, a wide
   // soft one floats on top - the drag defaults from the tread width; the tyres made for sand set their own (paddles
   // scoop it, ribbed fronts steer in it)
+  // (the dragsters' dirt tyres, for anywhere off the pavement that isn't sand: the paddle tyre's carcass with a tread of square
+  // knobs, and rib fronts that bite. Not the paddles' shove, but they hold sideways, and roll on hard ground)
+  for (const [k, from, nm] of [['dirtTF', 'paddleTF', '36x17.5-16 knobbed dirt tyres'], ['dirtTA', 'paddleTA', '34.5x17-16 knobbed dirt tyres']]) TIRES[k] = Object.assign({}, TIRES[from], { name: nm, short: 'Dirt knobbies', muX: 0.95, muY: 0.8, loose: 2.6, looseY: 1.75, looseKx: [1, 1, 1, 1, 1.05, 1], sandKx: 0.95, sandKy: 0.9, sandCrr: 0.9, kappaPeak: 0.2, crr: [1.3, 1.1, 1.1, 1, 1, 1.3] });
+  for (const [k, from] of [['dirtRib', 'sandRib'], ['dirtRibFC', 'sandRibFC']]) TIRES[k] = Object.assign({}, TIRES[from], { name: 'Ribbed dirt fronts', short: 'Dirt ribs', loose: 1.6, sandKy: 1.1 });
   for (const t of Object.values(TIRES)) {
     const kx = t.sandKx !== undefined ? t.sandKx : 0.9, ky = t.sandKy !== undefined ? t.sandKy : 0.9;
     const cr = t.sandCrr !== undefined ? t.sandCrr : clamp(0.26 / (t.width || 0.25), 0.55, 2.4);
@@ -3358,6 +3384,7 @@
   // its dune tyres)
   function OFFROAD_PKG(car, cls, kind) {
     if (car === 'puller') return { front: 'tractorFrontLug', rear: 'pullingR2' };
+    if (car === 'dragster' && kind === 'knobby') return { front: cls === 'fc' ? 'dirtRibFC' : 'dirtRib', rear: cls === 'tad' ? 'dirtTA' : 'dirtTF' };
     if (car === 'dragster') return cls === 'tad' ? { front: 'sandRib', rear: 'paddleTA' } : { front: cls === 'fc' ? 'sandRibFC' : 'sandRib', rear: 'paddleTF' };
     if (car === 'monster' || car === 'avenger' || car === 'firetruck') return { front: 'monsterMud', rear: 'monsterMud' };
     if (car === 'trophy') return kind === 'paddle' ? { front: 'ttRib', rear: 'ttPaddle' } : { front: 'ttMud', rear: 'ttMud' };
@@ -3438,6 +3465,7 @@
       this.transType = 'auto';
       this.useClutchPedal = false;
       this.low = 0;           // (0-1: how much of the tyres' pull doesn't tip it - God's car, when it's catching you)
+      this.edgeR = 1;         // (and of that, the back's share: a computer driver sideways on purpose has less there)
       this.edgeG = 1;         // (of that, the grip: less for something tall, which would only fall over with it)
       this.edge = 1;          // (more grip and power than its spec has: the top computer drivers' cars)
       this.tcMode = 1;        // 0 Street, 1 Sport, 2 Track, 3 Off  (Hellcat ESC/TC modes)
@@ -4178,7 +4206,7 @@
         const loadF = clamp(1 - s.loadSens * (Fzn / s.Fz0 - 1), 0.72, 1.18);
         // burnout in a dragster (no front brakes to hold it): the slicks come out of the water box wet and spin up
         const wet = s.burnoutWet && this.lineLockActive && !w.front ? s.burnoutWet : 1;
-        const mu = s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * loadF * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edgeG * wet;
+        const mu = s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * loadF * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edgeG * (w.front ? 1 : this.edgeR) * wet;
         const loose = (w.surface >= 1 && w.surface <= 4) || w.surface === 6;
         let Fxt = 0, Fyt = 0;
         if (rho > 1e-7) {
@@ -5395,7 +5423,8 @@
     // our footprint (centre cx, cz; right rX, rZ; back bX, bZ; half sizes hw, hl) against another car's box: the axis of
     // least overlap of the four is the contact normal (from us towards it); the contact point is midway between the two
     // boxes' nearest points along it - the middle of a face when a face meets it square (no made-up spin from a corner)
-    _carBox(b, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22) {
+    // (b: its shape; ob: the car it's part of)
+    _carBox(ob, b, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22) {
       const dx = b.x - cx, dz = b.z - cz, ux = b.c, uz = -b.s, wx = b.s, wz = b.c;
       const AX = [rX, bX, ux, wx], AZ = [rZ, bZ, uz, wz];
       let best = 1e9, nx = 0, nz = 0;
@@ -5411,7 +5440,7 @@
       const r1 = pick(rX * nx + rZ * nz), b1 = pick(bX * nx + bZ * nz), u2 = pick(-(ux * nx + uz * nz)), w2 = pick(-(wx * nx + wz * nz));
       const px = 0.5 * (cx + r1 * hw * rX + b1 * hl * bX + b.x + u2 * b.hx * ux + w2 * b.hz * wx);
       const pz = 0.5 * (cz + r1 * hw * rZ + b1 * hl * bZ + b.z + u2 * b.hx * uz + w2 * b.hz * wz);
-      this._resolveContact(nx, nz, Math.min(best, 0.5), px, pz, m00, m20, m02, m22, b);
+      this._resolveContact(nx, nz, Math.min(best, 0.5), px, pz, m00, m20, m02, m22, ob);
     }
 
     _obstacles(m00, m20, m02, m22) {
@@ -5445,7 +5474,19 @@
       for (const b of this._boxes) {
         // (another player's car: two boxes the same size meet corner-on-edge, and the corner test read a rear-end hit as a
         // sliver of sideways overlap - the hit car never moved. Separating axes instead: the real direction and depth)
-        if (b.m) { this._carBox(b, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22); continue; }
+        if (b.m) {
+          // (something with room to drive under it - the Sandcrawler - is only solid where its track units are, to a car low
+          // enough to go under its belly; to anything taller, all of it)
+          const P = b.solid && s.cgHeight + s.bodyTop < b.clear ? b.solid : null, Q = s.solid && b.h !== undefined && b.h < s.clear ? s.solid : null, n = P ? P.length : 1, m = Q ? Q.length : 1;
+          if (!P && !Q) { this._carBox(b, b, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22); continue; }
+          const wx = b.s, wz = b.c, ox = b.x + wx * (b.zc || 0), oz = b.z + wz * (b.zc || 0), t = this._part || (this._part = {});
+          for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+            let g = b; if (P) { const p = P[i]; g = t; t.c = b.c; t.s = b.s; t.x = ox - p[0] * b.c - p[1] * wx; t.z = oz + p[0] * b.s - p[1] * wz; t.hx = p[2]; t.hz = p[3]; }
+            if (Q) { const q = Q[j]; this._carBox(b, g, this.px + rX * q[0] + bX * q[1], this.pz + rZ * q[0] + bZ * q[1], rX, rZ, bX, bZ, q[2], q[3], m00, m20, m02, m22); }
+            else this._carBox(b, g, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22);
+          }
+          continue;
+        }
         // car corners inside building box
         let best = null;
         for (let sx = -1; sx <= 1; sx += 2) for (let sz = -1; sz <= 1; sz += 2) {
@@ -6106,27 +6147,30 @@
   // wide-track kit (the wheels on long stub axles, 0.83 m apart) that keeps all four down to ~0.75 g, and a stabiliser
   // caster on an arm out each side, 1.5 m apart and an inch off the ground: past that it leans a few degrees onto the
   // outside one and the tyres slide before it can roll
-  CARS.scooter = { name: 'Turbo Scooter 3000', short: 'Turbo Scooter', car: '100 kW ELECTRIC', hp: 134, tq: 162, cc: true, kbLat: 7, spec: {
+  CARS.scooter = { name: 'Turbo Scooter 3000', short: 'Turbo Scooter', car: '100 kW ELECTRIC', hp: 134, tq: 162, cc: true, kbLat: 8.75, spec: {
     name: 'Turbo Scooter 3000',
-    mass: 215, Ipitch: 45, Iyaw: 36, Iroll: 30, cgHeight: 0.57, wheelbase: 1.1, frontWeight: 0.48,
+    // (the battery and motor slung under the floor: a fifth lower than the seat would have it, it takes 25 % more to tip it
+    // over; and 25 % more grip with it)
+    mass: 215, Ipitch: 45, Iyaw: 36, Iroll: 30, cgHeight: 0.456, gripScale: 1.25, wheelbase: 1.1, frontWeight: 0.54,
     trackF: 0.8, trackR: 0.86, wheelRadius: 0.13, wheelInertiaF: 0.02, wheelInertiaR: 0.04,
     frontTire: 'scooter10', rearTire: 'scooter10', Fz0: 900, loadSens: 0.1,
     springF: 30000, springR: 30000, dampBumpF: 900, dampRebF: 1100, dampBumpR: 1100, dampRebR: 1300,
-    arbF: 12000, arbR: 0, travelUp: 0.03, travelDown: 0.03, suspS0: 0.06, rearToe: 0.004,
+    // (its roll held at the back: held at the front, the outside front tyre was overloaded and it ran wide of every corner)
+    arbF: 1500, arbR: 5000, travelUp: 0.03, travelDown: 0.03, suspS0: 0.06, rearToe: 0.004,
     // (and a yaw-rate stability control in the motor controller, braking a wheel: on so short a wheelbase a quick
     // flick of the wheel otherwise swaps its ends)
     brakeTorqueF: 80, brakeTorqueR: 100, handbrakeTorque: 100, noABS: true,
-    maxSteer: 0.6, steerRate: 3, steerRatio: 5, ackermann: 0.6,
+    maxSteer: 0.6, steerRate: 3.5, steerRatio: 5, ackermann: 0.6,
     electric: true, idleRpm: 0, limiterRpm: 10000, redlineRpm: 10000, shiftRpm: 11000, engineInertia: 0.03, fricA: 1, fricB: 1.6, starterTorque: 0,
     torqueCurve: evCurve(220, 100, 10000), boostMax: 0, popScale: 0,
     autoRatios: [1], autoRev: 1, autoFinal: 2.42, engineTc: true, noCoastBlip: true,
     dragClutch: EV_CLUTCH, lsdPreload: 6, lsdRamp: 0, driveEff: 0.92,
     wheelieBar: { len: 0.32, clr: 0.08, halfW: 0.18, r: 0.04, k: 150000, damp: 5000, Fmax: 5000 }, wheelieCtl: 1,
     // (the casters: 4 in wheels, 0.74 m out each side beside the CG, their bottoms 3 cm off the ground)
-    outriggers: { pts: ccPts(0.57, 0.48, 1.1, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
+    outriggers: { pts: ccPts(0.456, 0.48, 1.1, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
     CdA: 0.68, bodyK: 60000, bodyC: 3000, bodyMu: 0.5,
-    bodyHalfW: 0.32, bodyFront: -0.95, bodyRear: 0.6, bodyBottom: -0.5, bodyTop: 0.9,
-    bodyPts: ccPts(0.57, 0.48, 1.1, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
+    bodyHalfW: 0.32, bodyFront: -0.95, bodyRear: 0.6, bodyBottom: -0.386, bodyTop: 1.014,
+    bodyPts: ccPts(0.456, 0.48, 1.1, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
       .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9]])),
   } };
   // Razors Edge: the game's Halloween special after the Lo Res Car - a golf cart's chassis under a long faceted body of
@@ -6713,6 +6757,8 @@
     bodyHalfW: 7.6, bodyFront: -21.1, bodyRear: 15.7, bodyBottom: -2.9, bodyTop: 13.5, bodyPts: scPts, bodyK: 3e8, bodyC: 3e7, bodyFricC: 3e7,
     // (colReach: how far round it to look for things to hit - it's 37 m long; flattens: trees and posts go down under it)
     colReach: 24, flattens: true,
+    // (solid: its four track units, [x, z, half width, half length] from its middle of mass; clear: the belly's height)
+    solid: [[-5.3, -7.43, 1.95, 4.7], [5.3, -7.43, 1.95, 4.7], [-5.3, 6.07, 1.95, 8.0], [5.3, 6.07, 1.95, 8.0]], clear: 3.5,
     // (the track units: the front pair's flat run 6 m long, the back pair's 12.6 m - the belt round 1.7 m sprockets beyond)
     trackEnv: [3.0, 6.3],
   } };
@@ -7260,7 +7306,7 @@
     s.arbF = b.arbF * t.stiff * mr; s.arbR = b.arbR * t.stiff * mr;
     s.dampBumpF = b.dampBumpF * dk; s.dampRebF = b.dampRebF * dk; s.dampBumpR = b.dampBumpR * dk; s.dampRebR = b.dampRebR * dk;
     // (the tuned downforce - lb at 150 mph - on top of what the car is built with: rally cars, the jet cart)
-    s.gripScale = t.grip; s.tyrePerfect = !!t.tyreTemp; s.ClA = (b.ClA || 0) + t.downforce * 4.448 / (0.5 * 1.225 * 67.06 * 67.06);
+    s.gripScale = t.grip * (b.gripScale || 1); s.tyrePerfect = !!t.tyreTemp; s.ClA = (b.ClA || 0) + t.downforce * 4.448 / (0.5 * 1.225 * 67.06 * 67.06);
     s.CdA = b.CdA * t.drag;
     s.brakeTorqueF = b.brakeTorqueF * t.brakes; s.brakeTorqueR = b.brakeTorqueR * t.brakes; s.handbrakeTorque = b.handbrakeTorque * t.brakes;
     s.maxSteer = b.maxSteer * t.steer;
@@ -7307,6 +7353,57 @@
 (function () {
   'use strict';
   const OFF = 30;                // (the layer no camera looks at)
+  // (what a car's fixed parts throw their shadow with, and lie in the depth pass as: all of them in one mesh whatever they're
+  // made of. Never drawn itself - its material only shows while the shadow map's being made)
+  let SHADE = null;
+  const shade = (THREE, side) => (SHADE = SHADE || [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ visible: false, side: s })))[side];
+  function hook(renderer) { const sm = renderer.shadowMap, was = sm.render; sm.render = function () { if (SHADE) for (const m of SHADE) m.visible = true; try { return was.apply(this, arguments); } finally { if (SHADE) for (const m of SHADE) m.visible = false; } }; }
+  // one mesh of nothing but positions out of L [{ g: geometry, m: where it goes (none: where it is) }]
+  function shadeMesh(THREE, L, side, cast) {
+    let nv = 0, ni = 0; for (const { g } of L) { const c = g.attributes.position.count; nv += c; ni += g.index ? g.index.count : c; }
+    const pos = new Float32Array(nv * 3), idx = new Uint32Array(ni), v = new THREE.Vector3(); let at = 0, ii = 0;
+    for (const { g, m } of L) {
+      const p = g.attributes.position, n = g.index ? g.index.count : p.count, i0 = ii;
+      if (m) for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); pos[(at + i) * 3] = v.x; pos[(at + i) * 3 + 1] = v.y; pos[(at + i) * 3 + 2] = v.z; } else pos.set(p.array, at * 3);
+      for (let i = 0; i < n; i++) idx[ii++] = at + (g.index ? g.index.getX(i) : i);
+      if (m && m.determinant() < 0) for (let i = i0; i + 2 < ii; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+      at += p.count;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, shade(THREE, side)); mesh.castShadow = cast; mesh.matrixAutoUpdate = false; mesh.userData.batch = { shade: true, cast }; return mesh;
+  }
+  const shadeable = (mt) => !mt.alphaTest && !mt.alphaMap && mt.shadowSide == null && mt.depthWrite && mt.colorWrite && mt.visible;
+  // Your own car: drawn as it is, every part by itself, but its shadow and its place in the depth pass come from its fixed parts
+  // in one mesh each. What's fixed is found out by watching it: learn() a few times, then build(); check() now and again
+  // finds anything that's moved or been swapped since and gives it its own shadow back (true: so much that it wants doing again)
+  function own(THREE, model) {
+    const root = model.root, anchors = new Set([root]), M4 = THREE.Matrix4, moves = new Set(), t = new M4();
+    for (const w of model.wheels || []) if (w) { if (w.corner) anchors.add(w.corner); if (w.spin) anchors.add(w.spin); }
+    const all = []; root.traverse((o) => {
+      const g = o.geometry, m = o.material; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || anchors.has(o) || !g || !m || Array.isArray(m) || m.transparent || m.isShaderMaterial || !g.attributes.position || g.attributes.position.isInterleavedBufferAttribute || o.customDepthMaterial || g.drawRange.start || g.drawRange.count !== Infinity || !shadeable(m)) return;
+      let p = o.parent; while (p && !anchors.has(p)) p = p.parent; if (p) all.push({ o, a: p, m: new M4(), v: false, cast: o.castShadow });
+    });
+    const shown = (o) => { for (let p = o; p && p !== root; p = p.parent) if (!p.visible) return false; return true; };
+    const each = (f) => { const inv = new Map(); for (const a of anchors) inv.set(a, new M4().copy(a.matrixWorld).invert()); for (const e of all) f(e, t.multiplyMatrices(inv.get(e.a), e.o.matrixWorld), shown(e.o)); };
+    const same = (a, b) => { for (let i = 0; i < 16; i++) if (Math.abs(a.elements[i] - b.elements[i]) > 2e-3) return false; return true; };
+    const out = { on: false, built: false, shade: [], parts: [], all }; let first = true;
+    out.learn = () => { root.updateMatrixWorld(); each((e, m, v) => { if (!first && (v !== e.v || !same(m, e.m))) moves.add(e); e.m.copy(m); e.v = v; }); first = false; };
+    out.build = () => {
+      const S = new Map(); for (const e of all) if (e.v && !moves.has(e)) { const side = e.o.material.side, k = e.a.uuid + side + e.cast; (S.get(k) || S.set(k, { a: e.a, side, cast: e.cast, L: [] }).get(k)).L.push(e); }
+      for (const { a, side, cast, L } of S.values()) { if (L.length < 2) continue; const m = shadeMesh(THREE, L.map((e) => ({ g: e.o.geometry, m: e.m })), side, cast); a.add(m); out.shade.push(m); out.parts.push(...L); }
+      out.built = true; out.use(true);
+    };
+    out.use = (on) => { if (on === out.on) return false; out.on = on; for (const m of out.shade) { m.visible = on; m.castShadow = on && m.userData.batch.cast; } for (const e of out.parts) { e.o.userData.shaded = on; e.o.castShadow = e.cast && !on; } return true; };
+    out.check = () => {
+      root.updateMatrixWorld(); const odd = new Set(); let seen = 0;
+      // (moved: left out from now on. Shown or hidden - other tyres, another view: only noted, and done again if there's much of it)
+      each((e, m, v) => { if (v !== e.v) { odd.add(e); e.v = v; e.m.copy(m); seen++; } else if (v && !same(m, e.m)) { odd.add(e); moves.add(e); } }); if (!odd.size) return false;
+      const P = out.parts.filter((e) => odd.has(e)); if (seen > 8) { out.undo(); out.build(); return true; }
+      for (const e of P) { e.o.userData.shaded = false; e.o.castShadow = e.cast; } if (P.length) out.parts = out.parts.filter((e) => !odd.has(e)); return false;
+    };
+    out.undo = () => { out.use(false); for (const m of out.shade) { m.parent.remove(m); m.geometry.dispose(); } out.shade = []; out.parts = []; out.built = false; };
+    return out;
+  }
   function make(THREE, model, exercise) {
     const root = model.root, anchors = new Set([root]), M4 = THREE.Matrix4;
     for (const w of model.wheels || []) if (w) { if (w.corner) anchors.add(w.corner); if (w.spin) anchors.add(w.spin); }
@@ -7332,7 +7429,7 @@
       if (!g.boundingSphere) g.computeBoundingSphere();
       (sets.get(key) || sets.set(key, []).get(key)).push({ o: e.o, a: e.a, m: base[i].m, r: g.boundingSphere.radius * base[i].m.getMaxScaleOnAxis() });
     });
-    const out = { meshes: [], hid: [], moves: moves.size };
+    const out = { meshes: [], hid: [], moves: moves.size, shade: [] }, casts = new Map();
     for (const S of sets.values()) {
       if (S.length < 2) continue;
       S.sort((a, b) => b.r - a.r);                // (biggest first: far off, only the first so many of them are drawn)
@@ -7357,22 +7454,28 @@
       geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, S[0].o.material); mesh.castShadow = S[0].o.castShadow; mesh.receiveShadow = S[0].o.receiveShadow; mesh.matrixAutoUpdate = false; mesh.userData.batch = { far, all: ni, cast: mesh.castShadow };
       S[0].a.add(mesh); out.meshes.push(mesh);
+      const mt = mesh.material; if (shadeable(mt)) { const k = S[0].a.uuid + mt.side + mesh.castShadow; (casts.get(k) || casts.set(k, { a: S[0].a, side: mt.side, cast: mesh.castShadow, L: [] }).get(k)).L.push(mesh); }
       for (const e of S) { e.o.layers.set(OFF); e.o.matrixWorldAutoUpdate = false; out.hid.push(e.o); }
+    }
+    for (const { a, side, cast, L } of casts.values()) {
+      for (const m of L) { m.castShadow = false; m.userData.batch.cast = false; m.userData.shaded = true; }
+      const mesh = shadeMesh(THREE, L.map((m) => ({ g: m.geometry })), side, cast); a.add(mesh); out.shade.push(mesh);
     }
     // the rest of it, for a car a long way off: the small bits left over
     out.loose = []; const gone = new Set(out.hid), sc = new THREE.Vector3(); root.traverse((o) => { if (!o.isMesh || gone.has(o) || o.userData.batch || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.getWorldScale(sc); out.loose.push({ o, r: o.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z), c: o.castShadow }); });
     out.level = -1;
-    // 0: all of it; 1: no shadow; 2: no shadow and none of the small parts
+    // 0: all of it; 1: the bits that move throw no shadow; 2: no shadow at all; 3: none of the small parts either
     out.detail = (n) => {
       if (n === out.level) return; out.level = n;
-      for (const m of out.meshes) { const u = m.userData.batch; m.castShadow = u.cast && !n; m.geometry.setDrawRange(0, n > 1 ? u.far : Infinity); m.visible = n < 2 || u.far > 0; }
-      for (const e of out.loose) { e.o.castShadow = e.c && !n; e.o.layers.set(n > 1 && e.r < 0.16 ? OFF : 0); }
+      for (const m of out.meshes) { const u = m.userData.batch; m.castShadow = u.cast && n < 2; m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); m.visible = n < 3 || u.far > 0; }
+      for (const m of out.shade) m.castShadow = n < 2 && m.userData.batch.cast;
+      for (const e of out.loose) { e.o.castShadow = e.c && !n && e.r > 0.14; e.o.userData.shaded = n > 0 && e.r < 0.3; e.o.layers.set(n > 2 && e.r < 0.16 ? OFF : 0); }
     };
     // back to how it was (new paint can mean new materials)
-    out.undo = () => { out.detail(0); for (const m of out.meshes) { m.parent.remove(m); m.geometry.dispose(); } for (const o of out.hid) { o.layers.set(0); o.matrixWorldAutoUpdate = true; } out.meshes = []; out.hid = []; };
+    out.undo = () => { out.detail(0); for (const m of out.meshes.concat(out.shade)) { m.parent.remove(m); m.geometry.dispose(); } for (const o of out.hid) { o.layers.set(0); o.matrixWorldAutoUpdate = true; } out.meshes = []; out.shade = []; out.hid = []; };
     return out;
   }
-  const api = { make };
+  const api = { make, own, hook };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else window.HCBatch = api;
 })();
 
@@ -7396,16 +7499,16 @@
   // swerve takes it, m; wob: how much it wanders about; once: the reverses it's sure to do in a race; sulk: how often a hit
   // makes it give up and reset. foul: how likely it is, each time you're in reach, to have a go at you - getting in your way, or a PIT manoeuvre. edge: that much more grip and power than yours (from Hard up). exit: how much of the gas it dares use while still turning. From Hard up it only reverses or resets when there's no other way to get going again
   const LEVELS = {
-    baby: { name: 'Baby', corner: 0.77, brake: 0.5, gas: 0.86, cap: 0.86, line: 0, rt: [0.6, 1.3], red: 0.12, warm: 0, strip: 0.8, slips: 4, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 0.9, once: 0, sulk: 0.28 },
-    easy: { name: 'Easy', corner: 0.92, brake: 0.66, gas: 1, cap: 1, line: 0.4, rt: [0.25, 0.5], red: 0.03, warm: 0.5, strip: 0.97, slips: 1.1, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
-    medium: { name: 'Medium', foul: 0.4, corner: 0.99, brake: 0.78, gas: 1, cap: 1.05, line: 0.8, exit: 1.4, rt: [0.1, 0.24], red: 0.01, warm: 0.95, strip: 1, slips: 0.28, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
-    hard: { name: 'Hard', foul: 0.65, drift: 0.75, corner: 1, brake: 0.8, gas: 1, cap: 1.06, line: 0.9, exit: 1.45, edge: 1.2, rt: [0.03, 0.09], red: 0, warm: 1, strip: 1, slips: 0.06, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
-    impossible: { name: 'Impossible', foul: 0.8, drift: 0.8, edge: 1.35, corner: 1, brake: 0.8, gas: 1, cap: 1.06, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
-    god: { name: 'God', foul: 1, drift: 0.8, edge: 1.6, corner: 0.98, brake: 0.78, gas: 1, cap: 1.12, line: 0.9, exit: 1.4, rt: [0.001, 0.004], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    baby: { name: 'Baby', corner: 0.83, brake: 0.55, gas: 0.86, cap: 0.92, line: 0, rt: [0.55, 1.2], red: 0.11, warm: 0, strip: 0.83, slips: 3.7, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 0.9, once: 0, sulk: 0.28 },
+    easy: { name: 'Easy', edge: 1.05, corner: 0.96, brake: 0.72, gas: 1, cap: 1.04, line: 0.55, rt: [0.21, 0.44], red: 0.02, warm: 0.6, strip: 0.99, slips: 0.9, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
+    medium: { name: 'Medium', foul: 0.4, edge: 1.1, corner: 0.99, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
+    hard: { name: 'Hard', foul: 0.65, drift: 0.6, corner: 1, brake: 0.8, gas: 1, cap: 1.1, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
+    impossible: { name: 'Impossible', foul: 0.8, drift: 0.35, edge: 1.85, corner: 1, brake: 0.8, gas: 1, cap: 1.1, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    god: { name: 'God', foul: 1, drift: 0.35, edge: 2.2, corner: 0.98, brake: 0.78, gas: 1, cap: 1.12, line: 0.9, exit: 1.4, rt: [0.001, 0.004], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
   const BUMPY = 0.25;       // (m of jump in 2 m that's as much as a long-travel truck wants at those speeds)
-  const RESET_S = 30, SLIDE = 0.25;
+  const RESET_S = 30, SLIDE = 0.6, LOOSE = 0.7;       // (sideways on purpose: so much more grip, and the back's share of it - it hangs out and stays there)
   const ROUGH = { dunes: 28, forest: 31, desert: 40, mud: 24, mountain: 29 };
 
   // the place on a course nearest a point, followed along the line from where it was last (it never jumps to another bit
@@ -7597,19 +7700,51 @@
     }
     // (what its car has over yours just now. Sideways it has a bit more again, or every drift would cost it the place)
     juice() {
-      const v = this.v, d = this.dr && this.dr.on ? 1 : 0; v.edge = this.edge0 * (1 + 0.3 * this.more) * (1 + 0.3 * d); this.moreG = 1 + 0.3 * this.more; v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d);
+      const v = this.v, d = this.dr && this.dr.on ? 1 : 0; v.edge = this.edge0 * (1 + 0.3 * this.more) * (1 + 0.6 * d); this.moreG = 1 + 0.3 * this.more; v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? LOOSE : 1;
       v.low = this.more > 0 && this.T && !this.straight ? 1 - Math.min(1, this.most / v.edgeG) : 0;             // (corners are where it's won: the extra grip mustn't tip it over)
     }
     // God won't be beaten: gap - how far ahead of it you are, m (- behind). The longer you're ahead, the more its car has; once
     // it's past you and clear, that goes again
     chase(dt, gap, lead, rate) {
       const v = this.v, k = rate || 1; this.straight = k > 5; if (this.more > 0.3) this.trust = Math.max(this.trust, 0.9); if (gap > -lead) this.more = Math.min(k > 5 ? 12 : 6, this.more + dt * k * (0.08 + 0.25 * clamp((gap + lead) / 40, 0, 1))); else this.more = Math.max(0, this.more - dt * k * 0.35);
-this.juice();
+      this.juice();
       // (a straight line, its engine and gears already giving all they've got: a shove in the back)
       if (this.straight && this.more > 1 && v.wheels[2].contact) { const f = Math.min(9, (this.more - 1) * 2) * v.spec.mass * dt, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)); v.pushAt(fx * f, fz * f, v.px, v.pz); }
     }
+    // God on a course: goal { gap: how far ahead of it whoever it has to beat is (m), v: how fast they're going, left: how far
+    // they've still to go }. Behind, its car gets better and better (chase); and when that isn't enough - it may be sitting in a
+    // golf cart - never mind physics: fly, 0 to 1, how much it's helped along (miracle)
+    hunt(dt, goal) {
+      this.goal = goal; if (!goal) { this.fly = 0; return; }
+      const close = goal.left < 500; this.chase(dt, goal.gap, goal.left < 300 ? 30 : 12, close ? 3 : 1);
+      // (help comes in as soon as it's lost its lead - a bigger one the nearer the end - and for something that can't get out of its own way, always)
+      const lead = close ? 45 : 22, crawl = this.t > 8 && this.dist / this.t < 15; goal.lead = lead;
+      const t = Math.max(goal.gap > -lead ? clamp((goal.gap + lead) / 25, 0.15, 1) : 0, crawl ? 0.6 : 0); this.fly += clamp(t - this.fly, -dt * 0.5, dt * 0.7);
+    }
+    // carried round the course at the speed it needs, pointing where it's going, wheels on the ground
+    miracle(dt, me, spd) {
+      const v = this.v, T = this.T, n = T.n, K = this.line.k, hc = this.hh, f = this.fly, go = this.goal, ds = T.L / n, on = v.wheels.filter((w) => w.contact).length;
+      const ux = 2 * (v.qx * v.qy - v.qz * v.qw), uz = 2 * (v.qy * v.qz + v.qx * v.qw);
+      v.wx += -uz * 30 * f * dt - v.wx * Math.min(1, 6 * f * dt); v.wz += ux * 30 * f * dt - v.wz * Math.min(1, 6 * f * dt);
+      if (on < 2) { v.vy -= (10 + 20 * f) * dt; return; }             // (it doesn't fly: down again, quick)
+      const need = Math.max(18, go.v) + clamp((go.gap + go.lead + 12) / Math.max(2, 0.5 * go.left / Math.max(8, go.v)), 3, 45), lat = 14 + 45 * f, w4 = Math.max(1, Math.round(8 / ds)); let vg = Math.min(105, need);
+      for (let a = 0; a < 12 + spd * 2.2; a += Math.max(ds, 3)) {
+        const i = Math.floor((((me.s + a) % T.L) + T.L) % T.L / ds) % n, kv = (hc[(i + n - w4) % n] - 2 * hc[i] + hc[(i + w4) % n]) / Math.pow(w4 * ds, 2);
+        let vc = Math.sqrt(lat / Math.max(1e-4, Math.abs(K[i]))); if (kv < -1e-4) vc = Math.min(vc, Math.sqrt(G / -kv)); vg = Math.min(vg, Math.sqrt(vc * vc + 2 * 25 * a));
+      }
+      const p = pointAt(T, me.s + Math.max(5, spd * 0.35), this.p), dx = p.x - p.tz * this.lane - v.px, dz = p.z + p.tx * this.lane - v.pz, l = Math.hypot(dx, dz) || 1, ax = dx / l * vg - v.vx, az = dz / l * vg - v.vz, al = Math.hypot(ax, az), q = Math.min(al, (8 + 100 * f * f) * dt) / (al || 1);
+      v.vx += ax * q; v.vz += az * q;
+      const fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), he = Math.atan2(fz * dx - fx * dz, fx * dx + fz * dz); v.wy += (he * 5 - v.wy) * Math.min(1, dt * 9 * f);
+      const vf = v.vx * fx + v.vz * fz; for (const w of v.wheels) w.omega += (vf / w.radius - w.omega) * Math.min(1, f * 0.8);
+    }
+    // home: off to the side of the road past the line, out of the way of the ones still racing, and that's it
+    park(me) {
+      const T = this.T, n = T.n, k = this.parkN || 0, out = T.W / 2 + this.hw + 1.2, S = { at: this.dist + 45 + 9 * k + 2 * this.hl, off: 0 }, i = Math.floor((((me.s + S.at - this.dist) % T.L) + T.L) % T.L / T.L * n) % n;
+      const side = k % 2 ? -1 : 1; S.off = this.o.uni ? side * (T.W / 2 - 0.5) : this.firm(i, side * out) ? side * out : this.firm(i, -side * out) ? -side * out : side * Math.max(0, T.W / 2 - this.hw); this.parked = S;
+    }
     clear() {
-      this.more = 0; this.moreG = 1; this.v.edge = this.edge0; this.v.edgeG = this.edgeG0; this.v.low = 0; this.bogT = 0; this.escT = 0; this.dr = null; this.drT = 1; this.drN = 0; this.drS = 0; this.tipT = 0;
+      this.fly = 0; this.goal = null; this.parked = null;
+      this.more = 0; this.moreG = 1; this.v.edge = this.edge0; this.v.edgeG = this.edgeG0; this.v.edgeR = 1; this.v.low = 0; this.bogT = 0; this.escT = 0; this.dr = null; this.drT = 1; this.drN = 0; this.drS = 0; this.tipT = 0;
       this.uniK = this.v.spec.jet ? (this.lv.corner > 0.9 ? 0.78 : 0.88) : this.lv.corner > 0.9 ? 0.9 : 1;      // (at the limit a unicycle's a handful, more so with a jet on it)
       this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.foul = null; this.foulT = 0; this.fouls = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
       this.ignoreT = 0; this.boxedT = 0; this.wideT = 0; this.t = 0; this.thr = 0; this.done = false;
@@ -7620,7 +7755,7 @@ this.juice();
     // it brakes, which side of the road it likes, how it works the gas - and good and bad moments that come and go. The
     // better the driver, the less of all that
     habits() {
-      const r = () => this.rnd() * 2 - 1, c = this.lv.corner, k = this.lv.edge > 1.5 ? 0.45 : this.lv.edge > 1.3 ? 0.6 : this.lv.edge ? 0.8 : c > 0.95 ? 1 : 1.4;
+      const r = () => this.rnd() * 2 - 1, c = this.lv.corner, k = this.lv.edge > 1.9 ? 0.45 : this.lv.edge > 1.6 ? 0.6 : this.lv.edge > 1.2 ? 0.8 : c > 0.95 ? 1 : 1.4;
       this.me1 = { k, corner: r(), brake: r(), side: r(), band: 0.5 + 0.5 * r(), ph: 6.3 * this.rnd(), rate: 0.75 + 0.5 * this.rnd() }; this.mood = r() * 0.5; this.pace = 1; this.go1 = true;
     }
     human(dt) {
@@ -7705,7 +7840,7 @@ this.juice();
       const m0 = this.limits(this.sf[me.i]), here = m0.lat * lv.corner * this.trust * this.moreG;
       const aB = Math.max(0.5, m0.brk * this.moreG * lv.brake * late * 0.85); this.lat = m0.lat; let room2 = 0;       // (room2: what the brakes can take off its speed squared on the way there)
       // how fast it can go here: the corners coming (and the time to slow for them), then the brows and the rough
-      let vt = this.done && this.cars.length < 2 ? 9 : 1e3; const K = this.line.k, n0 = T.n;
+      let vt = 1e3; const K = this.line.k, n0 = T.n;
       const far = 14 + spd * 1.2 + spd * spd / (2 * aB), step = Math.max(T.L / T.n, spd * 0.12), hc = this.hh;
       for (let a = 0; a < far; a += step) {
         pointAt(T, me.s + a, p);
@@ -7739,13 +7874,14 @@ this.juice();
       const room = Math.max(0, T.W / 2 - this.hw - 0.35);
       let la = (uni ? 4 : 3 + s.wheelbase * 0.8) + spd * (uni ? 0.6 : 0.5);
       let lt = this.line.o[pointAt(T, me.s + la, p).i] * (uni ? 0.3 : 1);       // (a BMX track: nearer the middle, so it leaves each jump pointing straight along it)
+      if (this.done && this.parked) lt = this.parked.off;
       const wide = Math.max(room, Math.abs(lt)), out = wide > room;       // (off the road on purpose, round some mud)
       if (!uni && !out) { const h = this.me1; lt = clamp(lt + h.k * (0.3 * h.side + 0.25 * Math.sin(this.t * 0.45 * h.rate + h.ph)), -room, room); }       // (never quite on the perfect line)
       this.ignoreT -= dt;
       // the others round it (one, or a whole field of them): it stays clear of whoever's alongside, and picks a side to pass
       // the nearest one ahead on
       let lo = -1e9, hi = 1e9, near = null, prey = null; const cars = this.cars = !rival ? [] : Array.isArray(rival) ? rival : [rival];
-      if (this.ignoreT <= 0) for (const q of cars) {
+      if (this.ignoreT <= 0 && !(this.fly > 0.5)) for (const q of cars) {
         const dx = q.x - v.px, dz = q.z - v.pz; let r = this.rivs.get(q);
         if (dx * dx + dz * dz > 90 * 90) { if (r) r.i = -1; continue; }
         if (!r) this.rivs.set(q, r = { i: -1 });
@@ -7753,7 +7889,7 @@ this.juice();
         track(T, r, q.x, q.z);
         let gap = r.s - me.s; if (gap > T.L / 2) gap -= T.L; else if (gap < -T.L / 2) gap += T.L;
         const len = this.hl + q.hl, need = this.hw + q.hw + 0.45 - 0.2 * (lv.foul || 0), vr = q.vx * r.tx + q.vz * r.tz;
-        if (q.prey && lv.foul && Math.abs(r.sd) < T.W / 2 + q.hw + 1 && gap > -52 && gap < 28 && (this.foul ? this.foul.q === q : !prey || Math.abs(gap) * (q.me ? 0.6 : 1) < Math.abs(prey.gap) * (prey.q.me ? 0.6 : 1))) prey = { q, sd: r.sd, gap, len, need, vr };       // (whoever's nearest - and you sooner than another of them)
+        if (q.prey && lv.foul && !(q.god && lv.foul === 1) && !(this.fly > 0.3) && Math.abs(r.sd) < T.W / 2 + q.hw + 1 && gap > -52 && gap < 28 && (this.foul ? this.foul.q === q : !prey || Math.abs(gap) * (q.me ? 0.6 : 1) < Math.abs(prey.gap) * (prey.q.me ? 0.6 : 1))) prey = { q, sd: r.sd, gap, len, need, vr };       // (whoever's nearest - and you sooner than another of them)
         if (Math.abs(r.sd) > T.W / 2 + q.hw + (this.ways.length || q.hw > 2.5 ? 5 : 1) || gap < -len * 0.8 || gap > len + 5 + spd * 1.1 || (spd <= vr - 1 && gap >= len + 2)) continue;
         if (this.foul && this.foul.q === q) continue;
         // (behind it and not clear of it yet: no faster than leaves it room)
@@ -7780,11 +7916,14 @@ this.juice();
       lt = clamp(lt, -lim, lim);
       // (bogged down: for the nearest firm ground, never mind the road)
       if (!uni && this.sf && !air && spd < 2 && this.t > 3 && !this.done && this.W.ground(v.px, v.pz, this.g1 || (this.g1 = {})).surface === 4) this.bogT = (this.bogT || 0) + dt; else if (spd > 4) this.bogT = 0;
-      if (this.bogT > 1 && !(this.escT > 0)) {
+      if (this.bogT > 0.6 && !(this.escT > 0)) {
         this.bogT = 0; this.fail(); let best = null; for (const sd of [-1, 1]) for (let e = 0.6; e < 6; e += 0.6) { const off = sd * (T.W / 2 + this.hw + e), i5 = (me.i + Math.round(7 / (T.L / n0))) % n0; if (this.firm(i5, off)) { if (best === null || Math.abs(off - me.sd) < Math.abs(best - me.sd)) best = off; break; } }
-        if (best !== null) { this.esc = best; this.escT = 9; }
+        this.esc = best !== null ? best : clamp(me.sd, -T.W / 2, T.W / 2); this.escT = best !== null ? 9 : 4;
       }
-      if (this.escT > 0) { this.escT -= dt; lt = this.lane = this.esc; la = Math.max(5, Math.min(la, 7)); if (Math.abs(me.sd - this.esc) < 0.8) this.escT = Math.min(this.escT, 1.5); }
+      if (this.escT > 0) { this.escT -= dt; lt = this.lane = this.esc; la = Math.max(5, Math.min(la, 7)); if (Math.abs(me.sd - this.esc) < 0.8) this.escT = Math.min(this.escT, 1.5);
+        // (and a shove towards it, as somebody at the side of the road would: spinning its wheels it could sit there for ages)
+        if (spd < 7 && this.W.ground(v.px, v.pz, this.g1).surface === 4) { const q = pointAt(T, me.s + 6, this.p5 || (this.p5 = {})), ex = q.x - q.tz * this.esc - v.px, ez = q.z + q.tx * this.esc - v.pz, l = Math.hypot(ex, ez) || 1, f = 4.5 * v.spec.mass * dt; v.pushAt(ex / l * f, ez / l * f, v.px, v.pz); }
+      }
       { const q = dt * (1.2 + spd * 0.3); this.lane += clamp(lt - this.lane, -q, q); }
       pointAt(T, me.s + la, p);
       const st = this.steerTo(p.x - p.tz * this.lane, p.z + p.tx * this.lane, la, dt);
@@ -7795,7 +7934,7 @@ this.juice();
       const tip = uni || W4.length < 4 || s.steerAScale ? 0 : up2(0, 2, 1, 3) && lean < -0.06 ? 1 : up2(1, 3, 0, 2) && lean > 0.06 ? -1 : 0;
       if (tip) { this.tipT = 0.35; this.tipS = tip; } else this.tipT -= dt;
       if (tip && spd > 3) v.input.steer = clamp(v.input.steer * 0.3 + tip * (0.25 + 2.2 * Math.abs(lean)), -1, 1);
-      const drift = this.drift(dt, me, spd, air, dirty || tip || this.slip, (near && near.gap < near.len + 3) || beside, vt); if (this.lv.drift) this.juice();
+      const drift = this.drift(dt, me, spd, air, dirty || tip || this.slip, (near && near.gap < near.len + 1.5) || beside, vt); if (this.lv.drift) this.juice();
       // running wide at full lock: it backs off till the line comes back
       const offLine = Math.min(Math.abs(me.sd - this.lane), Math.abs(me.sd - this.line.o[me.i] * (uni ? 0.3 : 1)));
       this.slid = this.dr ? 1.5 : (this.slid || 0) - dt;       // (sideways on purpose, or just after: nothing to be learnt from being off its line)
@@ -7805,7 +7944,10 @@ this.juice();
       // (this car on this ground can't quite do what it thought: a little less from now on)
       if (offLine > 1.5 && this.use > 0.7 && !this.side && !beside && !dirty && !air && !this.slip && !(this.slid > 0)) this.trust = Math.max(0.5, this.trust - dt * 0.07);
       if (this.slip && this.slip.k === 1 && !this.done) vt = Math.max(vt, Math.min(spd + 2, vt * 1.6 + 2));      // (braking too late)
-      if (this.done && this.cars.length > 1) vt *= 0.75;       // (home, but the others aren't yet: on round, out of their way)
+      if (this.done) {
+        if (!this.parked) this.park(me); const left = this.parked.at - this.dist; vt = Math.min(vt, 14 + 0.2 * Math.max(0, left), Math.sqrt(2 * 0.45 * aB * Math.max(0, left)));
+        if (left < 1.5 || (left < 12 && spd < 0.6)) { v.input.throttle = 0; v.input.brake = 1; v.input.handbrake = spd < 3 ? 1 : 0; this.thr = 0; this.dr = null; this.step(dt); return null; }
+      }
       this.use = Math.abs(v.wy) * spd / Math.max(0.5, here);
       this.pedals(dt, vt, spd, air, uni);
       if (drift) drift(); else if (this.tipT > 0) { v.input.throttle = Math.min(v.input.throttle, 0.15); v.input.brake = Math.min(v.input.brake, 0.3); }
@@ -7820,6 +7962,7 @@ this.juice();
       const tc = this.hands ? (this.tc0 === undefined ? (this.tc0 = v.tcMode) : this.tc0) : v.tcMode, mud = this.sf[me.i] === 4 && lv.corner > 0.55;
       this.mudT = mud && spd < 1.2 && this.t > 3 ? (this.mudT || 0) + dt : 0; if (this.mudT > 1.3) { this.mudT = 0; this.mudTC = !this.mudTC; }
       if (this.dr) v.tcMode = 3; else if (mud && (this.mudTC || (this.sf[(me.i + Math.round(30 / (T.L / n0))) % n0] !== 4 && spd > 4))) v.tcMode = 3; else if (this.hands) v.tcMode = tc;       // (nearly through a hole, with way on: all the drive there is)
+      if (this.fly > 0 && !this.done) this.miracle(dt, me, spd);
       this.step(dt); if (!this.hands) v.tcMode = tc;
       return this.trouble(dt, true);
     }
@@ -7832,15 +7975,15 @@ this.juice();
       const at = (a) => K[Math.floor((((me.s + a) % T.L) + T.L) % T.L / T.L * n) % n], loose = this.sf[me.i] !== 0;
       if (!this.dr) {
         if (busy || close || air || this.drT > 0 || this.more > 0.2 || spd < 9 || this.done || this.sf[me.i] === 4 || Math.abs(me.sd) > T.W / 2 - 0.4) return null;
-        const a0 = 2 + spd * 0.3, k0 = at(a0); if (Math.abs(k0) < 1 / 75) return null;
+        const a0 = 2 + spd * 0.3, k0 = at(a0); if (Math.abs(k0) < 1 / 110) return null;
         let turn = 0; for (let a = a0; a < a0 + 60; a += 3) { const k = at(a); if (k * k0 <= 0) break; turn += Math.abs(k) * 3; }
-        if (turn < 0.42 || spd * spd * Math.abs(k0) < (loose ? 0.3 : 0.4) * this.lat) return null;
+        if (turn < 0.36 || spd * spd * Math.abs(k0) < (loose ? 0.22 : 0.3) * this.lat) return null;
         this.drT = 1.2; if (this.rnd() > this.lv.drift) { this.drT = 3; return null; }
-        this.dr = { dir: Math.sign(k0), t: 0, B: (loose ? 0.32 : 0.22) * (0.85 + 0.3 * this.rnd()), on: false }; this.drN++;
+        this.dr = { dir: Math.sign(k0), t: 0, B: (loose ? 0.5 : 0.36) * (0.85 + 0.3 * this.rnd()), on: false }; this.drN++;
       }
       const D = this.dr; D.t += dt; const slide = -D.dir * this.beta; if (slide > D.B * 0.6) D.on = true; if (slide > 0.15) this.drS += dt;
       const ahead = Math.max(at(3) * D.dir, at(3 + spd * 0.35) * D.dir);
-      if (busy || (close && !D.on) || ahead < 1 / 110 || spd < 6 || D.t > 9 || slide > 0.85 || (!D.on && D.t > 0.9) || Math.abs(me.sd) > T.W / 2 + 0.6 || this.sf[me.i] === 4) { this.dr = null; this.drT = 0.5; this.sI = 0; return null; }
+      if (busy || (close && !D.on) || ahead < 1 / 140 || spd < 6 || D.t > 9 || slide > 0.85 || (!D.on && D.t > 0.9) || Math.abs(me.sd + (v.vz * me.tx - v.vx * me.tz) * 0.35) > T.W / 2 + 0.3 || this.sf[me.i] === 4) { this.dr = null; this.drT = 0.5; this.sI = 0; return null; }
       if (air) return null;
       const fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), rx = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), rz = 2 * (v.qx * v.qz - v.qy * v.qw), vf = v.vx * fx + v.vz * fz, vr = v.vx * rx + v.vz * rz, r = -v.wy;
       const la = 4 + spd * 0.55, p = pointAt(T, me.s + la, this.p), dx = p.x - p.tz * this.lane - v.px, dz = p.z + p.tx * this.lane - v.pz, al = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz) - this.beta;
@@ -7850,7 +7993,7 @@ this.juice();
       return () => {
         const e = vt * 1.15 - spd, far = slide - D.B; this.thr = clamp(0.95 + 0.2 * e - (far > 0 ? 1.6 * far : 0), 0.12, 1);
         let ws = 0; for (const w of v.wheels) if (w.contact) ws = Math.max(ws, Math.abs(w.omega * w.radius)); this.thr *= clamp(1 - (ws - spd * 1.25 - 2) * 0.12, 0.25, 1);       // (spinning them up only burns tyres)
-        v.input.throttle = this.thr; v.input.brake = e < -2.5 ? Math.min(0.5, (-e - 2.5) * 0.12) : 0; v.input.handbrake = !D.on && D.t < 0.28 ? 1 : 0; if (v.input.handbrake) v.input.throttle = 0.3;
+        v.input.throttle = this.thr; v.input.brake = e < -2.5 ? Math.min(0.5, (-e - 2.5) * 0.12) : 0; v.input.handbrake = !D.on && D.t < 0.12 ? 1 : 0; if (v.input.handbrake) v.input.throttle = 0.3;
       };
     }
     // Playing dirty - on you, or on each other. Every few seconds somebody's in reach it thinks about it (foul: how likely it is to go for it): with you
@@ -7929,7 +8072,7 @@ this.juice();
       this.hitT -= dt; this.hitV = 0; this.clk += dt;
       // (one reset every 30 s, the same as anybody. On its roof, or thrown right off the course - past where your walls are -
       // is free. Till then it has to drive, or back, its way out)
-      const may = this.clk - this.resetAt >= RESET_S, gone = Math.abs(me.sd) > T.W / 2 + (T.kind === 'rally' ? 13 : T.kind === 'offroad' ? 15 : uni ? 7 : 9);
+      const may = this.clk - this.resetAt >= RESET_S || this.fly > 0.3, gone = Math.abs(me.sd) > T.W / 2 + (T.kind === 'rally' ? 13 : T.kind === 'offroad' ? 15 : uni ? 7 : 9);
       // (a hard landing counts as an impact too, but it isn't hitting anything: that has no place)
       if (v.events.impact > 0.8 && v.events.impactX !== null) {
         this.hitV = v.events.impact;
@@ -7948,7 +8091,7 @@ this.juice();
       if (this.overT > 1.6) return this.back('over');
       if (this.offT > 0.8 && (may || gone)) return this.back('off');
       if (this.turnT > 5 && may) return this.back('turned');
-      if (this.stuckT > 1.8 && this.t - this.revT > (may ? 8 : 3) && !uni && !v.spec.noReverse) { this.revT = this.t; this.reverse(1.6); return null; }
+      if (this.stuckT > 1.8 && !(this.fly > 0.3) && this.t - this.revT > (may ? 8 : 3) && !uni && !v.spec.noReverse) { this.revT = this.t; this.reverse(1.6); return null; }
       if (this.stuckT > 4 && may) return this.back('stuck');
       return null;
     }
@@ -7961,6 +8104,8 @@ this.juice();
       if (this.again > 2) { const n = this.T.n, d = this.T.L / n, sf = this.sf; let k = 0; this.tows = (this.tows || 0) + 1; while (k * d < 200 && (k * d < 25 * this.tows - 12 || sf[(this.me.i + k) % n] === 4)) k++; run = -(k * d + 4); this.again = 0; this.backS = undefined; }
       // (a climb a unicycle couldn't get up: to the top of it)
       if (uni0 && why === 'stuck') { const n = this.T.n, d = this.T.L / n; let k = 0, b = 0; for (; k * d < 14; k++) if (this.hh[(this.me.i + k) % n] > this.hh[(this.me.i + b) % n] + 0.02) b = k; run = -(b * d + (b ? 0.5 : 6)); }
+      // (God, behind: put down again further on, most of the way up to them, and on the move)
+      const G1 = this.goal && !this.done && this.goal.gap > 12 ? this.goal : null; if (G1) run = -Math.min(G1.gap - 8, 160);
       // (never on top of somebody: further back till there's room)
       for (let k = 0; k < 15; k++) { const q = pointAt(this.T, s0 - run, this.p); if (!this.cars.some((c) => Math.hypot(c.x - q.x, c.z - q.z) < this.hl + c.hl + 0.8)) break; run += 3; }
       s0 -= run; this.dist -= run; this.far = this.dist; this.farT = 0; this.push = run ? 12 : 0;
@@ -7969,6 +8114,7 @@ this.juice();
       this.place(p.x, p.z, p.tx, p.tz);
       this.lane = 0; this.prevS = ((s0 % this.T.L) + this.T.L) % this.T.L; this.t = Math.max(this.t, 4.1); this.thr = 0; this.rev = null; this.slip = null; this.sulkT = 0; this.turnT = 0;
       this.v.selectDrive();
+      if (G1) { const v = this.v, q = clamp(G1.v, 8, 30); v.vx = p.tx * q; v.vz = p.tz * q; for (const w of v.wheels) w.omega = q / w.radius; this.fly = Math.max(this.fly, 0.5); }
       return why;
     }
     pedals(dt, vt, spd, air, uni) {
@@ -12697,6 +12843,13 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       }
       return mergeGeos(list);
     })();
+    // the dirt tyres' tread: five rows of square knobs round the carcass, every other row half a step on, the outer ones over the shoulder
+    const knobGeo = (() => {
+      const list = [], N = 30, rows = 5, wd = TWR - 0.07;
+      for (let r = 0; r < rows; r++) for (let k = 0; k < N; k++) { const edge = r === 0 || r === rows - 1, b = new THREE.BoxGeometry(wd / rows * (edge ? 0.86 : 0.68), 0.032, 0.05); b.translate((r - (rows - 1) / 2) * wd / rows, RR + (edge ? 0.004 : 0.012), 0); b.rotateX((k + (r % 2) / 2) * Math.PI * 2 / N); list.push(b); }
+      return mergeGeos(list);
+    })();
+    M.dirtT = new THREE.MeshStandardMaterial({ map: sideTex(TF ? 'DIRT KNOBBY  ·  36 x 17.5-16' : 'DIRT KNOBBY  ·  34.5 x 17-16'), roughness: 0.92, metalness: 0 });
     function ribGeo(R, W, rr) {
       const h = W / 2, pts = [[rr + 0.004, -0.03], [rr + 0.03, -h + 0.012], [R - 0.035, -h], [R - 0.012, -h + 0.006]];
       for (let x = -h + 0.018, k = 0; x < h - 0.017; x += 0.013, k++) pts.push([k & 1 ? R - 0.011 : R, x]);
@@ -12743,19 +12896,19 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const flip = new THREE.Group(); if (left) flip.rotation.y = Math.PI; corner.add(flip);
       const spin = new THREE.Group(); flip.add(spin);
       let tyre = null;
-      let stock, pkg;
+      let stock, pkg, dirt;
       if (frontW) {
-        stock = [add(spin, tyreFGeo, M.rubber, 0, 0, 0)]; pkg = [add(spin, ribF, M.rubber, 0, 0, 0)]; frontRim(spin);
+        stock = [add(spin, tyreFGeo, M.rubber, 0, 0, 0)]; pkg = [add(spin, ribF, M.rubber, 0, 0, 0)]; dirt = pkg; frontRim(spin);
         add(flip, new THREE.BoxGeometry(0.05, 0.08, 0.06), M.polish, -0.06, 0, 0);          // spindle
         // steering arm, spindle back to the tie rod's end (it ended in mid-air 4 cm behind the spindle). On the corner, not
         // the flip, so it points rearward on both sides
         add(corner, new THREE.BoxGeometry(0.016, 0.016, 0.06), M.polish, -side * (FC ? 0.086 : 0.078), -0.04, 0.05);
       } else {
         tyre = add(spin, slickGeo, M.slick, 0, 0, 0); rearRim(spin);
-        stock = [tyre]; pkg = [add(spin, slickGeo, M.paddle, 0, 0, 0), add(spin, paddleGeo, M.rubber, 0, 0, 0)];
+        stock = [tyre]; pkg = [add(spin, slickGeo, M.paddle, 0, 0, 0), add(spin, paddleGeo, M.rubber, 0, 0, 0)]; dirt = [add(spin, slickGeo, M.dirtT, 0, 0, 0), add(spin, knobGeo, M.rubber, 0, 0, 0)];
       }
-      for (const m of pkg) m.visible = false;
-      wheels.push({ corner, flip, spin, left, front: frontW, side, tyre, growMax: GROW, stock, pkg });
+      for (const m of pkg.concat(dirt)) m.visible = false;
+      wheels.push({ corner, flip, spin, left, front: frontW, side, tyre, growMax: GROW, stock, pkg, dirt });
     }
     // front axle through the nose, tie rod (the Funny Car's shows through its wheel openings: its wheels hung on nothing)
     {
@@ -12809,8 +12962,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     function setTransmission() {}
     function setTires(front, rear) {
       for (const w of wheels) {
-        const on = /^(paddle|sandRib)/.test(w.front ? front : rear);
-        for (const m of w.stock) m.visible = !on; for (const m of w.pkg) m.visible = on;
+        const t = w.front ? front : rear, set = /^(paddle|sandRib)/.test(t) ? w.pkg : /^dirt/.test(t) ? w.dirt : w.stock;
+        for (const m of w.stock.concat(w.pkg, w.dirt)) m.visible = set.includes(m);
       }
     }
     // parachutes: out = deployed, infl 0..1 (from the physics), t = seconds since the pins were pulled. Two canopies
@@ -21699,11 +21852,12 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       w.spin.position.z = w.left ? dz : -dz;
       for (const m of w.spin.children.slice()) m.position.x += off;
       const inner = new THREE.Group(); inner.position.x = -off; w.spin.add(inner);
-      for (const m of w.stock.slice()) w.stock.push(add(inner, m.geometry, M.rubber, 0, 0, 0));
+      const knob = w.pkg.slice(), more = (to) => { for (const m of knob) { const c = add(to, m.geometry, M.rubber, 0, 0, 0); c.visible = false; w.pkg.push(c); } };       // (the off-road tyres on every wheel of the pair as well)
+      for (const m of w.stock.slice()) w.stock.push(add(inner, m.geometry, M.rubber, 0, 0, 0)); more(inner);
       add(inner, cylX(G.rimR, G.rimR, G.W * 0.9, 32, true), dbl(M.steel), 0, 0, 0);
       const tag = new THREE.Group(); tag.position.z = w.left ? -dz : dz; w.flip.add(tag);
       w.stock.push(add(tag, G.carc, M.rubber, 0, 0, 0)); if (G.tr) w.stock.push(add(tag, G.tr, M.rubber, 0, 0, 0));
-      rim(tag, G.R, G.W, G.rimR, wheelStyle.rim);
+      more(tag); rim(tag, G.R, G.W, G.rimR, wheelStyle.rim);
       w.tag = tag;
     }
     // the Blue Bird ran twin wheels at the back: a second one inboard of each rear
@@ -27275,6 +27429,10 @@ void main(){
       if (o.isLight) o.layers.enable(LAYER);
       if (!o.isMesh) return;
       const m = o.material, I = D[o.isInstancedMesh ? 1 : 0], d = (x) => (!solid(x) || x.side === THREE.BackSide ? null : I[x.side === THREE.DoubleSide ? 1 : 0]);
+      // (another car's fixed parts: the one mesh with all of them in stands in for them - batch.js)
+      // (and the small bits of one that move are left out of it but for close to)
+      if (o.userData.shaded) { o.layers.disable(LAYER); return; }
+      if (o.userData.batch && o.userData.batch.shade) { if (m.side !== THREE.BackSide) { o.layers.enable(LAYER); list.push({ o, m: null, t: D[0][m.side === THREE.DoubleSide ? 1 : 0] }); } return; }
       if (o.isInstancedMesh && !o.customDepthMaterial) o.customDepthMaterial = shadeI;
       const t = Array.isArray(m) ? (m.some(d) ? m.map((x) => d(x) || none) : null) : d(m);
       if (t) { o.layers.enable(LAYER); list.push({ o, m: null, t }); } else o.layers.disable(LAYER);
@@ -28278,7 +28436,7 @@ void main(){ float r = length(vP), age = vQ.x;
   // ------------------------------------------------------------------ renderer / scene
   const canvas = $('gl');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; HCBatch.hook(renderer);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(S.chaseFov, 1, 0.1, 6000);
   const AO = window.HCAO.create(THREE, renderer, scene); AO.on = S.ao !== false;      // (before any material compiles: it goes into three.js's own lighting)
@@ -28983,7 +29141,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (id === 'dragpak') { add(f0, 'etdrag'); add(f0, 'etdragpro'); }
     if (cc && cc.tyreOpts) for (const t of cc.tyreOpts) add(t[0], t[0]);
     if (VEH.DRAG_OK(id)) { const d = VEH.DRAG_PKG(f0, r0); add(d.front, d.rear); }
-    if (!(cc && cc.noPkg)) for (const k of id === 'trophy' ? [null, 'paddle'] : id === 'buggy' ? [null, 'knobby'] : [null]) { const p = VEH.OFFROAD_PKG(id, def.cls, k); add(p.front, p.rear); }
+    if (!(cc && cc.noPkg)) for (const k of id === 'trophy' ? [null, 'paddle'] : id === 'buggy' || id === 'dragster' ? [null, 'knobby'] : [null]) { const p = VEH.OFFROAD_PKG(id, def.cls, k); add(p.front, p.rear); }
     return out;
   }
   const car = buildModel(S.car, CARDEF, sp, S.paint);
@@ -29138,10 +29296,10 @@ void main(){ float r = length(vP), age = vQ.x;
   window.addEventListener('pointermove', (e) => {
     if (!cam.dragging) return;
     if (CPU.auto) cam.hold = true;            // (watching: it stays where it's put)
-    cam.orbitYaw -= (e.clientX - cam.lx) * 0.006; cam.orbitPitch = clamp(cam.orbitPitch + (e.clientY - cam.ly) * 0.004, -0.5, 0.9);
+    cam.orbitYaw -= (e.clientX - cam.lx) * 0.006; cam.orbitPitch = pitchTo(cam.orbitPitch + (e.clientY - cam.ly) * 0.004);
     cam.lx = e.clientX; cam.ly = e.clientY;
   });
-  canvas.addEventListener('wheel', (e) => { cam.zoom = clamp(cam.zoom * (e.deltaY > 0 ? 1.08 : 0.93), 0.6, 2.2); }, { passive: true });
+  canvas.addEventListener('wheel', (e) => { cam.zoom = zoomTo(cam.zoom * (e.deltaY > 0 ? 1.08 : 0.93)); }, { passive: true });
 
   // ------------------------------------------------------------------ menu
   const TABS = ['Play', 'Car', 'Tune', 'Controls', 'Display', 'Audio', 'Help'];
@@ -29539,6 +29697,11 @@ void main(){ float r = length(vP), age = vQ.x;
         seg([[false, 'Buggy tyres'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() ? 'drag' : (S.offroad && S.offroad.buggy) || false, (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { buggy: v }); applyVehicleSettings();
+        })));
+      else if (S.car === 'dragster') add(row('Tyres', 'Slicks: for the strip · Sand paddles: ' + PKG_UI[2] + ' · Dirt knobbies: square knobs across the same big tyre, for dirt, grass and gravel - less shove than the paddles, but it holds the road round a corner',
+        seg([[false, 'Slicks'], [true, 'Sand paddles'], ['knobby', 'Dirt knobbies']], DRAGW() ? 'drag' : (S.offroad && S.offroad.dragster) || false, (v) => {
+          if (carLocked()) return;
+          S.offroad = Object.assign({}, S.offroad, { dragster: v }); applyVehicleSettings();
         })));
       else if (S.car === 'trophy') add(row('Tyres', 'Desert tyres: 39 in, interlocking blocks - made for the rough stuff at speed · Sand paddles: 39 in paddles on the back, ribbed fronts - '
         + 'the dune buggy\'s sand tyres in the truck\'s size: huge bite in sand (and dirt and mud), they float over it, next to none on pavement · Mud-terrains: 40 in, open lugs for mud and grass',
@@ -30064,8 +30227,19 @@ void main(){ float r = length(vP), age = vQ.x;
     scene.traverse((o) => { if (o.isMesh && !o.visible && o.material && o.material.isShaderMaterial) { o.visible = true; on.push(o); } });
     cam.mode = 2; cam.init = false; car.setInteriorVisible(true, true); updateCamera(1 / 60); scene.updateMatrixWorld();
     for (const m of car.mirrors) drawMirror(m);
-    POST.render(camera);
+    warmGhosts(true);
     cam.mode = mode; cam.init = false; camera.near = near; camera.fov = fov; camera.updateProjectionMatrix(); car.setInteriorVisible(true, false); on.forEach((o) => { o.visible = false; });
+  }
+  // the others' cars drawn once, every part of them, wherever they are: what the graphics card has to make ready for a car it
+  // does the first time that car's drawn, and that stopped the race for a quarter of a second as one came into view
+  function warmGhosts(always) {
+    const back = []; let any = always;
+    for (const g of ONLINE.ghosts.values()) {
+      if (g.warm) continue; g.warm = any = true; if (g.bat) g.bat.detail(0);
+      g.model.root.traverse((o) => { back.push([o, o.visible, o.frustumCulled]); if (!o.isLight) o.visible = true; o.frustumCulled = false; }); g.model.root.updateMatrixWorld(true);
+    }
+    if (any) { AO.mark(); POST.render(camera); }
+    for (const [o, v, f] of back) { o.visible = v; o.frustumCulled = f; }
   }
   function drawMirror(m) {
     m.mesh.visible = false; POST.mirror(m.rt, m.mesh.material);
@@ -30074,8 +30248,25 @@ void main(){ float r = length(vP), age = vQ.x;
     renderer.shadowMap.autoUpdate = true;
     m.mesh.visible = true;
   }
+  // watching: a controller's left stick turns the camera like dragging it does, and it stays there; the right one zooms, up: closer
+  // (nobody's steering with them)
+  const pitchTo = (p) => clamp(p, CPU.auto ? -0.35 : -0.5, CPU.auto ? 1.15 : 0.9), zoomTo = (z) => clamp(z, CPU.auto ? 0.35 : 0.6, CPU.auto ? 6 : 2.2);
+  function stickCam(dt) {
+    if (!CPU.auto || G.menu || G.paused || !G.started || !navigator.getGamepads) return;
+    let x = 0, y = 0, z = 0;
+    for (const p of navigator.getGamepads()) {
+      if (!p || !p.connected || p.mapping !== 'standard') continue;
+      const dz = (v) => { v = v || 0; const a = Math.abs(v); return a < 0.12 ? 0 : Math.sign(v) * ((a - 0.12) / 0.88) ** 1.6; }; x += dz(p.axes[0]); y += dz(p.axes[1]); z += dz(p.axes[3]);
+    }
+    // (eased in and out, so it glides)
+    const k = 1 - Math.exp(-dt * 12), V = cam.stick || (cam.stick = { x: 0, y: 0, z: 0 }); V.x += (clamp(x, -1, 1) - V.x) * k; V.y += (clamp(y, -1, 1) - V.y) * k; V.z += (clamp(z, -1, 1) - V.z) * k;
+    if (Math.abs(V.x) + Math.abs(V.y) > 0.004) { cam.hold = true; cam.orbitYaw -= V.x * 3.2 * dt; cam.orbitPitch = pitchTo(cam.orbitPitch + V.y * 1.6 * dt); }
+    if (Math.abs(V.z) > 0.004) cam.zoom = zoomTo(cam.zoom * Math.exp(V.z * 2 * dt));
+  }
   function updateCamera(dt) {
+    stickCam(dt);
     if (watched()) { followCamera(watched(), dt); return; }
+    if (CPU.auto && CPU.auto.d && cam.mode !== 2) { followCamera({ v: veh }, dt); return; }
     const a = carAxes();
     const speed = veh.forwardSpeed;
     if (!cam.dragging && cam.orbitT > 0) cam.orbitT -= dt;
@@ -30753,7 +30944,7 @@ void main(){ float r = length(vP), age = vQ.x;
     let g = ONLINE.ghosts.get(uid);
     const key = [prof.c, prof.o, prof.tf, prof.tr].join('|');
     if (g && g.key === key) {
-      if (g.prof.p !== prof.p) { g.model.setPaint(prof.p); ghostBatch(g); }
+      if (g.prof.p !== prof.p) { g.model.setPaint(prof.p); ghostBatch(g); g.warm = false; }
       if (g.model.setJetSize) g.model.setJetSize(prof.js || 1);
       if (g.name !== prof.n) setTag(g, prof.n);
       g.prof = prof;
@@ -30806,7 +30997,27 @@ void main(){ float r = length(vP), age = vQ.x;
   // is still there - it drives, it's solid, you hear it - it's only not drawn: far enough off that its shadow isn't in the
   // picture either. From the driver's seat they're all drawn: the mirrors look behind
   const _fr = new THREE.Frustum(), _fm = new THREE.Matrix4(), _fs = new THREE.Sphere();
+  // your own car's shadow and depth, from its fixed parts in one (batch.js): half of all there was to draw in a race. Not from the
+  // driver's seat, where what's in the way of the camera is hidden
+  let ownB = null, ownN = 0;
+  function ownBatch() {
+    const use = G.started && cam.mode !== 2 && !G.debugCam && !G.menu; ownN++;
+    if (ownB && ownB.root !== car.root) { ownB = null; }
+    if (!ownB) { if (!use) return; ownB = HCBatch.own(THREE, car); ownB.root = car.root; ownN = 0; }
+    if (!ownB.built) { if (use && ownN % 8 === 0) { ownB.learn(); if (ownN >= 72) { ownB.build(); AO.mark(); } } return; }
+    if (ownB.use(use)) { AO.mark(); ownN = 1; return; }
+    if (use && ownN % 24 === 0 && ownB.check()) AO.mark();
+  }
+  // (the driver in your car while you're watching: its name over it, like the others')
+  const OWNT = {};
+  function ownTag() {
+    const A = CPU.auto, on = !!A && CPU.built && G.started && !G.menu; if (!on) { if (OWNT.tag) OWNT.tag.visible = false; return; }
+    if (!OWNT.tag || OWNT.name !== A.n) setTag(OWNT, A.n);
+    const d = Math.hypot(camera.position.x - veh.px, camera.position.y - veh.py, camera.position.z - veh.pz); OWNT.tag.visible = d < 450 && cam.mode !== 2 || !!CPU.eye;
+    OWNT.tag.position.set(veh.px, veh.py + sp.bodyTop + 0.75, veh.pz); OWNT.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((d - 30) / 200, 0, 1.5));
+  }
   function ghostCull() {
+    ownBatch(); ownTag();
     if (!ONLINE.ghosts.size) return;
     camera.updateMatrixWorld(); _fr.setFromProjectionMatrix(_fm.multiplyMatrices(camera.projectionMatrix, _fm.copy(camera.matrixWorld).invert()));
     const many = ONLINE.ghosts.size > 3, seat = cam.mode === 2 && car.mirrors.length > 0;
@@ -30815,7 +31026,7 @@ void main(){ float r = length(vP), age = vQ.x;
       _fs.center.copy(r.position); _fs.radius = 5 + (g.gv.spec.bodyRear - g.gv.spec.bodyFront || 5);
       const d = camera.position.distanceTo(r.position), see = d < 30 || seat || _fr.intersectsSphere(_fs);
       r.visible = see; r.matrixWorldAutoUpdate = see;
-      if (g.bat && see) g.bat.detail(d > 90 ? 2 : many && d > 40 ? 1 : 0);
+      if (g.bat && see) g.bat.detail(many ? (d > 70 ? 3 : d > 45 ? 2 : d > 7 ? 1 : 0) : d > 90 ? 3 : d > 25 ? 1 : 0);
     }
   }
   function ghostRemove(uid, announce) {
@@ -30955,11 +31166,11 @@ void main(){ float r = length(vP), age = vQ.x;
       g.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((g.dist - 30) / 200, 0, 1.5));
       // solid: a box on its footprint, moving with it (only when it's at our height - you can jump over one)
       const fx = -2 * (_gq.x * _gq.z + _gq.y * _gq.w), fz = -(1 - 2 * (_gq.x * _gq.x + _gq.y * _gq.y)), fln = Math.hypot(fx, fz) || 1;
-      if (Math.abs(y - veh.py) < 2.5) {
+      if (Math.abs(y - gv.spec.cgHeight - veh.py + sp.cgHeight) < 2.5) {
         const zc = (gv.spec.bodyFront + gv.spec.bodyRear) / 2;
         const soft = g.softT > 0;
         ONLINE.boxes.push({ x: x - fx / fln * zc, z: z - fz / fln * zc, hx: gv.spec.bodyHalfW, hz: (gv.spec.bodyRear - gv.spec.bodyFront) / 2, c: fz / fln, s: fx / fln,
-          vx: soft ? veh.vx : L(8), vz: soft ? veh.vz : L(10), m: gv.spec.mass, ghost: true, uid: g.uid });
+          vx: soft ? veh.vx : L(8), vz: soft ? veh.vz : L(10), m: gv.spec.mass, ghost: true, uid: g.uid, zc, solid: gv.spec.solid, clear: gv.spec.clear, h: gv.spec.cgHeight + gv.spec.bodyTop });
       }
       dots.push({ x, z });
       // its tyre smoke
@@ -31061,13 +31272,13 @@ void main(){ float r = length(vP), age = vQ.x;
   const pads45 = {};
   function bumpers() { let d = 0; for (const p of input.pads()) { const b = [4, 5].map((i) => !!(p.mapping === 'standard' && p.buttons[i] && p.buttons[i].pressed)), w = pads45[p.index] || [false, false]; if (b[0] && !w[0]) d = -1; if (b[1] && !w[1]) d = 1; pads45[p.index] = b; } return d; }
   function watchNext(dir) {
-    const L = [null].concat(CPU.list), was = CPU.eye, now = L[(L.indexOf(was) + dir + L.length) % L.length];
+    const L = [null].concat(CPU.list.slice().sort((a, b) => a.num - b.num)), was = CPU.eye, now = L[(L.indexOf(was) + dir + L.length) % L.length];
     if (now === was) return;
     if (!was && now) { cam.seat = cam.mode === 2; if (cam.seat) cam.mode = 0; } else if (was && !now && cam.seat) { cam.mode = 2; cam.seat = false; }
     CPU.eye = now; cam.init = false; if (!cam.hold) cam.orbitYaw = cam.orbitPitch = 0;
     hud.toast('Watching ' + (now ? now.n + ' · ' + carLabel(now.prof.c, now.prof.o) : CPU.auto.n + ' · ' + carLabel(S.car, optOf())), 1.8);
   }
-  function eyeOff() { if (cam.hold) { cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; } if (CPU.eye && cam.seat) cam.mode = 2; cam.seat = false; CPU.eye = null; cam.init = false; }
+  function eyeOff() { cam.zoom = clamp(cam.zoom, 0.6, 2.2); if (cam.hold) { cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; } if (CPU.eye && cam.seat) cam.mode = 2; cam.seat = false; CPU.eye = null; cam.init = false; }
   // the chase cameras on one of the others, scaled to the size of its car
   function followCamera(R, dt) {
     const v = R.v, s = v.spec, a = carAxes(v), spd = v.forwardSpeed, far = cam.mode === 1, K = clamp((s.bodyRear - s.bodyFront || 4.8) / 4.8, 0.16, 2.6), H = clamp((s.bodyTop - s.bodyBottom || 1.2) / 1.2, 0.2, 2.2);
@@ -31078,17 +31289,19 @@ void main(){ float r = length(vP), age = vQ.x;
     if (cam.hold) { fx = cam.fwd.x; fz = cam.fwd.z; } if (!cam.init) { cam.fwd.set(fx, 0, fz); cam.yS = v.py; cam.vyS = v.vy; cam.init = true; }
     const k = 1 - Math.exp(-dt * (3.5 + Math.min(4, Math.abs(spd) * 0.08))); cam.fwd.x += (fx - cam.fwd.x) * k; cam.fwd.z += (fz - cam.fwd.z) * k; cam.fwd.y = 0; cam.fwd.normalize();
     cam.vyS += (v.vy - cam.vyS) * (1 - Math.exp(-dt * 9.4)); cam.yS += cam.vyS * dt + (v.py - cam.yS) * (1 - Math.exp(-dt * 4));
-    const dir = _v2.copy(cam.fwd), D = (far ? 10.5 : 6.4) * K * cam.zoom + clamp(Math.abs(spd) * 0.012, 0, 1.2) * Math.min(1, K); if (G.lookBack) dir.negate(); dir.applyAxisAngle(Y, cam.orbitYaw);
-    camera.position.set(v.px - dir.x * D, cam.yS + (far ? 3.3 : 1.95) * H * (0.75 + 0.25 * cam.zoom) + cam.orbitPitch * 4, v.pz - dir.z * D);
-    const gh = groundH(camera.position.x, camera.position.z) + 0.6 * clamp(K, 0.25, 1); if (camera.position.y < gh) camera.position.y = gh;
-    camera.lookAt(_v.set(v.px + dir.x * 2.2 * K, cam.yS + (far ? 0.9 : 0.75) * H, v.pz + dir.z * 2.2 * K));
+    // round the middle of the car: so far off (by its size, long or tall), so high up (an angle), down to just off the ground
+    const L0 = Math.max(s.bodyRear - s.bodyFront || 4.8, 1.5 * (s.bodyTop - s.bodyBottom || 1.2), 0.9), D = ((far ? 2.25 : 1.4) * L0 + 0.5) * cam.zoom + clamp(Math.abs(spd) * 0.012, 0, 1.2) * Math.min(1, K), up = clamp((far ? 0.24 : 0.2) + cam.orbitPitch * 1.1, -0.15, 1.45);
+    const dir = _v2.copy(cam.fwd), mid = cam.yS + (s.bodyTop + s.bodyBottom) / 2 + 0.1 * H, ahead = 0.12 * L0 * Math.min(1, cam.zoom) * Math.cos(up); if (G.lookBack) dir.negate(); dir.applyAxisAngle(Y, cam.orbitYaw);
+    camera.position.set(v.px - dir.x * D * Math.cos(up), mid + D * Math.sin(up), v.pz - dir.z * D * Math.cos(up));
+    const gh = groundH(camera.position.x, camera.position.z) + 0.3 * clamp(K, 0.5, 1); if (camera.position.y < gh) camera.position.y = gh;
+    camera.lookAt(_v.set(v.px + dir.x * ahead, mid + 0.06 * L0, v.pz + dir.z * ahead));
     camera.fov = S.chaseFov + clamp(Math.abs(spd) * 0.09, 0, 13); camera.updateProjectionMatrix();
     G.shake = 0; car.setInteriorVisible(true, false);
   }
   // your car back in your own hands
   function autoOff() {
     if (!CPU.auto) return;
-    eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = 1; veh.low = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
+    eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = veh.edgeR = 1; veh.low = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
     if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); car.setTransmission(S.trans); }
   }
   function cpuGone() {
@@ -31096,8 +31309,10 @@ void main(){ float r = length(vP), age = vQ.x;
     CPU.list = []; CPU.built = CPU.begun = false; ONLINE.boxes.length = 0; autoOff();
     if (COURSE && !OFFMODE && !inRoom()) { offReset(); RACE.go = null; RACE.hold = null; }
   }
-  // (what "Surprise me" picks from: anything there is. On the strip, anything that fits in a lane)
-  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => k !== 'unicycle' && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
+  // (what "Surprise me" picks from: any car, bike, kart or mower there is, but nothing insane - the giants, the tracked, the
+  // tiny, the jets and the machines built for one straight line. Those you can still pick for them yourself)
+  const INSANE = ['unicycle', 'sandcrawler', 'tank', 'coach', 'busderby', 'firetruck', 'puller', 'dragster', 'bluebird', 'silverbullet', 'potty', 'rc'];
+  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => !INSANE.includes(k) && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
   function cpuBuild() {
     const rnd = (a) => a[Math.floor(Math.random() * a.length)], F = cpuField(), w = watching(), all = F.length > 1, had = CPU.list;
     const name = (k) => (all ? '#' + (k + 1) + ' ' : 'CPU · ') + CPUM.LEVELS[F[k].l].name;
@@ -31113,7 +31328,7 @@ void main(){ float r = length(vP), age = vQ.x;
       const mine = id === 'same' && SEAT && !UNIMODE; if (mine) id = SEAT.own.car;       // (yours, while the first of them has another)
       const same = id === 'same', m = MORE_CARS.find((x) => x.id === id), opt = same ? optOf() : mine ? SEAT.opt : m && m.options ? m.options[0][0] : '';
       if (same) id = S.car;
-      const n = CPU.list.length, R = { uid: 'cpu' + (n ? n + 1 : ''), k: n, lvl: e.l, n: name(k), same, def: same ? CARDEF : defOf(id, opt), tc: same ? S.tcMode : m && m.tc !== undefined ? m.tc : 1,
+      const n = CPU.list.length, R = { uid: 'cpu' + (n ? n + 1 : ''), k: n, num: k, lvl: e.l, n: name(k), same, def: same ? CARDEF : defOf(id, opt), tc: same ? S.tcMode : m && m.tc !== undefined ? m.tc : 1,
         g: null, v: null, d: null, going: false, wait: 0, fin: 0, smk: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]), strip: stripNew(), rv: {}, box: null, others: [] };
       R.prof = Object.assign({ n: R.n, c: id, o: opt, p: !same && !n && m && m.paint && m.paint !== S.paint ? m.paint : rnd(Object.keys(CAR.PAINTS).filter((p) => p !== S.paint)) }, same ? { tf: tireF(), tr: tireR(), js: netProfile().js, cd: netProfile().cd } : ((t) => ({ tf: t.front, tr: t.rear }))(cpuTyres(id, R.def)));
       CPU.list.push(R);
@@ -31140,7 +31355,9 @@ void main(){ float r = length(vP), age = vQ.x;
     if (DRAGMAP && !DIRTSTRIP) return VEH.DRAG_OK(id) ? VEH.DRAG_PKG(stock.front, stock.rear) : stock;
     const mix = {}; if (CRS_T) { const g = {}, st = Math.max(1, Math.floor(CRS_T.n / 160)); for (let i = 0; i < CRS_T.n; i += st) { const q = W.ground(CRS_T.x[i], CRS_T.z[i], g).surface; mix[q] = (mix[q] || 0) + 1; } } else mix[3] = 1;
     const key = id + JSON.stringify(mix) + stock.front + stock.rear; if (tyreKept[key]) return tyreKept[key];
-    const sets = [stock]; if (!noPkg) for (const k of id === 'trophy' ? [null, 'paddle'] : id === 'buggy' ? [null, 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
+    // (paddles are for sand: anywhere else it's knobbies, or what it came on)
+    let sum = 0; for (const q in mix) sum += mix[q]; const sandy = (mix[6] || 0) > 0.4 * sum;
+    const sets = [stock]; if (!noPkg) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' ? [sandy ? null : 'knobby'] : id === 'atv' && !sandy ? [] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
     let best = stock, top = -1, all = 0; for (const q in mix) all += mix[q];
     for (const p of sets) {
       if (!TIRE_OK(p.front) || !TIRE_OK(p.rear)) continue;
@@ -31152,7 +31369,8 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   function cpuVehicle(R) {
     const spec = JSON.parse(JSON.stringify(R.same ? sp : R.def.spec));
-    const near = (x, z, r, c, b) => { W.collidersNear(x, z, r, c, b); if (COURSE && R.box) for (let k = R.k + 1; k < CPU.list.length; k++) { const q = CPU.list[k].box; if (q && (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < (r + 8 + Math.max(0, q.hz - 4)) ** 2) b.push(q); } };
+    // (a God being carried along goes through whatever's in its way)
+    const near = (x, z, r, c, b) => { if (R.d && R.d.fly > 0.5 && !R.d.done) { c.length = b.length = 0; return; } W.collidersNear(x, z, r, c, b); if (COURSE && R.box) for (let k = R.k + 1; k < CPU.list.length; k++) { const q = CPU.list[k].box; if (q && (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < (r + 8 + Math.max(0, q.hz - 4)) ** 2) b.push(q); } };
     const v = new VEH.Vehicle({ C: W.C, ground: W.ground, collidersNear: near }, spec);
     v.setTransmission('auto'); v.setTires(R.same ? sp.frontTire : R.prof.tf || v.spec.frontTire, R.same ? sp.rearTire : R.prof.tr || v.spec.rearTire); v.applySpec();
     if (R.same) v.launchRpm = veh.launchRpm;
@@ -31180,7 +31398,7 @@ void main(){ float r = length(vP), age = vQ.x;
   // everyone to the start: on the grid, or staged in the other lane (and yours in its own, if you're only watching)
   function cpuPlace() {
     if (!CPU.built || !cpuOn()) return;
-    CPU.over = false; CPU.winT = 0; CPU.me.on = 0; CPU.me.prey = true; CPU.me.me = !CPU.auto;       // (prey: fair game for playing dirty with - everybody is. me: you)
+    CPU.over = false; CPU.winT = 0; CPU.me.on = 0; CPU.me.prey = true; CPU.me.me = !CPU.auto; CPU.me.god = !!CPU.auto && CPU.auto.lvl === 'god';       // (prey: fair game for playing dirty with - everybody is. me: you)
     const spots = COURSE ? cpuGrid(CPU.list.map((R) => (R.same ? sp : R.def.spec))) : null;
     CPU.list.forEach((R, k) => {
       const v = R.v = R.g.gv = cpuVehicle(R), d = R.d = cpuDriver(R, v);
@@ -31195,15 +31413,15 @@ void main(){ float r = length(vP), age = vQ.x;
       if (!COURSE) { stripReady(A, 1); putCar({ x: W.DRAG.LANE, y: 0, z: sp.cgToFront + 0.1, tx: 0, tz: -1 }); }
       A.d = cpuDriver(A, veh, (x, y, z, tx, tz) => { putCar({ x, y, z, tx, tz }); veh.selectDrive(); }); A.going = false; A.wait = A.d.reaction(Math.random());
       if (!COURSE) A.d.warmTyres();
-      A.others = CPU.list.map((R) => R.rv); if (CPU.list.length) hud.hint('Watching: bumpers, paddles or E / Q for the next car', 4);
+      A.others = CPU.list.map((R) => R.rv); if (CPU.list.length) hud.hint('Watching: bumpers, paddles or E / Q for the next car · drag or left stick to look round, wheel or right stick to zoom', 5);
     }
     for (const R of CPU.list) { cpuBox(R); R.others = [CPU.me].concat(CPU.list.filter((q) => q !== R).map((q) => q.rv)); }
   }
   // (where it is, for the others to see and to bump into)
   function cpuBox(R) {
     const v = R.v, s = v.spec, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), l = Math.hypot(fx, fz) || 1, zc = (s.bodyFront + s.bodyRear) / 2, hl = (s.bodyRear - s.bodyFront) / 2, b = R.box || (R.box = { ghost: true, uid: R.uid });
-    R.rv.prey = true; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl;
-    b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0;
+    R.rv.prey = true; R.rv.god = R.lvl === 'god'; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl;
+    b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0; b.zc = zc; b.solid = s.solid; b.clear = s.clear; b.h = s.cgHeight + s.bodyTop;
   }
   function stripReady(R, side) {
     const C = R.strip, k = JSON.stringify(R.same ? sp : R.def.spec) + R.lvl;
@@ -31244,6 +31462,15 @@ void main(){ float r = length(vP), age = vQ.x;
     for (const R of CPU.list) cpuSmoke(R);
   }
   const cpuLeft = () => (RACE.on && RACE.go ? (RACE.go - raceNow()) / 1000 : null);
+  // who a God has to beat: whoever's furthest on of everybody who isn't one - you, or the driver in your car, or another of
+  // them. God always wins, whatever it's driving
+  function cpuPrey(R) {
+    const end = CRS_T.L * raceLaps(), A = CPU.auto, me = A && A.d ? A.d.dist : ORACE.dist, my = R.d.dist; let far = -1e9, v = 0;
+    if (!ORACE.on) return null;
+    if (R !== A && !ORACE.fin && !(A && A.lvl === 'god')) { far = me; v = Math.hypot(veh.vx, veh.vz); }
+    for (const q of CPU.list) if (q !== R && q.lvl !== 'god' && !q.fin && q.d.dist > far) { far = q.d.dist; v = Math.hypot(q.v.vx, q.v.vz); }
+    return far < -1e8 ? null : { gap: far - my, v, left: Math.max(1, end - far) };
+  }
   function cpuCourse(dt) {
     const held = !RACE.on || raceHolding(), me = CPU.me, end = CRS_T.L * raceLaps(), L = CPU.list;
     me.x = veh.px; me.z = veh.pz; me.vx = veh.vx; me.vz = veh.vz; me.hw = sp.bodyHalfW; me.hl = (sp.bodyRear - sp.bodyFront) / 2;
@@ -31251,21 +31478,20 @@ void main(){ float r = length(vP), age = vQ.x;
       const d = R.d;
       if (held) { R.going = false; d.grid(dt, cpuLeft()); continue; }
       if (!R.going) { R.wait -= dt; if (R.wait > 0) { d.grid(dt, 0); continue; } R.going = true; d.go(); }
-      // (God always wins: the longer you're ahead of it the more its car has, till it's past you - and in front at the end)
-      if (R.lvl === 'god' && !CPU.auto && !R.fin) { const you = offPub(), left = end - Math.max(you < 0 ? end : you, d.dist); d.chase(dt, ORACE.fin ? 60 : you - d.dist, left < 250 ? 25 : 10, left < 400 ? 3 : 1); }
+      if (R.lvl === 'god') d.hunt(dt, R.fin ? null : cpuPrey(R));
       d.race(dt, R.others);
       for (let k = R.k + 1; k < L.length; k++) { const q = L[k], b = q.box; if (b && (b.jx || b.jz)) { q.v.pushAt(-b.jx, -b.jz, b.cx, b.cz); q.v.events.impact = 0; b.jx = b.jz = 0; } }
       cpuBox(R);
       if (!R.fin && ORACE.on && d.dist >= end) {
-        R.fin = veh.time - ORACE.t0; d.done = true;
+        R.fin = veh.time - ORACE.t0; d.done = true; d.parkN = L.filter((q) => q.fin).length - 1 + (ORACE.fin ? 1 : 0);
         const p = L.filter((q) => q.fin).length + (ORACE.fin ? 1 : 0);
         if (!ORACE.fin && p < 4) hud.toast(L.length > 1 || CPU.auto ? R.n + ' finished ' + (p === 1 ? 'first' : p === 2 ? 'second' : 'third') + ': ' + lapFmt(R.fin) : 'The CPU has finished: ' + lapFmt(R.fin), 3);
       }
     }
-    // (watching: it's over when they're all home, or half a minute after the first of them)
+    // (watching: it's over when they're all home - or four minutes after the first of them, if one never makes it)
     if (CPU.auto && ORACE.on && !CPU.over) {
       const F = L.map((R) => R.fin).concat(ORACE.fin), done = F.filter(Boolean);
-      if (done.length === F.length || (done.length && veh.time - ORACE.t0 > Math.min(...done) + 30)) { CPU.over = true; cpuResults(); }
+      if (done.length === F.length || (done.length && veh.time - ORACE.t0 > Math.min(...done) + 240)) { CPU.over = true; cpuResults(); }
     }
   }
   // a corner board knocked down: snapping its posts takes a bit of the car's speed - some 6% of a car's, less of a heavy
@@ -31279,7 +31505,9 @@ void main(){ float r = length(vP), age = vQ.x;
     if (!COURSE) { cpuStrip(A, dt); return; }
     if (!RACE.on || raceHolding()) { A.going = false; d.grid(dt, cpuLeft()); return; }
     if (!A.going) { A.wait -= dt; if (A.wait > 0) { d.grid(dt, 0); return; } A.going = true; d.go(); }
-    d.done = !!ORACE.fin; d.race(dt, A.others);
+    if (ORACE.fin && !d.done) { d.done = true; d.parkN = CPU.list.filter((q) => q.fin).length; }
+    if (A.lvl === 'god') d.hunt(dt, ORACE.fin ? null : cpuPrey(A));
+    d.race(dt, A.others);
   }
   function cpuStrip(R, dt) {
     const C = R.strip, d = R.d, v = R.v, lv = d.lv, fin = FINISH * 0.3048;
@@ -31296,7 +31524,7 @@ void main(){ float r = length(vP), age = vQ.x;
       C.st = 'go'; C.green = green; d.go(); C.z = -1; C.t = DR.t;
     }
     if (C.st !== 'go') return;
-    if (R.lvl === 'god' && !CPU.auto && C.et === null) d.chase(dt, Math.max(0, -veh.pz) + v.pz, 3, 12);          // (as on the courses)
+    { const o = R.auto ? CPU.list[0] : CPU.auto || { lvl: '' }, ov = R.auto ? o && o.v : veh; if (R.lvl === 'god' && ov && o.lvl !== 'god' && -v.pz < fin) d.chase(dt, Math.max(0, -ov.pz) + v.pz, 3, 12); }          // (as on the courses)
     d.strip(dt, C.side * W.DRAG.LANE, fin);
     if (R.auto) return;                // (yours is timed like any run of yours)
     const z = -(v.wheels[0].hz + v.wheels[1].hz) / 2, z0 = C.z, t1 = DR.t, t0 = t1 - dt, at = (m) => t0 + dt * clamp((m - z0) / Math.max(1e-6, z - z0), 0, 1);
@@ -31853,7 +32081,7 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   // the picks go into the settings, ready for the reload
   function planCommit(cfg) {
-    const P = plan(), gm = GMODES[P.map], seat = seatWant(); ownBack();
+    const P = plan(), gm = GMODES[P.map], seat = seatWant(), lastSeat = SEAT ? SEAT.id : ''; ownBack();
     if (P.car && P.map !== 'uni') { delete S.carBeforeUni; homeFor(P.car.id, P.car.opt, S.map, true); applyPick(P.car.id, P.car.opt); }
     if (P.fuel) S.fuel = P.fuel;
     if (P.tog) S[P.tog.key] = P.tog.val;
@@ -31862,7 +32090,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (gm && cfg) { S[gm.key] = cfg; S[gm.draft] = Object.assign({}, cfg); }
     S.map = P.map;
     if (seat !== 'same') {
-      const o = MORE_CARS.find((x) => x.id === S.car), own = S.car, opt = o && o.options ? S[o.optKey] || o.options[0][0] : '', pool = cpuPool(P.map), id = seat === 'random' ? pool[Math.floor(Math.random() * pool.length)] : seat, m = MORE_CARS.find((x) => x.id === id);
+      const o = MORE_CARS.find((x) => x.id === S.car), own = S.car, opt = o && o.options ? S[o.optKey] || o.options[0][0] : '', pool = cpuPool(P.map).filter((k) => k !== lastSeat), id = seat === 'random' ? pool[Math.floor(Math.random() * pool.length)] : seat, m = MORE_CARS.find((x) => x.id === id);
       const keep = { car: own, paint: S.paint, tcMode: S.tcMode, tcModePrev: S.tcModePrev === undefined ? null : S.tcModePrev }; if (m && m.optKey) keep[m.optKey] = S[m.optKey] === undefined ? null : S[m.optKey];
       applyPick(id, m && m.options ? m.options[0][0] : ''); S.seat = { c: seat, id: S.car, opt, own: keep };
     }
@@ -31877,7 +32105,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (hosting && !String(S.netName || '').trim()) S.netName = 'Driver';
     let cfg = null;
     if (gm) { const D = draftOf(P.map); cfg = P.cfg ? Object.assign({}, P.cfg, { laps: D.laps }) : fresh || d === 'new' ? Object.assign({}, D, { seed: offSeed() }) : d === 'laps' ? Object.assign({}, gm.cfg(), { laps: D.laps }) : null; if (cfg) cfg = gm.norm(cfg); }
-    const loads = planLoads() || !!cfg, race = planRace();
+    const loads = planLoads() || !!cfg || (P.watch && level !== 'off' && G.started && seatWant() === 'random'), race = planRace();      // (watching, CPU 1 a surprise: a new race is a new surprise, and its car takes a load)
     S.cpus = P.cpus.map((e) => Object.assign({}, e)); S.cpuWatch = P.watch; S.cpuCar = P.cpus[0].c; S.cpuLaps = P.laps; if (P.who === 'cpu') S.cpuLast = P.cpus[0].l;
     if (hosting) { S.cpu = 'off'; if (CPU.built) cpuGone(); saveS(); onlineHost(P.map, gm && cfg ? gm.code(cfg) : null, loads ? () => planCommit(cfg) : null).then(() => { if (!loads) PLAN = null; renderOnlineIfOpen(); }); return; }
     if (!loads) {
@@ -31899,6 +32127,8 @@ void main(){ float r = length(vP), age = vQ.x;
     PLAN = null; hud.toast('Loading ' + what + '…', 3); $('goBtn').textContent = 'Loading…';
     reloadInto(inRoom() ? 400 : 60);
   }
+  // a race with the CPUs under way, not over yet
+  const raceOn = () => G.started && !inRoom() && cpuOn() && CPU.built && !CPU.over && (!!CPU.auto || !ORACE.fin);
   // the buttons at the bottom: the big one, and what else there is to do here
   function planButtons() {
     const P = plan(), gm = GMODES[P.map], loads = planLoads(), out = [];
@@ -31907,11 +32137,19 @@ void main(){ float r = length(vP), age = vQ.x;
     const newOne = gm && !loads && [P.map === 'uni' ? 'New track' : 'New course', () => planGo(true)];
     if (inRoom()) out.push([loads ? 'Load it for everyone' : COURSE ? 'Start the race' : G.started ? 'Back to driving' : 'Start driving', () => (loads || COURSE ? planGo() : enterGame())]);
     else if (P.who === 'friends') out.push(['Host this game', () => planGo()]);
-    else if (planLevel() !== 'off') out.push([plan().watch ? 'Watch them race' : plan().cpus.length > 1 ? 'Race the CPUs' : 'Race the CPU', () => planGo()]);
+    else if (planLevel() !== 'off' && raceOn() && !loads && !planRace()) {
+      // (a race against them is on and nothing's been changed: the big button goes on with it, and what starts another says so)
+      out.push([P.watch ? 'Keep watching' : 'Keep driving', enterGame]);
+      if (COURSE) out.push(['Restart', () => { PLAN = null; enterGame(); offRestart(); }]); else out.push(['Start again', () => planGo()]);
+      if (COURSE && P.cpus.some((e) => e.c === 'random')) out.push(['New cars', () => planGo()]);
+      if (newOne) out.push(newOne);
+      return out;
+    }
+    else if (planLevel() !== 'off') out.push([raceOn() ? (P.watch ? 'Watch a new race' : 'Start a new race') : plan().watch ? 'Watch them race' : plan().cpus.length > 1 ? 'Race the CPUs' : 'Race the CPU', () => planGo()]);
     else if (gm) out.push([courseDiff(P.map) === 'new' ? 'Make the course & race' : loads ? 'Load & race' : ORACE.on || G.started ? 'Restart the race' : 'Race', () => planGo()]);
     else out.push([loads ? 'Load & drive' : G.started && !planRace() ? 'Back to driving' : 'Drive', () => (loads || planRace() ? planGo() : enterGame())]);
     if (newOne) out.push(newOne);
-    if (!loads && (COURSE || DRAGMAP) && G.started) out.push(['Keep driving', enterGame]);
+    if (!loads && (COURSE || DRAGMAP) && G.started) out.push([CPU.auto && CPU.built ? 'Keep watching' : 'Keep driving', enterGame]);
     if (loads || planRace()) out.push(['Undo', () => { planUndo(); renderMenu(); }]);
     return out;
   }
@@ -32079,7 +32317,8 @@ void main(){ float r = length(vP), age = vQ.x;
   // (the others' cars are solid - our car's obstacle list gets their footprints - and so are the course's walls)
   veh.world.collidersNear = (x, z, r, c, b) => {
     W.collidersNear(x, z, r, c, b);
-    for (const bx of ONLINE.boxes) { const dx = bx.x - x, dz = bx.z - z; if (dx * dx + dz * dz < (r + 8) * (r + 8)) b.push(bx); }
+    if (CPU.auto && CPU.auto.d && CPU.auto.d.fly > 0.5 && !CPU.auto.d.done) { c.length = b.length = 0; return; }
+    for (const bx of ONLINE.boxes) { const dx = bx.x - x, dz = bx.z - z; if (dx * dx + dz * dz < (r + 8 + Math.max(0, bx.hz - 4)) ** 2) b.push(bx); }
     for (const w of RACE.walls) b.push(w);
   };
 
@@ -32166,7 +32405,7 @@ void main(){ float r = length(vP), age = vQ.x;
       drawMirror(car.mirrors[frames % car.mirrors.length]);
     }
     // (while it loads there's nothing to show yet: the shaders are being made ready in the background)
-    if (G.loadDone) POST.render(G.debugCam || camera);
+    if (G.loadDone) { if (CPU.built && !G.menu && [...ONLINE.ghosts.values()].some((g) => !g.warm)) warmGhosts(); POST.render(G.debugCam || camera); }
     else if (!G.gpu) {
       G.gpu = 1; G.samples = world.samples(); G.samples.position.set(veh.px, veh.py, veh.pz); G.samples.scale.setScalar(0.001); scene.add(G.samples);
       for (const m of car.mirrors) POST.mirror(m.rt, m.mesh.material);

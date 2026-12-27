@@ -248,12 +248,30 @@
   const trackCache = {};
   /** Nearest point of the current track's centre line: d (unsigned distance), sd (signed: + to the right, driving it the
    *  right way), s (distance along it from the start line), tx / tz (its direction there), i (segment) */
-  function trackQuery(x, z, out) {
+  // (fine: asked all the time, for the wheels - then each 4 m square remembers which of the pieces round it can be the nearest
+  // to anywhere in it, a handful instead of a hundred. The answer's the same)
+  const FINE = 4, FINE_R = 2 * FINE * Math.SQRT1_2 + 1e-6;
+  function fineList(T, x, z) {
+    const a = Math.floor(x / FINE), b = Math.floor(z / FINE), key = (a + 131072) * 262144 + (b + 131072), M = T.fine || (T.fine = new Map()); let l = M.get(key);
+    if (l !== undefined) return l;
+    const all = T.grid.get((Math.floor(x / TRK_CELL) + 32768) * 65536 + (Math.floor(z / TRK_CELL) + 32768)); l = null;
+    if (all) {
+      const cx = (a + 0.5) * FINE, cz = (b + 0.5) * FINE, D = []; let lo = 1e18;
+      for (let k = 0; k < all.length; k++) {
+        const i = all[k], j = i + 1 === T.n ? 0 : i + 1, ax = T.x[i], az = T.z[i], dx = T.x[j] - ax, dz = T.z[j] - az; let t = ((cx - ax) * dx + (cz - az) * dz) / (dx * dx + dz * dz); t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const d = Math.hypot(cx - ax - dx * t, cz - az - dz * t); D.push(d); if (d < lo) lo = d;
+      }
+      l = all.filter((i, k) => D[k] <= lo + FINE_R);
+    }
+    if (M.size > 50000) M.clear();
+    M.set(key, l); return l;
+  }
+  function trackQuery(x, z, out, fine) {
     out = out || {};
     const T = TRK;
     out.d = 1e4; out.sd = 1e4; out.s = 0; out.i = -1; out.tx = 0; out.tz = -1;
     if (!T) return out;
-    const list = T.grid.get((Math.floor(x / TRK_CELL) + 32768) * 65536 + (Math.floor(z / TRK_CELL) + 32768));
+    const list = fine ? fineList(T, x, z) : T.grid.get((Math.floor(x / TRK_CELL) + 32768) * 65536 + (Math.floor(z / TRK_CELL) + 32768));
     if (!list) return out;
     let best = 1e18, bi = -1, bt = 0;
     for (let k = 0; k < list.length; k++) {
@@ -1707,14 +1725,18 @@
 
   // physics-grid height cache (LOD0 grid vertices)
   const gridCache = new Map();
+  // (in front of it, the last height asked for at each of 65,536 places: a look in an array, not in a map)
+  const ghK = new Float64Array(65536).fill(-1), ghH = new Float64Array(65536);
   function gridHeight(ix, iz) {
-    const key = (ix + 1048576) * 2097152 + (iz + 1048576);
+    const key = (ix + 1048576) * 2097152 + (iz + 1048576), at = (Math.imul(ix, 73856093) ^ Math.imul(iz, 19349663)) & 65535;
+    if (ghK[at] === key) return ghH[at];
     let h = gridCache.get(key);
     if (h === undefined) {
       h = terrainHeight(ix * C.GRID, iz * C.GRID);
       if (gridCache.size > 60000) gridCache.clear();
       gridCache.set(key, h);
     }
+    ghK[at] = key; ghH[at] = h;
     return h;
   }
 
@@ -1762,7 +1784,7 @@
       // an offroad course: dunes all sand; the forest's dirt with mud holes in the dips; the desert's hardpack with sandy
       // washes across it, gravel at its edges, sand and gravel patches off it; the bog mud but for firm dirt over the
       // rises; the mountain's gravel, grass off it but gravel and scree on the steep bits
-      const q = trackQuery(x, z, _gtq), d = q.d, hw = TRK.W / 2, b = TRK.biome, zn = q.i >= 0 ? TRK.zone[q.i] : 0, nz = nDet(x * 0.05 + 40, z * 0.05);
+      const q = trackQuery(x, z, _gtq, true), d = q.d, hw = TRK.W / 2, b = TRK.biome, zn = q.i >= 0 ? TRK.zone[q.i] : 0, nz = nDet(x * 0.05 + 40, z * 0.05);
       out.roadD = d;
       if (d < hw + 0.4) out.surface = b === 'dunes' ? 6 : b === 'forest' ? (zn === 1 ? 4 : 3) : b === 'desert' ? (zn === 2 ? 6 : 3) : b === 'mud' ? (zn === 3 ? 3 : 4) : 1;
       else if (b === 'dunes') out.surface = 6;
@@ -1774,7 +1796,7 @@
     }
     if (TRK) {
       // rally stages: a gravel road (with a strip of loose stuff along its edges); the mower course: dirt. Grass or dirt off it
-      const d = trackQuery(x, z, _gtq).d;
+      const d = trackQuery(x, z, _gtq, true).d;
       out.roadD = d;
       out.surface = TRK.kind === 'mow' ? (d < TRK.W / 2 ? 3 : 2) : d < TRK.W / 2 + 0.6 ? 1 : nDet(x * 0.05 + 40, z * 0.05) > 0.45 ? 3 : 2;
       return out;
@@ -2295,7 +2317,7 @@
     C.MUD_K = MAP === 'offroad' ? 0.6 : 1;         // (the mud on an offroad course: its grip and drag against the surface table's)
     trkPropList = null;
     jumpCache.clear();
-    roadCache.clear(); gridCache.clear(); propCache.clear(); rampCache.clear(); spawnRampV = undefined;
+    roadCache.clear(); gridCache.clear(); ghK.fill(-1); propCache.clear(); rampCache.clear(); spawnRampV = undefined;
   }
   const W = {
     setMap, get map() { return MAP; }, get prep() { return PREP; }, get track() { return TRK; },

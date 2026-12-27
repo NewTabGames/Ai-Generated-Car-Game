@@ -553,6 +553,10 @@
   // (sandKx) and sideways (sandKy), and its rolling drag there (sandCrr). A narrow, hard tyre digs in and ploughs, a wide
   // soft one floats on top - the drag defaults from the tread width; the tyres made for sand set their own (paddles
   // scoop it, ribbed fronts steer in it)
+  // (the dragsters' dirt tyres, for anywhere off the pavement that isn't sand: the paddle tyre's carcass with a tread of square
+  // knobs, and rib fronts that bite. Not the paddles' shove, but they hold sideways, and roll on hard ground)
+  for (const [k, from, nm] of [['dirtTF', 'paddleTF', '36x17.5-16 knobbed dirt tyres'], ['dirtTA', 'paddleTA', '34.5x17-16 knobbed dirt tyres']]) TIRES[k] = Object.assign({}, TIRES[from], { name: nm, short: 'Dirt knobbies', muX: 0.95, muY: 0.8, loose: 2.6, looseY: 1.75, looseKx: [1, 1, 1, 1, 1.05, 1], sandKx: 0.95, sandKy: 0.9, sandCrr: 0.9, kappaPeak: 0.2, crr: [1.3, 1.1, 1.1, 1, 1, 1.3] });
+  for (const [k, from] of [['dirtRib', 'sandRib'], ['dirtRibFC', 'sandRibFC']]) TIRES[k] = Object.assign({}, TIRES[from], { name: 'Ribbed dirt fronts', short: 'Dirt ribs', loose: 1.6, sandKy: 1.1 });
   for (const t of Object.values(TIRES)) {
     const kx = t.sandKx !== undefined ? t.sandKx : 0.9, ky = t.sandKy !== undefined ? t.sandKy : 0.9;
     const cr = t.sandCrr !== undefined ? t.sandCrr : clamp(0.26 / (t.width || 0.25), 0.55, 2.4);
@@ -587,6 +591,7 @@
   // its dune tyres)
   function OFFROAD_PKG(car, cls, kind) {
     if (car === 'puller') return { front: 'tractorFrontLug', rear: 'pullingR2' };
+    if (car === 'dragster' && kind === 'knobby') return { front: cls === 'fc' ? 'dirtRibFC' : 'dirtRib', rear: cls === 'tad' ? 'dirtTA' : 'dirtTF' };
     if (car === 'dragster') return cls === 'tad' ? { front: 'sandRib', rear: 'paddleTA' } : { front: cls === 'fc' ? 'sandRibFC' : 'sandRib', rear: 'paddleTF' };
     if (car === 'monster' || car === 'avenger' || car === 'firetruck') return { front: 'monsterMud', rear: 'monsterMud' };
     if (car === 'trophy') return kind === 'paddle' ? { front: 'ttRib', rear: 'ttPaddle' } : { front: 'ttMud', rear: 'ttMud' };
@@ -667,6 +672,7 @@
       this.transType = 'auto';
       this.useClutchPedal = false;
       this.low = 0;           // (0-1: how much of the tyres' pull doesn't tip it - God's car, when it's catching you)
+      this.edgeR = 1;         // (and of that, the back's share: a computer driver sideways on purpose has less there)
       this.edgeG = 1;         // (of that, the grip: less for something tall, which would only fall over with it)
       this.edge = 1;          // (more grip and power than its spec has: the top computer drivers' cars)
       this.tcMode = 1;        // 0 Street, 1 Sport, 2 Track, 3 Off  (Hellcat ESC/TC modes)
@@ -1407,7 +1413,7 @@
         const loadF = clamp(1 - s.loadSens * (Fzn / s.Fz0 - 1), 0.72, 1.18);
         // burnout in a dragster (no front brakes to hold it): the slicks come out of the water box wet and spin up
         const wet = s.burnoutWet && this.lineLockActive && !w.front ? s.burnoutWet : 1;
-        const mu = s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * loadF * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edgeG * wet;
+        const mu = s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * loadF * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edgeG * (w.front ? 1 : this.edgeR) * wet;
         const loose = (w.surface >= 1 && w.surface <= 4) || w.surface === 6;
         let Fxt = 0, Fyt = 0;
         if (rho > 1e-7) {
@@ -2624,7 +2630,8 @@
     // our footprint (centre cx, cz; right rX, rZ; back bX, bZ; half sizes hw, hl) against another car's box: the axis of
     // least overlap of the four is the contact normal (from us towards it); the contact point is midway between the two
     // boxes' nearest points along it - the middle of a face when a face meets it square (no made-up spin from a corner)
-    _carBox(b, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22) {
+    // (b: its shape; ob: the car it's part of)
+    _carBox(ob, b, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22) {
       const dx = b.x - cx, dz = b.z - cz, ux = b.c, uz = -b.s, wx = b.s, wz = b.c;
       const AX = [rX, bX, ux, wx], AZ = [rZ, bZ, uz, wz];
       let best = 1e9, nx = 0, nz = 0;
@@ -2640,7 +2647,7 @@
       const r1 = pick(rX * nx + rZ * nz), b1 = pick(bX * nx + bZ * nz), u2 = pick(-(ux * nx + uz * nz)), w2 = pick(-(wx * nx + wz * nz));
       const px = 0.5 * (cx + r1 * hw * rX + b1 * hl * bX + b.x + u2 * b.hx * ux + w2 * b.hz * wx);
       const pz = 0.5 * (cz + r1 * hw * rZ + b1 * hl * bZ + b.z + u2 * b.hx * uz + w2 * b.hz * wz);
-      this._resolveContact(nx, nz, Math.min(best, 0.5), px, pz, m00, m20, m02, m22, b);
+      this._resolveContact(nx, nz, Math.min(best, 0.5), px, pz, m00, m20, m02, m22, ob);
     }
 
     _obstacles(m00, m20, m02, m22) {
@@ -2674,7 +2681,19 @@
       for (const b of this._boxes) {
         // (another player's car: two boxes the same size meet corner-on-edge, and the corner test read a rear-end hit as a
         // sliver of sideways overlap - the hit car never moved. Separating axes instead: the real direction and depth)
-        if (b.m) { this._carBox(b, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22); continue; }
+        if (b.m) {
+          // (something with room to drive under it - the Sandcrawler - is only solid where its track units are, to a car low
+          // enough to go under its belly; to anything taller, all of it)
+          const P = b.solid && s.cgHeight + s.bodyTop < b.clear ? b.solid : null, Q = s.solid && b.h !== undefined && b.h < s.clear ? s.solid : null, n = P ? P.length : 1, m = Q ? Q.length : 1;
+          if (!P && !Q) { this._carBox(b, b, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22); continue; }
+          const wx = b.s, wz = b.c, ox = b.x + wx * (b.zc || 0), oz = b.z + wz * (b.zc || 0), t = this._part || (this._part = {});
+          for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+            let g = b; if (P) { const p = P[i]; g = t; t.c = b.c; t.s = b.s; t.x = ox - p[0] * b.c - p[1] * wx; t.z = oz + p[0] * b.s - p[1] * wz; t.hx = p[2]; t.hz = p[3]; }
+            if (Q) { const q = Q[j]; this._carBox(b, g, this.px + rX * q[0] + bX * q[1], this.pz + rZ * q[0] + bZ * q[1], rX, rZ, bX, bZ, q[2], q[3], m00, m20, m02, m22); }
+            else this._carBox(b, g, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22);
+          }
+          continue;
+        }
         // car corners inside building box
         let best = null;
         for (let sx = -1; sx <= 1; sx += 2) for (let sz = -1; sz <= 1; sz += 2) {
@@ -3335,27 +3354,30 @@
   // wide-track kit (the wheels on long stub axles, 0.83 m apart) that keeps all four down to ~0.75 g, and a stabiliser
   // caster on an arm out each side, 1.5 m apart and an inch off the ground: past that it leans a few degrees onto the
   // outside one and the tyres slide before it can roll
-  CARS.scooter = { name: 'Turbo Scooter 3000', short: 'Turbo Scooter', car: '100 kW ELECTRIC', hp: 134, tq: 162, cc: true, kbLat: 7, spec: {
+  CARS.scooter = { name: 'Turbo Scooter 3000', short: 'Turbo Scooter', car: '100 kW ELECTRIC', hp: 134, tq: 162, cc: true, kbLat: 8.75, spec: {
     name: 'Turbo Scooter 3000',
-    mass: 215, Ipitch: 45, Iyaw: 36, Iroll: 30, cgHeight: 0.57, wheelbase: 1.1, frontWeight: 0.48,
+    // (the battery and motor slung under the floor: a fifth lower than the seat would have it, it takes 25 % more to tip it
+    // over; and 25 % more grip with it)
+    mass: 215, Ipitch: 45, Iyaw: 36, Iroll: 30, cgHeight: 0.456, gripScale: 1.25, wheelbase: 1.1, frontWeight: 0.54,
     trackF: 0.8, trackR: 0.86, wheelRadius: 0.13, wheelInertiaF: 0.02, wheelInertiaR: 0.04,
     frontTire: 'scooter10', rearTire: 'scooter10', Fz0: 900, loadSens: 0.1,
     springF: 30000, springR: 30000, dampBumpF: 900, dampRebF: 1100, dampBumpR: 1100, dampRebR: 1300,
-    arbF: 12000, arbR: 0, travelUp: 0.03, travelDown: 0.03, suspS0: 0.06, rearToe: 0.004,
+    // (its roll held at the back: held at the front, the outside front tyre was overloaded and it ran wide of every corner)
+    arbF: 1500, arbR: 5000, travelUp: 0.03, travelDown: 0.03, suspS0: 0.06, rearToe: 0.004,
     // (and a yaw-rate stability control in the motor controller, braking a wheel: on so short a wheelbase a quick
     // flick of the wheel otherwise swaps its ends)
     brakeTorqueF: 80, brakeTorqueR: 100, handbrakeTorque: 100, noABS: true,
-    maxSteer: 0.6, steerRate: 3, steerRatio: 5, ackermann: 0.6,
+    maxSteer: 0.6, steerRate: 3.5, steerRatio: 5, ackermann: 0.6,
     electric: true, idleRpm: 0, limiterRpm: 10000, redlineRpm: 10000, shiftRpm: 11000, engineInertia: 0.03, fricA: 1, fricB: 1.6, starterTorque: 0,
     torqueCurve: evCurve(220, 100, 10000), boostMax: 0, popScale: 0,
     autoRatios: [1], autoRev: 1, autoFinal: 2.42, engineTc: true, noCoastBlip: true,
     dragClutch: EV_CLUTCH, lsdPreload: 6, lsdRamp: 0, driveEff: 0.92,
     wheelieBar: { len: 0.32, clr: 0.08, halfW: 0.18, r: 0.04, k: 150000, damp: 5000, Fmax: 5000 }, wheelieCtl: 1,
     // (the casters: 4 in wheels, 0.74 m out each side beside the CG, their bottoms 3 cm off the ground)
-    outriggers: { pts: ccPts(0.57, 0.48, 1.1, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
+    outriggers: { pts: ccPts(0.456, 0.48, 1.1, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
     CdA: 0.68, bodyK: 60000, bodyC: 3000, bodyMu: 0.5,
-    bodyHalfW: 0.32, bodyFront: -0.95, bodyRear: 0.6, bodyBottom: -0.5, bodyTop: 0.9,
-    bodyPts: ccPts(0.57, 0.48, 1.1, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
+    bodyHalfW: 0.32, bodyFront: -0.95, bodyRear: 0.6, bodyBottom: -0.386, bodyTop: 1.014,
+    bodyPts: ccPts(0.456, 0.48, 1.1, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
       .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9]])),
   } };
   // Razors Edge: the game's Halloween special after the Lo Res Car - a golf cart's chassis under a long faceted body of
@@ -3942,6 +3964,8 @@
     bodyHalfW: 7.6, bodyFront: -21.1, bodyRear: 15.7, bodyBottom: -2.9, bodyTop: 13.5, bodyPts: scPts, bodyK: 3e8, bodyC: 3e7, bodyFricC: 3e7,
     // (colReach: how far round it to look for things to hit - it's 37 m long; flattens: trees and posts go down under it)
     colReach: 24, flattens: true,
+    // (solid: its four track units, [x, z, half width, half length] from its middle of mass; clear: the belly's height)
+    solid: [[-5.3, -7.43, 1.95, 4.7], [5.3, -7.43, 1.95, 4.7], [-5.3, 6.07, 1.95, 8.0], [5.3, 6.07, 1.95, 8.0]], clear: 3.5,
     // (the track units: the front pair's flat run 6 m long, the back pair's 12.6 m - the belt round 1.7 m sprockets beyond)
     trackEnv: [3.0, 6.3],
   } };
@@ -4489,7 +4513,7 @@
     s.arbF = b.arbF * t.stiff * mr; s.arbR = b.arbR * t.stiff * mr;
     s.dampBumpF = b.dampBumpF * dk; s.dampRebF = b.dampRebF * dk; s.dampBumpR = b.dampBumpR * dk; s.dampRebR = b.dampRebR * dk;
     // (the tuned downforce - lb at 150 mph - on top of what the car is built with: rally cars, the jet cart)
-    s.gripScale = t.grip; s.tyrePerfect = !!t.tyreTemp; s.ClA = (b.ClA || 0) + t.downforce * 4.448 / (0.5 * 1.225 * 67.06 * 67.06);
+    s.gripScale = t.grip * (b.gripScale || 1); s.tyrePerfect = !!t.tyreTemp; s.ClA = (b.ClA || 0) + t.downforce * 4.448 / (0.5 * 1.225 * 67.06 * 67.06);
     s.CdA = b.CdA * t.drag;
     s.brakeTorqueF = b.brakeTorqueF * t.brakes; s.brakeTorqueR = b.brakeTorqueR * t.brakes; s.handbrakeTorque = b.handbrakeTorque * t.brakes;
     s.maxSteer = b.maxSteer * t.steer;

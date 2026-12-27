@@ -113,6 +113,10 @@ void main(){
       if (o.isLight) o.layers.enable(LAYER);
       if (!o.isMesh) return;
       const m = o.material, I = D[o.isInstancedMesh ? 1 : 0], d = (x) => (!solid(x) || x.side === THREE.BackSide ? null : I[x.side === THREE.DoubleSide ? 1 : 0]);
+      // (another car's fixed parts: the one mesh with all of them in stands in for them - batch.js)
+      // (and the small bits of one that move are left out of it but for close to)
+      if (o.userData.shaded) { o.layers.disable(LAYER); return; }
+      if (o.userData.batch && o.userData.batch.shade) { if (m.side !== THREE.BackSide) { o.layers.enable(LAYER); list.push({ o, m: null, t: D[0][m.side === THREE.DoubleSide ? 1 : 0] }); } return; }
       if (o.isInstancedMesh && !o.customDepthMaterial) o.customDepthMaterial = shadeI;
       const t = Array.isArray(m) ? (m.some(d) ? m.map((x) => d(x) || none) : null) : d(m);
       if (t) { o.layers.enable(LAYER); list.push({ o, m: null, t }); } else o.layers.disable(LAYER);

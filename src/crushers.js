@@ -6176,11 +6176,12 @@
       w.spin.position.z = w.left ? dz : -dz;
       for (const m of w.spin.children.slice()) m.position.x += off;
       const inner = new THREE.Group(); inner.position.x = -off; w.spin.add(inner);
-      for (const m of w.stock.slice()) w.stock.push(add(inner, m.geometry, M.rubber, 0, 0, 0));
+      const knob = w.pkg.slice(), more = (to) => { for (const m of knob) { const c = add(to, m.geometry, M.rubber, 0, 0, 0); c.visible = false; w.pkg.push(c); } };       // (the off-road tyres on every wheel of the pair as well)
+      for (const m of w.stock.slice()) w.stock.push(add(inner, m.geometry, M.rubber, 0, 0, 0)); more(inner);
       add(inner, cylX(G.rimR, G.rimR, G.W * 0.9, 32, true), dbl(M.steel), 0, 0, 0);
       const tag = new THREE.Group(); tag.position.z = w.left ? -dz : dz; w.flip.add(tag);
       w.stock.push(add(tag, G.carc, M.rubber, 0, 0, 0)); if (G.tr) w.stock.push(add(tag, G.tr, M.rubber, 0, 0, 0));
-      rim(tag, G.R, G.W, G.rimR, wheelStyle.rim);
+      more(tag); rim(tag, G.R, G.W, G.rimR, wheelStyle.rim);
       w.tag = tag;
     }
     // the Blue Bird ran twin wheels at the back: a second one inboard of each rear
