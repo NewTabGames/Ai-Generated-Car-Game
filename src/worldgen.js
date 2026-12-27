@@ -1845,7 +1845,7 @@
       for (const b of TP.bales) if (inC(b.x, b.z)) circles.push({ x: b.x, z: b.z, r: 0.6 });
       for (const c of TP.chevrons) if (inC(c.x, c.z)) chevrons.push(c);       // (not solid: they get knocked down)
       for (const [lx, lz] of TP.arch.legs) if (inC(lx, lz)) circles.push({ x: lx, z: lz, r: 0.22 });
-      for (const sg of TP.signs) if (inC(sg.x, sg.z)) { signs.push(sg); circles.push({ x: sg.x, z: sg.z, r: 0.06 }); }
+      for (const sg of TP.signs) if (inC(sg.x, sg.z)) signs.push(sg);       // (nor are the signs, anywhere)
       if (bm !== 'dunes' && bm !== 'desert') {
         const cell = 7, nc = CH / cell | 0;
         for (let a = 0; a < nc; a++) for (let b = 0; b < nc; b++) {
@@ -2117,7 +2117,6 @@
           const y = terrainHeight(x, z, ri);
           // sign on the right of traffic moving along side*(+t): its face points back at that traffic
           signs.push({ x, y, z, rot: Math.atan2(-side * pt.tx, -side * pt.tz), kind: hash01(axis, idx * 7 + k, 71) < 0.5 ? 0 : 1 });
-          circles.push({ x, z, r: 0.08 });
         }
       }
     }
@@ -2132,7 +2131,6 @@
           roadInfo(x, z, ri);
           if (ri.d < 6.5 || ri.dOther < 14) continue;
           signs.push({ x, y: terrainHeight(x, z, ri), z, rot: Math.atan2(-r.dir * pt.tx, -r.dir * pt.tz), kind: 2 });
-          circles.push({ x, z, r: 0.08 });
         }
       }
     }

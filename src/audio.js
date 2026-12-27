@@ -137,7 +137,8 @@ class CarSynth {
     }
     this.nev = n;
   }
-  set(p) { for (const k in p) this.tgt[k] = p[k]; this.lastSet = this.t; }
+  set(p) { for (const k in p) if (typeof p[k] !== 'number' || Number.isFinite(p[k])) this.tgt[k] = p[k];       // (never a bad number: one would silence it for good)
+    this.lastSet = this.t; }
   event(e) {
     if (e.t === 'pop') {
       // a crackle is one or two dry snaps; a bang is a shot - the crack, a thump that drops in pitch and a rush of gas after
@@ -570,11 +571,15 @@ class HellcatProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.s = new CarSynth(sampleRate);
-    this.port.onmessage = (e) => { const d = e.data; if (d.t === 'p') this.s.set(d.p); else this.s.event(d); };
+    this.port.onmessage = (e) => { const d = e.data; if (d.t === 'p') this.s.set(d.p); else if (d.t === 'end') this.end = true; else if (d.t === 'seed') this.s.seed = d.v; else this.s.event(d); };
   }
   process(inputs, outputs) {
     const o = outputs[0];
+    // (told to stop: false lets the browser drop it. While this says true it goes on running for ever, plugged in or not)
+    if (this.end) return false;
     this.s.render(o[0], o[1] || o[0], o[0].length);
+    // (one bad number would get stuck in the compressor after it and silence everything for good: a fresh synth instead)
+    const n = o[0].length - 1; if (!(Math.abs(o[0][n]) < 1e3)) { const t = this.s.tgt; for (const c of o) c.fill(0); this.s = new CarSynth(sampleRate); for (const k in t) if (Number.isFinite(t[k])) this.s.tgt[k] = t[k]; }
     return true;
   }
 }
@@ -625,15 +630,23 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const CarSynth = new Function(SYNTH_SRC + '\nreturn CarSynth;')(), synth = new CarSynth(this.ctx.sampleRate);
         node = this.ctx.createScriptProcessor(1024, 0, 2);
         node.onaudioprocess = (ev) => { const b = ev.outputBuffer; synth.render(b.getChannelData(0), b.getChannelData(1), b.length); };
-        send = (m) => { if (m.t === 'p') synth.set(m.p); else synth.event(m); };
+        send = (m) => { if (m.t === 'p') synth.set(m.p); else if (m.t === 'end') node.onaudioprocess = null; else if (m.t === 'seed') synth.seed = m.v; else synth.event(m); };
       }
+      // (its own noise: two cars making the very same noise blur into one)
+      send({ t: 'seed', v: 1 + Math.floor(Math.random() * 4e9) });
       const pan = this.ctx.createPanner();
       pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = 7; pan.rolloffFactor = 1.2; pan.maxDistance = 3000;
-      node.connect(pan).connect(this.comp);
+      // (faded in and out: cut off or started dead it clicks)
+      const fade = this.ctx.createGain(), now = this.ctx.currentTime; fade.gain.setValueAtTime(0, now); fade.gain.linearRampToValueAtTime(1, now + 0.15);
+      node.connect(pan).connect(fade).connect(this.comp);
+      let gone = false;
       return {
         update: (p) => send({ t: 'p', p }), event: (t, v) => send({ t, v }),
         at: (x, y, z) => { if (pan.positionX) { pan.positionX.value = x; pan.positionY.value = y; pan.positionZ.value = z; } else pan.setPosition(x, y, z); },
-        remove: () => { try { node.disconnect(); pan.disconnect(); } catch (e) { /* gone */ } if (node.port) node.port.close(); },
+        remove: () => {
+          if (gone) return; gone = true; const t = this.ctx.currentTime; fade.gain.cancelScheduledValues(t); fade.gain.setValueAtTime(fade.gain.value, t); fade.gain.linearRampToValueAtTime(0, t + 0.12);
+          setTimeout(() => { send({ t: 'end' }); try { node.disconnect(); pan.disconnect(); fade.disconnect(); } catch (e) { /* gone */ } }, 200);
+        },
       };
     }
     // where the ears are (the camera), for the other cars' voices

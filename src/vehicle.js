@@ -666,6 +666,8 @@
       this.input = { steer: 0, throttle: 0, brake: 0, clutch: 0, handbrake: 0, lineLock: false, revHold: false };
       this.transType = 'auto';
       this.useClutchPedal = false;
+      this.low = 0;           // (0-1: how much of the tyres' pull doesn't tip it - God's car, when it's catching you)
+      this.edgeG = 1;         // (of that, the grip: less for something tall, which would only fall over with it)
       this.edge = 1;          // (more grip and power than its spec has: the top computer drivers' cars)
       this.tcMode = 1;        // 0 Street, 1 Sport, 2 Track, 3 Off  (Hellcat ESC/TC modes)
       this.absOn = true;
@@ -1405,7 +1407,7 @@
         const loadF = clamp(1 - s.loadSens * (Fzn / s.Fz0 - 1), 0.72, 1.18);
         // burnout in a dragster (no front brakes to hold it): the slicks come out of the water box wet and spin up
         const wet = s.burnoutWet && this.lineLockActive && !w.front ? s.burnoutWet : 1;
-        const mu = s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * loadF * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edge * wet;
+        const mu = s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * loadF * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edgeG * wet;
         const loose = (w.surface >= 1 && w.surface <= 4) || w.surface === 6;
         let Fxt = 0, Fyt = 0;
         if (rho > 1e-7) {
@@ -1424,7 +1426,7 @@
         w.fx = Fxt; w.fy = Fyt;
         const tfx = fx * Fxt + lx * Fyt, tfy = fy * Fxt + ly * Fyt, tfz = fz * Fxt + lz * Fyt;
         Fx += tfx; Fy += tfy; Fz += tfz;
-        Tx += ry * tfz - rz * tfy; Ty += rz * tfx - rx * tfz; Tz += rx * tfy - ry * tfx;
+        const rl = this.low ? ry * (1 - this.low) : ry; Tx += rl * tfz - rz * tfy; Ty += rz * tfx - rx * tfz; Tz += rx * tfy - rl * tfx;
         // slip speed & tyre temperature
         const ss = Math.sqrt(slipVel * slipVel + vyw * vyw);
         w.slipSpeed = ss;

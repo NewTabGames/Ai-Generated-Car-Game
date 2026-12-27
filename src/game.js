@@ -788,8 +788,8 @@
   const tmpG = { h: 0, nx: 0, ny: 1, nz: 0, surface: 0 };
   const groundH = (x, z) => { W.ground(x, z, tmpG); return tmpG.h; };
   const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _e = new THREE.Euler();
-  function carAxes() {
-    const { qx, qy, qz, qw } = veh;
+  function carAxes(v) {
+    const { qx, qy, qz, qw } = v || veh;
     return {
       fx: -2 * (qx * qz + qy * qw), fy: -2 * (qy * qz - qx * qw), fz: -(1 - 2 * (qx * qx + qy * qy)),
       rx: 1 - 2 * (qy * qy + qz * qz), ry: 2 * (qx * qy + qz * qw), rz: 2 * (qx * qz - qy * qw),
@@ -814,7 +814,8 @@
       if (raceHolding()) return;
       if (!auto) {
         const wait = resetWait() - (performance.now() - RACE.resetT) / 1000;
-        if (wait > 0) { hud.toast('Reset in ' + Math.ceil(wait) + ' s', 1.2); return; }
+        const over = 1 - 2 * (veh.qx * veh.qx + veh.qz * veh.qz) < 0.35;            // (on its roof or its side: free)
+        if (wait > 0 && !over) { hud.toast('Reset in ' + Math.ceil(wait) + ' s', 1.2); return; }
         RACE.resetT = performance.now(); raceLost();
       }
       putCar(raceSpot()); RACE.hayOn.clear(); LAP.armed = false;
@@ -1068,7 +1069,7 @@
   $('moreClose').addEventListener('click', () => $('moreCars').classList.add('hidden'));
   wireCarPick($('carPick')); wireCarPick($('carPickTitle'));
   void MORE_IDS;
-  $('mReset').addEventListener('click', () => { resetCar(); openMenu(false); });
+  $('mReset').addEventListener('click', () => { if (CPU.auto) cpuAgain(); else resetCar(); openMenu(false); });
   function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function row(label, sub, control) {
     const r = el(`<div class="row"><div><label>${label}</label>${sub ? `<small>${sub}</small>` : ''}</div></div>`);
@@ -1552,10 +1553,11 @@
     // (made the same button as Select in the wheel setup: in a menu it selects)
     if (P.pause && !(NAV.menuButtonBusy && !input.kb('pause'))) { menuKey(); if (!G.started) return; }
     if (G.menu || !G.started || input.wizard) return;
-    if (P.camera) { cam.mode = (cam.mode + 1) % 3; S.camMode = cam.mode; saveS(); cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK) { cam.orbitYaw = 0; cam.orbitPitch = 0; } }
+    if (P.camera) { const e = watched(); cam.mode = (cam.mode + 1) % (e ? 2 : 3); if (!e) { S.camMode = cam.mode; saveS(); } cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK) { cam.orbitYaw = 0; cam.orbitPitch = 0; } }
     if (CPU.auto) {        // (you're only watching: the cameras, the lights and starting again are yours)
       G.horn = false; G.lookBack = !!A.lookBack; if (P.lights) G.lightsOn = !G.lightsOn;
       if (P.reset) { cpuAgain(); return; }
+      { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) watchNext(d); }
       autoDrive(dt); return;
     }
     if (P.shiftUp) veh.shiftUp();
@@ -1838,6 +1840,7 @@
     m.mesh.visible = true;
   }
   function updateCamera(dt) {
+    if (watched()) { followCamera(watched(), dt); return; }
     const a = carAxes();
     const speed = veh.forwardSpeed;
     if (!cam.dragging && cam.orbitT > 0) cam.orbitT -= dt;
@@ -1940,11 +1943,13 @@
     if (HOVER) { squeal = 0; spin = 0; }        // (repulsors: nothing to squeal)
     const rw = veh.wheels[2];
     const speed = Math.hypot(veh.vx, veh.vy, veh.vz);
+    // (watching another car: this one's only as loud as it is far off)
+    const dv = watched() ? camera.position.distanceTo(car.root.position) : 0, near1 = dv > 7 ? 7 / (7 + 1.2 * (dv - 7)) : 1;
     audio.update({
       rpm: veh.rpm(), load: veh.running ? clamp(veh.thrEff * veh.tcCut * veh.escCut * (veh.shiftCut || 1), 0, 1) : 0, thr: veh.input.throttle,
       cut: veh.fuelCut ? 1 : 0, boost: veh.boost, run: veh.running ? 1 : 0, crank: veh.cranking ? 1 : 0,
       squeal, sqPitch: pitch, spin, speed, surf: rw.contact ? rw.surface : 0, interior: cam.mode === 2 ? 1 : 0,
-      horn: G.horn ? 1 : 0, vol: S.vol, engVol: S.engVol, fxVol: S.fxVol, rough: ENG_SND.rough || 0, whine: (BIG ? ENG_SND.whine : DRAGPAK ? 1.7 : DEMON ? 1.45 : 1) * tune.whine,
+      horn: G.horn ? 1 : 0, vol: S.vol, engVol: near1 * S.engVol, fxVol: near1 * S.fxVol, rough: ENG_SND.rough || 0, whine: (BIG ? ENG_SND.whine : DRAGPAK ? 1.7 : DEMON ? 1.45 : 1) * tune.whine,
       rpmRef: (BIG ? ENG_SND.rpmRef : DRAGPAK ? 8800 : 6200) * clamp(sp.limiterRpm / STOCK.limiterRpm, 0.7, 2), hum: (OFFROAD() && !BIG) || ENG_SND.rc ? 1 : 0,
       boostRef: Math.max(BIG ? STOCK.boostMax : DRAGPAK ? 24 : 11.6, sp.boostMax), race: BIG ? ENG_SND.race : DRAGPAK ? 1 : 0,
       nEng: ENG_SND.nEng, cyl: ENG_SND.cyl, fmul: ENG_SND.fmul, deep: ENG_SND.deep, loud: ENG_SND.loud, open: ENG_SND.open, whK: ENG_SND.whK, whPure: ENG_SND.whPure,
@@ -1990,7 +1995,7 @@
   }
   function hudUpdate(dt) {
     hud.tick(dt);
-    const speed = veh.forwardSpeed;
+    const E = watched(), hv = E ? E.v : veh, hs = E ? hv.spec : sp, speed = hv.forwardSpeed;
     const events = CPU.auto ? [] : perf.update(dt, speed, veh.input.throttle, veh.input.brake);
     for (const e of events) hud.toast(e, 3);
     const inCockpit = cam.mode === 2;
@@ -2000,17 +2005,17 @@
     $('inputs').style.display = S.showInputs ? '' : 'none';
     const cs = $('cockpitSpeed');
     cs.classList.toggle('hidden', showGauge || !S.showHud);
-    if (!showGauge) cs.textContent = Math.round(hud.spd(speed)) + (S.units === 'kmh' ? ' km/h' : ' mph') + '  ·  ' + veh.gearLabel();
+    if (!showGauge) cs.textContent = Math.round(hud.spd(speed)) + (S.units === 'kmh' ? ' km/h' : ' mph') + '  ·  ' + hv.gearLabel();
     if (showGauge) {
-      hud.drawGauge({ rpm: veh.rpm(), speed, gear: veh.gearLabel(), boost: veh.boost, boostMax: sp.boostMax, redline: sp.redlineRpm, maxRpm: tachMax(), fuelCut: veh.fuelCut, shiftLight: veh.rpm() > (sp.shiftRpm || sp.redlineRpm) - 300 && veh.gear > 0, tireTemps: veh.wheels.map((w) => w.temp) });
-      if (hud.frame % 2 === 0) hud.drawG(veh.gLat, veh.gLong);
+      hud.drawGauge({ rpm: hv.rpm(), speed, gear: hv.gearLabel(), boost: hv.boost, boostMax: hs.boostMax, redline: hs.redlineRpm, maxRpm: E ? Math.max(7000, Math.ceil(((hs.limiterRpm || 6000) + 400) / 1000) * 1000) : tachMax(), fuelCut: hv.fuelCut, shiftLight: hv.rpm() > (hs.shiftRpm || hs.redlineRpm) - 300 && hv.gear > 0, tireTemps: hv.wheels.map((w) => w.temp) });
+      if (hud.frame % 2 === 0) hud.drawG(hv.gLat, hv.gLong);
     }
     if (hud.frame % 3 === 0) {
-      const a = carAxes();
-      hud.drawMinimap(veh.px, veh.pz, -Math.PI / 2 - Math.atan2(a.fz, a.fx));
+      const a = carAxes(hv);
+      hud.drawMinimap(hv.px, hv.pz, -Math.PI / 2 - Math.atan2(a.fz, a.fx));
     }
     if (hud.frame % 10 === 0) hud.setPerf(perf);
-    hud.setInputs(veh.input.throttle, veh.input.brake, input.state.clutch, input.source === 'wheel' ? input.raw.steer : input.state.steer);
+    hud.setInputs(hv.input.throttle, hv.input.brake, CPU.auto ? 0 : input.state.clutch, CPU.auto ? hv.input.steer : input.source === 'wheel' ? input.raw.steer : input.state.steer);
     const chips = [
       { html: `<b>${TC_NAMES[veh.tcMode]}</b> mode` },
       { html: '<b>' + CARDEF.short + '</b>' + (DEMON ? ' · ' + (S.fuel === 'e10' ? '91 oct' : 'E85') : DRAGPAK ? ' · race gas' : MONSTER || KART || MOWER || CC ? ' · ' + CARDEF.car : PULLER ? ' · ' + VEH.CARS.puller.engines[CARDEF.engine].short : DRAGSTER ? (NITRO ? ' · nitro' : ' · methanol') : '') },
@@ -2037,7 +2042,7 @@
     if (veh.inWater > 0.3) chips.push({ html: 'IN THE LAKE — Backspace to reset', cls: 'alert' });
     if (!S.abs && !sp.noABS) chips.push({ html: 'ABS OFF', cls: 'warn' });
     raceHud(dt);
-    if (cpuOn() && CPU.built) { const F = cpuField(); chips.push({ html: watching() ? '<b>WATCHING</b>' : F.length > 1 ? '<b>' + F.length + '</b> CPUS' : 'CPU <b>' + CPUM.LEVELS[F[0].l].name.toUpperCase() + '</b>' }); }
+    if (cpuOn() && CPU.built) { const F = cpuField(); chips.push({ html: watching() ? 'WATCHING <b>' + esc((E || CPU.auto || { n: '' }).n.toUpperCase()) + '</b>' : F.length > 1 ? '<b>' + F.length + '</b> CPUS' : 'CPU <b>' + CPUM.LEVELS[F[0].l].name.toUpperCase() + '</b>' }); }
     if (ONLINE.net && ONLINE.net.code) chips.push({ html: 'ONLINE <b>' + ONLINE.net.code + '</b> · ' + (ONLINE.ghosts.size + 1) + (ONLINE.ghosts.size ? ' drivers' : ' (waiting for friends)') });
     hud.setChips(chips);
   }
@@ -2314,7 +2319,7 @@
   // are, and their names float over them
   const ONLINE = { net: null, ghosts: new Map(), pending: {}, sendT: 0, profT: 0, lastProf: '', boxes: [], busy: false, status: '', err: '', reloading: false,
     wantIn: false, carT: 0, lastCar: '', hitOut: {}, lastPub: 0 };
-  const NET_DELAY = 130, NET_SEND = 0.1, VOICES = 4;
+  const NET_DELAY = 130, NET_SEND = 0.1, VOICES = 6;
   if (!S.netName) { S.netName = 'Driver ' + Math.floor(100 + Math.random() * 900); saveS(); }
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const inRoom = () => !!(ONLINE.net && ONLINE.net.code);
@@ -2685,7 +2690,7 @@
       m.root.position.set(x, y, z); m.root.quaternion.copy(_gq);
       if (cd) m.root.position.add(_gv.set(0, cd, 0).applyQuaternion(_gq));
       const steer = L(11), rs = L(12);
-      if (world.stakes) world.stakes.strike(m.root, m.wheels, gv.wheels, gv.spec, A[8], A[10], 0, g.cpu ? (sx, sz, hx, hz) => { boardHit(g.cpu.v, sx, sz, hx, hz); g.cpu.v.events.impact = 0; } : null);
+      if (world.stakes) world.stakes.strike(m.root, m.wheels, gv.wheels, gv.spec, A[8], A[10], 0, g.cpu ? (sx, sz, hx, hz, kick) => { boardHit(g.cpu.v, sx, sz, hx, hz, kick); g.cpu.v.events.impact = 0; } : null);
       for (let i = 0; i < 4; i++) {
         const w = gv.wheels[i], vw = m.wheels[i];
         if (!vw) continue;
@@ -2750,17 +2755,38 @@
     if (audio.ready) {
       const f = _gv.set(0, 0, -1).applyQuaternion(camera.quaternion), up = _gu.set(0, 1, 0).applyQuaternion(camera.quaternion);
       audio.setListener(cp.x, cp.y, cp.z, f.x, f.y, f.z, up.x, up.y, up.z);
-      const near = [...ONLINE.ghosts.values()].filter((g) => g.st && g.here && g.dist < 400).sort((a, b) => a.dist - b.dist).slice(0, VOICES);
-      for (const g of ONLINE.ghosts.values()) {
-        if (!near.includes(g)) { if (g.voice) { g.voice.remove(); g.voice = null; } continue; }
-        if (!g.voice) g.voice = audio.addVoice();
+      // (a voice stays with its car until somebody else is a good deal nearer: a pack swaps places all the time)
+      const on = [...ONLINE.ghosts.values()].filter((g) => g.st && g.here && g.dist < 400).sort((a, b) => a.dist - b.dist), T = performance.now(); let n = 0;
+      for (const g of ONLINE.ghosts.values()) if (g.voice) { if (!g.st || !g.here || g.dist > 430) { g.voice.remove(); g.voice = null; } else n++; }
+      for (const g of on) {
+        if (g.voice) continue;
+        if (n >= VOICES) {
+          let f = null; for (const q of on) if (q.voice && T - q.voiceT > 1500 && (!f || q.dist > f.dist)) f = q;
+          if (!f || g.dist > f.dist * 0.65 - 2) break;
+          f.voice.remove(); f.voice = null; n--;
+        }
+        g.voice = audio.addVoice(); g.voiceT = T; if (g.voice) n++;
+      }
+      for (const g of on) {
         if (!g.voice) continue;
         const p = g.model.root.position; g.voice.at(p.x, p.y, p.z);
         g.voice.update(voiceParams(g));
       }
     }
   }
+  // no two engines quite alike: each car's a little higher or lower than the next, its exhaust and its blower or turbo too.
+  // (the computer's spread evenly, so neighbours on the grid never match; other players' by who they are)
+  function voiceKind(g) {
+    let h = 7; for (const c of String(g.uid)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const f = (k) => { const x = g.cpu ? (g.cpu.k + 1) * k : (h % 9973) * k; return (x - Math.floor(x)) * 2 - 1; };
+    return { rpm: 1 + 0.075 * f(0.618034), tone: 1 + 0.09 * f(0.754878), whine: 1 + 0.08 * f(0.569840), rough: 0.08 * (1 + f(0.324718)) };
+  }
   function voiceParams(g) {
+    const o = voiceOf(g), k = g.kind || (g.kind = voiceKind(g));
+    o.rpm *= k.rpm; o.fmul = (o.fmul || 1) * k.tone; o.whK = (o.whK || 0.118) * k.whine; o.tsz = (o.tsz || 1) / k.whine; o.rough = (o.rough || 0) + k.rough;
+    return o;
+  }
+  function voiceOf(g) {
     const st = g.st, snd = g.snd, id = g.prof.c, dp = id === 'dragpak', dm = id === 'demon', bm = g.gv.spec.boostMax || 0;
     return { rpm: st.rpm, load: st.load, thr: st.thr, cut: st.fl & 128 ? 1 : 0, boost: st.boost, run: st.fl & 8 ? 1 : 0, crank: st.fl & 64 ? 1 : 0,
       // (a landspeeder's dust isn't tyre smoke: no squeal from it)
@@ -2777,10 +2803,10 @@
   const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'uni'];
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
     medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has 20% more grip and power than yours',
-    impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has 35% more grip and power than yours', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. Its car also has 60% more grip and power than yours - practically impossible to beat' };
+    impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 35% more grip and power than yours', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. Its car starts with up to 60% more grip and power than yours, and gets more for as long as you\'re ahead. You won\'t beat it' };
   const CPU_MAX = 60, stripNew = () => ({ st: 'wait', side: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 }), NOSTRIP = stripNew();
   // (list: the computer's cars. auto: the driver in yours, when you're only watching. g, v, d, fin, strip: the first one's)
-  const CPU = { list: [], auto: null, built: false, begun: false, over: false, winT: 0, me: {},
+  const CPU = { list: [], auto: null, eye: null, built: false, begun: false, over: false, winT: 0, me: {},
     get g() { return this.list.length ? this.list[0].g : null; }, get v() { return this.list.length ? this.list[0].v : null; }, get d() { return this.list.length ? this.list[0].d : null; },
     get fin() { return this.list.length ? this.list[0].fin : 0; }, get strip() { return this.list.length ? this.list[0].strip : NOSTRIP; } };
   const cpuLevel = () => (CPUM.LEVELS[S.cpu] ? S.cpu : '');
@@ -2795,10 +2821,39 @@
   const cpuText = () => fieldText(cpuField(), watching());
   // (a race in laps: the two game modes always, the other courses against the CPU)
   function lapRace() { return OFFMODE || (COURSE && cpuOn()); }
+  // whose car you're watching: null - yours, with a CPU in it - or one of the others
+  const watched = () => (CPU.auto && CPU.eye && CPU.eye.v ? CPU.eye : null);
+  const pads45 = {};
+  function bumpers() { let d = 0; for (const p of input.pads()) { const b = [4, 5].map((i) => !!(p.mapping === 'standard' && p.buttons[i] && p.buttons[i].pressed)), w = pads45[p.index] || [false, false]; if (b[0] && !w[0]) d = -1; if (b[1] && !w[1]) d = 1; pads45[p.index] = b; } return d; }
+  function watchNext(dir) {
+    const L = [null].concat(CPU.list), was = CPU.eye, now = L[(L.indexOf(was) + dir + L.length) % L.length];
+    if (now === was) return;
+    if (!was && now) { cam.seat = cam.mode === 2; if (cam.seat) cam.mode = 0; } else if (was && !now && cam.seat) { cam.mode = 2; cam.seat = false; }
+    CPU.eye = now; cam.init = false; cam.orbitYaw = cam.orbitPitch = 0;
+    hud.toast('Watching ' + (now ? now.n + ' · ' + carLabel(now.prof.c, now.prof.o) : CPU.auto.n + ' · ' + carLabel(S.car, optOf())), 1.8);
+  }
+  function eyeOff() { if (CPU.eye && cam.seat) cam.mode = 2; cam.seat = false; CPU.eye = null; cam.init = false; }
+  // the chase cameras on one of the others, scaled to the size of its car
+  function followCamera(R, dt) {
+    const v = R.v, s = v.spec, a = carAxes(v), spd = v.forwardSpeed, far = cam.mode === 1, K = clamp((s.bodyRear - s.bodyFront || 4.8) / 4.8, 0.16, 2.6), H = clamp((s.bodyTop - s.bodyBottom || 1.2) / 1.2, 0.2, 2.2);
+    if (!cam.dragging && cam.orbitT > 0) cam.orbitT -= dt;
+    if (!cam.dragging && cam.orbitT <= 0) { cam.orbitYaw *= Math.exp(-dt * 3); cam.orbitPitch *= Math.exp(-dt * 3); }
+    camera.near = 0.1 * clamp(K, 0.3, 1);
+    let fx = a.fx, fz = a.fz; const fl = Math.hypot(fx, fz) || 1, sg = spd < -3 ? -1 : 1; fx *= sg / fl; fz *= sg / fl;
+    if (!cam.init) { cam.fwd.set(fx, 0, fz); cam.yS = v.py; cam.vyS = v.vy; cam.init = true; }
+    const k = 1 - Math.exp(-dt * (3.5 + Math.min(4, Math.abs(spd) * 0.08))); cam.fwd.x += (fx - cam.fwd.x) * k; cam.fwd.z += (fz - cam.fwd.z) * k; cam.fwd.y = 0; cam.fwd.normalize();
+    cam.vyS += (v.vy - cam.vyS) * (1 - Math.exp(-dt * 9.4)); cam.yS += cam.vyS * dt + (v.py - cam.yS) * (1 - Math.exp(-dt * 4));
+    const dir = _v2.copy(cam.fwd), D = (far ? 10.5 : 6.4) * K * cam.zoom + clamp(Math.abs(spd) * 0.012, 0, 1.2) * Math.min(1, K); if (G.lookBack) dir.negate(); dir.applyAxisAngle(Y, cam.orbitYaw);
+    camera.position.set(v.px - dir.x * D, cam.yS + (far ? 3.3 : 1.95) * H * (0.75 + 0.25 * cam.zoom) + cam.orbitPitch * 4, v.pz - dir.z * D);
+    const gh = groundH(camera.position.x, camera.position.z) + 0.6 * clamp(K, 0.25, 1); if (camera.position.y < gh) camera.position.y = gh;
+    camera.lookAt(_v.set(v.px + dir.x * 2.2 * K, cam.yS + (far ? 0.9 : 0.75) * H, v.pz + dir.z * 2.2 * K));
+    camera.fov = S.chaseFov + clamp(Math.abs(spd) * 0.09, 0, 13); camera.updateProjectionMatrix();
+    G.shake = 0; car.setInteriorVisible(true, false);
+  }
   // your car back in your own hands
   function autoOff() {
     if (!CPU.auto) return;
-    CPU.auto = null; veh.edge = 1; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
+    eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = 1; veh.low = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
     if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); car.setTransmission(S.trans); }
   }
   function cpuGone() {
@@ -2811,7 +2866,7 @@
     const POOL = DRAGMAP ? ['hellcat', 'demon', 'dragpak', 'gtr', 'chevelle', 'hotrod', 'superbird', 'sixseven', 'couch', 'razor'] : ['rally', 'trophy', 'buggy', 'ram', 'gtr', 'hellcat', 'chevelle', 'demon', 'hotrod'];
     const name = (k) => (all ? '#' + (k + 1) + ' ' : 'CPU · ') + CPUM.LEVELS[F[k].l].name;
     if (w) { if (!CPU.auto) CPU.auto = { auto: true, v: veh, same: true, strip: stripNew() }; Object.assign(CPU.auto, { lvl: F[0].l, n: name(0), def: CARDEF, tc: S.tcMode, d: null }); if (!FIXED && veh.transType !== 'auto') { veh.setTransmission('auto'); car.setTransmission('auto'); } } else autoOff();
-    let bag = []; CPU.list = [];
+    let bag = []; CPU.list = []; if (w) { eyeOff(); if (!input.still) { input.stopRumble(); input.still = true; } }          // (nobody's hands on the wheel: no shaking the controller)
     F.forEach((e, k) => {
       if (w && !k) return;
       if (DRAGMAP && CPU.list.length) return;             // (two lanes)
@@ -2822,7 +2877,7 @@
       if (same) id = S.car;
       const n = CPU.list.length, R = { uid: 'cpu' + (n ? n + 1 : ''), k: n, lvl: e.l, n: name(k), same, def: same ? CARDEF : defOf(id, opt), tc: same ? S.tcMode : m && m.tc !== undefined ? m.tc : 1,
         g: null, v: null, d: null, going: false, wait: 0, fin: 0, smk: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]), strip: stripNew(), rv: {}, box: null, others: [] };
-      R.prof = Object.assign({ n: R.n, c: id, o: opt, p: !same && !n && m && m.paint && m.paint !== S.paint ? m.paint : rnd(Object.keys(CAR.PAINTS).filter((p) => p !== S.paint)) }, same ? { tf: tireF(), tr: tireR(), js: netProfile().js, cd: netProfile().cd } : {});
+      R.prof = Object.assign({ n: R.n, c: id, o: opt, p: !same && !n && m && m.paint && m.paint !== S.paint ? m.paint : rnd(Object.keys(CAR.PAINTS).filter((p) => p !== S.paint)) }, same ? { tf: tireF(), tr: tireR(), js: netProfile().js, cd: netProfile().cd } : ((t) => ({ tf: t.front, tr: t.rear }))(cpuTyres(id, R.def)));
       CPU.list.push(R);
     });
     if (COURSE) { const fit = cpuGrid(CPU.list.map((R) => (R.same ? sp : R.def.spec))).length; if (fit < CPU.list.length) { hud.toast('Only ' + (fit + 1) + ' cars fit on the grid here', 4); CPU.list.length = fit; } }
@@ -2833,11 +2888,30 @@
   }
   // a car for it to drive - yours, with your tune, or one as it comes. Solid to the others: whichever comes first in the
   // list works a bump out, and hands the other its share
+  // the tyres for a car it's picked itself: every set that vehicle can have is tried out on the ground this course is made of
+  // (mud-terrains or knobblies in the forest, paddles in the dunes, its road tyres on tarmac), drag wheels on the strip
+  const tyreKept = {};
+  function cpuTyres(id, def) {
+    const s0 = def.spec, stock = { front: s0.frontTire || VEH.SPEC.frontTire || 'street', rear: s0.rearTire || VEH.SPEC.rearTire || 'street' }, noPkg = def.cc && def.cc.noPkg;
+    if (UNIMODE) return stock;
+    if (DRAGMAP && !DIRTSTRIP) return VEH.DRAG_OK(id) ? VEH.DRAG_PKG(stock.front, stock.rear) : stock;
+    const mix = {}; if (CRS_T) { const g = {}, st = Math.max(1, Math.floor(CRS_T.n / 160)); for (let i = 0; i < CRS_T.n; i += st) { const q = W.ground(CRS_T.x[i], CRS_T.z[i], g).surface; mix[q] = (mix[q] || 0) + 1; } } else mix[3] = 1;
+    const key = id + JSON.stringify(mix) + stock.front + stock.rear; if (tyreKept[key]) return tyreKept[key];
+    const sets = [stock]; if (!noPkg) for (const k of id === 'trophy' ? [null, 'paddle'] : id === 'buggy' ? [null, 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
+    let best = stock, top = -1, all = 0; for (const q in mix) all += mix[q];
+    for (const p of sets) {
+      if (!TIRE_OK(p.front) || !TIRE_OK(p.rear)) continue;
+      const v = new VEH.Vehicle({ C: W.C, ground: W.ground, collidersNear: W.collidersNear }, JSON.parse(JSON.stringify(s0))); v.setTires(p.front, p.rear); v.applySpec();
+      let t = 0; for (const q in mix) if (mix[q] > 0.04 * all) { const c = CPUM.measure(VEH.Vehicle, v, +q); t += mix[q] * (Math.sqrt(c.lat) + 0.5 * Math.sqrt(c.brk)); }
+      if (t > top * 1.01) { top = t; best = p; }
+    }
+    return (tyreKept[key] = best);
+  }
   function cpuVehicle(R) {
     const spec = JSON.parse(JSON.stringify(R.same ? sp : R.def.spec));
     const near = (x, z, r, c, b) => { W.collidersNear(x, z, r, c, b); if (COURSE && R.box) for (let k = R.k + 1; k < CPU.list.length; k++) { const q = CPU.list[k].box; if (q && (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < (r + 8) * (r + 8)) b.push(q); } };
     const v = new VEH.Vehicle({ C: W.C, ground: W.ground, collidersNear: near }, spec);
-    v.setTransmission('auto'); v.setTires(R.same ? sp.frontTire : v.spec.frontTire, R.same ? sp.rearTire : v.spec.rearTire); v.applySpec();
+    v.setTransmission('auto'); v.setTires(R.same ? sp.frontTire : R.prof.tf || v.spec.frontTire, R.same ? sp.rearTire : R.prof.tr || v.spec.rearTire); v.applySpec();
     if (R.same) v.launchRpm = veh.launchRpm;
     v.tcMode = DRAGMAP ? 2 : Math.min(R.tc, 1);
     return v;
@@ -2861,11 +2935,11 @@
   // everyone to the start: on the grid, or staged in the other lane (and yours in its own, if you're only watching)
   function cpuPlace() {
     if (!CPU.built || !cpuOn()) return;
-    CPU.over = false; CPU.winT = 0; CPU.me.on = 0; CPU.me.prey = !CPU.auto;       // (prey: the one they play dirty with)
+    CPU.over = false; CPU.winT = 0; CPU.me.on = 0; CPU.me.prey = true; CPU.me.me = !CPU.auto;       // (prey: fair game for playing dirty with - everybody is. me: you)
     const spots = COURSE ? cpuGrid(CPU.list.map((R) => (R.same ? sp : R.def.spec))) : null;
     CPU.list.forEach((R, k) => {
       const v = R.v = R.g.gv = cpuVehicle(R), d = R.d = cpuDriver(R, v);
-      R.going = false; R.fin = 0; R.wait = d.reaction(Math.random()); R.g.ev = null; R.box = null;
+      R.rv.on = 0; R.going = false; R.fin = 0; R.wait = d.reaction(Math.random()); R.g.ev = null; R.box = null;
       if (COURSE) { const p = spots[k]; d.place(p.x, p.z, p.tx, p.tz); }
       else { stripReady(R, veh.px >= 0 && !CPU.auto ? -1 : CPU.auto ? -1 : 1); d.place(R.strip.side * W.DRAG.LANE, v.spec.cgToFront + 0.1, 0, -1); d.warmTyres(); }
       for (let i = 0; i < 40; i++) COURSE ? d.hold(1 / 60, 0) : d.stage(1 / 60, false);
@@ -2876,14 +2950,14 @@
       if (!COURSE) { stripReady(A, 1); putCar({ x: W.DRAG.LANE, y: 0, z: sp.cgToFront + 0.1, tx: 0, tz: -1 }); }
       A.d = cpuDriver(A, veh, (x, y, z, tx, tz) => { putCar({ x, y, z, tx, tz }); veh.selectDrive(); }); A.going = false; A.wait = A.d.reaction(Math.random());
       if (!COURSE) A.d.warmTyres();
-      A.others = CPU.list.map((R) => R.rv);
+      A.others = CPU.list.map((R) => R.rv); if (CPU.list.length) hud.hint('Watching: bumpers, paddles or E / Q for the next car', 4);
     }
     for (const R of CPU.list) { cpuBox(R); R.others = [CPU.me].concat(CPU.list.filter((q) => q !== R).map((q) => q.rv)); }
   }
   // (where it is, for the others to see and to bump into)
   function cpuBox(R) {
     const v = R.v, s = v.spec, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), l = Math.hypot(fx, fz) || 1, zc = (s.bodyFront + s.bodyRear) / 2, hl = (s.bodyRear - s.bodyFront) / 2, b = R.box || (R.box = { ghost: true, uid: R.uid });
-    R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl;
+    R.rv.prey = true; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl;
     b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0;
   }
   function stripReady(R, side) {
@@ -2931,6 +3005,8 @@
       const d = R.d;
       if (held) { R.going = false; d.grid(dt, cpuLeft()); continue; }
       if (!R.going) { R.wait -= dt; if (R.wait > 0) { d.grid(dt, 0); continue; } R.going = true; d.go(); }
+      // (God always wins: the longer you're ahead of it the more its car has, till it's past you - and in front at the end)
+      if (R.lvl === 'god' && !CPU.auto && !R.fin) { const you = offPub(), left = end - Math.max(you < 0 ? end : you, d.dist); d.chase(dt, ORACE.fin ? 60 : you - d.dist, left < 250 ? 25 : 10, left < 400 ? 3 : 1); }
       d.race(dt, R.others);
       for (let k = R.k + 1; k < L.length; k++) { const q = L[k], b = q.box; if (b && (b.jx || b.jz)) { q.v.pushAt(-b.jx, -b.jz, b.cx, b.cz); q.v.events.impact = 0; b.jx = b.jz = 0; } }
       cpuBox(R);
@@ -2948,7 +3024,8 @@
   }
   // a corner board knocked down: snapping its posts takes a bit of the car's speed - some 6% of a car's, less of a heavy
   // truck's, more of a kart's - and tugs it round if it's clipped off to one side
-  function boardHit(v, x, z, hx, hz) { const m = v.spec.mass, k = m * Math.min(0.14, 110 / (m + 110)); v.pushAt(-hx * k, -hz * k, v.px + (x - v.px) * 0.35, v.pz + (z - v.pz) * 0.35); }
+  // (kick: how much of its speed it can take at most, and how heavy it is to knock down, kg. A road sign's steel post takes more than a corner board)
+  function boardHit(v, x, z, hx, hz, kick) { const m = v.spec.mass, c = kick || [0.14, 110], k = m * Math.min(c[0], c[1] / (m + c[1])); v.pushAt(-hx * k, -hz * k, v.px + (x - v.px) * 0.35, v.pz + (z - v.pz) * 0.35); }
   // the driver in your car, when you're only watching: it works the same controls you would
   function autoDrive(dt) {
     const A = CPU.auto, d = A && A.d; if (!d || G.paused) return;
@@ -2973,6 +3050,7 @@
       C.st = 'go'; C.green = green; d.go(); C.z = -1; C.t = DR.t;
     }
     if (C.st !== 'go') return;
+    if (R.lvl === 'god' && !CPU.auto && C.et === null) d.chase(dt, Math.max(0, -veh.pz) + v.pz, 3, 12);          // (as on the courses)
     d.strip(dt, C.side * W.DRAG.LANE, fin);
     if (R.auto) return;                // (yours is timed like any run of yours)
     const z = -(v.wheels[0].hz + v.wheels[1].hz) / 2, z0 = C.z, t1 = DR.t, t0 = t1 - dt, at = (m) => t0 + dt * clamp((m - z0) / Math.max(1e-6, z - z0), 0, 1);
@@ -3057,7 +3135,7 @@
     wR: 0, wL: 0, bumpT: 0 };
   const RESET_WAIT = 30, HAY_PTS = 100, STREAK_M = 40, STREAK_MAX = 3, OFF_RATE = 0.25;
   // (an offroad race: a reset whenever you like racing alone; in a room every RESET_WAIT, like the other courses)
-  const resetWait = () => lapRace() && !inRoom() ? 0 : RESET_WAIT;
+  const resetWait = () => lapRace() && !inRoom() && !cpuOn() ? 0 : RESET_WAIT;       // (racing the CPU it's the same for you as for them)
   const raceNow = () => (inRoom() ? ONLINE.net.serverNow() : Date.now());
   // (the walls: this far from the centre line - 10 m past the road's edge on the rally stages, well into the trees; 6 m
   // on the mower tracks, well behind the bales. Far enough out that going off costs you - the trees, the grass, a quarter
@@ -3349,9 +3427,10 @@
   const offCmp = (a, b) => ((a.p < 0) !== (b.p < 0) ? (a.p < 0 ? -1 : 1) : b.p - a.p);
   function offStandings() {
     const me = { n: CPU.auto ? CPU.auto.n : S.netName, p: offPub(), me: true }, list = [me];
-    for (const g of ONLINE.ghosts.values()) { const L = g.snaps[g.snaps.length - 1]; list.push({ n: g.prof.n, p: L && L.length > 31 ? L[31] : 0 }); }
+    const E = watched(); let sel = me;
+    for (const g of ONLINE.ghosts.values()) { const L = g.snaps[g.snaps.length - 1], e = { n: g.prof.n, p: L && L.length > 31 ? L[31] : 0 }; if (E && g.cpu === E) { sel = e; me.me = false; e.me = true; } list.push(e); }
     list.sort(offCmp);
-    return { list, place: list.indexOf(me) + 1 };
+    return { list, place: list.indexOf(sel) + 1, sel };
   }
   function offProgress(dt) {
     if (ORACE.on && !ORACE.fin) {
@@ -3437,9 +3516,9 @@
     reloadInto(inRoom() ? 300 : 0);
   }
   function offBoard() {
-    const L = CRS_T.L, t = ORACE.fin || (ORACE.on ? veh.time - ORACE.t0 : 0), { list, place } = offStandings(), multi = list.length > 1;
+    const L = CRS_T.L, t = ORACE.fin || (ORACE.on ? veh.time - ORACE.t0 : 0), { list, place, sel } = offStandings(), multi = list.length > 1;
     $('nbPts').textContent = multi ? 'P' + place + ' / ' + list.length : lapFmt(t);
-    const mul = $('nbMul'); mul.textContent = ORACE.fin ? 'FINISHED' : 'LAP ' + Math.min(raceLaps(), ORACE.lap + 1) + '/' + raceLaps(); mul.className = '';
+    const mul = $('nbMul'); mul.textContent = (watched() ? sel.p < 0 : ORACE.fin) ? 'FINISHED' : 'LAP ' + Math.min(raceLaps(), (watched() ? Math.floor(Math.max(0, sel.p) / L) : ORACE.lap) + 1) + '/' + raceLaps(); mul.className = '';
     const st = $('nbSt'), last = ORACE.laps[ORACE.laps.length - 1], best = ORACE.laps.length ? Math.min(...ORACE.laps) : 0, pb = S.offPB && S.offPB[offKey()];
     let msg, cls = '';
     if (ORACE.on && !ORACE.fin && ORACE.wrongT > 1) { msg = 'Wrong way!'; cls = 'hay'; }
@@ -3642,7 +3721,7 @@
         const pick = (opts, v, f) => { const x = el('<select class="txt"></select>'); for (const [k, t] of opts) { const o = document.createElement('option'); o.value = k; o.textContent = t; o.selected = k === v; x.appendChild(o); } x.addEventListener('change', () => { f(x.value); renderMenu(); }); return x; };
         const CARS = [['same', 'The same as mine'], ['random', 'Surprise me'], ...['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => k !== 'unicycle').map((k) => [k, carLabel(k)])];
         sect(many ? 'The CPUs · ' + Q.length : 'The CPU');
-        add(row('You', P.watch ? 'Just watching: CPU 1 drives your car, with every camera to see it from. Reset starts it again' : 'In the race, in your own car', seg([['race', 'Race them'], ['watch', 'Just watch']], P.watch ? 'watch' : 'race', (v) => { P.watch = v === 'watch'; if (P.watch && P.cpus.length < 2) P.cpus.push(Object.assign({}, P.cpus[0])); })));
+        add(row('You', P.watch ? 'Just watching: CPU 1 drives your car, with every camera to see it from. The bumpers, paddles or E / Q switch to the others. Reset starts it again' : 'In the race, in your own car', seg([['race', 'Race them'], ['watch', 'Just watch']], P.watch ? 'watch' : 'race', (v) => { P.watch = v === 'watch'; if (P.watch && P.cpus.length < 2) P.cpus.push(Object.assign({}, P.cpus[0])); })));
         add(row(many ? 'Everyone\'s level' : 'Level', one ? CPU_TXT[Q[0].l] : 'A mix: set each one below, or pick a level for all of them', seg(many ? LV.concat([['mix', 'Mixed']]) : LV, one ? Q[0].l : 'mix', (v) => { P.cpus.forEach((e, k) => { e.l = v === 'mix' ? LV[LV.length - 1 - k % LV.length][0] : v; }); })));
         if (P.map !== 'uni' && !many) add(row('It drives', Q[0].c === 'same' ? 'Your car with your tune, so it comes down to the driving' : 'As it comes, on its own tyres', pick(CARS, Q[0].c, (v) => { P.cpus[0].c = v; })));
         if (P.map !== 'uni' && many) add(row('Everyone\'s car', 'Or set each one below', pick([['', Q.every((e) => e.c === Q[0].c) ? 'All the same' : 'A mix'], ...CARS], Q.every((e) => e.c === Q[0].c) ? Q[0].c : '', (v) => { if (v) P.cpus.forEach((e) => { e.c = v; }); })));
@@ -3795,7 +3874,7 @@
     updateCarVisual(dt);
     // (an offroad course's marker stakes: knocked down by the car - and by the others', in onlineTick)
     if (world.stakes && !G.paused) {
-      const v = world.stakes.strike(car.root, car.wheels, veh.wheels, sp, veh.vx, veh.vz, veh.wy, (sx, sz, hx, hz) => boardHit(veh, sx, sz, hx, hz));
+      const v = world.stakes.strike(car.root, car.wheels, veh.wheels, sp, veh.vx, veh.vz, veh.wy, (sx, sz, hx, hz, kick) => boardHit(veh, sx, sz, hx, hz, kick));
       if (v) { audio.event('impact', clamp(v / 60, 0.08, 0.3)); input.rumble(0.25, 0.15, 60); }
       world.stakes.update(dt);
     }
@@ -3813,7 +3892,7 @@
       if (ready && G.gpu !== 2 && performance.now() - G.gpuT < 15000) $('startBtn').textContent = 'Preparing graphics…';
       else if (ready) { try { warmUp(); } catch (e) { console.warn('warm-up', e); } scene.remove(G.samples); G.loadDone = true; loadBar.style.width = '100%'; $('startBtn').textContent = 'Start engine'; if (goIn) { goIn = false; startGame(); } }
     }
-    world.frame(dt, camera, car.root.position);
+    world.frame(dt, camera, (watched() ? watched().g.model.root : car.root).position);
     if (G.started) { audioUpdate(); hudUpdate(dt); }
     // title screen pad status
     if (!G.started && (frames & 15) === 0) {

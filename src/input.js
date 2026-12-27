@@ -262,7 +262,7 @@
     }
 
     rumble(strong, weak, ms) {
-      if (!this.settings.rumble || this.source !== 'wheel') return;
+      if (!this.settings.rumble || this.still || this.source !== 'wheel') return;       // (still: only watching)
       for (const p of this.pads()) {
         const va = p.vibrationActuator;
         if (va && va.playEffect) {

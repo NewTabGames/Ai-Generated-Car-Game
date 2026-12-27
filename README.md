@@ -124,12 +124,14 @@ BMX on one wheel: a new BMX-style track is generated for every race - its own wi
 
 An opponent to race offline: on the rally stages, the mower tracks, a generated offroad course or BMX track, or side by side down either drag strip.
 
-- **Levels:** **Baby** (can barely drive: hits things, resets and reverses all the time), **Easy**, **Medium** (gets it wrong and reverses about once a race), **Hard** (20% more grip and power than your car), **Impossible** (35% more) and **God** (60% more). They all rev on the grid and, Baby aside, leave on the launch control.
-- **They play dirty:** from Medium up, when you're in reach they may block you or spin you out with a PIT manoeuvre: a 40% chance each time for Medium, 65% for Hard, 80% for Impossible, and God always tries.
+- **Levels:** **Baby** (can barely drive: hits things, resets and reverses all the time), **Easy**, **Medium** (gets it wrong and reverses about once a race), **Hard** (up to 20% more grip and power than your car), **Impossible** (up to 35% more) and **God** (up to 60% more, and it can't be beaten: while you're ahead its car keeps getting better, and once it's past you that goes again). Tall cars get less of the grip, or they'd only roll over. They all rev on the grid and, Baby aside, leave on the launch control.
+- **They play dirty:** from Medium up, on you and on each other: whoever's in reach may be blocked, or spun out with a PIT manoeuvre - a 40% chance each time for Medium, 65% for Hard, 80% for Impossible, and God always tries.
+- **They drive like people:** each has habits of its own (how late it brakes, how much it trusts a corner, its line) and good and bad moments. Hard and up drift through corners, with a bit more grip and power while they're sideways.
+- **One reset every 30 s**, for them and for you. On its roof or thrown off the course is free.
 - **As many as you want:** *Add a CPU* puts up to 60 on the grid (as many as the course has room for; the drag strips have two lanes), each with its own level and car. They race each other too, and are solid to each other.
-- **Just watch:** a CPU drives your car as well, with all your cameras. Reset starts the race again.
+- **Just watch:** a CPU drives your car as well, with all your cameras, and the controller doesn't shake. The bumpers, the paddles or E / Q switch to the next car. Reset starts the race again.
 - **It really drives:** its car is a second car on the full physics, worked with only the wheel and pedals. Up to Medium it has nothing you haven't, and it doesn't speed up to stay with you (it may drop back to get in your way). It's solid, too.
-- **Its car:** the same as yours with your tune, a surprise, or any one you pick (Unicycle Racing puts it on the same unicycle as you).
+- **Its car:** the same as yours with your tune, a surprise, or any one you pick (Unicycle Racing puts it on the same unicycle as you). A car that isn't the same as yours gets the best tyres it has for the course: off-road ones in the forest, paddles in the dunes, drag wheels on the strip.
 - **Drag strips:** it stages in the other lane and goes on the same tree with a reaction time of its own; its time is on your slip.
 
 ---
