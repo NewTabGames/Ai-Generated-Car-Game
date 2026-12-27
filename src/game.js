@@ -784,7 +784,7 @@
   // ------------------------------------------------------------------ state
   const G = { started: false, paused: true, menu: false, lightsOn: false, horn: false, arcadeT: 0, time: 0, rearMan: 0, flipHintT: 0, lastEv: { shift: 0, backfire: 0, grind: 0 }, emitAcc: [0, 0, 0, 0], rumbleT: 0, loadDone: false, shake: 0,
     smk: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] };
-  const cam = { mode: S.camMode | 0, fwd: new THREE.Vector3(0, 0, -1), off: new THREE.Vector3(), yS: 0, vyS: 0, orbitYaw: 0, orbitPitch: 0, orbitT: 0, dragging: false, headYaw: 0, head: new THREE.Vector3(), zoom: 1, init: false };
+  const cam = { mode: S.camMode | 0, fwd: new THREE.Vector3(0, 0, -1), off: new THREE.Vector3(), yS: 0, vyS: 0, orbitYaw: 0, orbitPitch: 0, orbitT: 0, dragging: false, hold: false, headYaw: 0, head: new THREE.Vector3(), zoom: 1, init: false };
   const TC_NAMES = ['STREET', 'SPORT', 'TRACK', 'OFF'];
   const RS_NAMES = { auto: 'AUTO (counter-steer)', crab: 'CRAB', manual: 'MANUAL (, and .)', front: 'FRONT ONLY' };
   const VIEW_NAMES = ['CHASE CAM', 'FAR CHASE CAM', 'COCKPIT'];
@@ -909,6 +909,7 @@
   window.addEventListener('pointerup', () => { cam.dragging = false; cam.orbitT = TANK ? Infinity : 1.2; });
   window.addEventListener('pointermove', (e) => {
     if (!cam.dragging) return;
+    if (CPU.auto) cam.hold = true;            // (watching: it stays where it's put)
     cam.orbitYaw -= (e.clientX - cam.lx) * 0.006; cam.orbitPitch = clamp(cam.orbitPitch + (e.clientY - cam.ly) * 0.004, -0.5, 0.9);
     cam.lx = e.clientX; cam.ly = e.clientY;
   });
@@ -1559,7 +1560,7 @@
     // (made the same button as Select in the wheel setup: in a menu it selects)
     if (P.pause && !(NAV.menuButtonBusy && !input.kb('pause'))) { menuKey(); if (!G.started) return; }
     if (G.menu || !G.started || input.wizard) return;
-    if (P.camera) { const e = watched(); cam.mode = (cam.mode + 1) % (e ? 2 : 3); if (!e) { S.camMode = cam.mode; saveS(); } cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK) { cam.orbitYaw = 0; cam.orbitPitch = 0; } }
+    if (P.camera) { const e = watched(); cam.mode = (cam.mode + 1) % (e ? 2 : 3); if (!e) { S.camMode = cam.mode; saveS(); } cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK || cam.hold) { cam.orbitYaw = 0; cam.orbitPitch = 0; cam.hold = false; } }
     if (CPU.auto) {        // (you're only watching: the cameras, the lights and starting again are yours)
       G.horn = false; G.lookBack = !!A.lookBack; if (P.lights) G.lightsOn = !G.lightsOn;
       if (P.reset) { cpuAgain(); return; }
@@ -1850,7 +1851,7 @@
     const a = carAxes();
     const speed = veh.forwardSpeed;
     if (!cam.dragging && cam.orbitT > 0) cam.orbitT -= dt;
-    if (!cam.dragging && cam.orbitT <= 0) { cam.orbitYaw *= Math.exp(-dt * 3); cam.orbitPitch *= Math.exp(-dt * 3); }
+    if (!cam.dragging && !cam.hold && cam.orbitT <= 0) { cam.orbitYaw *= Math.exp(-dt * 3); cam.orbitPitch *= Math.exp(-dt * 3); }
     if (cam.mode === 2) {
       camera.near = 0.02 * Math.max(MINI, 0.2);
       // head: g-force lean + look into corners
@@ -1885,7 +1886,7 @@
       // heading smoothing (flat forward)
       let fx = a.fx, fz = a.fz; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
       if (speed < -3) { fx = -fx; fz = -fz; }
-      if (!cam.init) { cam.fwd.set(fx, 0, fz); cam.yS = veh.py; cam.vyS = veh.vy; cam.init = true; }
+      if (cam.hold) { fx = cam.fwd.x; fz = cam.fwd.z; } if (!cam.init) { cam.fwd.set(fx, 0, fz); cam.yS = veh.py; cam.vyS = veh.vy; cam.init = true; }
       const k = 1 - Math.exp(-dt * (3.5 + Math.min(4, Math.abs(speed) * 0.08)));
       cam.fwd.x += (fx - cam.fwd.x) * k; cam.fwd.z += (fz - cam.fwd.z) * k; cam.fwd.y = 0; cam.fwd.normalize();
       // height: follow the car's climb rate (low-passed, so bumps don't shake it) and close what's left gently. A plain
@@ -2835,18 +2836,18 @@
     const L = [null].concat(CPU.list), was = CPU.eye, now = L[(L.indexOf(was) + dir + L.length) % L.length];
     if (now === was) return;
     if (!was && now) { cam.seat = cam.mode === 2; if (cam.seat) cam.mode = 0; } else if (was && !now && cam.seat) { cam.mode = 2; cam.seat = false; }
-    CPU.eye = now; cam.init = false; cam.orbitYaw = cam.orbitPitch = 0;
+    CPU.eye = now; cam.init = false; if (!cam.hold) cam.orbitYaw = cam.orbitPitch = 0;
     hud.toast('Watching ' + (now ? now.n + ' · ' + carLabel(now.prof.c, now.prof.o) : CPU.auto.n + ' · ' + carLabel(S.car, optOf())), 1.8);
   }
-  function eyeOff() { if (CPU.eye && cam.seat) cam.mode = 2; cam.seat = false; CPU.eye = null; cam.init = false; }
+  function eyeOff() { if (cam.hold) { cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; } if (CPU.eye && cam.seat) cam.mode = 2; cam.seat = false; CPU.eye = null; cam.init = false; }
   // the chase cameras on one of the others, scaled to the size of its car
   function followCamera(R, dt) {
     const v = R.v, s = v.spec, a = carAxes(v), spd = v.forwardSpeed, far = cam.mode === 1, K = clamp((s.bodyRear - s.bodyFront || 4.8) / 4.8, 0.16, 2.6), H = clamp((s.bodyTop - s.bodyBottom || 1.2) / 1.2, 0.2, 2.2);
     if (!cam.dragging && cam.orbitT > 0) cam.orbitT -= dt;
-    if (!cam.dragging && cam.orbitT <= 0) { cam.orbitYaw *= Math.exp(-dt * 3); cam.orbitPitch *= Math.exp(-dt * 3); }
+    if (!cam.dragging && !cam.hold && cam.orbitT <= 0) { cam.orbitYaw *= Math.exp(-dt * 3); cam.orbitPitch *= Math.exp(-dt * 3); }
     camera.near = 0.1 * clamp(K, 0.3, 1);
     let fx = a.fx, fz = a.fz; const fl = Math.hypot(fx, fz) || 1, sg = spd < -3 ? -1 : 1; fx *= sg / fl; fz *= sg / fl;
-    if (!cam.init) { cam.fwd.set(fx, 0, fz); cam.yS = v.py; cam.vyS = v.vy; cam.init = true; }
+    if (cam.hold) { fx = cam.fwd.x; fz = cam.fwd.z; } if (!cam.init) { cam.fwd.set(fx, 0, fz); cam.yS = v.py; cam.vyS = v.vy; cam.init = true; }
     const k = 1 - Math.exp(-dt * (3.5 + Math.min(4, Math.abs(spd) * 0.08))); cam.fwd.x += (fx - cam.fwd.x) * k; cam.fwd.z += (fz - cam.fwd.z) * k; cam.fwd.y = 0; cam.fwd.normalize();
     cam.vyS += (v.vy - cam.vyS) * (1 - Math.exp(-dt * 9.4)); cam.yS += cam.vyS * dt + (v.py - cam.yS) * (1 - Math.exp(-dt * 4));
     const dir = _v2.copy(cam.fwd), D = (far ? 10.5 : 6.4) * K * cam.zoom + clamp(Math.abs(spd) * 0.012, 0, 1.2) * Math.min(1, K); if (G.lookBack) dir.negate(); dir.applyAxisAngle(Y, cam.orbitYaw);
@@ -2867,8 +2868,8 @@
     CPU.list = []; CPU.built = CPU.begun = false; ONLINE.boxes.length = 0; autoOff();
     if (COURSE && !OFFMODE && !inRoom()) { offReset(); RACE.go = null; RACE.hold = null; }
   }
-  // (what "Surprise me" picks from)
-  const cpuPool = (map) => (map === 'drag' || map === 'dirtdrag' ? ['hellcat', 'demon', 'dragpak', 'gtr', 'chevelle', 'hotrod', 'superbird', 'sixseven', 'couch', 'razor'] : ['rally', 'trophy', 'buggy', 'ram', 'gtr', 'hellcat', 'chevelle', 'demon', 'hotrod']);
+  // (what "Surprise me" picks from: anything there is. On the strip, anything that fits in a lane)
+  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => k !== 'unicycle' && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
   function cpuBuild() {
     const rnd = (a) => a[Math.floor(Math.random() * a.length)], F = cpuField(), w = watching(), all = F.length > 1, had = CPU.list;
     const name = (k) => (all ? '#' + (k + 1) + ' ' : 'CPU · ') + CPUM.LEVELS[F[k].l].name;
@@ -2889,6 +2890,11 @@
       R.prof = Object.assign({ n: R.n, c: id, o: opt, p: !same && !n && m && m.paint && m.paint !== S.paint ? m.paint : rnd(Object.keys(CAR.PAINTS).filter((p) => p !== S.paint)) }, same ? { tf: tireF(), tr: tireR(), js: netProfile().js, cd: netProfile().cd } : ((t) => ({ tf: t.front, tr: t.rear }))(cpuTyres(id, R.def)));
       CPU.list.push(R);
     });
+    // (the big ones - a coach, the sandcrawler - to the back of the grid, the longest last: the rest would only be stuck behind them)
+    if (COURSE) {
+      const len = (R) => { const q = R.same ? sp : R.def.spec; return Math.max(q.bodyRear - q.bodyFront || 0, 4 * (q.bodyHalfW || 0)); }, big = CPU.list.filter((R) => len(R) > 7).sort((a, b) => len(a) - len(b));
+      if (big.length) { CPU.list = CPU.list.filter((R) => !big.includes(R)).concat(big); CPU.list.forEach((R, k) => { R.k = k; R.uid = 'cpu' + (k ? k + 1 : ''); }); }
+    }
     if (COURSE) { const fit = cpuGrid(CPU.list.map((R) => (R.same ? sp : R.def.spec))).length; if (fit < CPU.list.length) { hud.toast('Only ' + (fit + 1) + ' cars fit on the grid here', 4); CPU.list.length = fit; } }
     for (const R of had) if (!CPU.list.some((q) => q.uid === R.uid)) ghostRemove(R.uid, false);
     CPU.list = CPU.list.filter((R) => { ghostProfile(R.uid, R.prof); R.g = ONLINE.ghosts.get(R.uid); if (R.g) R.g.cpu = R; return !!R.g; });
@@ -2918,7 +2924,7 @@
   }
   function cpuVehicle(R) {
     const spec = JSON.parse(JSON.stringify(R.same ? sp : R.def.spec));
-    const near = (x, z, r, c, b) => { W.collidersNear(x, z, r, c, b); if (COURSE && R.box) for (let k = R.k + 1; k < CPU.list.length; k++) { const q = CPU.list[k].box; if (q && (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < (r + 8) * (r + 8)) b.push(q); } };
+    const near = (x, z, r, c, b) => { W.collidersNear(x, z, r, c, b); if (COURSE && R.box) for (let k = R.k + 1; k < CPU.list.length; k++) { const q = CPU.list[k].box; if (q && (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < (r + 8 + Math.max(0, q.hz - 4)) ** 2) b.push(q); } };
     const v = new VEH.Vehicle({ C: W.C, ground: W.ground, collidersNear: near }, spec);
     v.setTransmission('auto'); v.setTires(R.same ? sp.frontTire : R.prof.tf || v.spec.frontTire, R.same ? sp.rearTire : R.prof.tr || v.spec.rearTire); v.applySpec();
     if (R.same) v.launchRpm = veh.launchRpm;
@@ -2932,10 +2938,12 @@
   // fit on a bit over half the course
   function cpuGrid(specs) {
     if (UNIMODE) return specs.slice(0, 95).map((x, k) => gridSpot(specs.length === 1 ? 2 : k + 1));
-    const wide = Math.min(2, CRS_T.W / 2 - 1.3), len = (q) => q.bodyRear - q.bodyFront || (q.wheelbase || q.cgToFront + q.cgToRear) * 1.6 || 5, hw = (q) => q.bodyHalfW || q.trackF / 2 + 0.15 || 1, out = []; let s = -10, row = [sp];
+    // (nose and tail: how far each reaches either way from its middle of mass, the point it's put down by - a sandcrawler's
+    // 37 m long - and on a bend a long one's ends swing out over the next one's ground: more room for those)
+    const wide = Math.min(2, CRS_T.W / 2 - 1.3), whole = (q) => (q.wheelbase || q.cgToFront + q.cgToRear) * 1.6 || 5, nose = (q) => (q.bodyRear - q.bodyFront > 0.2 ? -q.bodyFront : whole(q) / 2), tail = (q) => (q.bodyRear - q.bodyFront > 0.2 ? q.bodyRear : whole(q) / 2), hw = (q) => q.bodyHalfW || q.trackF / 2 + 0.15 || 1, out = []; let s = -10, row = [sp];
     for (const q of specs) {
-      const pair = row.length === 1 && hw(row[0]) + hw(q) + 0.3 <= 2 * wide;
-      if (!pair) { s -= Math.max(specs.length > 11 ? 7 : 10, (Math.max(...row.map(len)) + len(q)) / 2 + 3); row = [q]; } else row.push(q);
+      const pair = row.length === 1 && hw(row[0]) + hw(q) + 0.3 <= 2 * wide && Math.max(nose(q) + tail(q), nose(row[0]) + tail(row[0])) < 10;
+      if (!pair) { const L = Math.max(...row.map(tail)) + nose(q); s -= Math.max(specs.length > 11 ? 7 : 10, L + 3 + 0.2 * Math.max(0, L - 6)); row = [q]; } else row.push(q);
       if (-s > CRS_T.L * 0.6) break;
       const p = coursePoint(s, {}), lat = pair ? wide : hw(q) + 0.15 > wide ? 0 : -wide; out.push({ x: p.x - p.tz * lat, z: p.z + p.tx * lat, tx: p.tx, tz: p.tz });
     }

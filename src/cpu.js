@@ -84,16 +84,17 @@
     for (let i = 0; i < n; i++) t += ds / v[i];
     return t;
   }
+  // (how much a line, o[i] to the side of the road's middle, bends at each point)
+  function bendOf(T, o) {
+    const n = T.n, ds = T.L / n, k = new Float64Array(n), w = Math.max(1, Math.round(5 / ds)), X = (i) => T.x[i] - T.tz[i] * o[i], Z = (i) => T.z[i] + T.tx[i] * o[i];
+    for (let i = 0; i < n; i++) {
+      const a = (i - w + n) % n, b = (i + w) % n, ax = X(i) - X(a), az = Z(i) - Z(a), bx = X(b) - X(i), bz = Z(b) - Z(i), la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+      k[i] = 2 * (ax * bz - az * bx) / Math.max(1e-6, la * lb * Math.hypot(ax + bx, az + bz));
+    }
+    return k;
+  }
   function lineOf(T, lim, e) {
     const n = T.n, o = new Float64Array(n), ds = T.L / n;
-    const bend = () => {
-      const k = new Float64Array(n), w = Math.max(1, Math.round(5 / ds)), X = (i) => T.x[i] - T.tz[i] * o[i], Z = (i) => T.z[i] + T.tx[i] * o[i];
-      for (let i = 0; i < n; i++) {
-        const a = (i - w + n) % n, b = (i + w) % n, ax = X(i) - X(a), az = Z(i) - Z(a), bx = X(b) - X(i), bz = Z(b) - Z(i), la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
-        k[i] = 2 * (ax * bz - az * bx) / Math.max(1e-6, la * lb * Math.hypot(ax + bx, az + bz));
-      }
-      return k;
-    };
     if (lim > 0.05) for (const m0 of [40, 28, 20, 14, 10, 6]) {
       const m = Math.max(1, Math.round(m0 / ds)), X = (i) => T.x[i] - T.tz[i] * o[i], Z = (i) => T.z[i] + T.tx[i] * o[i];
       for (let it = 0; it < 120; it++) for (let i = 0; i < n; i++) {
@@ -105,7 +106,7 @@
     // (each pass only ties together points a stride apart, which leaves a fine zigzag between them: smoothed out)
     const w = Math.max(1, Math.round(3 / ds)), q = new Float64Array(n);
     if (lim > 0.05) for (let it = 0; it < 2; it++) { for (let i = 0; i < n; i++) { let t = 0; for (let k = -w; k <= w; k++) t += o[(i + k + n) % n]; q[i] = t / (2 * w + 1); } o.set(q); }
-    return { o, k: bend() };
+    return { o, k: bendOf(T, o) };
   }
   // what a car can really do on a surface, tried out on a flat pad of it: the hardest it corners (short of leaning right
   // over) and the hardest it stops, m/s^2. Kept, so the same car isn't tried twice
@@ -150,18 +151,60 @@
       this.rnd = o.rnd || Math.random;
       this.trust = 1; this.resets = 0; this.reverses = 0; this.hits = 0; this.hitV = 0; this.g = {}; this.p = {}; this.surf = 0;
       if (this.T) this.line = racingLine(this.T, Math.max(0, this.T.W / 2 - this.hw - 0.4), this.lv.line);
+      this.line0 = this.line; this.ways = []; if (this.T && this.T.kind === 'offroad') this.findWays();
+      if (this.T) this.survey();
+      if (this.sf) for (const k of new Set(this.sf)) this.limits(k);         // (tried out now, not in the middle of a race)
+      if (this.ways.length) { this.limits(2); this.limits(3); }
+      this.clear();
+    }
+    survey() {
       // (the ground all the way round: what it is at each point of its line, and how rough - whoops and lips, where the tyres
       // are off the ground part of the time, hold it less)
-      if (this.T) {
-        const T = this.T, n = T.n, o = this.line.o, g = {}, hc = this.hh = new Float32Array(n); this.sf = new Uint8Array(n); this.ease = new Float32Array(n).fill(1); this.whoop = new Uint8Array(n);
+      {
+        const W = this.W, T = this.T, n = T.n, o = this.line.o, g = {}, hc = this.hh = new Float32Array(n); this.sf = new Uint8Array(n); this.ease = new Float32Array(n).fill(1); this.whoop = new Uint8Array(n);
         for (const f of T.feats || []) if (f.kind === 'whoops') for (let d = -8; d < (f.len || 70); d += T.L / n) this.whoop[Math.round((f.s + d + T.L) / T.L * n) % n] = 1;
         for (let i = 0; i < n; i++) this.sf[i] = W.ground(T.x[i] - T.tz[i] * o[i], T.z[i] + T.tx[i] * o[i], g).surface, hc[i] = g.h;
         // (how broken up it is round each point: how much the height jumps about over a car's length, less the hills themselves)
         this.bumps = new Float32Array(n); { const w = Math.max(1, Math.round(2 / (T.L / n))), m = Math.max(1, Math.round(5 / (T.L / n))), d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = Math.abs(hc[(i + n - w) % n] - 2 * hc[i] + hc[(i + w) % n]) / (w * w * (T.L / n) * (T.L / n)) * 4; for (let i = 0; i < n; i++) { let t = 0; for (let k = -m; k <= m; k++) t += d[(i + k + n) % n]; this.bumps[i] = t / (2 * m + 1); } }
         if (T.feats && !this.o.uni) for (let i = 0; i < n; i++) { const b = Math.abs(hc[(i + n - 2) % n] - 2 * hc[i] + hc[(i + 2) % n]); if (b > 0.18) for (let k = -4; k <= 10; k++) { const j = (i + k + n) % n; this.ease[j] = Math.min(this.ease[j], b > 0.4 ? 0.65 : 0.78); } }
       }
-      if (this.sf) for (const k of new Set(this.sf)) this.limits(k);         // (tried out now, not in the middle of a race)
-      this.clear();
+    }
+    // is there room for it, off to the side of the road by off (+ right), at point i of the course: firm ground under both
+    // its sides, not too steep across, and nothing in the way
+    firm(i, off) {
+      const T = this.T, W = this.W, g = this.g1 || (this.g1 = {}), h = [], C = this.c1 || (this.c1 = []), B = this.b1 || (this.b1 = []), at = (q) => [T.x[i] - T.tz[i] * q, T.z[i] + T.tx[i] * q];
+      for (const q of [off - this.hw - 0.1, off + this.hw + 0.1]) { const [x, z] = at(q); if (W.ground(x, z, g).surface === 4) return false; h.push(g.h); }
+      if (Math.abs(h[0] - h[1]) > 0.3 * (2 * this.hw + 0.2)) return false;
+      const [x, z] = at(off); W.collidersNear(x, z, this.hw + 2, C, B); return !B.length && !C.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + this.hw + 0.35);
+    }
+    // The ways round the mud: for each hole across the road, how far off to each side there's firm ground all the way past.
+    // It goes straight through like anybody would; a hole it's failed at, it goes round from then on (fail). (The bog's
+    // mud everywhere: no way round that, only out to the side when it's stuck)
+    findWays() {
+      const T = this.T, n = T.n, ds = T.L / n, M = new Uint8Array(n), g = {}; let all = 0; this.ways = [];
+      for (let i = 0; i < n; i++) all += M[i] = this.W.ground(T.x[i], T.z[i], g).surface === 4 ? 1 : 0;
+      if (!all || all > n * 0.4) return;
+      const pad = Math.round(5 / ds);
+      for (let i = 0; i < n; i++) {
+        if (!M[i] || M[(i + n - 1) % n]) continue;
+        let len = 1; while (M[(i + len) % n] && len < n) len++;
+        const fits = []; for (const sd of [-1, 1]) for (let e = 0.5; e < 4; e += 0.4) {
+          const off = sd * (T.W / 2 + this.hw + e); let ok = true;
+          for (let j = -pad; ok && j < len + pad; j++) if (!this.firm((i + j + n) % n, off)) ok = false;
+          if (ok) { fits.push(off); break; }
+        }
+        if (fits.length) this.ways.push({ i, len, fits, off: 0 });
+      }
+    }
+    // stuck in the mud: round this hole from now on, on the side it's nearest to
+    fail() {
+      const T = this.T, n = T.n, ds = T.L / n, me = this.me; let hit = null;
+      for (const h of this.ways) { const a = ((me.i - h.i) % n + n) % n; if (a < h.len + 6 / ds || n - a < 45 / ds) hit = h; }
+      if (!hit || hit.off) return;
+      hit.off = hit.fits.reduce((a, b) => (Math.abs(b - me.sd) < Math.abs(a - me.sd) ? b : a));
+      const o = Float64Array.from(this.line0.o), pad = Math.round(5 / ds), ramp = Math.round(80 / ds);
+      for (const h of this.ways) if (h.off) for (let j = -pad - ramp; j < h.len + pad + ramp; j++) { const q = (h.i + j + 2 * n) % n, u = j < -pad ? (j + pad + ramp) / ramp : j >= h.len + pad ? 1 - (j - h.len - pad) / ramp : 1, w = u * u * (3 - 2 * u); o[q] = o[q] * (1 - w) + h.off * w; }
+      this.line = { o, k: bendOf(T, o) }; this.survey();
     }
     // what it can do on a surface: tried out for real (the ones that lean and steer by themselves: their own limit)
     limits(surface) {
@@ -186,7 +229,7 @@ this.juice();
       if (this.straight && this.more > 1 && v.wheels[2].contact) { const f = Math.min(9, (this.more - 1) * 2) * v.spec.mass * dt, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)); v.pushAt(fx * f, fz * f, v.px, v.pz); }
     }
     clear() {
-      this.more = 0; this.moreG = 1; this.v.edge = this.edge0; this.v.edgeG = this.edgeG0; this.v.low = 0; this.dr = null; this.drT = 1; this.drN = 0; this.drS = 0; this.tipT = 0;
+      this.more = 0; this.moreG = 1; this.v.edge = this.edge0; this.v.edgeG = this.edgeG0; this.v.low = 0; this.bogT = 0; this.escT = 0; this.dr = null; this.drT = 1; this.drN = 0; this.drS = 0; this.tipT = 0;
       this.uniK = this.v.spec.jet ? (this.lv.corner > 0.9 ? 0.78 : 0.88) : this.lv.corner > 0.9 ? 0.9 : 1;      // (at the limit a unicycle's a handful, more so with a jet on it)
       this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.foul = null; this.foulT = 0; this.fouls = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
       this.ignoreT = 0; this.boxedT = 0; this.wideT = 0; this.t = 0; this.thr = 0; this.done = false;
@@ -316,7 +359,8 @@ this.juice();
       const room = Math.max(0, T.W / 2 - this.hw - 0.35);
       let la = (uni ? 4 : 3 + s.wheelbase * 0.8) + spd * (uni ? 0.6 : 0.5);
       let lt = this.line.o[pointAt(T, me.s + la, p).i] * (uni ? 0.3 : 1);       // (a BMX track: nearer the middle, so it leaves each jump pointing straight along it)
-      if (!uni) { const h = this.me1; lt = clamp(lt + h.k * (0.3 * h.side + 0.25 * Math.sin(this.t * 0.45 * h.rate + h.ph)), -room, room); }       // (never quite on the perfect line)
+      const wide = Math.max(room, Math.abs(lt)), out = wide > room;       // (off the road on purpose, round some mud)
+      if (!uni && !out) { const h = this.me1; lt = clamp(lt + h.k * (0.3 * h.side + 0.25 * Math.sin(this.t * 0.45 * h.rate + h.ph)), -room, room); }       // (never quite on the perfect line)
       this.ignoreT -= dt;
       // the others round it (one, or a whole field of them): it stays clear of whoever's alongside, and picks a side to pass
       // the nearest one ahead on
@@ -330,7 +374,7 @@ this.juice();
         let gap = r.s - me.s; if (gap > T.L / 2) gap -= T.L; else if (gap < -T.L / 2) gap += T.L;
         const len = this.hl + q.hl, need = this.hw + q.hw + 0.45 - 0.2 * (lv.foul || 0), vr = q.vx * r.tx + q.vz * r.tz;
         if (q.prey && lv.foul && Math.abs(r.sd) < T.W / 2 + q.hw + 1 && gap > -52 && gap < 28 && (this.foul ? this.foul.q === q : !prey || Math.abs(gap) * (q.me ? 0.6 : 1) < Math.abs(prey.gap) * (prey.q.me ? 0.6 : 1))) prey = { q, sd: r.sd, gap, len, need, vr };       // (whoever's nearest - and you sooner than another of them)
-        if (Math.abs(r.sd) > T.W / 2 + q.hw + 1 || gap < -len * 0.8 || gap > len + 5 + spd * 1.1 || (spd <= vr - 1 && gap >= len + 2)) continue;
+        if (Math.abs(r.sd) > T.W / 2 + q.hw + (this.ways.length || q.hw > 2.5 ? 5 : 1) || gap < -len * 0.8 || gap > len + 5 + spd * 1.1 || (spd <= vr - 1 && gap >= len + 2)) continue;
         if (this.foul && this.foul.q === q) continue;
         // (behind it and not clear of it yet: no faster than leaves it room)
         if (Math.abs(me.sd - r.sd) <= need * 0.85 && gap > len * 0.6) vt = Math.min(vt, Math.max(0, vr) + Math.max(0, gap - len - 1 + 0.9 * (lv.foul || 0)) * (0.9 + 0.5 * (lv.foul || 0)));
@@ -338,20 +382,29 @@ this.juice();
         else if (!near || gap < near.gap) near = { gap, len, need, sd: r.sd };
       }
       if (near) {
-        const L = near.sd - near.need, R = near.sd + near.need, okL = L > -T.W / 2 - 0.6 && L >= lo, okR = R < T.W / 2 + 0.6 && R <= hi;             // (passing on its left, on its right)
+        // (something that fills the road: round it on the grass)
+        this.huge = near.need > T.W * 0.42 ? near.need - T.W * 0.42 + 2 : 0; const ed = T.W / 2 + 0.6 + this.huge;
+        const L = near.sd - near.need, R = near.sd + near.need, okL = L > -ed && L >= lo, okR = R < ed && R <= hi;             // (passing on its left, on its right)
         if (!this.side || (this.side < 0 ? !okL : !okR)) this.side = okL && okR ? (Math.abs(L - me.sd) < Math.abs(R - me.sd) ? -1 : 1) : okL ? -1 : okR ? 1 : 0;
         if (this.side) lt = this.side < 0 ? Math.min(lt, L) : Math.max(lt, R);
         // (stuck behind something that's stopped in the way: it stops waiting, and nudges past)
         if (near.gap > 0 && spd < 1.5 && this.t > 3) { this.boxedT += dt; if (this.boxedT > 2.5) { this.boxedT = 0; this.ignoreT = 4; } } else this.boxedT = 0;
-      } else { this.side = 0; this.boxedT = 0; }
+      } else { this.side = 0; this.boxedT = 0; this.huge = 0; }
       const dirty = this.sabotage(dt, prey, me, spd, uni);
       if (dirty) { lt = dirty.lt; vt = Math.min(vt, dirty.vt); if (dirty.sharp) la *= 0.4; }
       const beside = lo > -1e8 || hi < 1e8; if (beside) lt = lo > hi ? me.sd : clamp(lt, lo, hi);
       // (not very steady; and a swerve, off the side of the road)
       if (lv.wob) lt += lv.wob * (Math.sin(this.t * 0.9 + this.wobA) + 0.6 * Math.sin(this.t * 2.3 + 2 * this.wobA));
       if (this.slip && this.slip.k === 0) lt = this.slip.side * (T.W / 2 + lv.off);
-      const lim = this.slip && this.slip.k === 0 ? T.W : lv.wob > 0.3 || this.side || beside || dirty ? T.W / 2 + 0.4 : room;
+      const lim = this.slip && this.slip.k === 0 ? T.W : lv.wob > 0.3 || this.side || beside || dirty ? Math.max(wide, T.W / 2 + 0.4 + (this.side ? this.huge : 0)) : wide;
       lt = clamp(lt, -lim, lim);
+      // (bogged down: for the nearest firm ground, never mind the road)
+      if (!uni && this.sf && !air && spd < 2 && this.t > 3 && !this.done && this.W.ground(v.px, v.pz, this.g1 || (this.g1 = {})).surface === 4) this.bogT = (this.bogT || 0) + dt; else if (spd > 4) this.bogT = 0;
+      if (this.bogT > 1 && !(this.escT > 0)) {
+        this.bogT = 0; this.fail(); let best = null; for (const sd of [-1, 1]) for (let e = 0.6; e < 6; e += 0.6) { const off = sd * (T.W / 2 + this.hw + e), i5 = (me.i + Math.round(7 / (T.L / n0))) % n0; if (this.firm(i5, off)) { if (best === null || Math.abs(off - me.sd) < Math.abs(best - me.sd)) best = off; break; } }
+        if (best !== null) { this.esc = best; this.escT = 9; }
+      }
+      if (this.escT > 0) { this.escT -= dt; lt = this.lane = this.esc; la = Math.max(5, Math.min(la, 7)); if (Math.abs(me.sd - this.esc) < 0.8) this.escT = Math.min(this.escT, 1.5); }
       { const q = dt * (1.2 + spd * 0.3); this.lane += clamp(lt - this.lane, -q, q); }
       pointAt(T, me.s + la, p);
       const st = this.steerTo(p.x - p.tz * this.lane, p.z + p.tx * this.lane, la, dt);
@@ -521,7 +574,7 @@ this.juice();
     }
     back(why) {
       // (stuck in the same place again: a bit further back each time, for a run at it)
-      let s0 = this.me.s; const uni0 = this.o.uni;
+      let s0 = this.me.s; const uni0 = this.o.uni; if (why === 'stuck' && this.ways.length) this.fail();
       this.again = why === 'stuck' && Math.abs(s0 - (this.backS === undefined ? 1e9 : this.backS)) < 60 ? Math.min(6, (this.again || 0) + 1) : 0; if (!this.again) this.backS = s0;
       let run = 15 * Math.min(2, this.again);
       // (and if that's no good either - a mud hole its tyres will never cross - it gets a tow to the other side of it)
