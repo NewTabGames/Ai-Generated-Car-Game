@@ -23861,7 +23861,7 @@ vec3 vnoiseD(vec2 p, float per){ vec2 i = floor(p), f = fract(p), j = mod(i + 1.
   float a = hash12(i), b = hash12(vec2(j.x, i.y)), c = hash12(vec2(i.x, j.y)), d = hash12(j);
   return vec3(a + (b-a)*u.x + (c-a)*u.y + (a-b-c+d)*u.x*u.y - 0.5, du * (vec2(b-a, c-a) + (a-b-c+d)*u.yx)); }
 void relOct(vec2 P, float f, float s, float px, inout vec3 r){
-  float w = s * (1.0 - smoothstep(0.22, 0.6, px * f));
+  float w = s * (1.0 - smoothstep(-2.7, -0.45, log2(max(px * f, 1e-4))));   // (over more than two doublings of distance: any quicker and the grain ends at a line across the road)
   if (w < 0.002) return;
   float a = f * 1.7, ca = cos(a), sa = sin(a);
   vec3 n = vnoiseD(mod(vec2(ca*P.x - sa*P.y, sa*P.x + ca*P.y), 256.0) * f, 256.0 * f);
@@ -24378,17 +24378,19 @@ float lampLight(float lat, float al){
       float crag = uMap < 0.5 || uMap > 5.5 ? smoothstep(0.2, 0.38, slope) * loose : 0.0;
       float k = loose * grain * (1.0 - 0.75 * snow);
       relOct(P, 0.8125, 0.1 * k + 0.5 * crag + 0.16 * wet, mpp, rl);
-      relOct(P, 2.875, 0.16 * k + 0.4 * crag + 0.12 * wet + 0.012 * paved, mpp, rl);
-      relOct(P, 10.75, 0.24 * k + 0.25 * crag + 0.03 * wet, mpp, rl);
-      relOct(P, 37.0, 0.26 * k + 0.24 * paved, mpp, rl);
-      relOct(P, 95.0, 0.13 * loose + 0.32 * paved, mpp, rl);
+      // (tarmac's go up evenly in size, each fainter than the next finer: as the chippings blur out with distance the
+      // coarser ones are still there, and there's no line where it turns smooth)
+      relOct(P, 2.875, 0.16 * k + 0.4 * crag + 0.12 * wet + 0.03 * paved, mpp, rl);
+      relOct(P, 10.75, 0.24 * k + 0.25 * crag + 0.03 * wet + 0.13 * paved, mpp, rl);
+      relOct(P, 37.0, 0.26 * k + 0.3 * paved, mpp, rl);
+      relOct(P, 95.0, 0.13 * loose + 0.38 * paved, mpp, rl);
       terrTilt += rl.yz;
       col *= 1.0 + clamp(rl.x * mix(0.9, 2.0, paved), -0.4, 0.4) * (1.0 - wet);   // (the hollows a little darker; tarmac: pale chippings, dark binder)
       // ---- and how dull or shiny each spot is: tarmac polished in patches, its dark parts - tar, laid rubber, oil - slicker
       // than the pale stone, painted lines smoother still; packed ground with a faint sheen, loose crumbs with none; wet mud
       // shining in the hollows, where the water stands
       float pat = vnoise(P * 0.37 + 11.0) * 0.6 + vnoise(P * 2.9 + 4.0) * 0.4, dk = 1.0 - smoothstep(0.02, 0.075, dot(col, vec3(0.3, 0.6, 0.1)));
-      rough = clamp(rough + paved * (0.26 * (pat - 0.55) - 0.2 * dk - 0.9 * clamp(rl.x, -0.15, 0.15)) + loose * min(0.0, 0.3 * (0.42 - pat) - 0.35 * rl.x) * (1.0 - snow) + wet * (0.3 * (pat - 0.5) + 0.8 * clamp(rl.x, -0.25, 0.25)), 0.12, 1.0);
+      rough = clamp(rough + paved * (0.1 * (pat - 0.5) + 0.05 * smoothstep(0.003, 0.03, mpp) - 0.1 * dk - 0.9 * clamp(rl.x, -0.15, 0.15)) + loose * min(0.0, 0.3 * (0.42 - pat) - 0.35 * rl.x) * (1.0 - snow) + wet * (0.3 * (pat - 0.5) + 0.8 * clamp(rl.x, -0.25, 0.25)), 0.12, 1.0);
     } else terrTilt = vec2(0.0);
     diffuseColor.rgb = col;
     terrRough = rough;
@@ -25695,24 +25697,46 @@ void main(){
 (function (root) {
   'use strict';
 
+  // Four billowing puffs, drawn once: each a heap of round lobes with smaller ones budding off them, like a cauliflower.
+  // rg: which way the surface faces there (so the light can come from where the sun is), a: how thick it is.
   function smokeTexture(THREE) {
-    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d'), img = g.createImageData(S, S);
+    const S = 128, N = S * 2, px = new Uint8Array(N * N * 4), h = new Float32Array(S * S), b = new Float32Array(S * S);
     let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    const blobs = [];
-    for (let i = 0; i < 14; i++) blobs.push([S / 2 + (rnd() - 0.5) * S * 0.4, S / 2 + (rnd() - 0.5) * S * 0.4, S * (0.12 + rnd() * 0.18)]);
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      let a = 0, lit = 0;
-      for (const b of blobs) { const d = Math.hypot(x - b[0], y - b[1]) / b[2]; if (d < 1) { const v = (1 - d * d); a += v * 0.5; lit += v * (1 - (y - b[1]) / b[2] * 0.5); } }
-      const r = Math.hypot(x - S / 2, y - S / 2) / (S / 2);
-      a *= Math.max(0, 1 - r * r);
-      const i = (y * S + x) * 4;
-      img.data[i] = Math.min(255, 150 + lit * 60); img.data[i + 1] = 255; img.data[i + 2] = 255; img.data[i + 3] = Math.min(255, a * 255);
+    for (let q = 0; q < 4; q++) {
+      const L = [];
+      for (let i = 0; i < 9; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * S * 0.2; L.push([S / 2 + Math.cos(a) * r, S / 2 + Math.sin(a) * r, S * (0.13 + 0.08 * rnd()), 0]); }
+      for (let i = 0; i < 46; i++) { const p = L[i % 9], a = rnd() * 6.283, r = p[2] * (0.55 + 0.5 * rnd()); L.push([p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, S * (0.035 + 0.055 * rnd()), p[2] * 0.45 * rnd()]); }
+      h.fill(0);
+      for (const [x, y, r, z] of L) for (let j = Math.max(0, Math.floor(y - r)); j < Math.min(S, y + r + 1); j++) for (let i = Math.max(0, Math.floor(x - r)); i < Math.min(S, x + r + 1); i++) {
+        const d = r * r - (i - x) * (i - x) - (j - y) * (j - y); if (d <= 0) continue;
+        const v = z + Math.sqrt(d), k = j * S + i, o = h[k], m = Math.max(o, v), n = Math.min(o, v); h[k] = m + 2.5 * Math.exp(-(m - n) / 4) * Math.min(1, n / 6); }
+      // (nothing in smoke has a skin: the heap's blurred, twice over, or every lobe reads as a ball)
+      for (let pass = 0; pass < 2; pass++) for (const st of [1, S]) { b.set(h); for (let j = 4; j < S - 4; j++) for (let i = 4; i < S - 4; i++) { const k = j * S + i; h[k] = (b[k - 4 * st] + b[k - 3 * st] + b[k - 2 * st] + b[k - st] + b[k] + b[k + st] + b[k + 2 * st] + b[k + 3 * st] + b[k + 4 * st]) / 9; } }
+      const at = (i, j) => h[Math.max(0, Math.min(S - 1, j)) * S + Math.max(0, Math.min(S - 1, i))];
+      for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+        let gx = 0, gy = 0; for (let e = -1; e < 2; e++) { gx += at(i + 2, j + e) - at(i - 2, j + e); gy += at(i, j + 2 + e) - at(i, j - 2 + e); }
+        gx /= -12; gy /= -12; const l = 1 / Math.sqrt(gx * gx + gy * gy + 1.4), r = Math.hypot(i - S / 2 + 0.5, j - S / 2 + 0.5) / (S / 2), k = (((q >> 1) * S + j) * N + (q & 1) * S + i) * 4;
+        px[k] = 127.5 + 127 * gx * l; px[k + 1] = 127.5 + 127 * gy * l; px[k + 2] = 255;
+        px[k + 3] = 255 * (1 - Math.exp(-at(i, j) / (S * 0.13))) * (r < 1 ? Math.min(1, 1.5 * (1 - r * r)) ** 1.5 : 0);
+      }
     }
-    g.putImageData(img, 0, 0);
-    const t = new THREE.CanvasTexture(c); return t;
+    const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  }
+  // the wisps: a tiling noise that eats into a puff, more as it ages (one channel)
+  function wispTexture(THREE) {
+    const S = 128, px = new Uint8Array(S * S * 4), hash = (x, y, s) => { let n = Math.imul(x + s * 131, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+    const vn = (u, v, c) => { const x = u * c, y = v * c, i = Math.floor(x), j = Math.floor(y); let a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const g = (p, q) => hash((i + p) % c, (j + q) % c, c); return (g(0, 0) * (1 - a) + g(1, 0) * a) * (1 - b) + (g(0, 1) * (1 - a) + g(1, 1) * a) * b; };
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const u = i / S, v = j / S, w = 0.06 * vn(u, v, 4), n = 0.5 * vn((u + w) % 1, v, 5) + 0.3 * (1 - Math.abs(2 * vn(u, (v + w) % 1, 11) - 1)) + 0.2 * vn(u, v, 23), k = (j * S + i) * 4;
+      px[k] = px[k + 1] = px[k + 2] = 255 * Math.max(0, Math.min(1, (n - 0.2) / 0.6)); px[k + 3] = 255; }
+    const t = new THREE.DataTexture(px, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   }
 
+  // Smoke, dust and soot. Each puff is a billboard, but lit like a volume: its own lobes by which way they face the sun, and
+  // the whole puff by how much of the cloud lies between it and the sun (worked out on a coarse grid every frame) - so a
+  // thick cloud has a bright side and a dark side, and glows round its thin edges when the sun's behind it. The air moves
+  // them: they curl and roll, get dragged along behind a passing car, and come apart into wisps. Hot smoke rises and slows
+  // as it cools; dust hangs and settles.
   class Particles {
     constructor(THREE, scene, max) {
       this.max = max; this.n = 0;
@@ -25720,16 +25744,20 @@ void main(){
       this.age = new Float32Array(max); this.life = new Float32Array(max);
       this.s0 = new Float32Array(max); this.gr = new Float32Array(max); this.a0 = new Float32Array(max);
       this.rot = new Float32Array(max); this.rv = new Float32Array(max); this.shade = new Float32Array(max); this.gnd = new Float32Array(max);
+      this.lit = new Float32Array(max); this.sky = new Float32Array(max); this.sd = new Float32Array(max); this.T = 0;
       const base = new THREE.PlaneGeometry(1, 1);
       const g = new THREE.InstancedBufferGeometry();
       g.index = base.index; g.attributes.position = base.attributes.position; g.attributes.uv = base.attributes.uv;
       this.iPos = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); this.iPos.setUsage(THREE.DynamicDrawUsage);
       this.iData = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.iData.setUsage(THREE.DynamicDrawUsage);
       this.iGnd = new THREE.InstancedBufferAttribute(new Float32Array(max), 1); this.iGnd.setUsage(THREE.DynamicDrawUsage);
+      this.iLit = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.iLit.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iLit', this.iLit);   // sun reaching it, sky reaching it, how far gone, seed
       g.setAttribute('iPos', this.iPos); g.setAttribute('iData', this.iData); g.setAttribute('iGnd', this.iGnd);
       g.instanceCount = 0;
       this.geo = g;
-      this.uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: smokeTexture(THREE) }, uLight: { value: new THREE.Color(0.9, 0.9, 0.9) }, uAmb: { value: new THREE.Color(0.55, 0.58, 0.62) },
+      this.uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: smokeTexture(THREE) }, uWisp: { value: wispTexture(THREE) }, uLight: { value: new THREE.Color(0.6, 0.6, 0.6) }, uAmb: { value: new THREE.Color(0.5, 0.54, 0.6) }, uGnd: { value: new THREE.Color(0.34, 0.34, 0.33) }, uSun: { value: new THREE.Vector3(0, 1, 0) },
+        // lamps on it, for the dark: position + reach, colour, and (the headlights) the way they point and their beam's edge
+        uLp: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uLc: { value: [0, 1, 2].map(() => new THREE.Color(0, 0, 0)) }, uLd: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, -1)) },
         // the car's tyres (centre, axle direction, radius + half width) for soft intersections, see setWheel
         uWc: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uWa: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0, 0)) },
         uWr: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) },
@@ -25739,12 +25767,15 @@ void main(){
         uniforms: this.uniforms, transparent: true, depthWrite: false, fog: true,
         // Soft particles: a flat billboard that slices through a tyre or the ground leaves a hard straight edge (it read
         // as the tyre sinking into the track), so each fragment fades out as it nears a tyre's surface or the pavement
-        vertexShader: `attribute vec3 iPos; attribute vec4 iData; attribute float iGnd; varying vec2 vUv; varying float vA; varying float vShade;
+        vertexShader: `attribute vec3 iPos; attribute vec4 iData; attribute float iGnd; attribute vec4 iLit; varying vec4 vLit; varying vec2 vRot; varying vec2 vNuv; varying vec3 vLamp; uniform vec4 uLp[3]; uniform vec3 uLc[3]; uniform vec4 uLd[3]; varying vec2 vUv; varying float vA; varying float vShade;
 varying vec3 vWp; varying float vGnd; varying vec4 vNear;
 uniform vec3 uWc[4]; uniform vec2 uWr[4];
 #include <fog_pars_vertex>
-void main(){ vUv = uv; vA = iData.y; vShade = iData.w; vGnd = iGnd;
-  float c = cos(iData.z), s = sin(iData.z);
+void main(){ float cell = floor(iLit.w * 4.0); vUv = (uv * 0.98 + 0.01 + vec2(mod(cell, 2.0), floor(cell * 0.5))) * 0.5; vLit = iLit; vA = iData.y; vShade = iData.w; vGnd = iGnd;
+  float c = cos(iData.z), s = sin(iData.z); vRot = vec2(c, s);
+  vNuv = (uv - 0.5) * 0.62 + vec2(iLit.w * 17.3, iLit.w * 5.1 - iLit.z * 0.35);
+  vLamp = vec3(0.0);
+  for (int k = 0; k < 3; k++) { vec3 lv = iPos - uLp[k].xyz; float ld = length(lv); vLamp += uLc[k] / (1.0 + 5.0 * ld * ld / (uLp[k].w * uLp[k].w)) * smoothstep(uLd[k].w, uLd[k].w + 0.12, uLd[k].w < 0.0 ? 1.0 : dot(lv / max(ld, 0.01), uLd[k].xyz)); }
   vec2 p = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * iData.x;
   // world position of this corner of the billboard (camera right / up from the view matrix)
   vWp = iPos + vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * p.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * p.y;
@@ -25754,7 +25785,7 @@ void main(){ vUv = uv; vA = iData.y; vShade = iData.w; vGnd = iGnd;
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`,
-        fragmentShader: `uniform sampler2D map; uniform vec3 uLight; uniform vec3 uAmb; varying vec2 vUv; varying float vA; varying float vShade;
+        fragmentShader: `uniform sampler2D map; uniform sampler2D uWisp; uniform vec3 uGnd; uniform vec3 uSun; varying vec4 vLit; varying vec2 vRot; varying vec2 vNuv; varying vec3 vLamp; uniform vec3 uLight; uniform vec3 uAmb; varying vec2 vUv; varying float vA; varying float vShade;
 uniform vec3 uWc[4]; uniform vec3 uWa[4]; uniform vec2 uWr[4]; uniform float uNear; varying vec3 vWp; varying float vGnd; varying vec4 vNear;
 #include <fog_pars_fragment>
 // distance along the view ray from the camera to tyre k (a cylinder: tread + both sidewalls), 1e9 if the ray misses it
@@ -25771,7 +25802,9 @@ float tyreHit(vec3 ro, vec3 rd, int k) {
   }
   return th;
 }
-void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
+void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
+  // (it doesn't just fade: the wisps' noise eats it away from its thin parts in)
+  float w = texture2D(uWisp, vNuv).r, d = t.a * (0.35 + 1.15 * w), er = 0.02 + 0.26 * vLit.z, a = min(1.0, smoothstep(er, er + (vShade < 0.0 ? 0.5 : 0.85), d) * vA * (vShade < 0.0 ? 1.35 : 1.15));   // (soot's denser)
   if (a < 0.004) discard;
   // soft particles: fade a puff by how far it sits in front of whatever is behind it on this view ray - the pavement
   // or one of the car's tyres - so it never cuts a hard line through them
@@ -25785,8 +25818,13 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
   }
   if (a < 0.004) discard;
   // (shade: 0 tyre smoke white-grey .. 1 soil brown; below 0 a diesel's soot, -1 black)
-  vec3 base = vShade < 0.0 ? mix(vec3(0.9, 0.9, 0.92), vec3(0.07, 0.068, 0.066), min(1.0, -vShade)) : mix(vec3(0.9, 0.9, 0.92), vec3(0.52, 0.43, 0.32), vShade);
-  vec3 col = base * (uAmb + uLight * (t.r * 0.6));
+  vec3 base = vShade < 0.0 ? mix(vec3(0.9, 0.9, 0.92), vec3(0.07, 0.068, 0.066), min(1.0, -vShade)) : mix(vec3(0.9, 0.9, 0.92), vec3(0.72, 0.62, 0.49), vShade);
+  vec2 q = t.rg * 2.0 - 1.0; q = vec2(q.x * vRot.x - q.y * vRot.y, q.x * vRot.y + q.y * vRot.x);
+  float nz = sqrt(max(0.0, 1.0 - dot(q, q)));
+  vec3 n = (vec4(q, nz, 0.0) * viewMatrix).xyz;                       // (the lobe's own facing, in the world)
+  float l = 0.5 + 0.5 * dot(n, uSun); l = mix(l, 0.6, 0.25) * (0.86 + 0.28 * w);       // (light gets round and through it: no hard edge)
+  float thin = 1.0 - smoothstep(0.1, 0.75, d), fwd = pow(max(dot(rd, uSun), 0.0), 5.0);
+  vec3 col = base * (mix(uGnd, uAmb, 0.5 + 0.5 * n.y) * vLit.y + uLight * vLit.x * (0.92 * l + 1.1 * fwd * (0.35 + thin)) + vLamp * (0.6 + 0.4 * nz));
   gl_FragColor = vec4(col, a);
   #include <fog_fragment>
 }`,
@@ -25817,7 +25855,7 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
       this.P[i * 3] = x; this.P[i * 3 + 1] = y; this.P[i * 3 + 2] = z;
       this.V[i * 3] = vx; this.V[i * 3 + 1] = vy; this.V[i * 3 + 2] = vz;
       this.age[i] = 0; this.life[i] = life; this.s0[i] = size; this.gr[i] = grow; this.a0[i] = alpha;
-      this.rot[i] = Math.random() * 6.28; this.rv[i] = (Math.random() - 0.5) * 0.6; this.shade[i] = shade;
+      this.rot[i] = Math.random() * 6.28; this.rv[i] = (Math.random() - 0.5) * 2.2; this.lit[i] = -1; this.sd[i] = Math.random(); this.shade[i] = shade;
       this.gnd[i] = this.groundY !== undefined ? this.groundY : y - 0.2;
     }
     // ground height under the next emissions (the particles fade out into it rather than cutting a hard line)
@@ -25825,7 +25863,7 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
     // tyre k (0..3) for the soft intersections: centre, axle direction, radius, half width (r = 0 disables it)
     setWheel(k, c, axis, r, hw) { const u = this.uniforms; u.uWc.value[k].copy(c); u.uWa.value[k].copy(axis); u.uWr.value[k].set(r, hw); }
     update(dt, windX, windZ, groundFn) {
-      const P = this.P, V = this.V;
+      const P = this.P, V = this.V, T = this.T += dt, K = this.wake && this.wake.v > 3 ? this.wake : null;
       for (let i = 0; i < this.n; i++) {
         this.age[i] += dt;
         if (this.age[i] >= this.life[i]) {
@@ -25834,18 +25872,28 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
             P[i * 3] = P[j * 3]; P[i * 3 + 1] = P[j * 3 + 1]; P[i * 3 + 2] = P[j * 3 + 2];
             V[i * 3] = V[j * 3]; V[i * 3 + 1] = V[j * 3 + 1]; V[i * 3 + 2] = V[j * 3 + 2];
             this.age[i] = this.age[j]; this.life[i] = this.life[j]; this.s0[i] = this.s0[j]; this.gr[i] = this.gr[j];
-            this.a0[i] = this.a0[j]; this.rot[i] = this.rot[j]; this.rv[i] = this.rv[j]; this.shade[i] = this.shade[j]; this.gnd[i] = this.gnd[j];
+            this.a0[i] = this.a0[j]; this.rot[i] = this.rot[j]; this.rv[i] = this.rv[j]; this.shade[i] = this.shade[j]; this.gnd[i] = this.gnd[j]; this.lit[i] = this.lit[j]; this.sky[i] = this.sky[j]; this.sd[i] = this.sd[j];
           }
           i--; continue;
         }
-        const drag = Math.exp(-dt * 1.6);
-        V[i * 3] = V[i * 3] * drag + windX * (1 - drag);
-        V[i * 3 + 1] = V[i * 3 + 1] * drag + (0.35 + 0.25 * Math.min(2, 1 - this.shade[i])) * dt * 3;
-        V[i * 3 + 2] = V[i * 3 + 2] * drag + windZ * (1 - drag);
-        P[i * 3] += V[i * 3] * dt; P[i * 3 + 1] += V[i * 3 + 1] * dt; P[i * 3 + 2] += V[i * 3 + 2] * dt;
-        this.rot[i] += this.rv[i] * dt;
+        const k = i * 3, age = this.age[i], sh = this.shade[i], x = P[k], y = P[k + 1], z = P[k + 2], o = this.sd[i] * 1.5;
+        // (thrown out fast, it's stopped by the air within a second and then goes where the air goes)
+        const drag = Math.exp(-dt * (0.9 + 2.4 * Math.exp(-2.2 * age)));
+        // eddies: a slow swirl a few metres across and a quicker one about a metre, the same air for neighbouring puffs
+        const w = dt * Math.min(1, age * 3) * (sh > 0 ? 0.7 : 1);
+        V[k] = V[k] * drag + windX * (1 - drag) + w * (1.5 * Math.sin(0.9 * y + 0.7 * z + 0.8 * T) + 1.7 * Math.sin(2.3 * z - 1.9 * y + 1.7 * T + o));
+        V[k + 2] = V[k + 2] * drag + windZ * (1 - drag) + w * (1.5 * Math.sin(0.8 * x - 0.9 * y - 0.7 * T) + 1.7 * Math.sin(2.1 * x + 2.0 * y - 1.5 * T + o));
+        V[k + 1] = V[k + 1] * drag + w * (0.7 * Math.sin(0.8 * x + 0.6 * z + 0.9 * T) + 1.1 * Math.sin(2.2 * x - 2.0 * z + 1.9 * T + o))
+          + dt * (sh > 0 ? 0.35 - 0.55 * Math.min(1, age * 0.7) : 0.3 + 1.7 * Math.exp(-0.7 * age));
+        if (K) {          // (the hole a moving car leaves in the air: what's near its tail is pulled along and rolled up)
+          const dx = x - K.x, dy = y - K.y, dz = z - K.z, f = Math.exp(-(dx * dx + dy * dy + dz * dz) / (K.r * K.r)) * Math.min(1, dt * 3.5);
+          V[k] += (K.vx * 0.5 - V[k]) * f; V[k + 2] += (K.vz * 0.5 - V[k + 2]) * f; V[k + 1] += K.v * 0.05 * f;
+        }
+        P[k] += V[k] * dt; P[k + 1] += V[k + 1] * dt; P[k + 2] += V[k + 2] * dt;
+        const low = this.gnd[i] + 0.16 * (this.s0[i] + this.gr[i] * Math.pow(age, 0.65)); if (P[k + 1] < low && sh >= 0) { P[k + 1] += (low - P[k + 1]) * Math.min(1, dt * 6); if (V[k + 1] < 0) V[k + 1] *= 0.8; }
+        this.rot[i] += this.rv[i] * dt * (0.25 + Math.exp(-1.2 * age));
       }
-      const ip = this.iPos.array, id = this.iData.array, ig = this.iGnd.array, cam = this.cam;
+      const cam = this.cam, szA = this.szA || (this.szA = new Float32Array(this.max)), alA = this.alA || (this.alA = new Float32Array(this.max)), dA = this.dA || (this.dA = new Float32Array(this.max)), dr = this.dr || (this.dr = new Uint8Array(this.max)), inCab = this.uniforms.uNear.value > 0;
       // Fill budget. Each puff costs the pixels it covers, and a cloud around the camera covers the whole screen
       // hundreds of times over (a monster truck's dirt roost: 900+ screens a frame, a slideshow). So: find how big on
       // screen (ph, half-height in half-screens) a puff may be for the drawn ones to fill at most FILL screens; bigger
@@ -25857,13 +25905,12 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
       let covAll = 0;
       for (let i = 0; i < this.n; i++) {
         const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
-        ip[i * 3] = x; ip[i * 3 + 1] = y; ip[i * 3 + 2] = z; ig[i] = this.gnd[i];
         const size = this.s0[i] + this.gr[i] * Math.pow(this.age[i], 0.65);
         // (soot is thick right out of the pipe: it fades in at once)
-        id[i * 4] = size; id[i * 4 + 1] = this.a0[i] * Math.min(1, this.age[i] * (this.shade[i] < 0 ? 30 : 6)) * Math.pow(1 - this.age[i] / this.life[i], 1.6);
-        id[i * 4 + 2] = this.rot[i]; id[i * 4 + 3] = this.shade[i];
+        szA[i] = size; alA[i] = this.a0[i] * Math.min(1, this.age[i] * (this.shade[i] < 0 ? 30 : 12)) * Math.pow(1 - this.age[i] / this.life[i], 1.25);
         phA[i] = -1;
         const d = e ? -(e[2] * x + e[6] * y + e[10] * z + e[14]) : -1e9;
+        dA[i] = d; dr[i] = d > -0.5 * size || inCab ? 1 : 0;      // (what's behind the camera isn't drawn - but from a cab it's in the mirrors)
         if (d <= -0.5 * size) continue;                     // behind the camera
         const dd = Math.max(0.25, d), ph = 0.5 * size / (dd * th), pw = ph / asp;
         const cx = (e[0] * x + e[4] * y + e[8] * z + e[12]) / (dd * th * asp), cy = (e[1] * x + e[5] * y + e[9] * z + e[13]) / (dd * th);
@@ -25885,12 +25932,25 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
         const ph = phA[i];
         if (ph < 0) continue;
         const f = Math.max(0, Math.min(1, (c0 - ph) / (0.3 * c0)));
-        if (f < 1) { const c = (1 - f) * id[i * 4 + 1] * 0.6 * arA[i]; clear *= 1 - c; vw += c; vs += c * this.shade[i]; }
-        id[i * 4 + 1] *= f; if (f <= 0) id[i * 4] = 0;       // (zero size: no pixels at all)
+        if (f < 1) { const c = (1 - f) * alA[i] * 0.45 * arA[i]; clear *= 1 - c; vw += c; vs += c * this.shade[i]; }
+        alA[i] *= f; if (f <= 0) dr[i] = 0;               // (not drawn at all)
         cov += arA[i] * f;
       }
-      this.iPos.needsUpdate = true; this.iData.needsUpdate = true; this.iGnd.needsUpdate = true;
-      this.geo.instanceCount = this.n;
+      if (this.n) this.shadeCloud(dt);
+      // drawn from the back to the front (in 256 steps of depth: near enough, and quick)
+      const ip = this.iPos.array, id = this.iData.array, ig = this.iGnd.array, il = this.iLit.array, NQ = 256, cnt = this.cnt || (this.cnt = new Int32Array(NQ + 1)), bk = this.bk || (this.bk = new Uint8Array(this.max));
+      let d0 = 1e9, d1 = -1e9, out = 0; for (let i = 0; i < this.n; i++) if (dr[i]) { if (dA[i] < d0) d0 = dA[i]; if (dA[i] > d1) d1 = dA[i]; out++; }
+      cnt.fill(0); const sc = (NQ - 1) / Math.max(1e-3, d1 - d0);
+      for (let i = 0; i < this.n; i++) if (dr[i]) { const b = (d1 - dA[i]) * sc | 0; bk[i] = b; cnt[b + 1]++; }
+      for (let b = 0; b < NQ; b++) cnt[b + 1] += cnt[b];
+      for (let i = 0; i < this.n; i++) {
+        if (!dr[i]) continue;
+        const k = cnt[bk[i]]++, a = k * 4; ip[k * 3] = P[i * 3]; ip[k * 3 + 1] = P[i * 3 + 1]; ip[k * 3 + 2] = P[i * 3 + 2]; ig[k] = this.gnd[i];
+        id[a] = szA[i]; id[a + 1] = alA[i]; id[a + 2] = this.rot[i]; id[a + 3] = this.shade[i];
+        il[a] = this.lit[i]; il[a + 1] = this.sky[i]; il[a + 2] = this.age[i] / this.life[i]; il[a + 3] = this.sd[i];
+      }
+      this.iPos.needsUpdate = true; this.iData.needsUpdate = true; this.iGnd.needsUpdate = true; this.iLit.needsUpdate = true;
+      this.geo.instanceCount = out;
       this.coverage = cov; this.coverageAll = covAll;
       // emission budget: a cloud already much bigger than the fill budget gets fewer (denser) new puffs
       this.budget = Math.max(0.08, Math.min(1, (90 - covAll) / 60));
@@ -25902,23 +25962,54 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
         if (vw > 0) this.veilSh = vs / vw;
         const sh = this.veilSh || 0, u = this.uniforms, col = this.veilU.uCol.value;
         const lit = this._lit || (this._lit = col.clone());
-        lit.copy(u.uLight.value).multiplyScalar(0.48).add(u.uAmb.value);
+        lit.copy(u.uLight.value).multiplyScalar(0.4).add(u.uAmb.value).multiplyScalar(0.92);
         if (sh < 0) { const k = Math.min(1, -sh); col.setRGB(0.9 - 0.83 * k, 0.9 - 0.832 * k, 0.92 - 0.854 * k).multiply(lit); }
-        else col.setRGB(0.9 - 0.38 * sh, 0.9 - 0.47 * sh, 0.92 - 0.6 * sh).multiply(lit);
+        else col.setRGB(0.9 - 0.18 * sh, 0.9 - 0.28 * sh, 0.92 - 0.43 * sh).multiply(lit);
         this.veilU.uA.value = va;
       }
       void groundFn;
     }
+    // how much sun and sky gets to each puff through the rest of the cloud: the smoke's thickness gathered into a coarse
+    // grid of 1.2 m cells round it, then looked through from each puff - three steps towards the sun, two straight up
+    shadeCloud(dt) {
+      const NX = 28, NY = 10, C = 1.2, P = this.P, G = this.grid || (this.grid = new Float32Array(NX * NX * NY)), S = this.uniforms.uSun.value, n = this.n;
+      let cx = 0, cz = 0, y0 = 1e9, m = 0; for (let i = 0; i < n; i++) { const a = this.alA[i] + 0.01; cx += P[i * 3] * a; cz += P[i * 3 + 2] * a; m += a; if (this.gnd[i] < y0) y0 = this.gnd[i]; }
+      const ox = cx / m - NX * C / 2, oz = cz / m - NX * C / 2, oy = y0 - 0.6;
+      G.fill(0);
+      const at = (x, y, z, add) => {
+        const gx = (x - ox) / C - 0.5, gy = (y - oy) / C - 0.5, gz = (z - oz) / C - 0.5, i = Math.floor(gx), j = Math.floor(gy), k = Math.floor(gz);
+        if (i < 0 || j < 0 || k < 0 || i > NX - 2 || j > NY - 2 || k > NX - 2) return 0;
+        const a = gx - i, b = gy - j, c = gz - k, q = (k * NY + j) * NX + i, u = q + NX, v = q + NX * NY, w = v + NX, a1 = 1 - a, b1 = 1 - b, c1 = 1 - c;
+        if (add) { G[q] += add * a1 * b1 * c1; G[q + 1] += add * a * b1 * c1; G[u] += add * a1 * b * c1; G[u + 1] += add * a * b * c1; G[v] += add * a1 * b1 * c; G[v + 1] += add * a * b1 * c; G[w] += add * a1 * b * c; G[w + 1] += add * a * b * c; return 0; }
+        return ((G[q] * a1 + G[q + 1] * a) * b1 + (G[u] * a1 + G[u + 1] * a) * b) * c1 + ((G[v] * a1 + G[v + 1] * a) * b1 + (G[w] * a1 + G[w + 1] * a) * b) * c;
+      };
+      for (let i = 0; i < n; i++) at(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], this.alA[i] * Math.min(9, this.szA[i] * this.szA[i]) * 0.3 / (C * C));
+      const e = Math.min(1, dt * 9);
+      for (let i = 0; i < n; i++) {
+        const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let t = 0;
+        for (const s of STEPS) t += at(x + S.x * s, y + S.y * s, z + S.z * s, 0);
+        const L = 0.36 + 0.64 * Math.exp(-0.4 * t), U = 0.76 + 0.24 * Math.exp(-0.3 * (at(x, y + 1.1, z, 0) + at(x, y + 2.4, z, 0)));
+        if (this.lit[i] < 0) { this.lit[i] = L; this.sky[i] = U; } else { this.lit[i] += (L - this.lit[i]) * e; this.sky[i] += (U - this.sky[i]) * e; }
+      }
+    }
+    // a car going through it: its tail's place and speed, and how far it stirs the air
+    setWake(x, y, z, vx, vz, r) { const w = this.wake || (this.wake = {}); w.x = x; w.y = y; w.z = z; w.vx = vx; w.vz = vz; w.v = Math.hypot(vx, vz); w.r = r; }
+    // lamp k (0..2) on the smoke: where, its colour times its strength, its reach (m); dir and edge (a cosine) for a beam
+    setLamp(k, pos, color, i, reach, dir, edge) { const u = this.uniforms; u.uLp.value[k].set(pos.x, pos.y, pos.z, reach); u.uLc.value[k].set(color).multiplyScalar(i); if (dir) u.uLd.value[k].set(dir.x, dir.y, dir.z, edge); }
     // on-screen size bins for the fill budget: log-spaced half-heights 0.01 .. 3 half-screens
     static bin(ph) { return Math.max(0, Math.min(Particles.NB - 1, Math.floor(Math.log(ph / 0.01) / Math.log(300) * Particles.NB))); }
     static edge(b) { return 0.01 * Math.pow(300, b / Particles.NB); }
-    setLight(sunColor, sunI, amb) {
-      this.uniforms.uLight.value.copy(sunColor).multiplyScalar(Math.min(1.2, sunI * 0.32));
-      this.uniforms.uAmb.value.setScalar(amb);
+    // the light on it: the sun's colour, strength and direction, and the sky's and the ground's glow by the time of day
+    setLight(sunColor, sunI, preset, dir) {
+      const u = this.uniforms; u.uLight.value.copy(sunColor).lerp(WHITE || (WHITE = sunColor.clone().setRGB(1, 1, 1)), 0.4).multiplyScalar(Math.min(0.54, sunI * 0.23)); u.uSun.value.copy(dir);
+      if (preset === 'night') { u.uAmb.value.setRGB(0.05, 0.056, 0.078); u.uGnd.value.setRGB(0.026, 0.028, 0.034); }
+      else if (preset === 'sunset') { u.uAmb.value.setRGB(0.47, 0.435, 0.47); u.uGnd.value.setRGB(0.3, 0.255, 0.245); }
+      else { u.uAmb.value.setRGB(0.6, 0.625, 0.66); u.uGnd.value.setRGB(0.47, 0.465, 0.455); }
     }
   }
 
   Particles.NB = 48;
+  const STEPS = [0.9, 2.1, 3.8]; let WHITE = null;
 
   class Skids {
     constructor(THREE, scene, max) {
@@ -27989,7 +28080,7 @@ void main(){ float r = length(vP), age = vQ.x;
       } else if (w.surface === 0 || w.surface === 5) {
         const heat = clamp((w.temp - 40) / 55, 0.25, 1);
         const amt = clamp((slip - 3.2) / 11, 0, 1) * heat * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1);
-        rate = amt * 150; alpha = 0.22 + 0.4 * amt; grow = 1.4 + 2.2 * amt; life = 2.4 + 2.5 * amt;
+        rate = amt * 150; alpha = 0.3 + 0.5 * amt; size = 0.4; grow = 1.5 + 2.1 * amt; life = 2.8 + 3.2 * amt;
         const sk = past * clamp((slip - 1.2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1);
         skids.add(i, w.cpx, w.cpz, fx, fz, w.tire.width, sk, groundH);
         // spinning on the spot (burnout / launch): rubber piles up where the tyre sits
@@ -28016,9 +28107,11 @@ void main(){ float r = length(vP), age = vQ.x;
       if (G.emitAcc[i] >= 1) smoke.setGround(groundH(w.cpx, w.cpz));
       while (G.emitAcc[i] >= 1) {
         G.emitAcc[i] -= 1;
-        const back = w.omega * w.radius - (veh.vx * fx + veh.vz * fz);
-        smoke.emit(w.cpx + (Math.random() - 0.5) * 0.3 * MINI, w.cpy + (0.15 + Math.random() * 0.1) * MINI, w.cpz + (Math.random() - 0.5) * 0.3 * MINI,
-          veh.vx * 0.3 - fx * clamp(back, -15, 15) * 0.18 + (Math.random() - 0.5) * 1.2 * MINI, (0.4 + Math.random() * (0.8 + up)) * Math.sqrt(MINI), veh.vz * 0.3 - fz * clamp(back, -15, 15) * 0.18 + (Math.random() - 0.5) * 1.2 * MINI,
+        // (off the back of the tyre at a good part of its tread's speed, some of it carried up round the tyre; spread along
+        // where the tyre's been since the last frame, so at speed it's a trail and not a row of dots)
+        const back = w.omega * w.radius - (veh.vx * fx + veh.vz * fz), u = Math.random() * dt, bk = clamp(back, -18, 18) * (0.12 + 0.2 * Math.random());
+        smoke.emit(w.cpx - veh.vx * u + (Math.random() - 0.5) * (w.tire.width || 0.3) * MINI, w.cpy + (0.15 + Math.random() * 0.1) * MINI, w.cpz - veh.vz * u + (Math.random() - 0.5) * (w.tire.width || 0.3) * MINI,
+          veh.vx * 0.3 - fx * bk + (Math.random() - 0.5) * 1.2 * MINI, (0.4 + Math.random() * (0.8 + up)) * Math.sqrt(MINI), veh.vz * 0.3 - fz * bk + (Math.random() - 0.5) * 1.2 * MINI,
           size * (0.8 + Math.random() * 0.4), grow, life * (0.7 + Math.random() * 0.6), alpha, shade);
       }
     }
@@ -28028,9 +28121,21 @@ void main(){ float r = length(vP), age = vQ.x;
     // (the smoke's fill budget follows the frame rate while the smoke is what's filling the screen: a slower GPU
     // draws fewer of the nearest puffs one by one and more of them as the flat veil)
     if (smoke.coverageAll > 0.6 * smoke.fill && G.fps) smoke.fill = clamp(smoke.fill * (G.fps < 50 ? 1 - dt * 0.8 : G.fps > 57 ? 1 + dt * 0.3 : 1), 4, 24);
+    smokeLamps(a);
     smoke.update(dt, 1.3, 0.5);
-    smoke.setLight(world.sun.color, world.sun.intensity, world.preset === 'night' ? 0.08 : world.preset === 'sunset' ? 0.42 : 0.55);
+    smoke.setLight(world.sun.color, world.sun.intensity, world.preset, world.sunDir);
     flames.update(dt, veh.forwardSpeed);
+  }
+
+  // the car's own lamps and fire on the smoke round it (at night a burnout glows red from the tail lamps), and the air its
+  // tail drags along
+  function smokeLamps(a) {
+    const nt = world.preset === 'night', lit = G.lightsOn || nt, k = nt ? 1 : world.preset === 'sunset' ? 0.18 : 0.05, B = sp.bodyRear || 2, F = sp.bodyFront || -2, hw = sp.bodyHalfW || 0.9;
+    const x = car.root.position.x, y = car.root.position.y, z = car.root.position.z, tail = veh.input.brake > 0.04 || veh.lineLockActive ? 1 : lit ? 0.4 : 0;
+    smoke.setLamp(0, _sv.set(x - a.fx * B, y + 0.2, z - a.fz * B), 0xff1c10, HOVER ? 0 : 0.55 * k * tail, 2.6 * Math.max(0.5, hw));
+    smoke.setLamp(1, flames.light ? _sv.copy(flames.light.position).applyMatrix4(car.root.matrixWorld) : _sv, 0xff8a3a, 1.3 * Math.min(1.4, flames.flash) * (0.35 + 0.65 * k), 2.6 * flames.size);
+    smoke.setLamp(2, _sv.set(x - a.fx * F * 0.95, y + 0.1, z - a.fz * F * 0.95), 0xfff0d8, lit ? 0.9 * k : 0, 16, _sd.set(a.fx, 0, a.fz), 0.82);
+    smoke.setWake(x - a.fx * B * 0.8, y + 0.1, z - a.fz * B * 0.8, veh.vx, veh.vz, 1.3 + hw);
   }
 
   // ------------------------------------------------------------------ a diesel's soot: black out of the stack as the fuel
@@ -28991,7 +29096,8 @@ void main(){ float r = length(vP), age = vQ.x;
           const gy = gv.spec.hover && W.hasWater ? Math.max(groundH(_gv.x, _gv.z), W.C.WATER_LEVEL) : groundH(_gv.x, _gv.z); smoke.setGround(gy);
           while (g.emit[i] >= 1) {
             g.emit[i] -= 1;
-            smoke.emit(_gv.x + (Math.random() - 0.5) * 0.3, gy + 0.15 + Math.random() * 0.1, _gv.z + (Math.random() - 0.5) * 0.3,
+            const u = Math.random() * dt;
+            smoke.emit(_gv.x - A[8] * u + (Math.random() - 0.5) * 0.3, gy + 0.15 + Math.random() * 0.1, _gv.z - A[10] * u + (Math.random() - 0.5) * 0.3,
               A[8] * 0.3 + (Math.random() - 0.5) * 1.2, 0.4 + Math.random() * (0.8 + (small ? Math.min(N[k + 6], DUST_SMALL.up) : N[k + 6])), A[10] * 0.3 + (Math.random() - 0.5) * 1.2,
               (small ? Math.min(N[k + 2], DUST_SMALL.size) : N[k + 2]) * (0.8 + Math.random() * 0.4), small ? Math.min(N[k + 4], DUST_SMALL.grow) : N[k + 4],
               (small ? Math.min(N[k + 5], DUST_SMALL.life) : N[k + 5]) * (0.7 + Math.random() * 0.6), small ? Math.min(N[k + 1], DUST_SMALL.alpha) : N[k + 1], N[k + 3]);

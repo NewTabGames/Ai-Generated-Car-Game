@@ -1590,7 +1590,7 @@
       } else if (w.surface === 0 || w.surface === 5) {
         const heat = clamp((w.temp - 40) / 55, 0.25, 1);
         const amt = clamp((slip - 3.2) / 11, 0, 1) * heat * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1);
-        rate = amt * 150; alpha = 0.22 + 0.4 * amt; grow = 1.4 + 2.2 * amt; life = 2.4 + 2.5 * amt;
+        rate = amt * 150; alpha = 0.3 + 0.5 * amt; size = 0.4; grow = 1.5 + 2.1 * amt; life = 2.8 + 3.2 * amt;
         const sk = past * clamp((slip - 1.2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1);
         skids.add(i, w.cpx, w.cpz, fx, fz, w.tire.width, sk, groundH);
         // spinning on the spot (burnout / launch): rubber piles up where the tyre sits
@@ -1617,9 +1617,11 @@
       if (G.emitAcc[i] >= 1) smoke.setGround(groundH(w.cpx, w.cpz));
       while (G.emitAcc[i] >= 1) {
         G.emitAcc[i] -= 1;
-        const back = w.omega * w.radius - (veh.vx * fx + veh.vz * fz);
-        smoke.emit(w.cpx + (Math.random() - 0.5) * 0.3 * MINI, w.cpy + (0.15 + Math.random() * 0.1) * MINI, w.cpz + (Math.random() - 0.5) * 0.3 * MINI,
-          veh.vx * 0.3 - fx * clamp(back, -15, 15) * 0.18 + (Math.random() - 0.5) * 1.2 * MINI, (0.4 + Math.random() * (0.8 + up)) * Math.sqrt(MINI), veh.vz * 0.3 - fz * clamp(back, -15, 15) * 0.18 + (Math.random() - 0.5) * 1.2 * MINI,
+        // (off the back of the tyre at a good part of its tread's speed, some of it carried up round the tyre; spread along
+        // where the tyre's been since the last frame, so at speed it's a trail and not a row of dots)
+        const back = w.omega * w.radius - (veh.vx * fx + veh.vz * fz), u = Math.random() * dt, bk = clamp(back, -18, 18) * (0.12 + 0.2 * Math.random());
+        smoke.emit(w.cpx - veh.vx * u + (Math.random() - 0.5) * (w.tire.width || 0.3) * MINI, w.cpy + (0.15 + Math.random() * 0.1) * MINI, w.cpz - veh.vz * u + (Math.random() - 0.5) * (w.tire.width || 0.3) * MINI,
+          veh.vx * 0.3 - fx * bk + (Math.random() - 0.5) * 1.2 * MINI, (0.4 + Math.random() * (0.8 + up)) * Math.sqrt(MINI), veh.vz * 0.3 - fz * bk + (Math.random() - 0.5) * 1.2 * MINI,
           size * (0.8 + Math.random() * 0.4), grow, life * (0.7 + Math.random() * 0.6), alpha, shade);
       }
     }
@@ -1629,9 +1631,21 @@
     // (the smoke's fill budget follows the frame rate while the smoke is what's filling the screen: a slower GPU
     // draws fewer of the nearest puffs one by one and more of them as the flat veil)
     if (smoke.coverageAll > 0.6 * smoke.fill && G.fps) smoke.fill = clamp(smoke.fill * (G.fps < 50 ? 1 - dt * 0.8 : G.fps > 57 ? 1 + dt * 0.3 : 1), 4, 24);
+    smokeLamps(a);
     smoke.update(dt, 1.3, 0.5);
-    smoke.setLight(world.sun.color, world.sun.intensity, world.preset === 'night' ? 0.08 : world.preset === 'sunset' ? 0.42 : 0.55);
+    smoke.setLight(world.sun.color, world.sun.intensity, world.preset, world.sunDir);
     flames.update(dt, veh.forwardSpeed);
+  }
+
+  // the car's own lamps and fire on the smoke round it (at night a burnout glows red from the tail lamps), and the air its
+  // tail drags along
+  function smokeLamps(a) {
+    const nt = world.preset === 'night', lit = G.lightsOn || nt, k = nt ? 1 : world.preset === 'sunset' ? 0.18 : 0.05, B = sp.bodyRear || 2, F = sp.bodyFront || -2, hw = sp.bodyHalfW || 0.9;
+    const x = car.root.position.x, y = car.root.position.y, z = car.root.position.z, tail = veh.input.brake > 0.04 || veh.lineLockActive ? 1 : lit ? 0.4 : 0;
+    smoke.setLamp(0, _sv.set(x - a.fx * B, y + 0.2, z - a.fz * B), 0xff1c10, HOVER ? 0 : 0.55 * k * tail, 2.6 * Math.max(0.5, hw));
+    smoke.setLamp(1, flames.light ? _sv.copy(flames.light.position).applyMatrix4(car.root.matrixWorld) : _sv, 0xff8a3a, 1.3 * Math.min(1.4, flames.flash) * (0.35 + 0.65 * k), 2.6 * flames.size);
+    smoke.setLamp(2, _sv.set(x - a.fx * F * 0.95, y + 0.1, z - a.fz * F * 0.95), 0xfff0d8, lit ? 0.9 * k : 0, 16, _sd.set(a.fx, 0, a.fz), 0.82);
+    smoke.setWake(x - a.fx * B * 0.8, y + 0.1, z - a.fz * B * 0.8, veh.vx, veh.vz, 1.3 + hw);
   }
 
   // ------------------------------------------------------------------ a diesel's soot: black out of the stack as the fuel
@@ -2592,7 +2606,8 @@
           const gy = gv.spec.hover && W.hasWater ? Math.max(groundH(_gv.x, _gv.z), W.C.WATER_LEVEL) : groundH(_gv.x, _gv.z); smoke.setGround(gy);
           while (g.emit[i] >= 1) {
             g.emit[i] -= 1;
-            smoke.emit(_gv.x + (Math.random() - 0.5) * 0.3, gy + 0.15 + Math.random() * 0.1, _gv.z + (Math.random() - 0.5) * 0.3,
+            const u = Math.random() * dt;
+            smoke.emit(_gv.x - A[8] * u + (Math.random() - 0.5) * 0.3, gy + 0.15 + Math.random() * 0.1, _gv.z - A[10] * u + (Math.random() - 0.5) * 0.3,
               A[8] * 0.3 + (Math.random() - 0.5) * 1.2, 0.4 + Math.random() * (0.8 + (small ? Math.min(N[k + 6], DUST_SMALL.up) : N[k + 6])), A[10] * 0.3 + (Math.random() - 0.5) * 1.2,
               (small ? Math.min(N[k + 2], DUST_SMALL.size) : N[k + 2]) * (0.8 + Math.random() * 0.4), small ? Math.min(N[k + 4], DUST_SMALL.grow) : N[k + 4],
               (small ? Math.min(N[k + 5], DUST_SMALL.life) : N[k + 5]) * (0.7 + Math.random() * 0.6), small ? Math.min(N[k + 1], DUST_SMALL.alpha) : N[k + 1], N[k + 3]);
