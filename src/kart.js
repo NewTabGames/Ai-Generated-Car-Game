@@ -269,7 +269,7 @@
       tubeAB(eng, c0, c1, 0.035, M.pipe, 14);
       tubeAB(eng, c1, sil1, 0.052, M.carbon, 18);
       add(eng, new THREE.CylinderGeometry(0.03, 0.03, 0.03, 14, 1, true), M.polish, sil1.x, sil1.y, sil1.z).quaternion.setFromUnitVectors(V3(0, 1, 0), sil1.clone().sub(c1).normalize());
-      tips.push(toRoot(sil1.clone().add(sil1.clone().sub(c1).normalize().multiplyScalar(0.03))));
+      { const dir = sil1.clone().sub(c1).normalize(); tips.push(Object.assign(toRoot(sil1.clone().addScaledVector(dir, 0.03)), { dir })); }
       // radiator in the left sidepod's airflow, hoses across; the wheelie bar behind the axle
       radiator(-0.42, 0.385, 0.1, 0.28, 0.3);
       add(eng, mergeGeos([gPipe([V3(-0.32, 0.27, 0.125), V3(-0.31, 0.27, 0.22), V3(-0.3, 0.28, ez2 - 0.2), V3(-0.235, 0.3, ez2 - 0.1)], 0.014, 18, 8), gPipe([V3(-0.5, 0.5, 0.125), V3(-0.47, 0.51, 0.24), V3(-0.33, 0.5, ez2 - 0.18), V3(-0.19, 0.49, ez2 - 0.1)], 0.014, 18, 8)]), M.hose, 0, 0, 0);

@@ -568,7 +568,7 @@
       pipe(eng, pts, 0.034, M.header, 16);
       const e = pts[3];
       add(eng, new THREE.TorusGeometry(0.034, 0.006, 6, 16), M.header, e.x, e.y, e.z, 0, 0, 0, false).quaternion.setFromUnitVectors(V3(0, 0, 1), new THREE.CatmullRomCurve3(pts).getTangent(1));      // (square to the pipe: at one fixed angle for both sides it hung off the end)
-      tips.push(V3(e.x, yCr + e.y + 0.03, zE + e.z + 0.03));
+      tips.push(Object.assign(V3(e.x, yCr + e.y + 0.03, zE + e.z + 0.03), { dir: e.clone().sub(pts[2]).normalize() }));
     }
     // detail: head studs along the valve covers, boots where the plug leads go in, the blower's end-plate screws and drive
     // idler, butterfly linkage along the hat; breather hoses from the covers down to the frame

@@ -251,7 +251,7 @@
         pipe(g, pts, 0.03, M.header, 18);
         const e = pts[3];
         add(g, new THREE.TorusGeometry(0.03, 0.006, 6, 16), M.header, e.x, e.y, e.z, 0, 0, 0, false).quaternion.setFromUnitVectors(V3(0, 0, 1), new THREE.CatmullRomCurve3(pts).getTangent(1));      // (square to the pipe)
-        tips.push(V3(ex + e.x, CY_H + e.y + 0.02, ez + e.z + 0.02));
+        tips.push(Object.assign(V3(ex + e.x, CY_H + e.y + 0.02, ez + e.z + 0.02), { dir: e.clone().sub(pts[2]).normalize() }));
       }
       // bellhousing / coupler at the back
       { const bh = new THREE.CylinderGeometry(0.2, 0.22, 0.14, 24); bh.rotateX(Math.PI / 2); add(g, bh, M.gloss, 0, -0.04, 0.43); }
@@ -279,7 +279,7 @@
           const a = V3(sd * 0.36, 0.3, zp), b = inn ? V3(sd * 0.4, 0.62, zp + 0.1) : V3(sd * 0.56, 0.52, zp + 0.16);
           const st = pipe(g, [a, V3((a.x + b.x) / 2 + sd * 0.02, (a.y + b.y) / 2, (a.z + b.z) / 2), b], 0.036, M.header, 10);
           st.scale.set(1, 1, 1);
-          tips.push(V3(ex + b.x, CY_V + b.y, ez + b.z));
+          tips.push(Object.assign(V3(ex + b.x, CY_V + b.y, ez + b.z), { dir: b.clone().sub(a).normalize() }));
         }
       }
       // intake log down the V with 12 short runners

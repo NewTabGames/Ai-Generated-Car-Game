@@ -745,7 +745,7 @@
       const dz = 0.86;
       add(ext, new THREE.CylinderGeometry(0.045, 0.05, 0.3, 16, 1, true), M.darkChrome, sx * 0.84, 0.19, dz, 0, 0, sx * 1.25);
       add(ext, new THREE.TorusGeometry(0.047, 0.006, 6, 20), M.darkChrome, sx * 0.98, 0.14, dz, 0, Math.PI / 2, sx * 0.3, false);
-      tips.push(new THREE.Vector3(sx * 1.0, 0.13 - cgH, dz + zOff));
+      tips.push(Object.assign(new THREE.Vector3(sx * 1.0, 0.13 - cgH, dz + zOff), { dir: new THREE.Vector3(sx * 0.95, -0.31, 0) }));
     }
     for (const sx of dragpak ? [] : [-1, 1]) {
       const tip = add(rear, new THREE.CylinderGeometry(0.058, 0.058, 0.14, 24, 1, true), M.darkChrome, sx * 0.62, 0.285, -0.04, Math.PI / 2, 0, 0);

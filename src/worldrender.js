@@ -542,6 +542,11 @@ float lampLight(float lat, float al){
       relOct(P, 95.0, 0.13 * loose + 0.32 * paved, mpp, rl);
       terrTilt += rl.yz;
       col *= 1.0 + clamp(rl.x * mix(0.9, 2.0, paved), -0.4, 0.4) * (1.0 - wet);   // (the hollows a little darker; tarmac: pale chippings, dark binder)
+      // ---- and how dull or shiny each spot is: tarmac polished in patches, its dark parts - tar, laid rubber, oil - slicker
+      // than the pale stone, painted lines smoother still; packed ground with a faint sheen, loose crumbs with none; wet mud
+      // shining in the hollows, where the water stands
+      float pat = vnoise(P * 0.37 + 11.0) * 0.6 + vnoise(P * 2.9 + 4.0) * 0.4, dk = 1.0 - smoothstep(0.02, 0.075, dot(col, vec3(0.3, 0.6, 0.1)));
+      rough = clamp(rough + paved * (0.26 * (pat - 0.55) - 0.2 * dk - 0.9 * clamp(rl.x, -0.15, 0.15)) + loose * min(0.0, 0.3 * (0.42 - pat) - 0.35 * rl.x) * (1.0 - snow) + wet * (0.3 * (pat - 0.5) + 0.8 * clamp(rl.x, -0.25, 0.25)), 0.12, 1.0);
     } else terrTilt = vec2(0.0);
     diffuseColor.rgb = col;
     terrRough = rough;
@@ -700,11 +705,12 @@ float lampLight(float lat, float al){
     np = instanceMatrix * np;
   #endif
     vNP = (modelMatrix * np).xyz; }`);
-        sh.fragmentShader = 'uniform float uRelief;\nvarying vec3 vNP;\nvec3 scTilt;\n' + GLSL_NOISE3 + sh.fragmentShader
+        sh.fragmentShader = 'uniform float uRelief;\nvarying vec3 vNP;\nvec3 scTilt;\nfloat scDull;\n' + GLSL_NOISE3 + sh.fragmentShader
           .replace('#include <color_fragment>', `#include <color_fragment>
-  scTilt = vec3(0.0);
+  scTilt = vec3(0.0); scDull = 0.0;
   { float mpp = length(fwidth(vNP));
-    if (uRelief > 0.5) { vec4 nr = vec4(0.0); float tone = 0.0; ${SCENERY[kind]} diffuseColor.rgb *= clamp(1.0 + nr.x * tone * 1.6, 0.35, 1.6); scTilt = nr.yzw; } }`)
+    if (uRelief > 0.5) { vec4 nr = vec4(0.0); float tone = 0.0; ${SCENERY[kind]} diffuseColor.rgb *= clamp(1.0 + nr.x * tone * 1.6, 0.35, 1.6); scTilt = nr.yzw; scDull = -nr.x * tone * 0.7; } }`)
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor + scDull, 0.35, 1.0);')   // (what stands proud catches a little light, the clefts don't)
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { vec3 tl = mat3(viewMatrix) * scTilt; tl -= normal * dot(tl, normal); normal = normalize(normal - tl); }`);
       };
@@ -746,7 +752,12 @@ float lampLight(float lat, float al){
         const x = u * 256, y = (1 - v) * 128; let win = 0, bar = 0;
         for (const x0 of [30, 110, 190]) { const dx = Math.max(x0 - x, x - x0 - 36), dy = Math.max(38 - y, y - 82), d = Math.max(dx, dy); if (d < 2) { win = 1; bar = d > -2 || Math.abs(x - x0 - 18) < 2 || Math.abs(y - 60) < 2 ? 1 : 0; } }
         return win ? bar * 1.2 : (y % 8) / 8;
-      }, 512, 256, 0.22); });
+      }, 512, 256, 0.22, (u, v) => {
+        // (the glass smooth, so it mirrors the sky; the frames painted; the boards dull, weathered in patches)
+        const x = u * 256, y = (1 - v) * 128, n = NM.noise;
+        for (const x0 of [30, 110, 190]) { const d = Math.max(x0 - x, x - x0 - 36, 38 - y, y - 82); if (d < 2) return d > -2 || Math.abs(x - x0 - 18) < 2 || Math.abs(y - 60) < 2 ? 0.6 : 0.12 + 0.1 * n.vn(u, v, 24, 12, 3); }
+        return 0.8 + 0.4 * (n.fbm(u, v, 6, 5) - 0.5) + 0.12 * (y % 8) / 8;
+      }); });
     function prism(w, h, d) {
       const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.lineTo(-w / 2, 0);
       const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g;

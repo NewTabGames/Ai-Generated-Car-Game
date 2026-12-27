@@ -1265,7 +1265,7 @@
       const hc = headerCurve(sx, k), c = hc.points[2], e = hc.points[3];
       add(eng, new THREE.TubeGeometry(hc, 20, 0.042, 10, false), M.header, 0, 0, 0);
       add(eng, new THREE.CylinderGeometry(0.047, 0.047, 0.03, 12, 1, true), M.polish, e.x, e.y, e.z).quaternion.setFromUnitVectors(V3(0, 1, 0), e.clone().sub(c).normalize());
-      if (!FT) tips.push(toRoot(e.clone().add(e.clone().sub(c).normalize().multiplyScalar(0.04))));
+      if (!FT) { const dir = e.clone().sub(c).normalize(); tips.push(Object.assign(toRoot(e.clone().addScaledVector(dir, 0.04)), { dir })); }
     }
     // transmission / transfer case under the driver, driveshafts fore and aft
     add(eng, rbox(0.34, 0.3, 0.6, 0.04), M.cast, 0, 1.1, 0.45);

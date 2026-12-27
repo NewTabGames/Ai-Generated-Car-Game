@@ -74,7 +74,7 @@ class CarSynth {
     this.lpInt = 0; this.lpIntR = 0; this.brown = 0; this.brown2 = 0; this.windLP = 0; this.windLP2 = 0; this.roarLP = 0;
     this.whPh = 0; this.stPh = 0; this.hornPh1 = 0; this.hornPh2 = 0; this.lfo = 0; this.sqDrift = 0;
     this.hpL = [0, 0]; this.hpR = [0, 0];
-    this.pops = []; this.crack = 0; this.boom = 0; this.boomPh = 0;
+    this.pops = [];
     this.clunk = 0; this.clunkPh = 0; this.grind = 0; this.imp = 0; this.impLP = 0; this.impRing = 0;
     this.trPh = 0; this.trPh2 = 0; this.trHit = 0; this.trThPh = 0;
     this.t = 0; this.cnt = 0; this.lastSet = 0; this.alive = 0; this.roarLP1 = 0; this.roarLP2 = 0; this.bodyLP = 0;
@@ -137,13 +137,25 @@ class CarSynth {
   set(p) { for (const k in p) this.tgt[k] = p[k]; this.lastSet = this.t; }
   event(e) {
     if (e.t === 'pop') {
-      const n = 1 + Math.floor(this.rnd() * 3);
-      for (let i = 0; i < n; i++) this.pops.push({ d: Math.floor(this.rnd() * 0.09 * this.sr), a: (0.6 + this.rnd() * 0.8) * (e.v || 1) });
+      // a crackle is one or two dry snaps; a bang is a shot - the crack, a thump that drops in pitch and a rush of gas after
+      // it - with a few loose snaps on its tail. No two the same: pitch, length and which pipe differ
+      const v = Math.min(2, e.v || 1), n = v < 0.6 ? (this.rnd() < 0.35 ? 1 : 0) : 1 + Math.floor(this.rnd() * 3);
+      this.addPop(0, v);
+      for (let i = 0; i < n; i++) this.addPop(0.018 + this.rnd() * (0.05 + 0.09 * v), v * (0.18 + 0.27 * this.rnd()));
     } else if (e.t === 'shift') { this.clunk = 1; this.clunkPh = 0; }
     else if (e.t === 'grind') { this.grind = 1; }
     else if (e.t === 'impact') { this.imp = Math.min(2.5, (e.v || 1)); this.impRing = this.imp * 0.4; }
     else if (e.t === 'crunch') { this.crunch = Math.min(1.6, (this.crunch || 0) + (e.v || 1)); this.crThump = Math.min(1.2, (e.v || 1)); }
     else if (e.t === 'glass') { this.glass = Math.min(1.5, (this.glass || 0) + (e.v || 1)); }
+  }
+  // d: when, s from now; a: how hard (~0.2 a snap .. 1 a bang .. 2)
+  addPop(d, a) {
+    if (this.pops.length > 13) return;
+    const sr = this.sr, big = Math.min(1, Math.max(0, (a - 0.3) / 0.7)), f = this.cur.fmul || 1, r = this.rnd();
+    this.pops.push({ d: Math.floor(d * sr), on: 0, a, big, bank: this.rnd() < 0.5 ? 0 : 1, lp: 0, lp2: 0, ph: 0,
+      c: 1, cD: Math.exp(-1 / (sr * (0.0012 + 0.003 * big + 0.001 * r))), cK: 0.75 - 0.35 * big,                       // the crack: noise, duller the bigger
+      g: big, gD: Math.exp(-1 / (sr * (0.03 + 0.05 * big * (0.6 + 0.8 * r)))), gK: 1 - Math.exp(-2 * Math.PI * (420 + 300 * r) * f / sr),   // the rush
+      b: 0.25 + 0.75 * big, bD: Math.exp(-1 / (sr * (0.012 + 0.045 * big))), f0: (190 - 60 * big + 50 * r) * f, f1: (62 - 14 * big) * f, fK: 1 - Math.exp(-1 / (sr * 0.018)) });   // the thump
   }
   fire(i) {
     const c = this.cur, e = this.evE[i], k = this.evK[i];
@@ -295,11 +307,10 @@ class CarSynth {
       if (this.pops.length) {
         for (let p = this.pops.length - 1; p >= 0; p--) {
           const po = this.pops[p];
-          if (--po.d <= 0) {
-            for (let b = 0; b < nB; b++) this.env[b] += 2.2 * po.a;
-            this.crack += 1.4 * po.a; this.boom += po.a; this.boomPh = 0;
-            this.pops.splice(p, 1);
-          }
+          if (po.on || --po.d > 0) continue;
+          // (the pressure step down the pipe: its own resonance gives the shot the engine's voice)
+          po.on = 1; const hit = 2.4 * po.a;
+          if (po.big > 0.5) for (let b = 0; b < nB; b++) this.env[b] += hit * (b % 2 === po.bank ? 1 : 0.6); else this.env[po.bank] += hit;
         }
       }
       const w1 = this.rnd() * 2 - 1, w2 = this.rnd() * 2 - 1;
@@ -331,12 +342,14 @@ class CarSynth {
         }
       }
       // crack & boom from pops (not load-scaled)
-      if (this.crack > 1e-4) {
-        const cr = this.crack * w1; this.crack *= 0.9975;
-        this.boomPh += 2 * Math.PI * 55 / sr;
-        const bm = this.boom * Math.sin(this.boomPh); this.boom *= 0.9992;
-        const s = (cr * 0.35 + bm * 0.5) * c.engVol;
-        oL += s; oR += s;
+      for (let p = this.pops.length - 1; p >= 0; p--) {
+        const po = this.pops[p]; if (!po.on) continue;
+        po.lp += po.cK * (w1 - po.lp); po.lp2 += po.gK * (w2 - po.lp2);
+        po.f0 += (po.f1 - po.f0) * po.fK; po.ph += 6.283185307 * po.f0 / sr;
+        const s = (po.lp * po.c * 0.95 + po.lp2 * po.g * 0.8 + Math.sin(po.ph) * po.b * 0.62) * po.a * c.engVol;
+        po.c *= po.cD; po.g *= po.gD; po.b *= po.bD;
+        oL += s * (po.bank ? 0.8 : 1); oR += s * (po.bank ? 1 : 0.8);
+        if (po.c + po.g + po.b < 0.003) this.pops.splice(p, 1);
       }
       if (dsl && this.knk > 1e-4) {
         const kx = this.knk * w2; this.knk *= kDecay;

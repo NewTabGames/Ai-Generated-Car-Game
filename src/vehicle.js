@@ -717,7 +717,7 @@
       this.launchHold = false; this.launchRpm = this.spec.launchRpm || 4000; this.govT = 0; this.shiftDur = 0.2; this.shiftCut = 1;
       this.chuteOut = false; this.chuteT = 0; this.chuteInfl = 0; this.wheelieBarLoad = 0; this.dcT = 0;
       this.shiftFromG = 0; this.shiftIsDown = false; this.blip = false; this._gPrev = 0;
-      this.popTimer = 0; this.lastThr = 0; this.overrunT = 0; this.thrHi = 0;
+      this.popTimer = 0; this.lastThr = 0; this.overrunT = 0; this.overrunD = 1; this.thrHi = 0; this.bangT = 0; this.bangV = 0;
       this.stalled = false;
       this.inWater = 0;
       this.time = 0;
@@ -804,6 +804,7 @@
 
     _beginShift(newGear) {
       if (newGear === this.gear && !this.park) return;
+      const from = this.gear;
       this.events.shift++;
       this.locked = false;
       if (this.transType === 'auto') {
@@ -838,8 +839,15 @@
           this.shiftTimer = this.manualDur; this.shiftPhase = 0;
         }
       }
+      // (a flat-out upshift: the spark pulled for the change lights in the pipe - the crack between gears)
+      const pk = this.spec.popScale !== undefined ? this.spec.popScale : 1;
+      if (pk > 0 && newGear > from && from >= 1 && this.input.throttle > 0.8 && this.rpm() > 0.6 * (this.spec.redlineRpm || 6000) && Math.random() < 0.35 + 0.35 * pk) {
+        this.bangT = 0.03 + Math.random() * 0.04; this.bangV = (0.5 + 0.35 * Math.random()) * (0.75 + 0.25 * Math.min(4, pk));
+      }
       this.shiftCooldown = 0.35;
     }
+    // one more backfire, this hard (the game takes the hardest since it last looked, and puts it back to 0)
+    _backfire(v) { this.events.backfire++; this.events.bfV = Math.max(this.events.bfV || 0, v); }
 
     shiftUp() {
       const v = this.forwardSpeed;
@@ -2007,14 +2015,24 @@
       // within the last half second (thrHi: the time left on that) and has come back under 25 %, revs up in the engine's
       // upper half
       this.thrHi = inp.throttle >= 0.6 ? 0.5 : Math.max(0, (this.thrHi || 0) - h);
-      if (inp.throttle < 0.25 && this.lastThr >= 0.25 && this.thrHi > 0 && rpm > Math.max(1800, 0.42 * (s.redlineRpm || 6000)) && this.running) { this.overrunT = 0.9 + Math.random() * 0.8; this.thrHi = 0; }
+      // How hard each one is goes with it (events.bfV: ~0.3 a crackle, 1 a bang, up to ~1.8 on a wild tune). A lift's first
+      // is the big one - the pipe full of unburnt mixture lighting, a tenth of a second after the pedal comes up - and then
+      // it crackles, thick at first and thinning out as the pipe runs lean and the revs fall
+      const popK = s.popScale !== undefined ? s.popScale : 1, hard = 0.75 + 0.25 * Math.min(4, popK);
+      if (inp.throttle < 0.25 && this.lastThr >= 0.25 && this.thrHi > 0 && rpm > Math.max(1800, 0.42 * (s.redlineRpm || 6000)) && this.running) {
+        this.overrunT = this.overrunD = 0.9 + Math.random() * 0.8; this.thrHi = 0;
+        if (Math.random() < 0.35 + 0.65 * popK && popK > 0) { this.bangT = 0.05 + Math.random() * 0.08; this.bangV = (0.85 + 0.35 * Math.random()) * hard; }
+      }
       this.lastThr = inp.throttle;
       if (this.overrunT > 0) {
         this.overrunT -= h;
         if (inp.throttle > 0.3) this.overrunT = 0;
-        else if (rpm > 1800 && Math.random() < h * 6 * (s.popScale !== undefined ? s.popScale : 1)) this.events.backfire++;
+        else if (rpm > 1800 && Math.random() < h * 11 * popK * Math.max(0, this.overrunT / this.overrunD)) { const q = Math.random(); this._backfire((0.22 + 0.6 * q * q) * hard); }
       }
-      if (this.fuelCut && Math.random() < h * 2.5 * (s.popScale !== undefined ? s.popScale : 1)) this.events.backfire++;
+      // on the limiter, and held on the starting line's two-step: the cut cylinders' mixture goes off in the hot pipe
+      if (this.fuelCut && Math.random() < h * 3 * popK) this._backfire((0.4 + 0.7 * Math.random()) * hard);
+      else if (launchCut < 0.5 && this.running && rpm > 2500 && Math.random() < h * 3 * popK) this._backfire((0.35 + 0.6 * Math.random()) * hard);
+      if (this.bangT > 0 && (this.bangT -= h) <= 0 && this.running) this._backfire(this.bangV);
       // stall detection
       if (this.running && rpm < 330 && this.locked && this.gear !== 0 && !EV) {
         this.running = false; this.stalled = true;

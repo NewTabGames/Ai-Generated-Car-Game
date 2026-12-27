@@ -546,7 +546,7 @@
       pipe(body, [V3(0.775, 0.65, 0.08), V3(0.72, 0.66, 0.18), V3(0.67, 0.68, 0.25)], 0.024, M.header);
       add(body, new THREE.CylinderGeometry(0.035, 0.035, 0.07, 16), M.polishD, 0.66, 0.71, 0.26);
       pipe(body, [V3(0.66, 0.74, 0.26), V3(0.65, 0.9, 0.28), V3(0.64, 1.18, 0.3)], 0.018, M.header);
-      P.tips.push(toRoot(V3(0.64, 1.19, 0.3)));
+      P.tips.push(Object.assign(toRoot(V3(0.64, 1.19, 0.3)), { dir: V3(0, 1, 0) }));
       add(body, cylZ(0.05, 0.05, 0.05, 20), M.steel, 0.5, 0.48, 0.97);                                        // the downpipe's tip
       P.tips.push(toRoot(V3(0.5, 0.48, 1.0)));
       // the compressor wheel's blur discs (their textures made once)
@@ -753,7 +753,7 @@
       gather(body, M.chrome, (g) => { for (const y of [0.808, 0.872]) add(g, new THREE.CylinderGeometry(y > 0.85 ? 0.185 : 0.195, 0.195, 0.014, 32), M.chrome, 0, y, 0.95); add(g, new THREE.CylinderGeometry(0.008, 0.012, 0.024, 10), M.chrome, 0, 0.888, 0.95); add(g, rbox(0.045, 0.014, 0.006, 0.002), M.chrome, 0, 0.898, 0.95); });
       for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) {
         const z = 0.74 + k * 0.14, a = V3(sx * 0.26, 0.52, z), b = V3(sx * 0.42, 0.56, z + 0.03), c = V3(sx * 0.5, 0.74, z + 0.12);
-        pipe(body, [a, b, c], 0.022, M.chrome); P.tips.push(toRoot(c));
+        pipe(body, [a, b, c], 0.022, M.chrome); P.tips.push(Object.assign(toRoot(c), { dir: c.clone().sub(b).normalize() }));
       }
       // detail: the small-block's front - crank, water pump and alternator pulleys inside one belt - the distributor at the
       // back, its red leads looped along the covers and down to the plugs, breathers on the valve covers, the fuel pump and
@@ -985,7 +985,7 @@
         for (let k = 0; k < 6; k++) {
           const z = -3.0 + k * 0.24, q = onSkin(sx, z, 0.9), dir = q.n.clone().add(V3(0, 0.15, 0.55)).normalize();
           const a = q.p.clone().addScaledVector(q.n, -0.02), b = q.p.clone().addScaledVector(dir, 0.07);
-          stubs.push([a, b, q]); P.tips.push(toRoot(b));
+          stubs.push([a, b, q]); P.tips.push(Object.assign(toRoot(b), { dir }));
         }
       }
       gather(body, M.steel, (g) => stubs.forEach(([a, b, q]) => { tubeAB(g, a, b, 0.022, M.steel, 12); onSurf(g, mergeGeos([rbox(0.08, 0.06, 0.006, 0.002), cylZ(0.006, 0.006, 0.014, 6).translate(-0.031, 0, 0), cylZ(0.006, 0.006, 0.014, 6).translate(0.031, 0, 0)]), M.steel, q, 0.002); }));
@@ -1464,7 +1464,7 @@
         add(body, rg, M.white, 0, y1 + 0.04, 0); }
       add(body, new THREE.BoxGeometry(1.22, 0.06, 1.3), M.white, 0, y1 + 0.01, 0);
       add(body, new THREE.CylinderGeometry(0.05, 0.05, 0.26, 14), M.black, 0.28, y1 + 0.26, 0.4);     // the vent stack - the exhaust
-      P.tips.push(toRoot(V3(0.28, y1 + 0.4, 0.4)));
+      P.tips.push(Object.assign(toRoot(V3(0.28, y1 + 0.4, 0.4)), { dir: V3(0, 1, 0) }));
       // detail: the vent stack's cap, the moulded vent grilles high on the walls, lamps and a plate on the base tray,
       // rivets down the corners, a rear step
       gather(body, M.black, (q) => { add(q, new THREE.CylinderGeometry(0.08, 0.06, 0.05, 14), M.black, 0.28, y1 + 0.405, 0.4); add(q, new THREE.CylinderGeometry(0.06, 0.1, 0.05, 18), M.black, 0.28, y1 + 0.175, 0.4); });   // (and the flashing where it comes through the roof)
@@ -3984,7 +3984,7 @@
           tip.quaternion.setFromUnitVectors(V3(0, 0, 1), d);
           const hole = add(body, new THREE.CircleGeometry(0.027, 14), M.black, e.x + d.x * 0.006, e.y + d.y * 0.006, e.z + d.z * 0.006, 0, 0, 0, false);
           hole.quaternion.setFromUnitVectors(V3(0, 0, 1), d);
-          P.tips.push(toRoot(e.clone().addScaledVector(d, 0.11)));
+          P.tips.push(Object.assign(toRoot(e.clone().addScaledVector(d, 0.11)), { dir: d }));
         }
       }
       // (the intake, the blower case with its ribs, the drive belt and pulleys at the front, the carbs and the hat)
@@ -5300,7 +5300,7 @@
       // (the diesel's exhaust out the right side behind the duals; the V8s' headers dump there too)
       add(body, cylX(0.06, 0.06, 0.22, 14, true), M.dSteel, 1.12, 0.62, zR + 0.95);
       P.soot = [{ p: toRoot(V3(1.24, 0.62, zR + 0.95)), d: V3(1, -0.2, 0.15).normalize() }];
-      P.tips.push(toRoot(V3(1.24, 0.62, zR + 0.95)));
+      P.tips.push(Object.assign(toRoot(V3(1.24, 0.62, zR + 0.95)), { dir: P.soot[0].d }));
       // ---- the hood, the grille and its lamps, the black fenders, the bumper
       let hoodG = null;
       { const hood = new THREE.Shape(); hood.moveTo(ZB + 0.13, 0.9); hood.lineTo(ZB + 0.13, 1.42); hood.quadraticCurveTo(ZB + 0.25, 1.52, ZB + 0.6, 1.53); hood.lineTo(ZW, 1.66); hood.lineTo(ZW, 0.9); hood.closePath();

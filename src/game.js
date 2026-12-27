@@ -774,7 +774,9 @@
   smoke.setCamera(camera);
   const skids = new FX.Skids(THREE, scene, 9000);
   const SOIL = [null, [0.3, 0.27, 0.22], [0.2, 0.19, 0.09], [0.27, 0.19, 0.11], null, null, [0.44, 0.32, 0.18]];   // rut colours: gravel, grass (torn turf), dirt, sand
-  const flames = new FX.Flames(THREE, car.root, car.exhaustTips);
+  // (a backfire's size goes with the engine's: a kart spits, a big V8 throws a yard of fire)
+  function flameSize(s) { let T = 0; for (const [, t] of s.torqueCurve || []) T = Math.max(T, t); return clamp(Math.cbrt(T / 650), 0.4, 1.5); }
+  const flames = new FX.Flames(THREE, car.root, car.exhaustTips, { light: true, size: flameSize(sp) });
   const audio = new AUD.CarAudio();
   const input = new INP.Input();
   // (keyboard steering: a car that tips over well short of 1 g - the scooter, the porta potty - is steered to its own limit)
@@ -1629,7 +1631,7 @@
     if (smoke.coverageAll > 0.6 * smoke.fill && G.fps) smoke.fill = clamp(smoke.fill * (G.fps < 50 ? 1 - dt * 0.8 : G.fps > 57 ? 1 + dt * 0.3 : 1), 4, 24);
     smoke.update(dt, 1.3, 0.5);
     smoke.setLight(world.sun.color, world.sun.intensity, world.preset === 'night' ? 0.08 : world.preset === 'sunset' ? 0.42 : 0.55);
-    flames.update(dt);
+    flames.update(dt, veh.forwardSpeed);
   }
 
   // ------------------------------------------------------------------ a diesel's soot: black out of the stack as the fuel
@@ -1854,10 +1856,19 @@
       turbo: ENG_SND.turbo || 0, diesel: ENG_SND.diesel || 0, rc: ENG_SND.rc || 0, road: HOVER ? 0.3 : 1, treads: ENG_SND.treads || 0,
     });
   }
+  // a bang leaves a puff of grey behind it, out of the pipes and gone in half a second
+  function bangSmoke(v) {
+    const m = car.root.matrixWorld, z = flames.size, T = flames.tips; if (!T.length) return;
+    smoke.setGround(groundH(car.root.position.x, car.root.position.z));
+    for (let i = 0; i < Math.min(T.length, 2); i++) {
+      const t = T[T.length > 2 ? Math.random() * T.length | 0 : i]; _sv.copy(t.p).addScaledVector(t.d, 0.25 * z).applyMatrix4(m); _sd.copy(t.d).transformDirection(m);
+      const u = 2.5 * z; smoke.emit(_sv.x, _sv.y, _sv.z, veh.vx * 0.55 + _sd.x * u, veh.vy + _sd.y * u + 0.3, veh.vz * 0.55 + _sd.z * u, 0.2 * z, 0.9 * z, 0.35 + 0.3 * Math.random(), Math.min(0.3, 0.14 * v), 0);
+    }
+  }
   function processEvents() {
     const ev = veh.events, L = G.lastEv;
     if (ev.shift !== L.shift) { L.shift = ev.shift; audio.event('shift'); input.rumble(0.35, 0.2, 90); }
-    if (ev.backfire !== L.backfire) { L.backfire = ev.backfire; audio.event('pop', 0.8 + Math.random() * 0.4); flames.pop(1); }
+    if (ev.backfire !== L.backfire) { L.backfire = ev.backfire; const v = ev.bfV || 0.8; ev.bfV = 0; audio.event('pop', v); flames.pop(v); if (v > 0.8) bangSmoke(v); }
     if (ev.grind !== L.grind) { L.grind = ev.grind; audio.event('grind'); hud.toast('Clutch!', 0.8); }
     if (ev.impact > 1.2) {
       audio.event('impact', clamp(ev.impact / 5, 0.3, 2.5));
@@ -2421,7 +2432,7 @@
       if (Array.isArray(model.headlights)) model.headlights.length = 0;
       model.root.visible = false;
       scene.add(model.root);
-      const flm = new FX.Flames(THREE, model.root, model.exhaustTips || []);
+      const flm = new FX.Flames(THREE, model.root, model.exhaustTips || [], { size: flameSize(gv.spec) });
       g = { uid, prof, key, def, gv, model, flm, snaps, spin: [0, 0, 0, 0], ev: null, voice: null, hitIn: null, hitQ: [], localHitT: 0, softT: 0, snd: engSndFor(prof.c, def), emit: [0, 0, 0, 0], big: !!CC_CARS[prof.c] || ['puller', 'dragster', 'monster', 'avenger', 'kart', 'mower'].includes(prof.c), dist: 1e9, box: null };
       setTag(g, prof.n);
       ONLINE.ghosts.set(uid, g);
@@ -2549,10 +2560,10 @@
       if (m.setJet) m.setJet(L(28), L(29), L(22), dt);
       // pops and gear changes since the last pose
       if (!g.ev) g.ev = [N[26], N[27]];
-      if (N[27] > g.ev[1]) { g.flm.pop(1); if (g.voice) g.voice.event('pop', 0.9); }
+      if (N[27] > g.ev[1]) { const v = 0.35 + 0.8 * Math.random() * (L(23) > 0.6 ? 0.8 : 1); g.flm.pop(v); if (g.voice) g.voice.event('pop', v); }
       if (N[26] > g.ev[0] && g.voice) g.voice.event('shift');
       g.ev[0] = N[26]; g.ev[1] = N[27];
-      g.flm.update(dt);
+      g.flm.update(dt, Math.hypot(A[8], A[10]));
       // the name over it
       const top = (gv.spec.bodyTop || 1) + 1.0;
       g.dist = Math.hypot(x - cp.x, y - cp.y, z - cp.z);
@@ -3234,7 +3245,7 @@
   // (back in the room you were in after a reload - a new car, the host's map)
   if (S.netRoom) onlineJoin(S.netRoom, true);
 
-  window.__hc = { veh, input, world, car, camera, scene, renderer, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
+  window.__hc = { veh, input, world, car, flames, camera, scene, renderer, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
   Object.assign(window.__hc, { VEH, buildModel, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });

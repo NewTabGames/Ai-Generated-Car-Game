@@ -287,44 +287,110 @@ void main(){ vec4 t = texture2D(map, vUv); float a = t.a * vA;
     clear() { this.pos.fill(0); this.col.fill(0); this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true; this.last = [null, null, null, null]; }
   }
 
-  function flameTexture(THREE) {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
-    gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(0.25, 'rgba(255,190,80,0.95)'); gr.addColorStop(0.6, 'rgba(255,80,10,0.5)'); gr.addColorStop(1, 'rgba(120,20,0,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-    return new THREE.CanvasTexture(c);
-  }
+  // Exhaust fire: backfires, and the nitro cars' burning zoomies. A backfire is a slug of burning gas shot out along the
+  // pipe: a run of small fireballs leaving one after another, the first fastest, that swell, slow in the air (and are left
+  // behind by a moving car), and tear apart into ragged red ends within a tenth of a second or so - with a glow round the
+  // tip, and on the hard ones a few bits of hot carbon thrown out. Everything is one instanced draw, and nothing is drawn
+  // when nothing's burning. Each ball faces the camera and is stretched the way it's going, so from the side it's a tongue
+  // and from straight behind (the chase camera) a round burst.
+  const FLAME_V = `attribute vec4 iP; attribute vec4 iQ; attribute vec3 iV; varying vec2 vP; varying vec4 vQ;
+void main(){ vP = position.xy * 2.0; vQ = iQ;
+  vec4 mv = modelViewMatrix * vec4(iP.xyz, 1.0); vec2 d = (modelViewMatrix * vec4(iV, 0.0)).xy; float l = length(d);
+  vec2 ay = l > 1e-4 ? d / l : vec2(0.0, 1.0), ax = vec2(ay.y, -ay.x);
+  mv.xy += (ax * position.x + ay * position.y * (1.0 + l)) * iP.w;
+  gl_Position = projectionMatrix * mv; }`;
+  // iQ: age 0..1, seed, brightness, kind (0 fire, 1 spark, 2 glow)
+  const FLAME_F = `varying vec2 vP; varying vec4 vQ;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main(){ float r = length(vP), age = vQ.x;
+  if (r > 1.0) discard;
+  if (vQ.w > 1.5) { float g = (1.0 - r); gl_FragColor = vec4(vec3(1.0, 0.42, 0.12) * g * g * vQ.z, 0.0); return; }
+  if (vQ.w > 0.5) { float g = smoothstep(1.0, 0.1, r) * vQ.z * (1.0 - age); gl_FragColor = vec4(mix(vec3(1.0, 0.3, 0.05), vec3(1.0, 0.85, 0.5), 1.0 - age) * g, g * 0.5); return; }
+  vec2 q = vP * 1.7 + vec2(vQ.y * 61.0, vQ.y * 37.0 - age * 1.6);
+  float n = n2(q) * 0.6 + n2(q * 2.3 + 7.0) * 0.4;
+  float body = 1.0 - r - (n - 0.25) * (0.5 + 0.9 * age);            // (eaten away from the outside as it burns out)
+  float a = smoothstep(0.0, 0.3, body) * (1.0 - smoothstep(0.55, 1.0, age));
+  if (a < 0.004) discard;
+  float t = clamp(body * 1.7 * (1.25 - age) * vQ.z + 0.1, 0.0, 1.2);  // how hot: white-yellow at the heart, orange, dull red edges
+  vec3 c = mix(vec3(0.62, 0.07, 0.015), vec3(1.0, 0.4, 0.06), smoothstep(0.08, 0.42, t));
+  c = mix(c, vec3(1.0, 0.8, 0.36), smoothstep(0.4, 0.75, t)); c = mix(c, vec3(1.0, 0.97, 0.88), smoothstep(0.72, 1.05, t));
+  c = mix(c, vec3(0.35, 0.5, 1.0), 0.45 * smoothstep(0.16, 0.0, age) * smoothstep(0.25, 0.75, r));   // (blue where it leaves the pipe)
+  gl_FragColor = vec4(c * a, a * 0.62); }`;                          // (mostly added on, but it covers too: it has to show against a bright sky)
   class Flames {
-    constructor(THREE, parent, tips) {
-      const tex = flameTexture(THREE);
-      this.sprites = tips.map((t) => {
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: true }));
-        s.position.copy(t); s.visible = false; parent.add(s); s.userData.base = t.clone(); return s;
-      });
-      this.light = new THREE.PointLight(0xff7a2a, 0, 6, 2);
-      for (const t of tips) this.light.position.add(t);
-      this.light.position.multiplyScalar(1 / (tips.length || 1));
-      parent.add(this.light);
-      this.t = 0; this.lvl = 0;
+    // size: 1 for a big V8's pipes. light: a flash that lights the ground (only the player's own: a light joining the scene
+    // recompiles every material)
+    constructor(THREE, parent, tips, opt) {
+      const o = opt || {}, MAX = this.max = Math.min(260, 60 + tips.length * 16);
+      this.tips = tips.map((t) => ({ p: t.clone(), d: (t.dir ? t.dir.clone() : new THREE.Vector3(0, 0, 1)).normalize() }));
+      this.size = o.size || 1; this.n = 0; this.lvl = 0; this.acc = 0; this.flash = 0; this.next = 0;
+      this.S = new Float32Array(MAX * 12);        // x y z  vx vy vz  age life  size0 size1  bright kind
+      this.seed = new Float32Array(MAX);
+      const base = new THREE.PlaneGeometry(1, 1), g = this.geo = new THREE.InstancedBufferGeometry();
+      g.index = base.index; g.attributes.position = base.attributes.position;
+      const at = (name, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
+      this.iP = at('iP', 4); this.iQ = at('iQ', 4); this.iV = at('iV', 3); g.instanceCount = 0;
+      this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: FLAME_V, fragmentShader: FLAME_F, transparent: true, depthWrite: false,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+      this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.visible = false; parent.add(this.mesh);
+      if (o.light) { this.light = new THREE.PointLight(0xff7a2a, 0, 8, 2); if (this.tips.length) this.light.position.copy(this.tips[0].p); parent.add(this.light); }
     }
-    pop(strength) { this.t = 0.07 + Math.random() * 0.06; this.str = strength || 1; }
+    _add(t, speed, spread, age, life, s0, s1, bright, kind) {
+      if (this.n >= this.max) return;
+      const i = this.n++, S = this.S, k = i * 12, r = () => (Math.random() - 0.5) * 2 * spread * speed;
+      S[k] = t.p.x; S[k + 1] = t.p.y; S[k + 2] = t.p.z; S[k + 3] = t.d.x * speed + r(); S[k + 4] = t.d.y * speed + r(); S[k + 5] = t.d.z * speed + r();
+      S[k + 6] = age; S[k + 7] = life; S[k + 8] = s0; S[k + 9] = s1; S[k + 10] = bright; S[k + 11] = kind; this.seed[i] = Math.random();
+    }
+    // one backfire: v ~0.3 a crackle's spit of flame, 1 a bang, more on a wild tune. Out of one pipe or, the hard ones,
+    // several (of a row of short stacks, two or three)
+    pop(v) {
+      const T = this.tips; if (!T.length) return;
+      v = Math.min(2, v || 1); const z = this.size * (0.55 + 0.45 * v), few = v < 0.6;
+      const m = few ? 1 : Math.min(T.length, T.length > 4 ? 2 + (Math.random() * 2 | 0) : Math.random() < 0.6 ? T.length : 1);
+      this.next = (this.next + 1 + (Math.random() * T.length | 0)) % T.length;
+      for (let q = 0; q < m; q++) {
+        const t = T[(this.next + q * Math.max(1, Math.floor(T.length / m))) % T.length], N = few ? 4 : 7 + Math.round(3 * v);
+        for (let i = 0; i < N; i++) {
+          const f = i / N;
+          this._add(t, (9 - 5.5 * f) * z * (0.8 + 0.4 * Math.random()), 0.05 + 0.08 * f, -f * (few ? 0.02 : 0.05) - q * 0.012, (few ? 0.07 : 0.1) + 0.07 * v * Math.random(), 0.1 * z, (few ? 0.26 : 0.36) * z * (0.8 + 0.5 * Math.random()), 0.75 + 0.35 * v * (1 - 0.5 * f), 0);
+        }
+        this._add(t, 1, 0, 0, few ? 0.07 : 0.13, 0.7 * z, 1.1 * z, 0.32 * Math.min(1.3, v), 2);
+        if (v > 0.85) for (let i = 0, k = 2 + Math.random() * 4 * v; i < k; i++) this._add(t, (4 + 7 * Math.random()) * Math.sqrt(this.size), 0.22, 0, 0.25 + 0.4 * Math.random(), 0.02 * Math.sqrt(this.size), 0.012 * Math.sqrt(this.size), 1.3, 1);
+        if (this.light) this.light.position.copy(t.p).addScaledVector(t.d, 0.3 + 0.35 * z);
+      }
+      this.flash = Math.max(this.flash, v);
+    }
     // continuous burn 0..1 (nitro: every pipe lit under power, flickering up and back out of the zoomies)
     burn(v) { this.lvl = v; }
-    update(dt) {
-      this.t -= dt;
-      const pop = this.t > 0, lvl = this.lvl, on = pop || lvl > 0.04;
-      for (const s of this.sprites) {
-        s.visible = on;
-        if (!on) continue;
-        const b = s.userData.base;
-        s.position.copy(b);
-        if (pop) { const k = (0.25 + Math.random() * 0.3) * this.str; s.scale.set(k, k, k); s.position.z += k * 0.4; }
-        else {
-          const k = (0.16 + Math.random() * 0.3) * (0.35 + 0.8 * lvl);
-          s.scale.set(k, k * 1.6, k); s.position.y += k * 0.55; s.position.z += k * 0.3; s.position.x += Math.sign(b.x) * k * 0.2;
-        }
+    // back: how fast the air goes by, m/s (the car's own speed: the fire's left behind it)
+    update(dt, back) {
+      const S = this.S, lvl = this.lvl, w = 0.6 * Math.max(0, back || 0);
+      if (lvl > 0.04) for (const t of this.tips) for (let c = dt * 75 + Math.random(); c >= 1; c--) {
+        const z = (0.5 + 0.8 * lvl) * (0.7 + 0.6 * Math.random());
+        this._add(t, 7 * z, 0.07, -Math.random() * dt, 0.07 + 0.08 * lvl * Math.random(), 0.09, 0.3 * z, 0.7 + 0.4 * lvl, 0);
       }
-      this.light.intensity = pop ? 12 * this.str : lvl * (5 + Math.random() * 5);
+      if (this.flash > 0 || lvl > 0.04) {
+        this.flash = this.flash > 0.02 ? this.flash * Math.exp(-dt / 0.05) : 0;
+        if (this.light) this.light.intensity = Math.max(14 * Math.pow(this.flash, 1.6) * this.size * (0.75 + 0.5 * Math.random()), lvl > 0.04 ? lvl * (5 + Math.random() * 5) : 0);
+      } else if (this.light) this.light.intensity = 0;
+      if (!this.n) { this.mesh.visible = false; return; }
+      const P = this.iP.array, Q = this.iQ.array, V = this.iV.array, kF = 1 - Math.exp(-dt * 9), kS = 1 - Math.exp(-dt * 2.5); let out = 0;
+      for (let i = 0; i < this.n; i++) {
+        const k = i * 12, sp = S[k + 11] === 1; let a = S[k + 6] += dt;
+        if (a >= S[k + 7]) { const j = --this.n; if (j !== i) { S.copyWithin(k, j * 12, j * 12 + 12); this.seed[i] = this.seed[j]; } i--; continue; }
+        if (a < 0) continue;                                       // (not out of the pipe yet)
+        if (S[k + 11] !== 2) {
+          const f = sp ? kS : kF;
+          S[k + 3] -= S[k + 3] * f; S[k + 4] += -S[k + 4] * f + (sp ? -9.8 : 2.5) * dt; S[k + 5] += (w - S[k + 5]) * f;
+          for (let q = 0; q < 3; q++) S[k + q] += S[k + 3 + q] * dt;
+        }
+        a /= S[k + 7]; const size = S[k + 8] + (S[k + 9] - S[k + 8]) * Math.sqrt(a), l = Math.hypot(S[k + 3], S[k + 4], S[k + 5]), st = S[k + 11] === 2 || l < 1e-3 ? 0 : (sp ? Math.min(7, l * 0.6) : Math.min(1.3, l * 0.13)) / l;
+        P[out * 4] = S[k]; P[out * 4 + 1] = S[k + 1]; P[out * 4 + 2] = S[k + 2]; P[out * 4 + 3] = size;
+        Q[out * 4] = a; Q[out * 4 + 1] = this.seed[i]; Q[out * 4 + 2] = S[k + 10] * (S[k + 11] === 2 ? 1 - a : 1); Q[out * 4 + 3] = S[k + 11];
+        V[out * 3] = S[k + 3] * st; V[out * 3 + 1] = S[k + 4] * st; V[out * 3 + 2] = S[k + 5] * st; out++;
+      }
+      this.geo.instanceCount = out; this.mesh.visible = out > 0;
+      if (out) this.iP.needsUpdate = this.iQ.needsUpdate = this.iV.needsUpdate = true;
     }
   }
 
