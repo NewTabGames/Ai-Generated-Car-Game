@@ -158,7 +158,7 @@
       this.most = Math.max(1, 0.8 * this.stand / mu0); 
       // (and a better driver gets more out of it than that all the same, a tall or a heavy one too: low - what of it doesn't tip it)
       this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1))))); this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
-      this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.4 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : 1;       // (some of them drift better than they race: they keep it straight, most of the time)
+      this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : 1;       // (some of them drift better than they race: they keep it straight, most of the time)
       this.more = 0; this.moreG = 1; this.g = {};
       this.hands = !!o.put;       // (driving somebody else's car - yours, when you'd rather watch: it only works the controls, and whoever's car it is runs it and puts it back on the road)
       this.hw = s.bodyHalfW || s.trackF / 2 + 0.15; this.hl = (s.bodyRear - s.bodyFront) / 2 || s.wheelbase * 0.75;
@@ -169,6 +169,10 @@
       // (over whoops: as fast as its springs can follow them - a trophy truck skims them, a scooter gets thrown off)
       this.bumpV = (8 + 45 * ((s.travelUp || 0) + (s.travelDown || 0))) * Math.min(1, 0.55 + 0.25 * s.wheelbase) * (0.7 + 0.3 * this.lv.cap);
       this.travel = (s.travelUp || 0) + (s.travelDown || 0);
+      // (jumps: four driven wheels, long springs or a bike can take them flat out; a heavy car that's pushed along from behind some of that, a light one lands sideways)
+      this.leap = s.awd || s.bike ? 1 : Math.max(clamp((this.travel - 0.3) / 0.2, 0, 1), s.mass < 3600 && this.travel > 0.05 ? 0.4 * clamp((s.mass - 1650) / 150, 0, 1) : 0);
+      // (pushed along from behind only: from Hard up it gets more of its power down than that would, or anything with four driven wheels leaves it standing)
+      this.rwd = this.T && this.lv.drift && !s.awd && !s.bike && !s.tracks && v.wheels.length === 4 ? 1.25 : 1;
       this.rnd = o.rnd || Math.random;
       this.nerve = this.lv.foul === 1 ? 1 : this.lv.want || 0;        // (over jumps: God's as brave as they come)
       this.trust = this.tmax = this.can0 = s.bike && !s.uni ? 0.88 : 0.97; this.resets = 0; this.reverses = 0; this.hits = 0; this.hitV = 0; this.g = {}; this.p = {}; this.surf = 0;
@@ -247,7 +251,7 @@
     juice() {
       const v = this.v, d = this.dr && this.dr.on ? 1 : 0, q = this.soft || 0, Q = this.straight ? 1 : 1.3;
       // (soft: God holding back - its car no better than a good driver's)
-      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * (this.more + WANT * this.att)) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * (this.more + WANT * this.att)); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : 1;
+      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * (this.more + WANT * this.att)) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * (this.more + WANT * this.att)); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : this.rwd;
       v.low = this.T && !this.straight ? 1 - Math.min(1, this.most * (d ? 0.8 : 1) / v.edgeG) : 0;             // (corners are where it's won: the extra grip mustn't tip it over)
     }
     // God won't be beaten: gap - how far ahead of it you are, m (- behind). The longer you're ahead, the more its car has; once
@@ -265,6 +269,8 @@
     // err: how much further back it is than it means to be. Too far back, its car gets better (chase); and only in the run to
     // the line, or with so much to make up that it'd never get there - it may be sitting in a golf cart - it's helped along
     // (fly, 0 to 1: miracle)
+    // (on its last dash to the line nothing's in its way, and it's in nobody else's either: it once shoved the car in front over it first)
+    get thru() { return this.fly > 0.5 && !!this.goal && this.goal.last && !this.done; }
     hunt(dt, goal) {
       const P = this.plan || (this.plan = { H: 14 + 14 * this.rnd(), side: this.rnd() < 0.5 ? -1 : 1, vs: 0, a: 3 + (this.rnd() < 0.5 ? 1 : 0), at: 0.35 + 0.3 * this.rnd() });
       this.goal = goal; if (!goal) { this.fly = 0; this.soft = 0; this.easy = false; return; }
@@ -362,6 +368,7 @@
       if (this.hands) return; const v = this.v;
       this.noTc = this.slowT > 0.5 && !this.done ? 1.5 : (this.noTc || 0) - dt; v.tcHold = this.noTc > 0;
       if (!v.running && !v.cranking && !v.spec.electric && !this.done) v.startEngine();
+      if (v.nosOn) v.input.nos = v.input.throttle > 0.9;       // (nitrous fitted: armed, like yours)
       this.level(dt); v.step(dt); v.tcHold = false;
     }
     // in the air: a good driver swings the nose with the gas and the brakes, and comes down level with the ground it lands on
@@ -370,6 +377,15 @@
       const g = this.g2 || (this.g2 = {}), W = this.W, X = v.px + v.vx * 0.35, Z = v.pz + v.vz * 0.35, h = (x, z) => W.ground(x, z, g).h, nx = (h(X - 1.5, Z) - h(X + 1.5, Z)) / 3, nz = (h(X, Z - 1.5) - h(X, Z + 1.5)) / 3, l = Math.hypot(nx, 1, nz);
       const ux = 2 * (v.qx * v.qy - v.qz * v.qw), uy = 1 - 2 * (v.qx * v.qx + v.qz * v.qz), uz = 2 * (v.qy * v.qz + v.qx * v.qw); if (uy < 0.4) return;       // (too far over: that's lost)
       const d = Math.min(1, 1.4 * Math.sqrt(k) * dt); v.wx += (uy * nz - uz) / l * k * dt - v.wx * d; v.wz += (ux - uy * nx) / l * k * dt - v.wz * d;
+    }
+    // and the wheels pointed for the landing: the way it's flying, and a bit towards where the road goes - they bite as they touch
+    // and pull it round that way, where straight ahead they'd trip it. It takes the turning out of the car as well, left over from the ramp
+    aim(dt, me, spd, s) {
+      const v = this.v, T = this.T, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), rx = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), rz = 2 * (v.qx * v.qz - v.qy * v.qw), vf = v.vx * fx + v.vz * fz, vr = v.vx * rx + v.vz * rz;
+      if (vf < 4 || this.done) { v.input.steer = 0; return; }
+      const q = pointAt(T, me.s + 6 + spd * 0.7, this.p7 || (this.p7 = {})), dx = q.x - q.tz * this.lane - v.px, dz = q.z + q.tx * this.lane - v.pz, go = Math.atan2(vr, vf), way = go + clamp(0.5 * (Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz) - go), -0.12, 0.12);
+      v.input.steer = clamp(way / s.maxSteer, -1, 1);
+      if (dt > 0) v.wy += (-3 * way - v.wy) * Math.min(1, 2.5 * this.nerve * dt);
     }
     // on the grid, left seconds from GO (null: nobody's counting yet): it blips the engine, and as the last second and a half
     // runs out holds it up on the launch control, so whatever boost there is to be had is there when it lets go. (Baby
@@ -438,9 +454,8 @@
       let vt = 1e3; const K = this.line.k, n0 = T.n;
       // (how much harder than its wheels only just staying down it takes a jump: by how straight the road is where it comes down)
       if (!uni && this.landK !== K) { this.landK = K; this.land = new Float32Array(n0); const m = T.L / n0; for (let i = 0; i < n0; i++) { let b = 0; for (let q = 0; q < 50; q += 4) b = Math.max(b, Math.abs(K[(i + Math.round(q / m)) % n0])); this.land[i] = clamp((0.02 - b) / 0.012, 0, 1); } }
-      // (four driven wheels, long springs or a bike can take it; anything else that's pushed along from behind lands sideways. And once
-      // it's gone wrong, less of it)
-      const send = uni ? 0 : SEND * this.nerve * this.trust * (s.awd || s.bike ? 1 : clamp((this.travel - 0.3) / 0.2, 0, 1)) * Math.pow(0.6, this.spills || 0);
+      // (and once it's gone wrong, less of it)
+      const send = uni ? 0 : SEND * this.nerve * this.trust * this.leap * Math.pow(0.6, this.spills || 0);
       const far = 14 + spd * 1.2 + spd * spd / (2 * aB), step = Math.max(T.L / T.n, spd * 0.12), hc = this.hh;
       for (let a = 0; a < far; a += step) {
         pointAt(T, me.s + a, p);
@@ -537,7 +552,7 @@
       pointAt(T, me.s + la, p);
       const st = this.steerTo(p.x - p.tz * this.lane, p.z + p.tx * this.lane, la, dt);
       if (dirty && dirty.push && !air) v.input.steer = clamp(v.input.steer - dirty.push * 0.12, -1, 1);
-      if (air) v.input.steer = 0;
+      if (air && !uni) this.aim(dt, me, spd, s); else if (air) v.input.steer = 0;
       // (up on the wheels of one side: it steers the way it's falling and lifts off, which puts it back down)
       const W4 = v.wheels, up2 = (a, b, c, d) => W4[a] && W4[c] && !W4[a].contact && !W4[b].contact && (W4[c].contact || W4[d].contact), lean = 2 * (v.qx * v.qy + v.qz * v.qw);       // (lean: + right side up)
       const tip = uni || W4.length < 4 || s.steerAScale ? 0 : up2(0, 2, 1, 3) && lean < -0.06 ? 1 : up2(1, 3, 0, 2) && lean > 0.06 ? -1 : 0;

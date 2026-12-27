@@ -9,7 +9,7 @@ function race(list, tmax) {
   const F = [], end = T.L; let s = -10;
   list.forEach((e, k) => {
     const [id, op, l] = e, D = V.CARS[id], def = !D ? { spec: V.SPEC } : D.make ? D.make(op) : D, o = { k, id, l, fin: 0, fly: 0, off: 0, place: {} };
-    const w = { C: W.C, ground: W.ground, collidersNear: (x, z, r, c, b) => { if (o.d && o.d.fly > 0.5 && !o.d.done) { c.length = b.length = 0; return; } W.collidersNear(x, z, r, c, b); for (const f of F) if (f.k > k && Math.hypot(f.box.x - x, f.box.z - z) < r + 8 + Math.max(0, f.box.hz - 4)) b.push(f.box); } };
+    const w = { C: W.C, ground: W.ground, collidersNear: (x, z, r, c, b) => { if (o.d && o.d.fly > 0.5 && !o.d.done) { c.length = b.length = 0; return; } W.collidersNear(x, z, r, c, b); for (const f of F) if (f.k > k && !f.d.thru && Math.hypot(f.box.x - x, f.box.z - z) < r + 8 + Math.max(0, f.box.hz - 4)) b.push(f.box); } };
     const v = o.v = new V.Vehicle(w, JSON.parse(JSON.stringify(def.spec))); v.setTransmission('auto'); const c = id === 'sandcrawler' ? null : V.OFFROAD_PKG(id, def.cls, null); if (c && V.TIRES[c.front] && V.TIRES[c.rear]) v.setTires(c.front, c.rear); v.applySpec(); v.tcMode = 1;
     let rs = 7 + k * 31; for (let i = 0; i < 5; i++) rs = rs * 16807 % 2147483647;
     o.d = new C.Driver(W, v, { level: l, T, biome: 'forest', Vehicle: V.Vehicle, aLat: def.kbLat, total: end, rnd: () => (rs = rs * 16807 % 2147483647) / 2147483647 });

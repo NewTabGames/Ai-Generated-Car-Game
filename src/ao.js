@@ -7,7 +7,7 @@
    and the sky stay clean. */
 (function (root) {
   'use strict';
-  const LAYER = 7, FAR = 160;
+  const LAYER = 7, FAR = 160, lap = (k) => { if (root.HCLog) root.HCLog.lap(k); };
   // distance in 16 bits (as its log: 0.05 m .. 3 km), beside the occlusion in 8
   const PACK = `
 vec2 aoPk(float z){ float l = clamp(log2(z * 20.0) / 16.0, 0.0, 1.0) * 255.0; return vec2(floor(l) / 255.0, fract(l)); }
@@ -138,7 +138,7 @@ void main(){
         uAO.z = 0;
         camera.layers.set(LAYER); camera.far = FAR; camera.updateProjectionMatrix(); scene.background = null; renderer.shadowMap.autoUpdate = false;
         for (const x of list) { x.m = x.o.material; x.o.material = x.t; }
-        renderer.setRenderTarget(rtD); renderer.render(scene, camera);
+        renderer.setRenderTarget(rtD); renderer.render(scene, camera); lap('drawing, depth');
         scene.matrixWorldAutoUpdate = false;
         for (const x of list) x.o.material = x.m;
         const e = camera.projectionMatrix.elements;
@@ -148,7 +148,7 @@ void main(){
         quad.material = blMat; renderer.setRenderTarget(rtB); renderer.render(qs, qc);
         renderer.setRenderTarget(to); renderer.shadowMap.autoUpdate = sh; renderer.setClearColor(was, ca);
         uAO.set(w / size.x, h / size.y, this.strength, 0);
-        renderer.render(scene, camera);                 // (its matrices were worked out for the depth pass)
+        renderer.render(scene, camera); lap('drawing, scene');                 // (its matrices were worked out for the depth pass)
         renderer.setRenderTarget(null);
         scene.matrixWorldAutoUpdate = mu; uAO.z = 0;      // (the mirrors and anything else drawn go without)
       },

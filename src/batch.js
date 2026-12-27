@@ -10,7 +10,7 @@
   // made of. Never drawn itself - its material only shows while the shadow map's being made)
   let SHADE = null;
   const shade = (THREE, side) => (SHADE = SHADE || [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ visible: false, side: s })))[side];
-  function hook(renderer) { const sm = renderer.shadowMap, was = sm.render; sm.render = function () { if (SHADE) for (const m of SHADE) m.visible = true; try { return was.apply(this, arguments); } finally { if (SHADE) for (const m of SHADE) m.visible = false; } }; }
+  function hook(renderer) { const sm = renderer.shadowMap, was = sm.render; sm.render = function () { if (SHADE) for (const m of SHADE) m.visible = true; const lg = window.HCLog; if (lg) lg.lap('drawing, scene'); try { return was.apply(this, arguments); } finally { if (lg) lg.lap('drawing, shadows'); if (SHADE) for (const m of SHADE) m.visible = false; } }; }
   // one mesh of nothing but positions out of L [{ g: geometry, m: where it goes (none: where it is) }]
   function shadeMesh(THREE, L, side, cast) {
     let nv = 0, ni = 0; for (const { g } of L) { const c = g.attributes.position.count; nv += c; ni += g.index ? g.index.count : c; }
