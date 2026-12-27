@@ -1,7 +1,7 @@
 /* Hellcat Drive — main: wires world, physics, model, audio, input, HUD, menus and cameras together. */
 (async function () {
   'use strict';
-  const W = window.HCWorld, VEH = window.HCVehicle, AUD = window.HCAudio, INP = window.HCInput;
+  const W = window.HCWorld, CPUM = window.HCCpu, VEH = window.HCVehicle, AUD = window.HCAudio, INP = window.HCInput;
   const CAR = window.HCCarModel, WR = window.HCWorldRender, FX = window.HCFx, NMAPS = window.HCNormalMap, HUDM = window.HCHud, PULL = window.HCPuller, DRAGM = window.HCDragster, MON = window.HCMonster, KRT = window.HCKart, MOW = window.HCMower, CRU = window.HCCrushers, TANKM = window.HCTank, BIKEM = window.HCBike, OFFR = window.HCOffroad, ATVM = window.HCAtv, UNIM = window.HCUnicycle, SANDC = window.HCSandcrawler;
   const $ = (id) => document.getElementById(id);
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -22,7 +22,7 @@
     miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
     trans: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
     viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
-    map: 'country', rsMode: 'auto', airAssist: true, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
+    map: 'country', rsMode: 'auto', airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
   let S;
   try { S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('hc_settings')) || {}); } catch (e) { S = Object.assign({}, DEFAULTS); }
@@ -552,26 +552,7 @@
   // (online, the two rally stages and the two mower tracks are race courses - points, walls, the 30 s reset: the course's
   // centre line, points every ~2 m - the track's own, or the Mower Track's oval)
   const COURSE_MAPS = ['rallywind', 'rally', 'mowwind', 'mowtrack', 'offroad', 'uni'], COURSE = COURSE_MAPS.includes(S.map);
-  function ovalLine() {
-    const M = W.MOWT, r = M.R, L = 4 * M.SL + 2 * Math.PI * r, n = Math.round(L / 2), x = new Float64Array(n), z = new Float64Array(n);
-    for (let k = 0; k < n; k++) {
-      // (from the start / finish line - z = 0 on the front straight - up the straight, round the far turn and back)
-      let t = (k * L / n + M.SL) % L;
-      if (t < 2 * M.SL) { x[k] = r; z[k] = M.SL - t; }
-      else if ((t -= 2 * M.SL) < Math.PI * r) { const a = t / r; x[k] = r * Math.cos(a); z[k] = -M.SL - r * Math.sin(a); }
-      else if ((t -= Math.PI * r) < 2 * M.SL) { x[k] = -r; z[k] = -M.SL + t; }
-      else { t -= 2 * M.SL; const a = Math.PI + t / r; x[k] = r * Math.cos(a); z[k] = M.SL - r * Math.sin(a); }
-    }
-    const T = { n, L, W: M.W, x, z, s: new Float64Array(n + 1), tx: new Float64Array(n), tz: new Float64Array(n), R: new Float64Array(n) };
-    for (let k = 0; k <= n; k++) T.s[k] = k * L / n;
-    for (let k = 0; k < n; k++) {
-      const a = (k - 1 + n) % n, b = (k + 1) % n, dx = x[b] - x[a], dz = z[b] - z[a], l = Math.hypot(dx, dz) || 1;
-      T.tx[k] = dx / l; T.tz[k] = dz / l;
-      T.R[k] = Math.abs(z[k]) > M.SL + 0.01 ? r : 1e4;         // (+: turning left - it's run anticlockwise)
-    }
-    return T;
-  }
-  const CRS_T = COURSE ? W.track || ovalLine() : null;
+  const CRS_T = COURSE ? W.track || CPUM.ovalLine(W.MOWT) : null;
   function coursePoint(s, o) {
     const T = CRS_T, L = T.L;
     s = ((s % L) + L) % L;
@@ -817,8 +798,9 @@
   }
   // (the car put down at a spot: on its wheels, the engine kept running, the camera caught up)
   function putCar(spot) {
-    const keepRunning = veh.running;
+    const keepRunning = veh.running, clock = veh.time;
     veh.reset(spot.x, spot.y, spot.z, spot.tx, spot.tz);
+    veh.time = clock;              // (a race's clock runs on it: a reset costs time, it doesn't give any back)
     veh.running = keepRunning;
     if (!keepRunning) veh.startEngine();
     if (veh.transType === 'auto') { veh.park = false; veh.gear = 1; }
@@ -927,7 +909,7 @@
     G.menu = v;
     $('menu').classList.toggle('hidden', !v);
     G.paused = v || !G.started || !$('raceRes').classList.contains('hidden');
-    if (v && OFFMODE && !inRoom() && raceHolding()) RACE.go = 0;
+    if (v && lapRace() && !inRoom() && raceHolding()) RACE.go = 0;
     if (v) input.stopRumble();              // (paused: no vibration left running under the menu)
     if (audio.ready) audio.master.gain.setTargetAtTime(v ? 0.25 : 1, audio.ctx.currentTime, 0.1);
     if (v) renderMenu();
@@ -1992,6 +1974,7 @@
     if (veh.inWater > 0.3) chips.push({ html: 'IN THE LAKE — Backspace to reset', cls: 'alert' });
     if (!S.abs && !sp.noABS) chips.push({ html: 'ABS OFF', cls: 'warn' });
     raceHud(dt);
+    if (cpuOn() && CPU.g) chips.push({ html: 'CPU <b>' + CPUM.LEVELS[cpuLevel()].name.toUpperCase() + '</b>' });
     if (ONLINE.net && ONLINE.net.code) chips.push({ html: 'ONLINE <b>' + ONLINE.net.code + '</b> · ' + (ONLINE.ghosts.size + 1) + (ONLINE.ghosts.size ? ' drivers' : ' (waiting for friends)') });
     hud.setChips(chips);
   }
@@ -2003,7 +1986,7 @@
   const MARKS = [[18.288, 's60'], [100.584, 's330'], [201.168, 's660'], [304.8, 's1000'], [402.336, 's1320']];
   const DR = { state: 'idle', t: 0, stagedT: 0, treeT: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1, lastT: 0, side: 1 };
   const slipEl = $('slip'), treeEl = $('dtree');
-  function dragReset() { Object.assign(DR, { state: 'idle', stagedT: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1 }); showSlip(false); }
+  function dragReset() { Object.assign(DR, { state: 'idle', stagedT: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1 }); showSlip(false); if (CPU.g) cpuPlace(); }
   function showSlip(v) { slipEl.classList.toggle('hidden', !v); }
   function renderSlip() {
     const f = (x, d) => (x === undefined || x === null ? '—' : x.toFixed(d === undefined ? 3 : d));
@@ -2014,7 +1997,7 @@
       <tr><td>1/8 ET</td><td>${f(r.s660)}</td></tr><tr><td>1/8 MPH</td><td>${f(r.m660, 2)}</td></tr>
       ${FINISH === 1000 ? `<tr class="big"><td>1000' ET</td><td>${f(r.s1000)}</td></tr><tr class="big"><td>1000' MPH</td><td>${f(r.m1000, 2)}</td></tr>`
         : `<tr><td>1000'</td><td>${f(r.s1000)}</td></tr>
-      <tr class="big"><td>1/4 ET</td><td>${f(r.s1320)}</td></tr><tr class="big"><td>1/4 MPH</td><td>${f(r.m1320, 2)}</td></tr>`}</table>`;
+      <tr class="big"><td>1/4 ET</td><td>${f(r.s1320)}</td></tr><tr class="big"><td>1/4 MPH</td><td>${f(r.m1320, 2)}</td></tr>`}${CPU.g ? cpuSlip() : ''}</table>`;
   }
   function setTreeHUD(st) {
     for (const k of ['pre', 'stage', 'a1', 'a2', 'a3', 'green', 'red']) treeEl.querySelector('.' + k).classList.toggle('on', !!st[k]);
@@ -2074,7 +2057,7 @@
             const et = DR.sp['s' + FINISH], mph = DR.sp['m' + FINISH];
             if (sp.chuteCdA && !veh.chuteOut && veh.forwardSpeed * MPH > 100) { veh.toggleChute(); hud.hint(DRAGSTER ? 'CHUTES!' : 'CHUTE!', 1.5); }
             world.drag.setBoard(et, mph, DR.rt);
-            hud.toast(`${et.toFixed(3)} s @ ${mph.toFixed(2)} mph`, 4);
+            hud.toast(`${et.toFixed(3)} s @ ${mph.toFixed(2)} mph` + (CPU.g ? ' · ' + stripVerdict() : ''), 4);
             if (perf.rec(FINISH === 1000 ? 'et1000' : 'et', et, true)) hud.hint(FINISH === 1000 ? 'NEW BEST 1,000 FT ET!' : 'NEW BEST ¼ MILE ET!', 3);
           }
         }
@@ -2084,6 +2067,11 @@
     }
     if (DR.state !== 'idle') tree.pre = tree.pre || DR.state === 'tree';
     world.drag.setTree(DR.side = (DR.state === 'idle' ? side : DR.side), tree);
+    DR.near = inLane && lead < 6 && lead > -0.5;
+    if (CPU.g) {
+      const C = CPU.strip, lit = (DR.state === 'tree' || DR.state === 'run') && DR.t - DR.treeT >= (pro ? 0.4 : 1.5);
+      world.drag.setTree(-DR.side, { pre: C.st !== 'go', stage: C.st !== 'go', a1: tree.a1, a2: tree.a2, a3: tree.a3, green: lit && !C.red, red: C.red });
+    }
     const showTree = DR.state === 'tree' || (DR.state === 'run' && DR.t - DR.startT < 2) || (DR.state === 'idle' && (pre || staged || (inLane && lead < 3 && lead > -0.5)));
     treeEl.classList.toggle('hidden', !showTree);
     if (showTree) {
@@ -2148,6 +2136,7 @@
     LAP.prevS = s;
   }
   function lapUpdate() {
+    if (lapRace() && !OFFMODE) { LAP.armed = false; LAP.prevS = LAP.prevZ = null; return; }       // (racing the CPU: the race times the laps)
     if (TRKMAP && G.started && !OFFMODE) return trackLap();
     if (!MOWTRACK || !G.started) return;
     const M = W.MOWT, z = veh.pz, onStraight = Math.abs(veh.px - M.R) < M.W / 2 + 1;
@@ -2558,7 +2547,9 @@
 
   // ---- every frame: send ours, draw theirs
   const _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gv = new THREE.Vector3(), _gu = new THREE.Vector3();
-  function onlineTick(dt) {
+  const netNow = () => (ONLINE.net ? ONLINE.net.serverNow() : Date.now());
+  function onlineTick(dt0) {
+    const dt = dt0;
     if (inRoom()) hitsOut();
     if (inRoom()) {
       ONLINE.sendT -= dt;
@@ -2575,10 +2566,12 @@
     ONLINE.boxes.length = 0;
     hud.mmPlayers = null;
     if (!ONLINE.ghosts.size) return;
-    const now = ONLINE.net.serverNow() - NET_DELAY, night = world.preset === 'night', dots = [];
+    const now = netNow() - NET_DELAY, night = world.preset === 'night', dots = [];
     const cp = camera.position;
     for (const g of ONLINE.ghosts.values()) {
-      const sn = g.snaps;
+      // (the CPU's car runs right here: drawn just as it is, and it stops when the game's paused)
+      const sn = g.snaps, dt = g.cpu && G.paused ? 0 : dt0;
+      if (g.cpu) { sn.length = 0; if (CPU.v) sn.push(cpuPose(now)); }
       if (!sn.length) { g.model.root.visible = false; g.tag.visible = false; continue; }
       while (sn.length > 2 && sn[1][0] <= now) sn.shift();
       let A = sn[0], B = sn.length > 1 ? sn[1] : null, u = 0, ext = 0;
@@ -2590,7 +2583,7 @@
       _gq.set(A[4], A[5], A[6], A[7]).normalize();
       if (B) _gq.slerp(_gq2.set(B[4], B[5], B[6], B[7]).normalize(), u);
       const m = g.model, gv = g.gv, cd = g.prof.cd || 0;
-      hitsApply(g, dt);
+      if (!g.cpu) hitsApply(g, dt);
       m.root.visible = true;
       m.root.position.set(x, y, z); m.root.quaternion.copy(_gq);
       if (cd) m.root.position.add(_gv.set(0, cd, 0).applyQuaternion(_gq));
@@ -2681,6 +2674,176 @@
       pipe: snd.pipe ? clamp((st.rpm - snd.pipe[0]) / (snd.pipe[1] - snd.pipe[0]), 0, 1) : 0, vt: snd.vt || 0, surge: snd.surge || 0, ev: snd.ev || 0,
       jet: snd.jet || 0, ab: st.ab, nos: st.fl & 32 ? 1 : 0, jsz: g.prof.js || 1, turbo: snd.turbo || 0, tsz: (snd.tsz || 1) * (snd.turbo ? g.prof.js || 1 : 1), tn: snd.tn || 1, bov: snd.bov || 0, diesel: snd.diesel || 0, road: g.gv.spec.hover ? 0.3 : 1 };
   }
+  // ---- the CPU opponent (cpu.js drives it): offline, on the race courses - laps, from the same grid and countdown as you -
+  // and the drag strips, in the other lane on the same tree. It's a whole second car on the full physics, drawn and heard
+  // like another player's, and solid like one
+  const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'uni'];
+  const CPU_WHERE = { drag: 'Side by side down the ¼ mile (1,000 ft in a Top Fuel car): stage, and it goes on the same lights as you', dirtdrag: 'The strip in the dirt: whoever finds the grip',
+    rally: '4 km of fast gravel through the woods', rallywind: '2.4 km of narrow, twisting gravel with hairpins', mowtrack: 'The little dirt oval between the straw bales', mowwind: 'The twisting mown-field course, bales both sides',
+    offroad: 'A new generated course, with the settings from the Offroad Racing page', uni: 'A new BMX track, on unicycles, with the settings from the Unicycle Racing page' };
+  const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
+    medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way',
+    impossible: 'Right on the limit of the car, every corner, and it doesn\'t hit things', god: 'Perfect. Its car also has 20% more grip and power than yours - practically impossible to beat' };
+  const CPU = { g: null, v: null, d: null, same: true, def: null, begun: false, going: false, wait: 0, fin: 0, pick: '', smk: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]), strip: { st: 'wait', side: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 } };
+  const cpuLevel = () => (CPUM.LEVELS[S.cpu] ? S.cpu : '');
+  function cpuOn() { return !!cpuLevel() && !inRoom() && !S.netRoom && (COURSE || DRAGMAP); }
+  // (a race in laps: the two game modes always, the other courses against the CPU)
+  function lapRace() { return OFFMODE || (COURSE && cpuOn()); }
+  function cpuGone() {
+    if (CPU.g) ghostRemove('cpu', false);
+    CPU.g = CPU.v = CPU.d = null; CPU.begun = false; ONLINE.boxes.length = 0;
+    if (COURSE && !OFFMODE && !inRoom()) { offReset(); RACE.go = null; RACE.hold = null; }
+  }
+  function cpuBuild() {
+    if (CPU.g) ghostRemove('cpu', false);
+    CPU.g = CPU.v = CPU.d = null;
+    const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+    let id = S.cpuCar || 'same';
+    if (id === 'random') id = rnd(DRAGMAP ? ['hellcat', 'demon', 'dragpak', 'gtr', 'chevelle', 'hotrod', 'superbird', 'sixseven', 'couch', 'razor'] : ['rally', 'trophy', 'buggy', 'ram', 'gtr', 'hellcat', 'chevelle', 'demon', 'hotrod']);
+    if (UNIMODE || id === 'same' || !(id === 'hellcat' || id === 'demon' || id === 'dragpak' || MORE_IDS.includes(id))) id = 'same';
+    const same = CPU.same = id === 'same', m = MORE_CARS.find((x) => x.id === id), opt = same ? optOf() : m && m.options ? m.options[0][0] : '';
+    if (same) id = S.car;
+    CPU.def = same ? CARDEF : defOf(id, opt); CPU.tc = same ? S.tcMode : m && m.tc !== undefined ? m.tc : 1;
+    const paint = !same && m && m.paint && m.paint !== S.paint ? m.paint : rnd(Object.keys(CAR.PAINTS).filter((p) => p !== S.paint));
+    const prof = Object.assign({ n: 'CPU · ' + CPUM.LEVELS[cpuLevel()].name, c: id, o: opt, p: paint }, same ? { tf: tireF(), tr: tireR(), js: netProfile().js, cd: netProfile().cd } : {});
+    ghostProfile('cpu', prof);
+    const g = ONLINE.ghosts.get('cpu'); if (!g) return;
+    g.cpu = true; CPU.g = g;
+    cpuPlace();
+  }
+  // a car for it to drive - yours, with your tune, or one as it comes
+  function cpuVehicle() {
+    const spec = JSON.parse(JSON.stringify(CPU.same ? sp : CPU.def.spec)), v = new VEH.Vehicle({ C: W.C, ground: W.ground, collidersNear: W.collidersNear }, spec);
+    v.setTransmission('auto'); v.setTires(CPU.same ? sp.frontTire : v.spec.frontTire, CPU.same ? sp.rearTire : v.spec.rearTire); v.applySpec();
+    if (CPU.same) v.launchRpm = veh.launchRpm;
+    v.tcMode = DRAGMAP ? 2 : Math.min(CPU.tc, 1);
+    return v;
+  }
+  function cpuDriver(v) {
+    return new CPUM.Driver(W, v, { level: cpuLevel(), Vehicle: VEH.Vehicle, T: CRS_T, biome: S.map === 'offroad' ? W.offroad.biome : null, uni: UNIMODE, aLat: CPU.def.kbLat, total: COURSE ? CRS_T.L * raceLaps() : 0 });
+  }
+  // to the start: beside you on the grid (behind, if the two of you are too wide for that), or staged in the other lane
+  function cpuPlace() {
+    if (!CPU.g || !cpuOn()) return;
+    const v = CPU.v = CPU.g.gv = cpuVehicle(), d = CPU.d = cpuDriver(v);
+    CPU.going = false; CPU.fin = 0; CPU.wait = d.reaction(Math.random()); CPU.g.ev = null;
+    if (COURSE) {
+      let p = gridSpot(UNIMODE ? 2 : 1);
+      const len = (s) => s.bodyRear - s.bodyFront;
+      if (!UNIMODE && sp.bodyHalfW + v.spec.bodyHalfW + 0.3 > 2 * Math.min(2, CRS_T.W / 2 - 1.3)) { p = coursePoint(-13 - (len(sp) + len(v.spec)) / 2, {}); }
+      d.place(p.x, p.z, p.tx, p.tz);
+    } else {
+      const C = CPU.strip, side = veh.px >= 0 ? -1 : 1;
+      if (!C.roll || C.forV !== JSON.stringify(v.spec)) { C.forV = JSON.stringify(v.spec); C.roll = stripRoll(); }
+      Object.assign(C, { st: 'wait', side, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 });
+      d.place(side * W.DRAG.LANE, v.spec.cgToFront + 0.1, 0, -1); d.warmTyres();
+    }
+    for (let i = 0; i < 40; i++) COURSE ? d.hold(1 / 60, 0) : d.stage(1 / 60, false);
+  }
+  // how long its front wheels take to leave the beam once it goes: tried out beforehand, so it can time its reaction
+  // (staged a short while and a long one - a blower or a turbo's further up by then - and the quickest of them, plus a hair:
+  // better a hundredth late than red)
+  function stripRoll() {
+    let best = 9;
+    for (const wait of [40, 90, 200]) {
+      const v = cpuVehicle(), d = cpuDriver(v), X = -W.DRAG.LANE; d.place(X, v.spec.cgToFront + 0.1, 0, -1); d.warmTyres();
+      for (let i = 0; i < 40; i++) d.stage(1 / 60, false); for (let i = 0; i < wait; i++) d.stage(1 / 60, true);
+      d.go(); let t = 0; for (; t < 3; t += 1 / 240) { d.strip(1 / 240, X, FINISH * 0.3048); if ((v.wheels[0].hz + v.wheels[1].hz) / 2 + HC < 0) break; }
+      best = Math.min(best, t);
+    }
+    return best - 0.008;
+  }
+  function cpuSet(level) {
+    S.cpu = level; saveS();
+    $('raceRes').classList.add('hidden');
+    if (!cpuOn()) { cpuGone(); if (OFFMODE && !inRoom()) offRestart(); return; }
+    cpuBuild(); CPU.begun = true;
+    if (COURSE) offRestart(); else { putCar(spawn); dragReset(); }
+  }
+  function cpuTick(dt) {
+    if (!cpuOn()) { if (CPU.g) cpuGone(); return; }
+    if (!CPU.g) { cpuBuild(); if (!CPU.g) { S.cpu = 'off'; return; } }
+    if (!CPU.begun) { CPU.begun = true; if (COURSE && !OFFMODE) { offRestart(); return; } }
+    // (its share of any bump your car worked out with it this step)
+    for (const b of ONLINE.boxes) if (b.uid === 'cpu' && (b.jx || b.jz)) { CPU.v.pushAt(-b.jx, -b.jz, b.cx, b.cz); CPU.v.events.impact = 0; }
+    if (COURSE) cpuCourse(dt); else cpuStrip(dt);
+    cpuSmoke();
+  }
+  function cpuCourse(dt) {
+    const d = CPU.d;
+    if (!RACE.on || raceHolding()) { CPU.going = false; d.hold(dt, 0.12 + 0.12 * Math.sin(G.time * 3)); return; }
+    if (!CPU.going) { CPU.wait -= dt; if (CPU.wait > 0) { d.hold(dt, 0.3); return; } CPU.going = true; d.go(); }
+    d.race(dt, { x: veh.px, z: veh.pz, vx: veh.vx, vz: veh.vz, hw: sp.bodyHalfW, hl: (sp.bodyRear - sp.bodyFront) / 2 });
+    if (!CPU.fin && ORACE.on && d.dist >= CRS_T.L * raceLaps()) {
+      CPU.fin = veh.time - ORACE.t0; d.done = true;
+      if (!ORACE.fin) hud.toast('The CPU has finished: ' + lapFmt(CPU.fin), 3);
+    }
+  }
+  function cpuStrip(dt) {
+    const C = CPU.strip, d = CPU.d, v = CPU.v, lv = d.lv, fin = FINISH * 0.3048;
+    const running = DR.state === 'tree' || DR.state === 'run' || DR.state === 'done';
+    if (C.st === 'wait') {
+      // (you've picked its lane: it takes the other)
+      if (DR.state === 'idle' && Math.abs(veh.px) > 1.2 && Math.sign(veh.px) === C.side) { cpuPlace(); return; }
+      if (DR.state === 'tree') { C.st = 'ready'; C.rt = Math.random() < lv.red ? -(0.02 + 0.1 * Math.random()) : d.reaction(Math.random()); }
+      d.stage(dt, C.st === 'ready' || DR.near); if (C.st === 'wait') return;
+    } else if (C.st === 'ready') {
+      if (!running) { cpuPlace(); return; }
+      const green = DR.treeT + (S.tree !== 'sportsman' ? 0.4 : 1.5);
+      if (DR.t < green + C.rt - C.roll) { d.stage(dt, true); return; }
+      C.st = 'go'; C.green = green; d.go(); C.z = -1; C.t = DR.t;
+    }
+    if (C.st !== 'go') return;
+    d.strip(dt, C.side * W.DRAG.LANE, fin);
+    const z = -(v.wheels[0].hz + v.wheels[1].hz) / 2, z0 = C.z, t1 = DR.t, t0 = t1 - dt, at = (m) => t0 + dt * clamp((m - z0) / Math.max(1e-6, z - z0), 0, 1);
+    if (C.start === null && z - HC > 0) { C.start = at(HC); C.mrt = C.start - C.green; C.red = C.mrt < 0; }
+    if (C.start !== null && C.et === null && z + HC >= fin) {
+      C.et = at(fin - HC) - C.start; C.mph = v.forwardSpeed * MPH; renderSlip();
+      if (DR.state === 'done' && DR.sp['s' + FINISH] !== undefined) hud.toast(stripVerdict(), 3); else if (!C.red) hud.toast('CPU ' + C.et.toFixed(3) + ' s @ ' + C.mph.toFixed(1) + ' mph', 2);
+    }
+    C.z = z;
+  }
+  // who won: a red light loses, or else whoever's there first - reaction and all
+  function stripVerdict() {
+    const C = CPU.strip, et = DR.sp['s' + FINISH];
+    if (DR.red && !C.red) return 'you went red - THE CPU WINS'; if (C.red && !DR.red) return 'the CPU went red - YOU WIN!';
+    if (DR.red) return 'both red - no winner';
+    if (C.et === null) return 'YOU WIN!';
+    const by = C.mrt + C.et - DR.rt - et; return (by > 0 ? 'YOU WIN' : 'THE CPU WINS') + ' by ' + Math.abs(by).toFixed(3) + ' s';
+  }
+  function cpuSlip() {
+    const C = CPU.strip, f = (x, n) => (x === null || x === undefined ? '—' : x.toFixed(n)), fin = C.et !== null || C.red;
+    return `<tr><td colspan="2" style="padding-top:8px;opacity:0.7">${esc(CPU.g.prof.n)}</td></tr><tr><td>R/T</td><td class="${C.red ? 'red' : ''}">${C.red ? 'RED ' : ''}${f(C.mrt, 3)}</td></tr>
+      <tr class="big"><td>ET</td><td>${f(C.et, 3)}</td></tr><tr class="big"><td>MPH</td><td>${C.et === null ? '—' : f(C.mph, 2)}</td></tr>${fin && DR.sp['s' + FINISH] !== undefined ? `<tr><td colspan="2"><b>${stripVerdict()}</b></td></tr>` : ''}`;
+  }
+  // [heading, line, did you win] at the end of a race in laps
+  function cpuVerdict() {
+    const L = CPU.g.prof.n.toUpperCase();
+    if (CPU.fin && CPU.fin <= ORACE.fin) return ['YOU <span>LOST</span>', L + ' won by ' + (ORACE.fin - CPU.fin).toFixed(2) + ' s', false];
+    const left = CRS_T.L * raceLaps() - CPU.d.dist; return ['YOU <span>WON</span>', 'You beat ' + L + ' by ' + (left < 1000 ? Math.max(1, Math.round(left)) + ' m' : (left / 1000).toFixed(1) + ' km'), true];
+  }
+  // (its tyre smoke and dust: what effects() works out for your car, without the skid marks)
+  function cpuSmoke() {
+    const v = CPU.v, spd = Math.hypot(v.vx, v.vz), big = ['monster', 'avenger', 'firetruck'].includes(CPU.g.prof.c);
+    v.wheels.forEach((w, i) => {
+      const m = CPU.smk[i], slip = w.slipSpeed; m[0] = 0; if (!w.contact) return;
+      if (v.spec.hover) { if (w.surface !== 0 && w.surface !== 5) { const a = clamp(spd / 30, 0, 1); m[0] = 26 * a; m[1] = 0.06 + 0.12 * a; m[2] = 0.5 + 0.4 * a; m[3] = w.surface === 3 ? 1.25 : 1; m[4] = 1.6 + a; m[5] = 1.2 + a; m[6] = 0.6; } }
+      else if (w.surface === 0 || w.surface === 5) { const a = clamp((slip - 3.2) / 11, 0, 1) * clamp((w.temp - 40) / 55, 0.25, 1) * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1); m[0] = a * 150; m[1] = 0.28 + 0.4 * a; m[2] = 0.4; m[3] = 0; m[4] = 1.5 + 2.1 * a; m[5] = 2.8 + 3.2 * a; m[6] = 0; }
+      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 45 + q * 140; m[1] = 0.08 + 0.2 * a + 0.16 * q; m[2] = 0.45 + 0.4 * q; m[3] = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.6 * q; m[5] = 1.6 + a + q; m[6] = q * 3; }
+      if (big) { m[0] *= 1.5; m[2] *= 2.1; m[4] *= 1.4; m[6] *= 1.5; }
+      if (v.spec.wheelRadius < 0.1) { m[0] *= 1; m[2] *= 0.21; m[4] *= 0.35; m[6] *= 0.35; }
+    });
+  }
+  // its pose, laid out as netState() sends ours - as it is this moment, and unrounded
+  function cpuPose(t) {
+    const v = CPU.v, load = v.running ? clamp(v.thrEff * v.tcCut * v.escCut * (v.shiftCut || 1), 0, 1) : 0, a = [t, v.px, v.py, v.pz, v.qx, v.qy, v.qz, v.qw, v.vx, v.vy, v.vz, v.steerAngle, v.rearSteerAngle || 0];
+    for (const w of v.wheels) a.push(w.s);
+    for (const w of v.wheels) a.push(w.omega);
+    a.push(v.rpm(), load, v.input.throttle, v.boost, (v.input.brake > 0.04 ? 1 : 0) | (v.gear < 0 && !v.park ? 2 : 0) | (G.lightsOn || world.preset === 'night' ? 4 : 0) | (v.running ? 8 : 0) | (v.fuelCut ? 128 : 0),
+      v.events.shift, v.events.backfire, v.jetN || 0, v.jetAB || 0, v.chuteInfl || 0, CPU.fin ? -Math.round(CPU.fin * 100) : Math.max(0, CPU.d.dist), 0);
+    for (const m of CPU.smk) a.push(...m);
+    return a;
+  }
   // ---- racing in a room: points, invisible walls, a reset every 30 s
   // Points come for ground covered along the course: on the road, 1 a metre times a streak that builds the longer you
   // stay on it (+0.1 every 40 m, up to x3); off it, a quarter of that and the streak's gone. Going backwards earns
@@ -2693,7 +2856,7 @@
     wR: 0, wL: 0, bumpT: 0 };
   const RESET_WAIT = 30, HAY_PTS = 100, STREAK_M = 40, STREAK_MAX = 3, OFF_RATE = 0.25;
   // (an offroad race: a reset whenever you like racing alone; in a room every RESET_WAIT, like the other courses)
-  const resetWait = () => OFFMODE && !inRoom() ? 0 : RESET_WAIT;
+  const resetWait = () => lapRace() && !inRoom() ? 0 : RESET_WAIT;
   const raceNow = () => (inRoom() ? ONLINE.net.serverNow() : Date.now());
   // (the walls: this far from the centre line - 10 m past the road's edge on the rally stages, well into the trees; 6 m
   // on the mower tracks, well behind the bales. Far enough out that going off costs you - the trees, the grass, a quarter
@@ -2806,7 +2969,7 @@
     }
   }
   function raceUpdate(dt) {
-    const on = COURSE && (inRoom() || OFFMODE) && G.started;
+    const on = COURSE && (inRoom() || lapRace()) && G.started;
     if (!on) { RACE.on = false; RACE.i = -1; RACE.prevS = null; RACE.walls.length = 0; return; }
     RACE.on = true;
     RACE.flashT -= dt;
@@ -2821,7 +2984,7 @@
     }
     raceWalls();
     raceBump(dt);
-    if (OFFMODE) { offProgress(dt); return; }
+    if (lapRace()) { offProgress(dt); return; }
     // on the road: the car's middle inside the road's edge (a wheel or two off still counts)
     const T = CRS_T, onRoad = Math.abs(RACE.sd) < T.W / 2 + 0.5;
     if (!onRoad && RACE.road) raceLost();
@@ -2870,8 +3033,8 @@
     if (COURSE && G.started) raceGrid();
   }
   function raceGrid() {
-    const ids = [ONLINE.net.uid].concat([...ONLINE.ghosts.keys()]).sort();
-    putCar(gridSpot(ids.indexOf(ONLINE.net.uid) % 8));
+    const ids = inRoom() ? [ONLINE.net.uid].concat([...ONLINE.ghosts.keys()]).sort() : [0];
+    putCar(gridSpot(inRoom() ? ids.indexOf(ONLINE.net.uid) % 8 : 0));
     RACE.i = -1; RACE.prevS = null; RACE.hold = null; RACE.hayOn.clear(); LAP.armed = false;
   }
   const raceHolding = () => RACE.on && (!RACE.go || raceNow() < RACE.go);
@@ -2886,14 +3049,14 @@
       RACE.prevS = null; RACE.i = -1;
       return true;
     }
-    if (RACE.hold) { RACE.hold = null; veh.selectDrive(); RACE.goT = 1.2; if (OFFMODE) offGo(); if (UNIMODE) world.uniGate(true); }
-    else if (OFFMODE && RACE.go && ORACE.goAt !== RACE.go && !ORACE.fin) {
+    if (RACE.hold) { RACE.hold = null; veh.selectDrive(); RACE.goT = 1.2; if (lapRace()) offGo(); if (UNIMODE) world.uniGate(true); }
+    else if (lapRace() && RACE.go && ORACE.goAt !== RACE.go && !ORACE.fin) {
       // (an offroad race this car missed the start of - it joined late, or its tab was away: off the grid now, its clock
       // running since GO)
       raceGrid(); veh.selectDrive(); offGo();
       ORACE.t0 = ORACE.lapT0 = veh.time - Math.max(0, raceNow() - RACE.go) / 1000;
     }
-    if (OFFMODE && RACE.go) ORACE.goAt = RACE.go;
+    if (lapRace() && RACE.go) ORACE.goAt = RACE.go;
     return false;
   }
   // (the countdown's beeps: a short low one for 3, 2, 1 and a long high one for GO)
@@ -2913,7 +3076,7 @@
     // runs by itself (and starts over if the menu comes up before GO); finished in a room, your place and time
     let big = '', sub = '', btn = false;
     if (RACE.on) {
-      if (OFFMODE && !inRoom() && !RACE.go && !G.paused && !ORACE.fin) RACE.go = Date.now() + 4300;
+      if (lapRace() && !inRoom() && !RACE.go && !G.paused && !ORACE.fin) RACE.go = Date.now() + 4300;
       const left = RACE.go ? RACE.go - raceNow() : Infinity, host = inRoom() && ONLINE.net.isHost;
       if (OFFMODE && inRoom() && ORACE.fin && (ORACE.finT > 0 || host)) {
         big = 'FINISHED · P' + offStandings().place; btn = host;
@@ -2922,7 +3085,7 @@
         big = inRoom() ? 'ON THE GRID' : '';
         sub = host ? 'Start the race when everyone\'s here (or Esc → Online) - you can rev meanwhile' : inRoom() ? 'Waiting for the host to start the race - you can rev meanwhile' : '';
         btn = host;
-      } else if (left > 3000) { big = 'GET READY'; sub = OFFMODE ? W.track.B.name + ' · ' + (UNIMODE ? Math.round(W.track.L) + ' m' : (W.track.L / 1000).toFixed(1) + ' km') + ' · ' + OFF_LAPS + (OFF_LAPS > 1 ? ' laps' : ' lap') : 'The race starts in a moment'; }
+      } else if (left > 3000) { big = 'GET READY'; sub = lapRace() ? courseText() + ' · ' + raceLaps() + (raceLaps() > 1 ? ' laps' : ' lap') + (cpuOn() ? ' · against the CPU (' + CPUM.LEVELS[cpuLevel()].name + ')' : '') : 'The race starts in a moment'; }
       else if (left > 0) big = String(Math.ceil(left / 1000));
       else if (RACE.goT > 0) big = 'GO!';
     }
@@ -2945,7 +3108,7 @@
     RACE.boardT -= dt;
     if (RACE.boardT > 0) return;
     RACE.boardT = 0.2;
-    if (OFFMODE) { offBoard(); return; }
+    if (lapRace()) { offBoard(); return; }
     $('nbPts').textContent = Math.round(RACE.pts).toLocaleString();
     const mul = $('nbMul');
     mul.textContent = RACE.road ? '×' + RACE.streak.toFixed(1) : '×' + OFF_RATE;
@@ -2965,7 +3128,10 @@
   // car; in a room it's everyone in the host's car, placed by laps and ground covered, then by finishing time
   const OFF_LAPS = OFFMODE ? GM.cfg().laps : 0, OFF_CODE = OFFMODE ? GM.code(GM.cfg()) : '';
   const ORACE = { on: false, t0: 0, dist: 0, debt: 0, prevS: null, lap: 0, lapT0: 0, laps: [], fin: 0, finT: 0, wrongT: 0, place: 0, goAt: null };
-  const offKey = () => OFF_CODE + '|' + TKEY;
+  const offKey = () => (OFFMODE ? OFF_CODE : S.map + 'x' + raceLaps()) + '|' + TKEY;
+  // (racing the CPU on one of the other courses: as many laps as you've picked)
+  const raceLaps = () => (OFFMODE ? OFF_LAPS : clamp(S.cpuLaps | 0 || 2, 1, 10));
+  const courseText = () => (OFFMODE ? W.track.B.name : MAP_NAMES[S.map]) + ' · ' + (CRS_T.L < 1000 ? Math.round(CRS_T.L) + ' m' : (CRS_T.L / 1000).toFixed(1) + ' km');
   const offCfgNow = () => (S.map === 'offroad' ? W.offroad : W.offNormalize(S.offCfg || null));
   // (a mode's track as it stands - the one loaded, or the settings it'll be generated from - and its code)
   const modeCode = (map) => (GMODES[map] ? GMODES[map].code(map === S.map ? GMODES[map].cfg() : GMODES[map].norm(S[GMODES[map].key] || null)) : null);
@@ -2999,8 +3165,8 @@
       ORACE.wrongT = veh.vx * RACE.tx + veh.vz * RACE.tz < -2 ? ORACE.wrongT + dt : 0;
       while (!ORACE.fin && ORACE.dist >= (ORACE.lap + 1) * L) {
         const t = veh.time - ORACE.lapT0; ORACE.laps.push(t); ORACE.lap++; ORACE.lapT0 = veh.time;
-        if (ORACE.lap >= OFF_LAPS) offFinish();
-        else { const b = Math.min(...ORACE.laps); hud.toast(`Lap ${ORACE.lap}: ${lapFmt(t)}${ORACE.lap > 1 && t <= b ? ' · fastest yet' : ''} - lap ${ORACE.lap + 1} of ${OFF_LAPS}`, 3); }
+        if (ORACE.lap >= raceLaps()) offFinish();
+        else { const b = Math.min(...ORACE.laps); hud.toast(`Lap ${ORACE.lap}: ${lapFmt(t)}${ORACE.lap > 1 && t <= b ? ' · fastest yet' : ''} - lap ${ORACE.lap + 1} of ${raceLaps()}`, 3); }
       }
     }
     RACE.pts = offPub();
@@ -3021,12 +3187,12 @@
   // (racing alone, at the flag: the time, every lap, the personal best - and what next)
   function offResults(isPB, prev, best) {
     const d = prev ? ORACE.fin - prev.t : 0;
-    $('raceRes').querySelector('h2').innerHTML = UNIMODE ? 'UNICYCLE <span>RACE</span>' : 'OFFROAD <span>RACE</span>';
-    $('rrBody').innerHTML = `<div class="rrTime">${lapFmt(ORACE.fin)}</div>
+    $('raceRes').querySelector('h2').innerHTML = CPU.g ? cpuVerdict()[0] : UNIMODE ? 'UNICYCLE <span>RACE</span>' : 'OFFROAD <span>RACE</span>';
+    $('rrBody').innerHTML = `${CPU.g ? `<div class="rrSub ${cpuVerdict()[2] ? 'pb' : ''}">${cpuVerdict()[1]}</div>` : ''}<div class="rrTime">${lapFmt(ORACE.fin)}</div>
       <div class="rrSub ${isPB ? 'pb' : ''}">${isPB ? (prev ? 'New personal best · was ' + lapFmt(prev.t) : 'Your first time round this course') : 'Personal best ' + lapFmt(prev.t) + ' · ' + (d >= 0 ? '+' : '') + d.toFixed(2)}</div>
       <div class="rrLaps">${ORACE.laps.map((t, k) => `<div class="${t === best ? 'best' : ''}"><span>Lap ${k + 1}</span><span>${lapFmt(t)}</span></div>`).join('')}</div>
-      <div class="rrMeta">${esc(W.track.B.name)} · ${UNIMODE ? Math.round(W.track.L) + ' m' : (W.track.L / 1000).toFixed(1) + ' km'} × ${OFF_LAPS} · ${esc(carLabel(S.car, optOf()))}<br>Course code <b>${OFF_CODE}</b> - share it to race the same course</div>
-      <div class="rrBtns"><button class="btn small" data-a="again">Race again</button><button class="btn small" data-a="new">New course</button><button class="btn small ghost" data-a="set">Change settings</button><button class="btn small ghost" data-a="roam">Free roam</button></div>`;
+      <div class="rrMeta">${esc(courseText())} × ${raceLaps()} · ${esc(carLabel(S.car, optOf()))}${OFFMODE ? `<br>Course code <b>${OFF_CODE}</b> - share it to race the same course` : ''}</div>
+      <div class="rrBtns"><button class="btn small" data-a="again">Race again</button>${OFFMODE ? '<button class="btn small" data-a="new">New course</button>' : ''}<button class="btn small ghost" data-a="set">Change settings</button><button class="btn small ghost" data-a="roam">Free roam</button></div>`;
     for (const b of $('rrBody').querySelectorAll('button')) b.addEventListener('click', () => offAction(b.dataset.a));
     $('raceRes').classList.remove('hidden');
     G.paused = true;
@@ -3038,7 +3204,7 @@
     if (a === 'again') offRestart();
     else if (a === 'new') offApply(Object.assign({}, GM.cfg(), { seed: offSeed() }), S.map);
     else if (a === 'set') { curTab = 'Modes'; openMenu(true); }
-    else if (a === 'roam') offLeave();
+    else if (a === 'roam') { if (OFFMODE) offLeave(); else { cpuSet('off'); G.paused = G.menu; } }
   }
   // back on the grid, the clock reset, the countdown again (racing alone - a room's host starts it for everyone)
   function offRestart() {
@@ -3046,6 +3212,7 @@
     offReset(); putCar(gridSpot(0));
     RACE.i = -1; RACE.prevS = null; RACE.hold = null; RACE.go = 0; RACE.resetT = -1e9;
     G.paused = G.menu || !G.started;
+    cpuPlace();
   }
   // (a track to race: these settings for that mode - the room follows its host onto it. A unicycle race puts everyone on
   // a unicycle, the version it's set up with)
@@ -3067,18 +3234,18 @@
     location.reload();
   }
   function offBoard() {
-    const L = CRS_T.L, t = ORACE.fin || (ORACE.on ? veh.time - ORACE.t0 : 0), { list, place } = offStandings(), multi = inRoom() && list.length > 1;
+    const L = CRS_T.L, t = ORACE.fin || (ORACE.on ? veh.time - ORACE.t0 : 0), { list, place } = offStandings(), multi = list.length > 1;
     $('nbPts').textContent = multi ? 'P' + place + ' / ' + list.length : lapFmt(t);
-    const mul = $('nbMul'); mul.textContent = ORACE.fin ? 'FINISHED' : 'LAP ' + Math.min(OFF_LAPS, ORACE.lap + 1) + '/' + OFF_LAPS; mul.className = '';
+    const mul = $('nbMul'); mul.textContent = ORACE.fin ? 'FINISHED' : 'LAP ' + Math.min(raceLaps(), ORACE.lap + 1) + '/' + raceLaps(); mul.className = '';
     const st = $('nbSt'), last = ORACE.laps[ORACE.laps.length - 1], best = ORACE.laps.length ? Math.min(...ORACE.laps) : 0, pb = S.offPB && S.offPB[offKey()];
     let msg, cls = '';
     if (ORACE.on && !ORACE.fin && ORACE.wrongT > 1) { msg = 'Wrong way!'; cls = 'hay'; }
     else if (RACE.flashT > 0) { msg = RACE.flash; cls = 'hay'; }
     else if (multi) msg = lapFmt(t) + (last ? ' · last lap ' + lapFmt(last) : '');
-    else msg = last ? 'Last ' + lapFmt(last) + ' · best ' + lapFmt(best) : pb ? 'Your best here ' + lapFmt(pb.t) : W.track.B.name + ' · ' + (UNIMODE ? Math.round(L) + ' m' : (L / 1000).toFixed(1) + ' km');
+    else msg = last ? 'Last ' + lapFmt(last) + ' · best ' + lapFmt(best) : pb ? 'Your best here ' + lapFmt(pb.t) : courseText();
     st.textContent = msg; st.className = cls;
     $('nbList').innerHTML = multi
-      ? list.map((e, k) => `<div class="${e.me ? 'me' : ''}"><span>${k + 1}. ${esc(e.n)}</span><span>${e.p < 0 ? lapFmt(-e.p / 100) : 'Lap ' + Math.min(OFF_LAPS, Math.floor(Math.max(0, e.p) / L) + 1)}</span></div>`).join('')
+      ? list.map((e, k) => `<div class="${e.me ? 'me' : ''}"><span>${k + 1}. ${esc(e.n)}</span><span>${e.p < 0 ? lapFmt(-e.p / 100) : 'Lap ' + Math.min(raceLaps(), Math.floor(Math.max(0, e.p) / L) + 1)}</span></div>`).join('')
       : inRoom() ? '<div><span>Waiting for friends…</span></div>'
         : ORACE.laps.map((x, k) => `<div class="${x === best ? 'me' : ''}"><span>Lap ${k + 1}</span><span>${lapFmt(x)}</span></div>`).slice(-5).join('')
           + (pb ? `<div><span>Personal best</span><span>${lapFmt(pb.t)}</span></div>` : '');
@@ -3086,7 +3253,7 @@
 
   // ---- Game modes: Offroad Racing's settings - the Modes tab, and the title's Game modes. Changes are a draft till you
   // generate a course from them
-  const MODE_D = { d: W.offNormalize(S.offDraft || S.offCfg || null), mode: GMODES[S.map] ? S.map : S.modeTab === 'uni' ? 'uni' : 'offroad' };
+  const MODE_D = { d: W.offNormalize(S.offDraft || S.offCfg || null), mode: S.modeTab === 'cpu' ? 'cpu' : GMODES[S.map] ? S.map : S.modeTab === 'uni' ? 'uni' : 'offroad' };
   const UNI_D = { d: W.uniNormalize(S.uniDraft || S.uniCfg || null) };
   // (a course code typed in: either kind - it takes you to its mode)
   const parseAnyCode = (t) => { const c = W.offParse(t); if (c) return [c, 'offroad']; const u = W.uniParse(t); return u ? [u, 'uni'] : null; };
@@ -3099,7 +3266,8 @@
   };
   const BIOME_CARS = { dunes: ['buggy', 'trophy', 'atv', 'monster'], forest: ['rally', 'trophy', 'atv', 'buggy'], desert: ['trophy', 'buggy', 'atv', 'ram'], mud: ['monster', 'tank', 'trophy', 'diesel'], mountain: ['rally', 'trophy', 'atv', 'ram'] };
   function renderModes(add) {
-    add(row('Game mode', '', seg([['offroad', 'Offroad Racing'], ['uni', 'Unicycle Racing']], MODE_D.mode, (v) => { MODE_D.mode = v; S.modeTab = v; renderModesOverlay(); })));
+    add(row('Game mode', '', seg([['offroad', 'Offroad Racing'], ['uni', 'Unicycle Racing'], ['cpu', 'Race the CPU']], MODE_D.mode, (v) => { MODE_D.mode = v; S.modeTab = v; renderModesOverlay(); })));
+    if (MODE_D.mode === 'cpu') { renderCpuModes(add); return; }
     if (MODE_D.mode === 'uni') { renderUniModes(add); return; }
     const D = MODE_D.d, guest = inRoom() && !ONLINE.net.isHost;
     const set = (k) => (v) => { D[k] = v; S.offDraft = Object.assign({}, D); renderModesOverlay(); };
@@ -3133,6 +3301,7 @@
     add(row('Setup', 'Power, weight, grip, gearing, suspension... on the Fun tab, saved for this car' + (inRoom() ? ' - the room races your tune' : ''), tuneB));
     add(row('Air assist', 'Over the jumps and brows: it eases the gas or brake in the air and nudges the car level for the slope it\'ll land on, like a seasoned driver - Off and you fly it yourself',
       seg([[true, 'On'], [false, 'Off']], S.airAssist !== false, (v) => { S.airAssist = v; renderModesOverlay(); })));
+    cpuRows(add);
     add(el('<div class="sect">Race</div>'));
     const go = el('<button class="btn">Generate a new course &amp; race</button>');
     go.addEventListener('click', () => offApply(Object.assign({}, D, { seed: offSeed() }), 'offroad'));
@@ -3184,6 +3353,7 @@
     add(row('Berms', 'Flat turns, or banked bowls - ride up into them and they carry you round faster (Steep: more so)', sg([['flat', 'Flat'], ['banked', 'Banked'], ['steep', 'Steep']], 'bank')));
     add(row('Air assist', 'Over the jumps: it keeps the unicycle level in the air for the landing - Off and you fly it yourself',
       seg([[true, 'On'], [false, 'Off']], S.airAssist !== false, (v) => { S.airAssist = v; renderModesOverlay(); })));
+    cpuRows(add);
     add(el('<div class="sect">Race</div>'));
     const go = el('<button class="btn">Generate a new track &amp; race</button>');
     go.addEventListener('click', () => offApply(Object.assign({}, D, { seed: offSeed() }), 'uni'));
@@ -3208,6 +3378,44 @@
     code.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') doLoad(); });
     const cw = el('<div style="display:flex;gap:8px;align-items:center"></div>'); cw.appendChild(code); cw.appendChild(load);
     add(row('Track code', 'Every track has one (on the results and here): type a friend\'s in to race the very same track', cw));
+  }
+  // ---- Race the CPU: the opponent, the course, and off you go
+  function renderCpuModes(add) {
+    add(row('<b style="font-size:16px;letter-spacing:0.06em;font-style:italic">RACE THE CPU</b>', 'An opponent to race offline, on any of the race courses or the drag strips. The computer drives a real car - the same '
+      + 'physics, tyres and ground as yours, with only the wheel and the pedals to work it - and it\'s solid: you can lean on each other.', el('<span></span>')));
+    if (inRoom()) { add(row('Online', 'You\'re in a room: the others in it are your opponents. Leave the room (the Online tab) to race the CPU', el('<span></span>'))); return; }
+    cpuRows(add);
+    add(el('<div class="sect">Course</div>'));
+    if (!CPU.pick) CPU.pick = CPU_MAPS.includes(S.map) ? S.map : 'rally';
+    const pick = CPU.pick;
+    add(row('Where', CPU_WHERE[pick], seg(CPU_MAPS.map((k) => [k, MAP_NAMES[k]]), pick, (v) => { CPU.pick = v; renderModesOverlay(); })));
+    if (!GMODES[pick] && !/drag/.test(pick)) add(row('Laps', '', seg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], S.cpuLaps, (v) => { S.cpuLaps = v; if (S.map === pick && cpuOn()) offRestart(); renderModesOverlay(); })));
+    add(el('<div class="sect">Race</div>'));
+    const go = el(`<button class="btn">${cpuLevel() ? 'Race the CPU · ' + CPUM.LEVELS[cpuLevel()].name : 'Race the CPU · Medium'}</button>`);
+    go.addEventListener('click', () => {
+      if (mapLocked()) return;
+      if (!cpuLevel()) S.cpu = 'medium';
+      saveS();
+      if (pick === S.map) { cpuSet(S.cpu); $('modes').classList.add('hidden'); openMenu(false); return; }
+      if (GMODES[pick]) { offApply(Object.assign({}, GMODES[pick].norm(S[GMODES[pick].draft] || S[GMODES[pick].key] || null), { seed: offSeed() }), pick); return; }
+      S.map = pick; saveS(); location.reload();
+    });
+    add(row('Go', pick === S.map ? 'You\'re on this map already: back to the start and race' : 'Loads the map, with the CPU waiting on the start', go));
+  }
+  // (who you're racing: on this page, and in the two game modes' own settings)
+  function cpuRows(add) {
+    if (inRoom()) return;
+    add(el('<div class="sect">CPU opponent</div>'));
+    const lv = cpuLevel();
+    add(row('Opponent', lv ? CPU_TXT[lv] : 'Nobody: you against the clock', seg([['off', 'Off'], ...Object.entries(CPUM.LEVELS).map(([k, l]) => [k, l.name])], lv || 'off', (v) => { cpuSet(v); renderModesOverlay(); })));
+    if (!lv || (UNIMODE && MODE_D.mode !== 'cpu') || MODE_D.mode === 'uni') return;
+    const sel = el('<select style="background:#1a1c21;border:1px solid var(--line);color:var(--txt);padding:7px 10px;font-size:13px;border-radius:3px;max-width:240px"></select>');
+    for (const [k, t] of [['same', 'The same as mine'], ['random', 'Surprise me'], ...['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => k !== 'unicycle').map((k) => [k, carLabel(k)])]) {
+      const o = document.createElement('option'); o.value = k; o.textContent = t; o.selected = k === (S.cpuCar || 'same'); sel.appendChild(o);
+    }
+    sel.addEventListener('keydown', (e) => e.stopPropagation());
+    sel.addEventListener('change', () => { S.cpuCar = sel.value; saveS(); cpuSet(S.cpu); renderModesOverlay(); });
+    add(row('It drives', S.cpuCar === 'same' || !S.cpuCar ? 'Your car, set up your way - so it comes down to the driving' : 'As it comes, on its own tyres', sel));
   }
   function renderModesOverlay() {
     if ($('modes').classList.contains('hidden')) return;
@@ -3299,7 +3507,8 @@
   // (back in the room you were in after a reload - a new car, the host's map)
   if (S.netRoom) onlineJoin(S.netRoom, true);
 
-  window.__hc = { veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
+  if (cpuOn()) cpuBuild();        // (while it's loading, so its paint and all are ready before the first frame)
+  window.__hc = { CPU, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
   Object.assign(window.__hc, { VEH, buildModel, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });
@@ -3323,6 +3532,7 @@
       arenaUpdate(dt);
       lapUpdate();
       raceUpdate(dt);
+      cpuTick(dt);
       flipHint(dt);
       effects(dt);
       rumble(dt);

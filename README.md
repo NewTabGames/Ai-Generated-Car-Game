@@ -92,7 +92,7 @@ Rolled over? Every vehicle flips back GTA-style: when it's on its roof or side a
 
 ## 🏁 Game Modes
 
-**Game modes** on the title screen (or Esc → Modes): **Offroad Racing** and **Unicycle Racing**.
+**Game modes** on the title screen (or Esc → Modes): **Offroad Racing**, **Unicycle Racing** and **Race the CPU**.
 
 ### Offroad Racing
 
@@ -119,6 +119,15 @@ BMX on one wheel: a new BMX-style track is generated for every race - its own wi
 - **How it's built:** a random shape is grown cell by cell on an uneven grid - out in arms more than filling in, never with a hole - and the track runs round its edge, so it winds back and forth but never crosses itself, and the bits of it side by side are always a cell apart. The corners are knocked off true, the longer straights get bends and S's put in them, and every corner is rounded into an arc (a hairpin where two meet, a few metres straight between turns that go opposite ways). The underside of the first row of cells is the start straight: the gate on the start hill's level top, the face down into it, the grandstands on whichever side is clear. The tighter turns get berms - the bigger the turn, the higher the bank - and the jumps go only where it runs straight (rollers on the gentlest bends too). If two bits of track come close enough for one's mound to reach onto the other, that layout's thrown away and another drawn. The berms are bowls - ride up the bank and it carries you round faster than a flat turn would (the steering lets you turn as tight as the bank holds you). The track's surface is exact (not the terrain's 2 m grid), so the lips and landings are as sharp as they're drawn.
 - **The race:** eight to a row behind the gate; it drops at GO. The board shows your time, lap and laps; Backspace puts you back on the track. **Air assist** (on by default) keeps the unicycle level in the air for the landing - turn it off to fly it yourself. Results and personal bests work as for Offroad Racing.
 - **Track codes** (e.g. `UNI-JSS2M1SW-39U` - the unicycle, size, length, laps, jumps, rhythm, berms, turns and seed) are on the results and in the Modes tab; the Modes tab takes either kind of code.
+
+### Race the CPU
+
+An opponent to race offline: on the rally stages, the mower tracks, a generated offroad course or BMX track, or side by side down either drag strip.
+
+- **Levels:** **Baby** (can barely drive: hits things, resets and reverses all the time), **Easy**, **Medium** (gets it wrong and reverses about once a race), **Hard**, **Impossible** (on the car's limit everywhere) and **God** (the same, in a car with 20% more grip and power than yours).
+- **It really drives:** its car is a second car on the full physics, worked with only the wheel and pedals. Below God it has nothing you haven't, and no level speeds up or slows down to stay with you. It's solid, too.
+- **Its car:** the same as yours with your tune, a surprise, or any one you pick (Unicycle Racing puts it on the same unicycle as you).
+- **Drag strips:** it stages in the other lane and goes on the same tree with a reaction time of its own; its time is on your slip.
 
 ---
 
@@ -210,6 +219,7 @@ Supports standard controllers (Xbox, PlayStation) and PC racing wheels (PXN, Log
 │   ├── game.js             # Core game loop, scene management, cameras, and menus
 │   ├── hud.js              # Gauges, tachometer, minimap, and telemetry HUD
 │   ├── input.js            # Keyboard, gamepad, and steering wheel input handling
+│   ├── cpu.js              # The CPU opponent: racing line, driving, mistakes, the drag strip
 │   ├── net.js              # Online rooms over Firebase (guest sign-in, Realtime Database), loaded only when you go online
 │   ├── vehicle.js          # Vehicle dynamics, suspension, engine torque curves, transmission
 │   ├── worldgen.js         # Procedural road network, elevation, terrain, the Monster Arena's jumps / crushable cars, the Mower Track, the rally stages and the windy mower course (closed-loop tracks), the Sand Dunes, Offroad Racing's generated courses, Unicycle Racing's BMX tracks

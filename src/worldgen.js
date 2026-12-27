@@ -1024,9 +1024,10 @@
     _uq.i = -1; _uq.d = 1e4;
     const list = T.grid.get((Math.floor(x / TRK_CELL) + 32768) * 65536 + (Math.floor(z / TRK_CELL) + 32768));
     if (!list) return field;
-    let nc = 0;
+    let nc = 0; const far = reach + T.L / T.n * 2 + 0.5, far2 = far * far;        // (further off than this at its start, a segment can't be in reach at all)
     for (let k = 0; k < list.length; k++) {
-      const i = list[k], j = i + 1 === T.n ? 0 : i + 1, ax = T.x[i], az = T.z[i], dx = T.x[j] - ax, dz = T.z[j] - az;
+      const i = list[k], ax = T.x[i], az = T.z[i]; if ((x - ax) * (x - ax) + (z - az) * (z - az) > far2) continue;
+      const j = i + 1 === T.n ? 0 : i + 1, dx = T.x[j] - ax, dz = T.z[j] - az;
       // (projected along the line's direction eased from one end of the segment to the other, not square to the segment:
       // the nearest point then slides smoothly round a bend instead of jumping ~0.5 m at each corner of the line on the
       // inside of it - which on the climb, a roller or a jump's face was a step of a few cm)
@@ -1038,7 +1039,7 @@
       // would take turns with it and the point would hop along the line)
       const over = t < 0 ? -t : t > 1 ? t - 1 : 0;
       t = t < 0 ? 0 : t > 1 ? 1 : t;
-      const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz), kd = d + over;
+      const px = ax + dx * t, pz = az + dz * t, d = Math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)), kd = d + over;
       if (d > reach) continue;
       // (kept in order of distance, the nearest UQN)
       let m;
