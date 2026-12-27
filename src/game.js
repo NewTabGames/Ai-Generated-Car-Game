@@ -105,7 +105,7 @@
       hint: 'Rally4: shift up (E) for DRIVE - front-wheel drive, a 1.2 turbo triple with 208 hp and a 5-speed sequential that flat-shifts (E / Q or the paddles). SPACE is the hydraulic handbrake for the hairpins. Its home is the gravel of the Rally Stage (and the Windy Rally Stage: Esc → Drive → Map).',
       info: 'A Rally4 hatch · front-wheel drive, a plated front diff · 1.2 L turbo triple on a 30 mm restrictor, 208 hp at 5,500, 290 Nm · 5-speed sequential dog box · long-travel dampers, hydraulic handbrake, roll cage · 195/65R15 gravel tyres · 1,240 kg with the crew · 0-60 ~6 s',
       trans: '5-speed sequential · FWD', tyres: 'Gravel rally tyres',
-      snd: { nEng: 1, cyl: 3, fmul: 1.25, deep: 0.05, loud: 0.45, open: 0, whK: 0.45, whPure: 1, whine: 0.9, rpmRef: 6600, race: 0.8, rough: 0.12, surge: 1 },
+      snd: { nEng: 1, cyl: 3, fmul: 1.25, deep: 0.05, loud: 0.45, open: 0, whK: 0.45, whPure: 1, whine: 0.9, rpmRef: 6600, race: 0.8, rough: 0.12, surge: 1, turbo: 1, tsz: 0.8 },
       optKey: 'rallyEng', optLabel: 'Class', options: [
         ['r4', 'Rally4', 'Front-wheel drive · a 1.2 turbo triple, 208 hp · 5-speed sequential · 1,240 kg · 0-60 ~6 s', 'B5 Blue'],
         ['r2', 'Rally2', 'Four-wheel drive · a 1.6 turbo four, 290 hp · 5-speed sequential · 1,390 kg · 0-60 ~4 s', 'White Knuckle'],
@@ -114,16 +114,16 @@
       eng: {
         r2: { hint: 'Rally2: shift up (E) for DRIVE - four-wheel drive, a 1.6 turbo four with 290 hp, a 5-speed sequential (E / Q or the paddles). SPACE is the hydraulic handbrake. Launch: hold SPACE, floor it, let go.',
           info: 'A Rally2 car · four-wheel drive with no centre diff, plated front and rear diffs · 1.6 L turbo four on a 32 mm restrictor, 290 hp at 5,500, 420 Nm · 5-speed sequential · long-travel dampers, hydraulic handbrake, roll cage · gravel tyres · 1,390 kg with the crew · 0-60 ~4 s',
-          trans: '5-speed sequential · 4WD', snd: { nEng: 1, cyl: 4, fmul: 1.3, deep: 0.05, loud: 0.55, open: 0, whK: 0.42, whPure: 1, whine: 1.0, rpmRef: 7000, race: 0.85, rough: 0.1, surge: 1 } },
+          trans: '5-speed sequential · 4WD', snd: { nEng: 1, cyl: 4, fmul: 1.3, deep: 0.05, loud: 0.55, open: 0, whK: 0.42, whPure: 1, whine: 1.0, rpmRef: 7000, race: 0.85, rough: 0.1, surge: 1, turbo: 1, tsz: 0.9 } },
         gb: { hint: 'Group B: shift up (E) for DRIVE - mid-engined, four-wheel drive, ~530 hp from a twin-charged 1.8. The turbo takes a moment to wake up, then it goes; the anti-lag bangs on every lift. Launch: hold SPACE, floor it, let go. Traction control Off is the real thing.',
           info: 'A 1986 Group B car · the engine behind the seats, four-wheel drive with a rear-biased centre diff · twin-charged 1.8 L four, ~530 hp at 8,000, 490 Nm, big turbo lag, anti-lag · 5-speed · a huge wing · gravel tyres · 1,150 kg with the crew · 0-60 ~3 s',
-          trans: '5-speed · 4WD', snd: { nEng: 1, cyl: 4, fmul: 1.15, deep: 0.1, loud: 0.8, open: 0, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 8400, race: 1, rough: 0.12, surge: 1 } },
+          trans: '5-speed · 4WD', snd: { nEng: 1, cyl: 4, fmul: 1.15, deep: 0.1, loud: 0.8, open: 0, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 8400, race: 1, rough: 0.12, surge: 1, turbo: 1, tsz: 1.15 } },
       } },
     couch: { btn: 'COUCH CAR', sub: '850 hp turbo four · 190 mph sofa', paint: 'Saddle', tc: 2, cam: [0.75, 0.85],
       hint: 'Couch Car: shift up (E) for DRIVE and floor it - an 850 hp turbo four out in the open beside you and a 5-speed sequential (E / Q or the paddles). The turbo needs a moment to spool: hold SPACE, floor it and let go for a launch-control start. Traction control is on Track, and wheelie bars keep the front down - and on its short wheelbase it is twitchy at speed.',
       info: 'Half a leather sofa on a tube chassis, the other half cut away for the engine · 1.6 L turbo four built like a drag engine, ~850 hp on 40 psi and E85, a big single turbo over its headers · 5-speed sequential with a quickshifter, locked diff · R-compound tyres in the softest compound, sticky from cold - small 10 in fronts, wide 13.5 in rears · wheelie bars · 520 kg with the driver · 0-60 ~2.4 s, ~190 mph',
       trans: '5-speed sequential · quickshifter', tyres: 'R-compound 10 / 13 in',
-      snd: { nEng: 1, cyl: 4, fmul: 1.3, deep: 0.15, loud: 0.5, open: 1, whK: 0.42, whPure: 1, whine: 1.4, rpmRef: 8300, race: 1, rough: 0.15, surge: 1 } },
+      snd: { nEng: 1, cyl: 4, fmul: 1.3, deep: 0.15, loud: 0.5, open: 1, whK: 0.42, whPure: 1, whine: 1.4, rpmRef: 8300, race: 1, rough: 0.15, surge: 1, turbo: 1, tsz: 1.35 } },
     eggrod: { btn: 'EGG ROD', sub: '350 small-block hot rod · 142 mph', paint: 'White Knuckle', cam: [0.95, 0.95],
       hint: 'Egg Rod: shift up (E) for DRIVE and floor it - a 350 small-block behind the egg, a 3-speed automatic, fat rear tyres and a big wing. No stability control on a hot rod: ease into the throttle out of a turn.',
       info: 'The Mork & Mindy egg car as a hot rod · 350 cu in small-block V8, ~360 hp · TH350 3-speed automatic, posi rear · street tyres on copper wheels, a rear wing · 1,450 kg · 0-60 ~4.4 s, ~142 mph',
@@ -143,7 +143,7 @@
       hint: 'Nissan GTR: shift up (E) for DRIVE - a 565 hp twin-turbo V6, a 6-speed dual-clutch (E / Q or the paddles to shift yourself) and all-wheel drive. Launch control: hold SPACE, floor it, let go.',
       info: 'Nissan GT-R (R35) in a Liberty Walk widebody · VR38DETT 3.8 L twin-turbo V6, 565 hp at 6,800, 467 lb-ft · GR6 6-speed dual-clutch · ATTESA E-TS all-wheel drive, rear-biased · 1,752 kg · 0-60 ~3.5 s floored, ~196 mph',
       trans: '6-speed dual-clutch · AWD', tyres: 'Summer tyres',
-      snd: { nEng: 1, cyl: 6, fmul: 1.2, deep: 0, loud: 0.15, open: 0, whK: 0.55, whPure: 1, whine: 0.7, rpmRef: 7000, race: 0.35, rough: 0.05 } },
+      snd: { nEng: 1, cyl: 6, fmul: 1.2, deep: 0, loud: 0.15, open: 0, whK: 0.55, whPure: 1, whine: 0.7, rpmRef: 7000, race: 0.35, rough: 0.05, turbo: 1, tsz: 0.9, tn: 2, bov: 1 } },
     mini: { btn: 'MINI DOOKIE', sub: '15 kW electric city pod · 55 mph', paint: 'Bronze Yellow', cam: [0.8, 1.0],
       hint: 'Mini Dookie: shift up (E) for DRIVE - an electric one-seat city pod: 20 hp, one gear, 55 mph and in no hurry getting there. Silent at a standstill; lift off and it regenerates.',
       info: 'The game\'s Pamingo Mini (the Fiat Pongo concept) · 15 kW / 60 Nm electric motor, a single 9:1 reduction · 145/70R15 eco tyres · 670 kg · ~55 mph',
@@ -157,7 +157,7 @@
         hint: 'Mini Dookie (0.9 TwinAir): shift up (E) for DRIVE - Fiat\'s little turbo two-cylinder under the rear floor, 85 hp, and a 5-speed automated manual (E / Q to shift yourself) that takes its time over every shift. ~105 mph.',
         info: 'The game\'s Pamingo Mini with a petrol engine: the Fiat 0.9 TwinAir turbo two-cylinder, 85 hp at 5,500, 145 Nm at 1,900, mounted across under the rear floor behind the seat · 5-speed automated manual (a robot works the clutch) · 145/70R15 eco tyres · 670 kg · 0-60 ~7 s, ~105 mph',
         trans: '5-speed automated manual',
-        snd: { nEng: 1, cyl: 2, vt: 180, fmul: 1.35, deep: 0, loud: 0.1, open: 0, whK: 0.5, whPure: 1, whine: 0.45, rpmRef: 6000, race: 0.1, rough: 0.2 } } } },
+        snd: { nEng: 1, cyl: 2, vt: 180, fmul: 1.35, deep: 0, loud: 0.1, open: 0, whK: 0.5, whPure: 1, whine: 0.45, rpmRef: 6000, race: 0.1, rough: 0.2, turbo: 1, tsz: 0.75, bov: 1 } } } },
     potty: { btn: 'PORTA POTTY', sub: '22 hp V-twin toilet · 45 mph', paint: 'Potty Blue', cam: [0.75, 1.25],
       hint: 'Porta Potty: shift up (E) for DRIVE and floor it - a 22 hp V-twin under the throne, 45 mph flat out. The centre of gravity is at hip height on a 1 m track: take a turn quickly and over it goes (once it has stopped, steer left or right to flip it back).',
       info: 'A portable toilet (PolyJohn PJP3-type, 2.3 m tall) on a go-kart frame, the door open · 670 cc V-twin, 22 hp, under the seat · torque-converter drive · 10 in wheels · 290 kg with the driver · ~45 mph · tips over at ~0.75 g',
@@ -176,7 +176,7 @@
         hint: 'Turbo Scooter 3000 (Turbo Hayabusa): shift up (E) for DRIVE and floor it - a Hayabusa four with a turbo bolted where the rear shell was, ~260 hp, the bike\'s 6-speed on a quickshifter (E / Q or the paddles). Wheelie control holds the front down; the outriggers catch it in a hard turn. ~150 mph on 10 in wheels.',
         info: 'The mobility scooter with its rear shell thrown away for a Suzuki Hayabusa 1,340 cc inline-four and a turbo on ~10 psi: ~260 hp at 10,000, 206 Nm at 7,500 · the bike\'s 6-speed with a quickshifter, chain to the rear axle · wide-track kit, side stabiliser wheels, anti-tip wheels · soft 10 in tyres · 250 kg with the rider · 0-60 ~4.2 s, ~150 mph',
         trans: '6-speed sequential · quickshifter',
-        snd: { nEng: 1, cyl: 4, fmul: 1.5, deep: 0, loud: 0.5, open: 1, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 11000, race: 0.85, rough: 0.07, surge: 1 } } } },
+        snd: { nEng: 1, cyl: 4, fmul: 1.5, deep: 0, loud: 0.5, open: 1, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 11000, race: 0.85, rough: 0.07, surge: 1, turbo: 1, tsz: 1 } } } },
     razor: { btn: 'RAZORS EDGE', sub: '110 kW electric glass wedge · 142 mph', paint: 'Go Mango', cam: [1.0, 0.95],
       hint: 'Razors Edge: shift up (E) for DRIVE - a golf cart under a wedge of smoked glass, 110 kW electric, ~142 mph. The paint colour is its neon (Esc → Drive → Paint).',
       info: 'The game\'s Halloween special after the Lo Res Car: a golf-cart chassis under a faceted body of smoked glass edged in neon, a graveyard on its flanks · 110 kW / 250 Nm electric motor, a single 4.95:1 reduction · 18 x 8.50-8 cart tyres · 530 kg · 0-60 ~4.4 s, ~142 mph',
@@ -248,7 +248,7 @@
         turbo: { hint: 'Turbo drag bagger: shift up (E) for DRIVE - a turbocharged V-twin, ~400 hp, a stretched swingarm and wheelie control to keep the front down. It launches on boost; hold on. 0-60 in ~3.1 s, ~180 mph.',
           info: 'A turbo drag bagger: the V-twin with a turbo hung off the right side on 16 psi, ~400 hp and 280 lb-ft · a stretched swingarm (1.85 m wheelbase), a drag slick on the back, wheelie control · ~430 kg with the rider · 0-60 ~3.1 s, ~180 mph',
           trans: '6-speed · air shifter', tyres: 'Touring front · drag slick rear',
-          snd: { nEng: 1, cyl: 2, vt: 45, fmul: 1.25, deep: 0.3, loud: 0.85, open: 1, whK: 0.5, whPure: 1, whine: 1.1, rpmRef: 6800, race: 0.7, rough: 0.35 } },
+          snd: { nEng: 1, cyl: 2, vt: 45, fmul: 1.25, deep: 0.3, loud: 0.85, open: 1, whK: 0.5, whPure: 1, whine: 1.1, rpmRef: 6800, race: 0.7, rough: 0.35, turbo: 1, tsz: 1, bov: 1 } },
       } },
     tank: { btn: 'MAIN BATTLE TANK', sub: 'A 62 t Abrams-type tank · 1,500 hp gas turbine · steers on its tracks, pivots in place · the turret follows where you look · governed, ungoverned and a 3,000 hp hot rod', paint: 'Sand', tc: 3, cam: [2.1, 2.0],
       hint: 'Main battle tank (governed): shift up (E) for DRIVE - a 1,500 hp gas turbine, 42 mph. It steers on its tracks: steer and one track runs faster than the other; at a stop in NEUTRAL it pivots on the spot. The turret and gun follow the camera - drag the mouse to look round (the view button puts the camera back behind). No shooting.',
@@ -320,13 +320,13 @@
         turbo: { hint: 'ATV (turbo drag quad): shift up (E) for DRIVE - the 450 turbocharged on race fuel, ~140 hp, a swingarm stretched 10 in with a wheelie bar, drag slicks: 0-60 in ~3.6 s, ~117 mph. Hold SPACE to stage it on the boost. The slicks are hopeless in the dirt - fit the sand paddles (Esc → Drive) for that. Traction control starts on Street.',
           info: 'A turbo drag quad: the 450 single with a turbo on race fuel, ~140 hp at 9,500, 78 lb-ft · 5-speed with an air shifter · the swingarm stretched 10 in, a wheelie bar, lowered · 21x7-10 front, 21x11-8 drag slicks · ~205 kg + the rider · 0-60 ~3.6 s, 1/4 mile ~11.5 s, ~117 mph',
           trans: '5-speed · air shifter', tyres: 'Knobby fronts · drag slick rears',
-          snd: { nEng: 1, cyl: 1, fmul: 1.2, deep: 0.15, loud: 0.8, open: 1, whK: 0.19, whPure: 1, whine: 1.3, rpmRef: 10500, race: 1, rough: 0.3, turbo: 1, surge: 1 } },
+          snd: { nEng: 1, cyl: 1, fmul: 1.2, deep: 0.15, loud: 0.8, open: 1, whK: 0.19, whPure: 1, whine: 1.3, rpmRef: 10500, race: 1, rough: 0.3, turbo: 1, surge: 1, tsz: 0.85 } },
       } },
     diesel: { btn: 'DIESEL DUALLY', sub: 'A 2nd-gen one-ton Quad Cab dually · 5.9 inline-six turbo diesel · stock, a built street truck or the pulling truck - black smoke out of the stack', paint: 'Patriot Blue', tc: 0, cam: [1.25, 1.3], road: true,
       hint: 'Diesel Dually (stock 5.9): shift up (E) for DRIVE - the inline-six turbo diesel, 235 hp and 460 lb-ft through a 4-speed automatic, ~3,300 kg on duals. It pulls from nothing and runs out of breath at 3,000; floor it from low revs and it puffs smoke until the turbo spools. 0-60 ~13 s, governed at 100 mph.',
       info: 'A 2nd-gen (1998-2002) one-ton Quad Cab long bed 4x4 dually: the big-rig hood, the crosshair grille, cab lights, towing mirrors, an 8 ft box between the dually fenders · 5.9 L inline-six turbo diesel (24-valve), 235 hp at 2,700, 460 lb-ft at 1,600 · 4-speed automatic, 4.10 axles, 2-Hi · LT235/85R16s, duals at the back, on polished 16 in wheels · 6.34 m long, 3.92 m wheelbase · ~3,300 kg · 0-60 ~13 s, 100 mph governed',
       trans: '4-speed auto · 2WD', tyres: 'LT highway · duals', soot: 0.35,
-      snd: { nEng: 1, cyl: 6, fmul: 0.82, deep: 0.45, loud: 0.45, open: 0.2, whK: 0.19, whPure: 1, whine: 0.9, rpmRef: 3200, race: 0.15, rough: 0.2, turbo: 1, diesel: 1 },
+      snd: { nEng: 1, cyl: 6, fmul: 0.82, deep: 0.45, loud: 0.45, open: 0.2, whK: 0.19, whPure: 1, whine: 0.9, rpmRef: 3200, race: 0.15, rough: 0.2, turbo: 1, diesel: 1, tsz: 1.15 },
       optKey: 'dieselEng', optLabel: 'Version', options: [
         ['stock', 'Stock 5.9', 'The 5.9 inline-six turbo diesel, 235 hp / 460 lb-ft · 4-speed auto · 0-60 ~13 s · 100 mph governed'],
         ['built', 'Built street truck', 'Compound turbos, injectors and a tune, ~650 hp / 1,250 lb-ft · built transmission · twin stacks in the bed, black smoke · 0-60 ~6.8 s · ~135 mph', undefined, 1],
@@ -336,11 +336,11 @@
         built: { hint: 'Diesel Dually (built street truck): shift up (E) for DRIVE - compound turbos, injectors and a tune, ~650 hp and 1,250 lb-ft, rear drive on duals: it rolls black smoke out of the twin bed stacks every time you floor it, and spins the duals if you let it. 0-60 ~6.8 s, ~135 mph. Stability control starts on Sport.',
           info: 'The dually built for the street: the 5.9 with compound turbos (~60 psi), big injectors and a tune - ~650 hp at 3,600, 1,250 lb-ft at 2,400 · a built 4-speed automatic and converter, 3.54 axles, 2WD · twin 6 in stacks in the bed · ~3,270 kg · 0-60 ~6.8 s, ~135 mph',
           trans: '4-speed auto (built) · 2WD', soot: 1.0,
-          snd: { nEng: 1, cyl: 6, fmul: 0.78, deep: 0.6, loud: 0.75, open: 0.8, whK: 0.19, whPure: 1, whine: 1.5, rpmRef: 3800, race: 0.45, rough: 0.25, turbo: 1, diesel: 0.85, surge: 1 } },
+          snd: { nEng: 1, cyl: 6, fmul: 0.78, deep: 0.6, loud: 0.75, open: 0.8, whK: 0.19, whPure: 1, whine: 1.5, rpmRef: 3800, race: 0.45, rough: 0.25, turbo: 1, diesel: 0.85, surge: 1, tsz: 1.4, tn: 3 } },
         pull: { hint: 'Diesel Dually (pulling truck): shift up (E) for DRIVE - a billet-head 5.9 on triple turbos, ~1,600 hp and 2,400 lb-ft to 5,000 rpm, locked in 4WD - and a stack through the hood that rolls coal. 0-60 ~4.4 s, ~160 mph. Try the Dirt Drag strip. Stability control starts on Sport.',
           info: 'A street-diesel-class pulling truck: a billet-head 5.9 on triple turbos (~110 psi), ~1,600 hp at 4,200, 2,400 lb-ft at 3,400, to 5,000 rpm · a built 4-speed automatic, locked 4WD · a 5 in stack straight up through the (primer-grey) hood, the hitch · ~3,350 kg · 0-60 ~4.4 s, ~160 mph',
           trans: '4-speed auto (built) · 4WD', soot: 1.7,
-          snd: { nEng: 1, cyl: 6, fmul: 0.74, deep: 0.8, loud: 1, open: 1, whK: 0.19, whPure: 1, whine: 2.1, rpmRef: 5000, race: 0.75, rough: 0.3, turbo: 1, diesel: 0.7, surge: 1 } },
+          snd: { nEng: 1, cyl: 6, fmul: 0.74, deep: 0.8, loud: 1, open: 1, whK: 0.19, whPure: 1, whine: 2.1, rpmRef: 5000, race: 0.75, rough: 0.3, turbo: 1, diesel: 0.7, surge: 1, tsz: 2, tn: 3 } },
       } },
     prius: { btn: 'TOYOTA PRIUS', sub: 'The 2nd-gen (2004-09) hybrid liftback · a 1.5 L Atkinson four and an electric motor, 110 hp together · power-split eCVT · front-wheel drive', paint: 'Magnetic Gray', tc: 0, cam: [1.0, 1.02], road: true,
       hint: 'Toyota Prius: shift up (E) for DRIVE - the electric motor pulls it away on its own torque while the 1.5 L four starts up, then the engine drones at ~5,000 rpm floored as the speed comes up under it (no gears: the power-split drive is a CVT). 0-60 in ~10 s, governed at 104 mph. Low-rolling-resistance tyres: brake early, it lets go gently.',
@@ -351,7 +351,7 @@
       hint: '67: shift up (E) for DRIVE - a 6.7 L twin-turbo V8 behind the seats, 670 hp and 670 lb-ft through a 7-speed dual-clutch to the back wheels: 0-60 in ~3 s. Launch control: hold SPACE, floor it, let go. The numerals are no shape for the wind - it tops out near 185 mph. Stability control is on (Street).',
       info: 'A custom supercar whose body is the numerals 6 and 7, side on - the 6 over the front wheels, its counter a black oval in the flank, its hook curling back into the roof; the 7\'s bar the rest of the roof, its stroke slanting down ahead of the rear wheels - satin silver over a carbon chassis, a smoked canopy between the numerals, a wing on two pairs of stalks · 6.7 L twin-turbo V8, 670 hp from 5,250 to 6,400, 670 lb-ft from 3,000 · 7-speed dual-clutch, rear drive · 20 in black ten-spokes round red calipers · ~1,670 kg · 0-60 ~3.1 s, ~185 mph',
       trans: '7-speed dual-clutch · RWD', tyres: '275/40ZR20 performance',
-      snd: { nEng: 1, cyl: 8, fmul: 0.95, deep: 0.35, loud: 0.85, open: 0.6, whK: 0.19, whPure: 1, whine: 1.3, rpmRef: 7200, race: 0.6, rough: 0.1, turbo: 1, surge: 1 } },
+      snd: { nEng: 1, cyl: 8, fmul: 0.95, deep: 0.35, loud: 0.85, open: 0.6, whK: 0.19, whPure: 1, whine: 1.3, rpmRef: 7200, race: 0.6, rough: 0.1, turbo: 1, surge: 1, tsz: 1.1, tn: 2 } },
     silverbullet: { btn: 'SILVER BULLET', sub: 'Sunbeam\'s 1930 land-speed car · a 24 L V12 with two superchargers, ~960 hp · built to beat 231 mph', paint: 'Racing Silver', tc: 2, map: 'straight', cam: [1.35, 0.95],
       hint: 'Silver Bullet: shift up (E) for DRIVE - a 24 L V12 with two superchargers, ~960 hp, three gears, on 37 in tyres no wider than a hand. Built in 1930 to beat 231 mph; its blowers never ran right and it managed 186 at Daytona - here the engine runs as designed, ~230 mph. Give it room, keep the wheel still (it steers like a ship) and brake early.',
       info: 'Sunbeam\'s 1930 land-speed car for Kaye Don: a long silver cigar with a pointed nose, the wheels out in the wind behind aluminium discs, a fairing down each side between them, the cockpit far back, two tall fins on the tail · 24 L V12 with two superchargers, ~960 hp at 3,300 rpm, ~1,700 lb-ft · 3-speed gearbox to the rear wheels · Dunlop 37 x 7 tyres · ~8.5 m long, ~2.4 t · built to beat 231 mph; at Daytona in March 1930 it managed 186',
@@ -409,7 +409,7 @@
       hint: 'Tour coach: shift up (E) for DRIVE - 18 t and 410 hp: 0-60 in ~36 s, governed at 75 mph. It takes the whole road to turn (a 7.7 m wheelbase - swing wide), and the air brakes need room. The tag axle behind the drive axle scrubs in tight turns.',
       info: 'A 45 ft motorcoach of the MCI J4500 kind: 13.84 m long, 2.59 m wide, 3.5 m tall · the white body with the black glass band, the front cap over the big two-piece windshield with the fleet number, rabbit-ear mirrors, the entry door, baggage bays, the D&F Travel brush-stroke swoosh · a steer axle, the drive axle on duals and a tag axle, all on polished aluminium wheels · 12 L inline-six turbo diesel at the back, 410 hp, 1,450 lb-ft · Allison 6-speed automatic, 3.58 gears · air suspension, air brakes with ABS · ~18 t loaded · 0-60 ~36 s, governed at 75 mph',
       trans: '6-speed auto (Allison)', tyres: '315/80R22.5',
-      snd: { nEng: 1, cyl: 6, fmul: 0.7, deep: 0.5, loud: 0.45, open: 0.2, whK: 0.19, whPure: 1, whine: 1.0, rpmRef: 2100, race: 0.1, rough: 0.2, turbo: 1, diesel: 0.75 },
+      snd: { nEng: 1, cyl: 6, fmul: 0.7, deep: 0.5, loud: 0.45, open: 0.2, whK: 0.19, whPure: 1, whine: 1.0, rpmRef: 2100, race: 0.1, rough: 0.2, turbo: 1, diesel: 0.75, tsz: 1.7 },
       optKey: 'coachEng', optLabel: 'Engine', options: [
         ['stock', 'Stock 410 hp', 'The 12 L turbo diesel, 410 hp, 1,450 lb-ft · 6-speed auto · 0-60 ~36 s · governed at 75 mph'],
         ['tuned', 'X15 swap + tune', 'A 15 L swapped in and turned up, 605 hp, 2,050 lb-ft · the governor off · 0-60 ~27 s · ~95 mph'],
@@ -418,17 +418,17 @@
       eng: {
         tuned: { hint: 'Tour coach, X15 swap: shift up (E) for DRIVE - a 15 L in the back turned up to 605 hp and 2,050 lb-ft, the governor off: 0-60 in ~27 s and ~95 mph. Still 18 t: brake early, turn wide.',
           info: 'The coach with a 15 L inline-six swapped in and tuned - 605 hp, 2,050 lb-ft - taller 3.36 gears and the speed governor off · ~18.3 t · 0-60 ~27 s, ~95 mph', soot: 0.8,
-          snd: { nEng: 1, cyl: 6, fmul: 0.68, deep: 0.6, loud: 0.65, open: 0.35, whK: 0.19, whPure: 1, whine: 1.3, rpmRef: 2100, race: 0.25, rough: 0.2, turbo: 1, diesel: 0.65 } },
+          snd: { nEng: 1, cyl: 6, fmul: 0.68, deep: 0.6, loud: 0.65, open: 0.35, whK: 0.19, whPure: 1, whine: 1.3, rpmRef: 2100, race: 0.25, rough: 0.2, turbo: 1, diesel: 0.65, tsz: 1.9 } },
         race: { hint: 'Race coach: shift up (E) for DRIVE - a built 15 L on compound turbos, 1,500 hp and 3,900 lb-ft through the Allison: 0-60 in ~13 s, ~135 mph, in 18 t of coach. It rolls coal off the line. Leave a LOT of room to stop.',
           info: 'The coach built to race: a 15 L inline-six on compound turbos (~80 psi), 1,500 hp, 3,900 lb-ft, revving to 2,800 · a built Allison, 3.08 gears, a locked rear diff, bigger brakes · ~18.5 t · 0-60 ~13 s, 1/4 mile ~20 s at 81 mph, ~135 mph', soot: 1.4,
-          snd: { nEng: 1, cyl: 6, fmul: 0.66, deep: 0.75, loud: 0.95, open: 0.6, whK: 0.19, whPure: 1, whine: 1.9, rpmRef: 2800, race: 0.7, rough: 0.25, turbo: 1, diesel: 0.55, surge: 1 } },
+          snd: { nEng: 1, cyl: 6, fmul: 0.66, deep: 0.75, loud: 0.95, open: 0.6, whK: 0.19, whPure: 1, whine: 1.9, rpmRef: 2800, race: 0.7, rough: 0.25, turbo: 1, diesel: 0.55, surge: 1, tsz: 2.3, tn: 3 } },
       } },
     busderby: { btn: 'DERBY BUS', sub: 'A school bus stripped for the demolition derby · graffiti, the glass out, a cage · the DT466 diesel, a 454 big-block or a blown 572 · the cowcatcher on or off · its own arena', paint: 'Bus Yellow', tc: 3, cam: [1.75, 1.6], map: 'arena', noPkg: true, soot: 0.5,
       toggle: { key: 'busCow', label: 'Cowcatcher', on: 'Bolted on', off: 'Off', note: 'A welded V-plow of bars off the front bumper: 350 kg on the nose, and it reaches 0.8 m further - it takes the hits and shoves the junk aside' },
       hint: 'Derby bus: shift up (E) for DRIVE - the stock DT466 diesel, 210 hp in 7.8 t: 0-60 in ~40 s, ~68 mph. Traction control is off - it\'s a derby. Hit things with the cowcatcher (Esc → Drive to take it off). It brought you to the arena: the junk cars are there to be crushed.',
       info: 'A conventional school bus (an International 3800 kind: the hood out front, a 5.6 m wheelbase) stripped for the demolition derby: every pane knocked out, a mesh over the windshield, most of the seats pulled, a roll cage round the driver, the crew\'s graffiti sprayed all over the faded yellow - GFP 95, Dave, Lawn, Nick 69 - orange steel wheels, duals at the back · the cowcatcher: a welded V of steel bars off the bumper · the DT466 diesel, 210 hp, 520 lb-ft · Allison 5-speed, 5.29 gears · ~7.8 t · 0-60 ~40 s, ~68 mph',
       trans: '5-speed auto (Allison)', tyres: '11R22.5 recaps',
-      snd: { nEng: 1, cyl: 6, fmul: 0.78, deep: 0.35, loud: 0.6, open: 0.7, whK: 0.19, whPure: 1, whine: 0.8, rpmRef: 2800, race: 0.3, rough: 0.3, turbo: 1, diesel: 0.9 },
+      snd: { nEng: 1, cyl: 6, fmul: 0.78, deep: 0.35, loud: 0.6, open: 0.7, whK: 0.19, whPure: 1, whine: 0.8, rpmRef: 2800, race: 0.3, rough: 0.3, turbo: 1, diesel: 0.9, tsz: 1.5 },
       optKey: 'derbyEng', optLabel: 'Engine', options: [
         ['dt466', 'DT466 diesel', 'The stock 7.6 L inline-six diesel, 210 hp, 520 lb-ft · 5-speed auto · 0-60 ~40 s · ~68 mph'],
         ['bigblock', '454 big-block', 'A junkyard 454 big-block gas V8, 390 hp, 500 lb-ft, open headers · 0-60 ~20 s · ~89 mph'],
@@ -1157,7 +1157,7 @@
     sect('Just for fun');
     T('gravity', 'Gravity', 'Earth = 1 g, Moon = 0.17 g, Jupiter = 2.5 g', 0.1, 2.5, 0.01, (x) => x.toFixed(2) + ' g');
     if (!EVT) T('pops', 'Pops & bangs', 'Overrun crackles and backfire flames', 0, 6, 0.25, (x) => x ? x.toFixed(2) + '×' : 'off');
-    T('whine', JET ? 'Turbine whine' : EVT ? 'Motor whine' : 'Supercharger whine', '', 0, 3, 0.05, (x) => Math.round(x * 100) + '%');
+    T('whine', JET ? 'Turbine whine' : EVT ? 'Motor whine' : STOCK.turbo ? 'Turbo sound' : 'Supercharger whine', '', 0, 3, 0.05, (x) => Math.round(x * 100) + '%');
     T('smoke', 'Tyre smoke', '', 0, 4, 0.1, (x) => Math.round(x * 100) + '%');
   }
   function peakRpm(stretch) {
@@ -1867,7 +1867,7 @@
       pipe: ENG_SND.pipe ? clamp((veh.rpm() - ENG_SND.pipe[0]) / (ENG_SND.pipe[1] - ENG_SND.pipe[0]), 0, 1) : 0,
       vt: ENG_SND.vt || 0, surge: ENG_SND.surge || 0, ev: ENG_SND.ev || 0,
       jet: ENG_SND.jet || 0, ab: veh.jetAB || 0, nos: veh.nosActive ? 1 : 0, jsz: JET ? jetSize() : 1,
-      turbo: ENG_SND.turbo || 0, diesel: ENG_SND.diesel || 0, rc: ENG_SND.rc || 0, road: HOVER ? 0.3 : 1, treads: ENG_SND.treads || 0,
+      turbo: ENG_SND.turbo || 0, tsz: (ENG_SND.tsz || 1) * (tune.turboSize || 1), tn: ENG_SND.tn || 1, bov: ENG_SND.bov || 0, diesel: ENG_SND.diesel || 0, rc: ENG_SND.rc || 0, road: HOVER ? 0.3 : 1, treads: ENG_SND.treads || 0,
     });
   }
   // a bang leaves a puff of grey behind it, out of the pipes and gone in half a second
@@ -2314,7 +2314,7 @@
     return (m ? m.btn || m.name : d ? d.short || d.name : id) + (o ? ' ' + o[1] : '');
   }
   function netProfile() {
-    return { n: String(S.netName || 'Driver').slice(0, 16), c: S.car, o: optOf(), p: S.paint, tf: tireF(), tr: tireR(), js: JET ? +jetSize().toFixed(2) : 1, cd: +(sp.cgDrop || 0).toFixed(3) };
+    return { n: String(S.netName || 'Driver').slice(0, 16), c: S.car, o: optOf(), p: S.paint, tf: tireF(), tr: tireR(), js: JET ? +jetSize().toFixed(2) : STOCK.turbo ? tune.turboSize || 1 : 1, cd: +(sp.cgDrop || 0).toFixed(3) };
   }
   // (paint, tyres, a tune that grows the jet: sent when they change)
   function netProfileSync() {
@@ -2640,7 +2640,7 @@
       boostRef: Math.max(g.big ? bm : dp ? 24 : 11.6, bm), race: g.big ? snd.race : dp ? 1 : 0,
       nEng: snd.nEng, cyl: snd.cyl, fmul: snd.fmul, deep: snd.deep, loud: snd.loud, open: snd.open, whK: snd.whK, whPure: snd.whPure,
       pipe: snd.pipe ? clamp((st.rpm - snd.pipe[0]) / (snd.pipe[1] - snd.pipe[0]), 0, 1) : 0, vt: snd.vt || 0, surge: snd.surge || 0, ev: snd.ev || 0,
-      jet: snd.jet || 0, ab: st.ab, nos: st.fl & 32 ? 1 : 0, jsz: g.prof.js || 1, turbo: snd.turbo || 0, diesel: snd.diesel || 0, road: g.gv.spec.hover ? 0.3 : 1 };
+      jet: snd.jet || 0, ab: st.ab, nos: st.fl & 32 ? 1 : 0, jsz: g.prof.js || 1, turbo: snd.turbo || 0, tsz: (snd.tsz || 1) * (snd.turbo ? g.prof.js || 1 : 1), tn: snd.tn || 1, bov: snd.bov || 0, diesel: snd.diesel || 0, road: g.gv.spec.hover ? 0.3 : 1 };
   }
   // ---- racing in a room: points, invisible walls, a reset every 30 s
   // Points come for ground covered along the course: on the road, 1 a metre times a streak that builds the longer you

@@ -7,7 +7,9 @@
    Small engines: 4-stroke and 2-stroke singles, 90-deg V-twins (vt: fires 270 / 450 deg apart - the potato-potato),
    inline triples (every 240 deg, the off-beat thrum) and inline fours (flat-plane crank, 4-into-1), all into one pipe;
    even-fire V6s (a bank each side, every 120 deg); a centrifugal blower's surge chirp on a lift (surge).
-   Turbochargers (turbo): the whistle follows the boost - the turbine's speed - not the crank; diesels (diesel): the
+   Turbochargers (turbo): the shaft has its own speed - it winds up with the boost and coasts down after a lift. A breathy
+   whistle at the shaft's rate (a small turbo ~3 kHz flat out, a big one ~1.3 kHz: tsz), the rush of air over it, and on a
+   lift a blow-off valve (bov) or the compressor surging (surge: the flutter); diesels (diesel): the
    injection knock, a hard tick through the block on every firing, loudest at idle and light load (the clatter).
    Electric motors (ev): no combustion at all - the motor's whine (its pole-pass frequency, rising with speed, louder under
    load and regen), a gear-mesh whine an octave and a bit above it, and a faint inverter hiss.
@@ -42,7 +44,8 @@ class CarSynth {
       ev: 0,       // 1: an electric motor (whK = its whine Hz per rpm)
       jet: 0, ab: 0, jsz: 1,   // 1: a turbojet (rpm = its spool x 10,000, load = its thrust); ab: the afterburner, 0..1; jsz: its size
       nos: 0,      // nitrous spraying, 0..1
-      turbo: 0,    // 1: the whine is a turbo's (its pitch from the boost)
+      turbo: 0,    // 1: a turbocharger instead of a blower's whine
+      tsz: 1, tn: 1, bov: 0,   // its size (bigger = lower, slower to wind up and down); 1 single, 2 twins, 3 compound (a big one feeding a small one); 1: a blow-off valve
       diesel: 0,   // a diesel's injection knock, 0..1
       rc: 0,       // an RC car's motor and drivetrain (1 brushless, 2 brushed)
       road: 1,     // the tyres' roar on the road and the gravel's patter (a repulsor: a little air under it)
@@ -188,7 +191,7 @@ class CarSynth {
     // rpm glides (~55 ms) like a heavy crank + flywheel; load a touch quicker so throttle stabs still bark
     const kr = 1 - Math.exp(-n / (sr * 0.055)), kf = 1 - Math.exp(-n / (sr * 0.035)), ks = 1 - Math.exp(-n / (sr * 0.06));
     for (const key in t) {
-      if (key === 'cut' || key === 'horn' || key === 'run' || key === 'crank' || key === 'nEng' || key === 'cyl' || key === 'fmul' || key === 'open' || key === 'whPure' || key === 'vt' || key === 'surge' || key === 'ev' || key === 'jet' || key === 'turbo' || key === 'rc' || key === 'treads') c[key] = t[key];
+      if (key === 'cut' || key === 'horn' || key === 'run' || key === 'crank' || key === 'nEng' || key === 'cyl' || key === 'fmul' || key === 'open' || key === 'whPure' || key === 'vt' || key === 'surge' || key === 'ev' || key === 'jet' || key === 'turbo' || key === 'tn' || key === 'bov' || key === 'rc' || key === 'treads') c[key] = t[key];
       else c[key] += (t[key] - c[key]) * (key === 'rpm' ? kr : key === 'load' ? kf : ks);
     }
     const nE = Math.max(1, Math.min(4, c.nEng | 0 || 1));
@@ -227,18 +230,41 @@ class CarSynth {
     const boostN = Math.min(1, c.boost / (c.boostRef || 11.6));
     const dRpm = (rpm - this.prevRpm) / (n / sr); this.prevRpm = rpm;
     this.revUp += (Math.min(1, Math.max(0, dRpm / 9000)) - this.revUp) * (dRpm > 0 ? 0.25 : 0.06);
-    // (a turbo spins with the exhaust flow: its whistle rises with the boost, ~1.2 kHz spooling to ~6 kHz flat out)
-    const whF = c.turbo > 0.5 ? 1200 + 4600 * Math.sqrt(boostN) + 700 * Math.min(1, rpmN) : rpm * (c.whK || 0.19) + 20, whPure = c.whPure > 0.5;
+    const whPure = c.whPure > 0.5, tb = c.turbo > 0.5 && !ev && !jet;
+    // (a centrifugal blower's scream bends over above ~3.5 kHz: any higher and it's a dentist's drill, not a blower)
+    let whF = rpm * (c.whK || 0.19) + 20; if (whPure && !ev && whF > 3500) whF = 3500 + (whF - 3500) * 0.3;
+    // turbocharger: the exhaust winds the shaft up with the boost, and with nothing but its bearings to slow it, it coasts down
+    // after a lift. What you hear is the shaft's own rate (~140,000 rpm = 2.3 kHz on a small one; the blades passing are
+    // up beyond hearing), unsteady and breathy, under the rush of the air it's moving
+    let tF = 0, tF2 = 0, tA = 0, tN = 0; const tw = tb ? Math.pow(c.whine, 0.7) : 0;
+    if (tb) {
+      if (!this.tBP) { this.tBP = this.bp(1000, 16); this.tBP2 = this.bp(1000, 16); this.tHs = this.bp(1200, 0.7); this.tBl = this.bp(5000, 2.5); this.tSh = 0; this.tPh = 0; this.tPh2 = 0; this.tJ = 0; this.tW = 0; this.bv = 0; this.bvA = 0; this.bvBP = this.bp(2500, 0.8); }
+      const z = Math.max(0.5, c.tsz || 1), tg = c.run > 0.5 ? Math.max(0.1 + 0.16 * Math.min(1, rpmN) * (0.4 + 0.6 * load), Math.pow(boostN, 0.55)) : 0;
+      const s0 = this.tSh; this.tSh += (tg - s0) * (1 - Math.exp(-n / (sr * (tg > s0 ? 0.1 : 0.45) * z)));
+      this.tR = (this.tR || 0) + (Math.min(1, Math.max(0, (this.tSh - s0) * sr / n / 0.9)) - (this.tR || 0)) * (1 - Math.exp(-n / (sr * 0.12)));   // (winding up: when you hear it most)
+      this.tW = this.tW * 0.985 + (this.rnd() - 0.5) * 0.0022;
+      const sh = this.tSh, top = 2300 / Math.pow(z, 0.8);
+      tF = top * (0.14 + 0.86 * sh) * (1 + this.tW); tF2 = tF * (c.tn > 2.5 ? 0.57 : 1.017);
+      // (the whistle sits back as it climbs - the ear's at its sharpest up there - and the air takes over)
+      const lv = 1.75 * c.engVol * tw * (interior > 0.5 ? 1.15 : 1) * (1 + 0.9 * this.tR);
+      tA = lv * (0.003 + 0.042 * Math.pow(sh, 1.6)) * (0.5 + 0.5 * load) * Math.min(1, 1500 / tF);
+      tN = lv * (0.004 + 0.11 * sh * sh * (0.25 + 0.75 * load));
+      this.setBP(this.tBP, tF, 16); this.setBP(this.tBP2, tF2, 16); this.setBP(this.tHs, (500 + 1500 * sh) / Math.sqrt(z), 0.7); this.setBP(this.tBl, Math.min(7000, tF * 3.4), 2.5);
+      if (c.bov > 0.5 && (this.thrSlow || 0) - t.thr > 0.35 && boostN > 0.3 && c.run > 0.5 && !(this.bv > 0.05)) this.bv = boostN;
+      if (this.bv > 1e-3) this.setBP(this.bvBP, (700 + 2300 * this.bv) / Math.sqrt(z), 0.8);
+      if (this.flut > 1e-3 && this.flT) { const f = (900 + 900 * this.flut) / Math.sqrt(z); this.setBP(this.flT, f, 1.8); this.setBP(this.flT2, f * 2.1, 3); }
+    }
+    const bvDecay = Math.exp(-1 / (sr * 0.13 * Math.sqrt(Math.max(0.5, c.tsz || 1))));
     // centrifugal blower surge: shut the throttle at boost and the compressed air backs up through the impeller in
     // pulses - a fluttering chirp that dies away in a few tenths
     // (against a throttle trace lagging ~80 ms, so a pedal eased shut over a few frames counts as a lift too)
     if (c.surge > 0.5 && (this.thrSlow || 0) - t.thr > 0.35 && boostN > 0.3 && c.run > 0.5 && !(this.flut > 0.05)) { this.flut = boostN; this.flPh = 0; }
     this.thrSlow = (this.thrSlow || 0) + (t.thr - (this.thrSlow || 0)) * (1 - Math.exp(-n / (sr * 0.08)));
-    const flDecay = Math.exp(-1 / (sr * 0.28));
+    const flDecay = Math.exp(-1 / (sr * (tb ? 0.24 * Math.sqrt(Math.max(0.5, c.tsz || 1)) : 0.28)));
     // (an electric motor: its whine rides the current - loud under power, quieter coasting, back up under regen - and
     // fades out towards a standstill)
     const rcM = c.rc > 0.5;
-    const whAmp = jet || rcM ? 0 : ev ? (0.012 + 0.075 * load + 0.02 * this.revUp) * Math.min(1, rpm / 900) * (0.35 + 0.65 * rpmN) * (interior > 0.5 ? 1.4 : 1) * c.engVol * c.whine
+    const whAmp = jet || rcM || tb ? 0 : ev ? (0.012 + 0.075 * load + 0.02 * this.revUp) * Math.min(1, rpm / 900) * (0.35 + 0.65 * rpmN) * (interior > 0.5 ? 1.4 : 1) * c.engVol * c.whine
       : c.run > 0.5 ? (0.009 + 0.085 * Math.pow(boostN, 1.2) + 0.05 * this.revUp) * (0.3 + 0.7 * rpmN) * (interior > 0.5 ? 1.6 : 1) * c.engVol * c.whine : 0;
     this.setBP(this.whBP, whPure ? whF : whF * 2, whPure ? 14 : 7);
     this.setBP(this.hiss, 2600 + rpm * 0.45, 2.5);
@@ -402,7 +428,28 @@ class CarSynth {
         const hs = this.run(this.nosBP, w2) * 0.1 * c.nos * c.engVol;
         oL += hs; oR += hs;
       }
-      if (this.flut > 1e-3) {
+      if (tb) {
+        this.tPh += 6.283185307 * tF / sr; if (this.tPh > 6.283185307) this.tPh -= 6.283185307;
+        this.tJ += 0.004 * (w2 - this.tJ);
+        let ts = Math.sin(this.tPh) + 0.12 * Math.sin(2 * this.tPh) + 1.9 * this.run(this.tBP, w1), fl = 0, k = 1 + 7 * this.tJ;
+        if (c.tn > 1.5) {
+          this.tPh2 += 6.283185307 * tF2 / sr; if (this.tPh2 > 6.283185307) this.tPh2 -= 6.283185307;
+          ts = 0.66 * (ts + (c.tn > 2.5 ? 0.75 : 1) * (Math.sin(this.tPh2) + 1.9 * this.run(this.tBP2, w2)));
+        }
+        // surge: the air stalls and bursts back through the wheel, over and over - each time a sharp chuff, quick at first and
+        // slowing as the pressure bleeds away
+        if (this.flut > 1e-3) {
+          if (!this.flT) { this.flT = this.bp(1500, 1.8); this.flT2 = this.bp(3100, 3); }
+          this.flPh += (10 + 17 * this.flut) / sr; if (this.flPh >= 1) this.flPh -= 1;
+          const p = this.flPh, am = (1 - Math.exp(-p * 45)) * Math.exp(-p * 5.5);
+          fl = (this.run(this.flT, w1) + 0.4 * this.run(this.flT2, w2)) * Math.sqrt(this.flut) * am * 1.0 * c.engVol * tw; k *= 1 - 0.6 * am;
+          this.flut *= flDecay; if (this.flut < 0.02) this.flut = 0;
+        }
+        // the blow-off valve: the charge dumped all at once, a hard rush that drops in pitch as it empties
+        if (this.bv > 1e-3) { this.bvA += (this.bv - this.bvA) * 0.004; fl += this.run(this.bvBP, w1) * this.bvA * 0.55 * c.engVol * tw; this.bv *= bvDecay; }
+        const o = ts * tA * k + (this.run(this.tHs, w2) + 0.3 * this.run(this.tBl, w1)) * tN * (1 + 3 * this.tJ) + fl;
+        oL += o; oR += o * 0.94;
+      } else if (this.flut > 1e-3) {
         if (!this.flBP) { this.flBP = this.bp(1900, 2.2); this.flBP2 = this.bp(3400, 4); }
         this.flPh += 2 * Math.PI * (17 + 12 * this.flut) / sr;
         const am = Math.max(0, Math.sin(this.flPh)), fl = (this.run(this.flBP, w1) + 0.5 * this.run(this.flBP2, w2)) * this.flut * am * am * 0.55 * c.engVol * c.whine;
