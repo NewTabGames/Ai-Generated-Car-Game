@@ -891,7 +891,7 @@
     }
 
     // ---------------------------------------------------------------- dash: a little data display
-    const cg = clusterCanvas.getContext('2d');
+    const cg = clusterCanvas.getContext('2d', { willReadFrequently: true });
     function drawCluster(t) {
       const g = cg, w = 512, h = 300;
       g.fillStyle = '#040506'; g.fillRect(0, 0, w, h);

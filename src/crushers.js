@@ -6190,7 +6190,7 @@
     }
 
     // ---------------------------------------------------------------- the display
-    const cgx = clusterCanvas.getContext('2d');
+    const cgx = clusterCanvas.getContext('2d', { willReadFrequently: true });
     function drawCluster(t) {
       const g = cgx, w = 512, h = 256;
       g.fillStyle = '#07090b'; g.fillRect(0, 0, w, h);

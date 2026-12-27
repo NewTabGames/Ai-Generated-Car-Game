@@ -527,7 +527,7 @@
     afterWheels();
 
     // ---------------------------------------------------------------- the display
-    const cgx = clusterCanvas.getContext('2d');
+    const cgx = clusterCanvas.getContext('2d', { willReadFrequently: true });
     function drawCluster(t) {
       const g = cgx, w = 512, h = 256;
       g.fillStyle = '#0a0c0e'; g.fillRect(0, 0, w, h);

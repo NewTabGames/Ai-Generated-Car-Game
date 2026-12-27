@@ -359,7 +359,7 @@
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
     const cTex = new THREE.CanvasTexture(cv); cTex.colorSpace = THREE.SRGBColorSpace;
     add(pod, new THREE.PlaneGeometry(0.13, 0.062), new THREE.MeshBasicMaterial({ map: cTex, toneMapped: false }), 0, 0.002, 0.031, 0, 0, 0, false);
-    const cg = cv.getContext('2d');
+    const cg = cv.getContext('2d', { willReadFrequently: true });
     function drawCluster(t) {
       cg.fillStyle = '#07090b'; cg.fillRect(0, 0, 512, 256);
       const r = clamp(t.rpm / (t.redline || 8000), 0, 1.1);

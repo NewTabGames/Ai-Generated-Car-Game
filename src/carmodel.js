@@ -1547,7 +1547,7 @@
     }
 
     // ---------------- dash drawing
-    const cg = clusterCanvas.getContext('2d');
+    const cg = clusterCanvas.getContext('2d', { willReadFrequently: true });      // (kept in ordinary memory: it goes to the graphics card 40 times a second, and fetching it back off the card first took longer than drawing the world)
     function dial(g, cx, cy, r, v, vmax, step, sub, label, red, unit, big) {
       g.save();
       const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
@@ -1581,7 +1581,7 @@
       const g = cg, w = 1024, h = 400;
       if (!dpBg) {
         dpBg = document.createElement('canvas'); dpBg.width = w; dpBg.height = h;
-        const b = dpBg.getContext('2d');
+        const b = dpBg.getContext('2d', { willReadFrequently: true });      // (in memory like the canvas it's drawn onto: see cg)
         for (let i = 0; i < 64; i++) for (let j = 0; j < 25; j++) { b.fillStyle = ((i + j) >> 1) % 2 ? '#15161a' : '#23252a'; b.fillRect(i * 16, j * 16, 16, 16); }
         b.fillStyle = '#000'; b.fillRect(24, 22, 560, 356); b.strokeStyle = '#3a3a3e'; b.lineWidth = 6; b.strokeRect(24, 22, 560, 356);
       }
@@ -1669,7 +1669,7 @@
       if (t.shift) { g.fillStyle = '#2f6'; g.beginPath(); g.arc(512, 100, 12, 0, 7); g.fill(); }
       clusterTex.needsUpdate = true;
     }
-    const sg = scrCanvas.getContext('2d');
+    const sg = scrCanvas.getContext('2d', { willReadFrequently: true });
     function drawScreen(t) {
       const g = sg, w = 512, h = 300;
       g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, w, h);

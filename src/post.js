@@ -68,9 +68,20 @@ void main(){ vec3 c = texelFetch(tS, ivec2(gl_FragCoord.xy), 0).rgb; if (!(c.r +
     // (and what's added on to the picture - flames, a jet's fire, neon on the ground - takes the alpha down as it goes on: it glows)
     const mark = () => scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isSprite) for (const m of [].concat(o.material)) if (m && !seen.has(m)) { seen.add(m);
       if (m.blending === THREE.AdditiveBlending && !m.premultipliedAlpha) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; }
-      if (m.isMeshBasicMaterial && m.toneMapped === false && m.blending === THREE.NormalBlending) { m.defines = Object.assign({ HC_RAW: '' }, m.defines); m.needsUpdate = true; } } });
+      if (m.isMeshBasicMaterial && m.toneMapped === false && !m.userData.mirror && m.blending === THREE.NormalBlending) { m.defines = Object.assign({ HC_RAW: '' }, m.defines); m.needsUpdate = true; } } });
+    // a mirror's picture, drawn just as the main one is (gamma-coded, tone mapping still to come), so it uses the very same
+    // shaders: on three.js's own terms a buffer needs its own version of every one of them, and compiling those stopped the
+    // game for seconds the first time you got in the driver's seat
+    const mirrored = new WeakSet();
+    const mirror = (rt, mat) => {
+      if (mirrored.has(rt)) return; mirrored.add(rt); rt.dispose(); rt.isXRRenderTarget = true; rt.texture.colorSpace = THREE.SRGBColorSpace; rt.texture.internalFormat = 'RGBA8';
+      mat.toneMapped = false; mat.userData.mirror = true; delete (mat.defines || {}).HC_RAW;
+      mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + CODE).replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = dec(diffuseColor.rgb);'); };
+      mat.customProgramCacheKey = () => 'mirror'; mat.needsUpdate = true;
+    };
     const size = new THREE.Vector2();
     return {
+      mirror,
       on: true, strength: 0.42, HDR, targets: { rt, lev },
       render(camera) {
         renderer.getDrawingBufferSize(size); const w = size.x, h = size.y;

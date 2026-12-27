@@ -1518,7 +1518,7 @@
     }
 
     // ---------------------------------------------------------------- dash
-    const cgx = clusterCanvas.getContext('2d');
+    const cgx = clusterCanvas.getContext('2d', { willReadFrequently: true });
     function drawCluster(t) {
       const g = cgx, w = 512, h = 300;
       g.fillStyle = '#050607'; g.fillRect(0, 0, w, h);

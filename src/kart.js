@@ -461,7 +461,7 @@
     if (RENT) { const tl = add(body, rbox(0.2, 0.05, 0.02, 0.01), M.tail, 0, 0.18, zTail + 0.12); tl.castShadow = false; }
 
     // ---------------------------------------------------------------- the data display on the wheel
-    const cgx = clusterCanvas.getContext('2d');
+    const cgx = clusterCanvas.getContext('2d', { willReadFrequently: true });
     function drawCluster(t) {
       const g = cgx, w = 512, h = 256;
       g.fillStyle = '#0a0c0e'; g.fillRect(0, 0, w, h);

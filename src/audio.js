@@ -36,8 +36,8 @@ class CarSynth {
       rpmRef: 6200, boostRef: 11.6, race: 0, hum: 0,   // race: 0 street exhaust, 1 open-header race engine (big cam, no mufflers)
       // nEng engines of cyl cylinders; fmul scales the exhaust formants (big engines, big pipes = lower); deep adds
       // longer pulses + sub-bass; loud drives the output stage harder; open: open cockpit (no cabin muffling);
-      // whK: supercharger whine Hz per rpm, whPure 1 = a centrifugal blower's clean scream instead of a roots whine
-      nEng: 1, cyl: 8, fmul: 1, deep: 0, loud: 0, open: 0, whK: 0.19, whPure: 0,
+      // whK: supercharger whine Hz per rpm, whPure 1 = a centrifugal blower's breathy whistle instead of a roots or screw blower's lobes
+      nEng: 1, cyl: 8, fmul: 1, deep: 0, loud: 0, open: 0, whK: 0.118, whPure: 0,
       pipe: 0,     // (2-strokes) 0 off the pipe .. 1 in the expansion chamber's tuned band
       vt: 0,       // cyl 2 with vt > 0: a 4-stroke V-twin with that V angle instead of a 2-stroke single
       surge: 0,    // 1: centrifugal supercharger - lifting off at boost makes the compressor surge (a fluttering chirp)
@@ -225,14 +225,18 @@ class CarSynth {
     if (c.open && c.interior > 0.5) engGain *= 1.2;
     // a stripped race car has no sound deadening: far less muffling inside
     const aInt = 1 - Math.exp(-2 * Math.PI * (interior > 0.5 ? 850 + 900 * race : 2900 + 1500 * race) / sr);
-    // IHI 2.4L twin-screw supercharger: rotor speed = 2.36 x crank, 3-lobe mesh -> 0.118*rpm Hz fundamental.
+    // supercharger. IHI 2.4L twin-screw: rotor speed = 2.36 x crank, 3-lobe mesh -> 0.118*rpm Hz (~730 Hz at the redline);
+    // a big roots blower on top of a drag engine comes out about the same (six pockets a turn, driven a little over the crank).
     // Always a faint whine at idle, loud under boost and on every rev-up as the rotors spin up.
     const boostN = Math.min(1, c.boost / (c.boostRef || 11.6));
     const dRpm = (rpm - this.prevRpm) / (n / sr); this.prevRpm = rpm;
     this.revUp += (Math.min(1, Math.max(0, dRpm / 9000)) - this.revUp) * (dRpm > 0 ? 0.25 : 0.06);
     const whPure = c.whPure > 0.5, tb = c.turbo > 0.5 && !ev && !jet;
     // (a centrifugal blower's scream bends over above ~3.5 kHz: any higher and it's a dentist's drill, not a blower)
-    let whF = rpm * (c.whK || 0.19) + 20; if (whPure && !ev && whF > 3500) whF = 3500 + (whF - 3500) * 0.3;
+    // (and nothing spins perfectly true: the belt slips and shivers, so the note's never quite still)
+    const blown = !ev && !jet && !tb && c.rc < 0.5;
+    let whF = rpm * (c.whK || 0.118) + 20; if (whPure && !ev && whF > 3500) whF = 3500 + (whF - 3500) * 0.3;
+    if (blown) { this.whW = (this.whW || 0) * 0.97 + (this.rnd() - 0.5) * 0.0035; whF *= 1 + this.whW; }
     // turbocharger: the exhaust winds the shaft up with the boost, and with nothing but its bearings to slow it, it coasts down
     // after a lift. What you hear is the shaft's own rate (~140,000 rpm = 2.3 kHz on a small one; the blades passing are
     // up beyond hearing), unsteady and breathy, under the rush of the air it's moving
@@ -269,9 +273,9 @@ class CarSynth {
     // fades out towards a standstill)
     const rcM = c.rc > 0.5;
     const whAmp = jet || rcM || tb ? 0 : ev ? (0.012 + 0.075 * load + 0.02 * this.revUp) * Math.min(1, rpm / 900) * (0.35 + 0.65 * rpmN) * (interior > 0.5 ? 1.4 : 1) * c.engVol * c.whine
-      : c.run > 0.5 ? (0.009 + 0.085 * Math.pow(boostN, 1.2) + 0.05 * this.revUp) * (0.3 + 0.7 * rpmN) * (interior > 0.5 ? 1.6 : 1) * c.engVol * c.whine : 0;
-    this.setBP(this.whBP, whPure ? whF : whF * 2, whPure ? 14 : 7);
-    this.setBP(this.hiss, 2600 + rpm * 0.45, 2.5);
+      : c.run > 0.5 ? 1.4 * (0.009 + 0.018 * Math.min(1, rpmN) * Math.min(1, rpmN) + 0.085 * Math.pow(boostN, 1.2) + 0.05 * this.revUp) * (0.3 + 0.7 * rpmN) * (interior > 0.5 ? 1.6 : 1) * c.engVol * c.whine * (whPure ? Math.min(1, 1500 / whF) : 1) : 0;
+    this.setBP(this.whBP, whPure ? whF : whF * 2, whPure ? (blown ? 16 : 14) : blown ? 4.5 : 7);
+    if (blown) this.setBP(this.hiss, whPure ? 1500 + 0.5 * whF : 1100 + 1.2 * whF, 0.9); else this.setBP(this.hiss, 2600 + rpm * 0.45, 2.5);
     this.setBP(this.intake, 280 + rpm * 0.09, 1.2);
     const intakeAmp = ev || jet ? 0 : (interior > 0.5 ? 0.16 : 0.07) * c.thr * rpmN * (c.run > 0.5 ? 1 : 0) * c.engVol;
     // tyres
@@ -391,7 +395,19 @@ class CarSynth {
       oL = this.lpInt; oR = this.lpIntR;
       // supercharger whine + intake
       this.whPh += 2 * Math.PI * whF / sr; if (this.whPh > 6.283185307) this.whPh -= 6.283185307;
-      const wh = (whPure ? Math.sin(this.whPh) + 0.22 * Math.sin(2 * this.whPh)
+      // a roots or twin-screw blower: each lobe's pocket of air let go into the manifold, so the note's the lobes' own rate and
+      // the ones above it, strongest at the bottom, throbbing as the rotors go round, with the air's rush over it.
+      // a centrifugal one: like a turbo, a breathy whistle - but on a belt, so it goes up and down with the revs
+      let wh;
+      if (blown) {
+        if (whAmp > 1e-5) {
+          this.whPh2 += 2 * Math.PI * whF / 3 / sr; if (this.whPh2 > 6.283185307) this.whPh2 -= 6.283185307;
+          this.whJ = (this.whJ || 0) + 0.004 * (w2 - (this.whJ || 0));
+          const p = this.whPh, th = (1 + 0.2 * Math.sin(this.whPh2) + 0.1 * Math.sin(2 * this.whPh2 + 1)) * (1 + 6 * this.whJ);
+          wh = whPure ? ((Math.sin(p) + 0.12 * Math.sin(2 * p)) * (1 + 7 * this.whJ) + 1.9 * this.run(this.whBP, w1) + this.run(this.hiss, w2) * (0.3 + 0.9 * boostN)) * whAmp
+            : ((0.72 * Math.sin(p) + 0.78 * Math.sin(2 * p + 0.6) + 0.34 * Math.sin(3 * p + 1.7) + 0.13 * Math.sin(4 * p + 0.4) + 0.05 * Math.sin(6 * p)) * th + this.run(this.whBP, w1) * 1.3 + this.run(this.hiss, w2) * (0.15 + 0.6 * boostN)) * whAmp;
+        } else wh = 0;
+      } else wh = (whPure ? Math.sin(this.whPh) + 0.22 * Math.sin(2 * this.whPh)
         : 0.3 * Math.sin(this.whPh) + 0.85 * Math.sin(2 * this.whPh) + 0.5 * Math.sin(3 * this.whPh) + 0.18 * Math.sin(4 * this.whPh)) * whAmp
         + this.run(this.whBP, w1) * whAmp * 0.9 + this.run(this.hiss, w2) * whAmp * 0.25 * boostN;
       const ik = this.run(this.intake, w2) * intakeAmp;

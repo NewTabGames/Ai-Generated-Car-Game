@@ -224,7 +224,7 @@
     // ---------------------------------------------------------------- the dash display
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
     const cTex = new THREE.CanvasTexture(cv); cTex.colorSpace = THREE.SRGBColorSpace;
-    const cg = cv.getContext('2d');
+    const cg = cv.getContext('2d', { willReadFrequently: true });
     const dashMat = new THREE.MeshBasicMaterial({ map: cTex, toneMapped: false });
     function drawCluster(t) {
       cg.fillStyle = '#07090b'; cg.fillRect(0, 0, 512, 256);
