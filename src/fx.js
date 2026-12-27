@@ -212,7 +212,8 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
         const size = this.s0[i] + this.gr[i] * Math.pow(this.age[i], 0.65);
         // (soot is thick right out of the pipe: it fades in at once)
-        szA[i] = size; alA[i] = this.a0[i] * Math.min(1, this.age[i] * (this.shade[i] < 0 ? 30 : 12)) * Math.pow(1 - this.age[i] / this.life[i], 1.25);
+        szA[i] = size; alA[i] = this.a0[i] * Math.min(1, this.age[i] * (this.shade[i] < 0 ? 30 : 12)) * Math.pow(1 - this.age[i] / this.life[i], 1.25)
+          * (this.shade[i] === 0 ? 1 / (1 + 0.7 * Math.max(0, size / this.s0[i] - 1)) : 1);     // (tyre smoke: the same smoke in a bigger puff is thinner - dense at the tyre, see-through a few metres on)
         phA[i] = -1;
         const d = e ? -(e[2] * x + e[6] * y + e[10] * z + e[14]) : -1e9;
         dA[i] = d; dr[i] = d > -0.5 * size || inCab ? 1 : 0;      // (what's behind the camera isn't drawn - but from a cab it's in the mirrors)

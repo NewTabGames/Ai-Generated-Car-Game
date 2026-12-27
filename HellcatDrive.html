@@ -25907,7 +25907,8 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
         const size = this.s0[i] + this.gr[i] * Math.pow(this.age[i], 0.65);
         // (soot is thick right out of the pipe: it fades in at once)
-        szA[i] = size; alA[i] = this.a0[i] * Math.min(1, this.age[i] * (this.shade[i] < 0 ? 30 : 12)) * Math.pow(1 - this.age[i] / this.life[i], 1.25);
+        szA[i] = size; alA[i] = this.a0[i] * Math.min(1, this.age[i] * (this.shade[i] < 0 ? 30 : 12)) * Math.pow(1 - this.age[i] / this.life[i], 1.25)
+          * (this.shade[i] === 0 ? 1 / (1 + 0.7 * Math.max(0, size / this.s0[i] - 1)) : 1);     // (tyre smoke: the same smoke in a bigger puff is thinner - dense at the tyre, see-through a few metres on)
         phA[i] = -1;
         const d = e ? -(e[2] * x + e[6] * y + e[10] * z + e[14]) : -1e9;
         dA[i] = d; dr[i] = d > -0.5 * size || inCab ? 1 : 0;      // (what's behind the camera isn't drawn - but from a cab it's in the mirrors)
@@ -28074,13 +28075,13 @@ void main(){ float r = length(vP), age = vQ.x;
         skids.break(i);
         if (w.surface !== 0 && w.surface !== 5) {
           const amt = clamp(speed / 30, 0, 1) * 0.7 + 0.3 * clamp(veh.thrEff, 0, 1);
-          rate = amt * (w.surface === 4 ? 40 : 26); alpha = 0.06 + 0.12 * amt; shade = w.surface === 4 ? 0 : w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1;
+          rate = amt * (w.surface === 4 ? 40 : 26); alpha = 0.06 + 0.12 * amt; shade = w.surface === 4 ? 0.001 : w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1;
           size = 0.5 + 0.4 * amt; grow = 1.6 + amt; life = 1.2 + amt; up = 0.6;
         }
       } else if (w.surface === 0 || w.surface === 5) {
         const heat = clamp((w.temp - 40) / 55, 0.25, 1);
         const amt = clamp((slip - 3.2) / 11, 0, 1) * heat * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1);
-        rate = amt * 150; alpha = 0.3 + 0.5 * amt; size = 0.4; grow = 1.5 + 2.1 * amt; life = 2.8 + 3.2 * amt;
+        rate = amt * 150; alpha = 0.28 + 0.4 * amt; size = 0.4; grow = 1.5 + 2.1 * amt; life = 2.8 + 3.2 * amt;
         const sk = past * clamp((slip - 1.2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1);
         skids.add(i, w.cpx, w.cpz, fx, fz, w.tire.width, sk, groundH);
         // spinning on the spot (burnout / launch): rubber piles up where the tyre sits
@@ -28366,7 +28367,7 @@ void main(){ float r = length(vP), age = vQ.x;
     smoke.setGround(groundH(car.root.position.x, car.root.position.z));
     for (let i = 0; i < Math.min(T.length, 2); i++) {
       const t = T[T.length > 2 ? Math.random() * T.length | 0 : i]; _sv.copy(t.p).addScaledVector(t.d, 0.25 * z).applyMatrix4(m); _sd.copy(t.d).transformDirection(m);
-      const u = 2.5 * z; smoke.emit(_sv.x, _sv.y, _sv.z, veh.vx * 0.55 + _sd.x * u, veh.vy + _sd.y * u + 0.3, veh.vz * 0.55 + _sd.z * u, 0.2 * z, 0.9 * z, 0.35 + 0.3 * Math.random(), Math.min(0.3, 0.14 * v), 0);
+      const u = 2.5 * z; smoke.emit(_sv.x, _sv.y, _sv.z, veh.vx * 0.55 + _sd.x * u, veh.vy + _sd.y * u + 0.3, veh.vz * 0.55 + _sd.z * u, 0.2 * z, 0.9 * z, 0.35 + 0.3 * Math.random(), Math.min(0.3, 0.14 * v), 0.001);
     }
   }
   function processEvents() {
