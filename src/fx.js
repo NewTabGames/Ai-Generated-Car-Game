@@ -51,7 +51,8 @@
       this.s0 = new Float32Array(max); this.gr = new Float32Array(max); this.a0 = new Float32Array(max);
       this.rot = new Float32Array(max); this.rv = new Float32Array(max); this.shade = new Float32Array(max); this.gnd = new Float32Array(max);
       this.lit = new Float32Array(max); this.sky = new Float32Array(max); this.sd = new Float32Array(max); this.T = 0;
-      const base = new THREE.PlaneGeometry(1, 1);
+      // (an eight-sided billboard: the puffs are round, and a square's corners - a sixth of it - would be shaded for nothing)
+      const base = new THREE.BufferGeometry(); { const p = [0, 0, 0], u = [0.5, 0.5], ix = [], r = 0.5 / Math.cos(Math.PI / 8); for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4, x = Math.cos(a) * r, y = Math.sin(a) * r; p.push(x, y, 0); u.push(x + 0.5, y + 0.5); ix.push(0, k + 1, (k + 1) % 8 + 1); } base.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); base.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); base.setIndex(ix); }
       const g = new THREE.InstancedBufferGeometry();
       g.index = base.index; g.attributes.position = base.attributes.position; g.attributes.uv = base.attributes.uv;
       this.iPos = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); this.iPos.setUsage(THREE.DynamicDrawUsage);
@@ -171,7 +172,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
     // tyre k (0..3) for the soft intersections: centre, axle direction, radius, half width (r = 0 disables it)
     setWheel(k, c, axis, r, hw) { const u = this.uniforms; u.uWc.value[k].copy(c); u.uWa.value[k].copy(axis); u.uWr.value[k].set(r, hw); }
     update(dt, windX, windZ, groundFn) {
-      const P = this.P, V = this.V, T = this.T += dt, K = this.wake && this.wake.v > 3 ? this.wake : null;
+      const P = this.P, V = this.V, seen = this.dr, T = this.T += dt, K = this.wake && this.wake.v > 3 ? this.wake : null;
       for (let i = 0; i < this.n; i++) {
         this.age[i] += dt;
         if (this.age[i] >= this.life[i]) {
@@ -188,11 +189,13 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         // (thrown out fast, it's stopped by the air within a second and then goes where the air goes)
         const drag = Math.exp(-dt * (0.9 + 2.4 * Math.exp(-2.2 * age)));
         // eddies: a slow swirl a few metres across and a quicker one about a metre, the same air for neighbouring puffs
+        // (the ones nobody can see only drift)
         const w = dt * Math.min(1, age * 3) * (sh > 0 ? 0.7 : 1);
+        if (seen && !seen[i] && age > 0.1) { V[k] = V[k] * drag + windX * (1 - drag); V[k + 2] = V[k + 2] * drag + windZ * (1 - drag); V[k + 1] = V[k + 1] * drag + dt * (sh > 0 ? 0.35 - 0.55 * Math.min(1, age * 0.7) : 0.3 + 1.7 * Math.exp(-0.7 * age)); } else {
         V[k] = V[k] * drag + windX * (1 - drag) + w * (1.5 * Math.sin(0.9 * y + 0.7 * z + 0.8 * T) + 1.7 * Math.sin(2.3 * z - 1.9 * y + 1.7 * T + o));
         V[k + 2] = V[k + 2] * drag + windZ * (1 - drag) + w * (1.5 * Math.sin(0.8 * x - 0.9 * y - 0.7 * T) + 1.7 * Math.sin(2.1 * x + 2.0 * y - 1.5 * T + o));
         V[k + 1] = V[k + 1] * drag + w * (0.7 * Math.sin(0.8 * x + 0.6 * z + 0.9 * T) + 1.1 * Math.sin(2.2 * x - 2.0 * z + 1.9 * T + o))
-          + dt * (sh > 0 ? 0.35 - 0.55 * Math.min(1, age * 0.7) : 0.3 + 1.7 * Math.exp(-0.7 * age));
+          + dt * (sh > 0 ? 0.35 - 0.55 * Math.min(1, age * 0.7) : 0.3 + 1.7 * Math.exp(-0.7 * age)); }
         if (K) {          // (the hole a moving car leaves in the air: what's near its tail is pulled along and rolled up)
           const dx = x - K.x, dy = y - K.y, dz = z - K.z, f = Math.exp(-(dx * dx + dy * dy + dz * dz) / (K.r * K.r)) * Math.min(1, dt * 3.5);
           V[k] += (K.vx * 0.5 - V[k]) * f; V[k + 2] += (K.vz * 0.5 - V[k + 2]) * f; V[k + 1] += K.v * 0.05 * f;
@@ -201,6 +204,8 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         const low = this.gnd[i] + 0.16 * (this.s0[i] + this.gr[i] * Math.pow(age, 0.65)); if (P[k + 1] < low && sh >= 0) { P[k + 1] += (low - P[k + 1]) * Math.min(1, dt * 6); if (V[k + 1] < 0) V[k + 1] *= 0.8; }
         this.rot[i] += this.rv[i] * dt * (0.25 + Math.exp(-1.2 * age));
       }
+      // (hidden altogether, in most cockpits: nothing more to work out)
+      if (!this.mesh.visible) { this.geo.instanceCount = 0; this.coverage = this.coverageAll = 0; this.budget = 1; if (seen) seen.fill(1); return; }
       const cam = this.cam, szA = this.szA || (this.szA = new Float32Array(this.max)), alA = this.alA || (this.alA = new Float32Array(this.max)), dA = this.dA || (this.dA = new Float32Array(this.max)), dr = this.dr || (this.dr = new Uint8Array(this.max)), inCab = this.uniforms.uNear.value > 0;
       // Fill budget. Each puff costs the pixels it covers, and a cloud around the camera covers the whole screen
       // hundreds of times over (a monster truck's dirt roost: 900+ screens a frame, a slideshow). So: find how big on
@@ -242,7 +247,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         if (ph < 0) continue;
         const f = Math.max(0, Math.min(1, (c0 - ph) / (0.3 * c0)));
         if (f < 1) { const c = (1 - f) * alA[i] * 0.45 * arA[i]; clear *= 1 - c; vw += c; vs += c * this.shade[i]; }
-        alA[i] *= f; if (f <= 0) dr[i] = 0;               // (not drawn at all)
+        alA[i] *= f; if (f <= 0 || (alA[i] < 0.005 && this.age[i] > 0.2)) dr[i] = 0;               // (not drawn at all)
         cov += arA[i] * f;
       }
       if (this.n) this.shadeCloud(dt);
@@ -258,7 +263,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         id[a] = szA[i]; id[a + 1] = alA[i]; id[a + 2] = this.rot[i]; id[a + 3] = this.shade[i];
         il[a] = this.lit[i]; il[a + 1] = this.sky[i]; il[a + 2] = this.age[i] / this.life[i]; il[a + 3] = this.sd[i];
       }
-      this.iPos.needsUpdate = true; this.iData.needsUpdate = true; this.iGnd.needsUpdate = true; this.iLit.needsUpdate = true;
+      for (const a of [this.iPos, this.iData, this.iGnd, this.iLit]) { if (a.addUpdateRange) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, out) * a.itemSize); } a.needsUpdate = true; }       // (only the ones drawn go to the graphics card)
       this.geo.instanceCount = out;
       this.coverage = cov; this.coverageAll = covAll;
       // emission budget: a cloud already much bigger than the fill budget gets fewer (denser) new puffs
@@ -295,6 +300,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
       for (let i = 0; i < n; i++) at(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], this.alA[i] * Math.min(9, this.szA[i] * this.szA[i]) * 0.3 / (C * C));
       const e = Math.min(1, dt * 9);
       for (let i = 0; i < n; i++) {
+        if (!this.dr[i]) continue;
         const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let t = 0;
         for (const s of STEPS) t += at(x + S.x * s, y + S.y * s, z + S.z * s, 0);
         const L = 0.36 + 0.64 * Math.exp(-0.4 * t), U = 0.76 + 0.24 * Math.exp(-0.3 * (at(x, y + 1.1, z, 0) + at(x, y + 2.4, z, 0)));

@@ -1825,7 +1825,7 @@
       if (s.tcAxleMean && okL && okR) vRear = vRearMin = 0.5 * (vL + vR);
       // (noTC: none fitted - the Sandcrawler's outside tracks run half as fast again as its inside ones in a turn, and
       // traction control read that as wheelspin and cut the drive to nothing)
-      const tcOn = this.tcMode < 3 && !this.lineLockActive && this.gear !== 0 && !s.noTC;
+      const tcOn = this.tcMode < 3 && !this.tcHold && !this.lineLockActive && this.gear !== 0 && !s.noTC;
       if (tcOn && !okL && !okR) { /* both rears unloaded: hold */ }
       else if (tcOn) {
         const den = Math.max(Math.abs(vRef), 3.5);
@@ -2077,7 +2077,10 @@
       if (this.bangT > 0 && (this.bangT -= h) <= 0 && this.running) this._backfire(this.bangV);
       // stall detection
       if (this.running && rpm < 330 && this.locked && this.gear !== 0 && !EV) {
-        this.running = false; this.stalled = true;
+        // (an automatic lets go of the engine before it's dragged to a stop: landing off a jump with the wheels all but stopped
+        // used to kill it. Only a clutch left in stalls one)
+        if (this.transType === 'auto') { this.locked = false; this.lockupEng = 0; this.eOmega = Math.max(this.eOmega, 0.6 * s.idleRpm * RPM2RAD); }
+        else { this.running = false; this.stalled = true; }
       }
     }
 

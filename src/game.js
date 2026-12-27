@@ -2820,8 +2820,9 @@
       dots.push({ x, z, r: g.cpu || null });
       // its tyre smoke
       if (N.length > 33 && G.started) {
-        const bud = smoke.budget;
-        for (let i = 0; i < 4; i++) {
+        // (dust a long way off: fewer puffs, and none too far away to see - or ten cars' worth of it leaves none for the ones in front of you)
+        const far = Math.hypot(x - camera.position.x, z - camera.position.z), bud = far > 260 || !smoke.mesh.visible ? 0 : smoke.budget * clamp(1.25 - far / 160, 0.2, 1);
+        for (let i = 0; bud && i < 4; i++) {
           const k = 33 + i * 7, small = S.dust === 'small', rate = N[k] * (small ? DUST_SMALL.rate : 1);
           if (!(rate > 0.5)) continue;
           g.emit[i] += rate * dt * bud;
@@ -3199,7 +3200,7 @@
     if (!ORACE.on) return null;
     if (R !== A && !ORACE.fin && !(A && A.lvl === 'god')) at.push([me, Math.hypot(veh.vx, veh.vz)]);
     for (const q of CPU.list) if (q !== R && q.lvl !== 'god' && !q.fin) at.push([q.d.dist, Math.hypot(q.v.vx, q.v.vz)]);
-    if (!at.length) return null; at.sort((a, b) => b[0] - a[0]); return { gap: at[0][0] - my, v: at[0][1], left: Math.max(1, end - at[0][0]), gaps: at.map((q) => q[0] - my), vs: at.map((q) => q[1]) };
+    if (!at.length) return null; at.sort((a, b) => b[0] - a[0]); return { gap: at[0][0] - my, v: at[0][1], left: Math.max(1, end - at[0][0]), gaps: at.map((q) => q[0] - my), vs: at.map((q) => q[1]), ds: (A && A !== R && A.lvl !== 'god' && !ORACE.fin ? [A.d] : []).concat(CPU.list.filter((q) => q !== R && q.lvl !== 'god' && !q.fin).map((q) => q.d)) };
   }
   function cpuCourse(dt) {
     const held = !RACE.on || raceHolding(), me = CPU.me, end = CRS_T.L * raceLaps(), L = CPU.list;
