@@ -564,7 +564,7 @@
         g.fillStyle = gr; g.beginPath(); g.arc(w / 2, w / 2, w / 2, 0, 7); g.fill(); }),
         transparent: true, opacity: 0, depthWrite: false, roughness: 0.3, metalness: 0.6, side: THREE.DoubleSide });
       const bladeMat = Object.assign(M.alu.clone(), { transparent: true });
-      // the turbo itself, its riser, charge pipe and downpipe - built to a size k (the Fun tab's Turbo: stock 1, Stage 2's
+      // the turbo itself, its riser, charge pipe and downpipe - built to a size k (the Tune tab's Turbo: stock 1, Stage 2's
       // big one 1.25, Unhinged's huge one 1.55): it grows up off its riser and out over the side, the pipes re-routed to it
       let turboG = null;
       function buildTurbo(k) {

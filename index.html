@@ -71,11 +71,53 @@
   .btn:hover { filter: brightness(1.15); }
   .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--txt); }
   .btn.small { padding: 6px 12px; font-size: 12px; }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  #menu header h2, #menu header .btn { white-space: nowrap; }
+  #tabs button { white-space: nowrap; }
+  /* the room you're in, and what the menu's about to do: always there, whichever tab */
+  #roomBar { display: flex; align-items: center; gap: 14px; padding: 9px 18px; background: rgba(46, 110, 200, 0.16); border-bottom: 1px solid var(--line); }
+  #roomBar.hidden { display: none; }
+  .rbCode small { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  .rbCode b { font-size: 22px; letter-spacing: 0.16em; line-height: 1.05; }
+  .rbTxt { flex: 1; min-width: 0; font-size: 13px; } .rbTxt small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #playBar { display: flex; align-items: center; gap: 8px; padding: 11px 18px; border-top: 1px solid var(--line); background: rgba(255,255,255,0.03); }
+  #playBar .btn:first-of-type { order: 9; padding: 11px 20px; font-size: 14px; }
+  #playBar .btn { white-space: nowrap; }
+  .pbTxt { flex: 1; min-width: 0; font-size: 14px; } .pbTxt small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .cards { display: grid; gap: 8px; margin: 8px 0 4px; } .cards.who, .cards.maps { grid-template-columns: repeat(3, 1fr); }
+  .card { text-align: left; background: rgba(255,255,255,0.05); border: 1px solid var(--line); color: var(--txt); padding: 10px 12px; border-radius: 6px; cursor: pointer; }
+  .card b { display: block; font-size: 14px; } .card span { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; line-height: 1.35; }
+  .card em { font-style: normal; font-size: 10px; letter-spacing: 0.08em; border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; margin-left: 7px; color: var(--dim); font-weight: 400; }
+  .card.on { border-color: var(--red); background: rgba(212, 22, 28, 0.22); } .card.on span, .card.on em { color: #d9c9c9; } .card:hover { border-color: #888; }
+  .cards.who .card { padding: 13px 14px; } .cards.who .card b { font-size: 16px; }
+  .setup { border: 1px solid var(--line); border-left: 3px solid var(--red); border-radius: 6px; padding: 4px 14px; margin: 8px 0 4px; } .setup .row:last-child { border-bottom: 0; }
+  .note { font-size: 13px; color: var(--dim); line-height: 1.5; padding: 10px 0; } .note b { color: var(--txt); } .note.bad { color: #ff8a8a; }
+  .btns { display: flex; gap: 8px; align-items: center; } .btns .btn { white-space: nowrap; }
+  .txt { background: #1a1c21; border: 1px solid var(--line); color: var(--txt); padding: 7px 10px; font-size: 14px; border-radius: 3px; max-width: 240px; box-sizing: border-box; }
+  .sld { display: flex; align-items: center; gap: 8px; } .rst { background: none; border: 1px solid var(--line); color: var(--txt); border-radius: 3px; width: 26px; height: 24px; cursor: pointer; padding: 0; } .rst.off { visibility: hidden; }
+  .pages { margin: 14px 0 6px; } .pages button { padding: 9px 16px; font-size: 13px; }
+  .row > .seg { justify-content: flex-end; flex-shrink: 0; max-width: 64%; } .row > .seg button { white-space: nowrap; }
+  #menu, #moreCars, #raceRes, #navPop { color-scheme: dark; }
+  details { margin-top: 18px; } summary { color: var(--dim); font-size: 13px; cursor: pointer; padding: 8px 6px; border-radius: 4px; }
+  #moreCats { padding: 12px 18px 0; }
+  #title .box { max-width: 860px; } #title .btn.ghost { pointer-events: auto; padding: 12px 18px; } #title.going #carPickTitle, #title.going .btn.ghost, #title.going .box p, #title.going #padstatus { display: none; }
+  /* (a controller, a wheel's buttons or the arrow keys: where you are, and what the buttons do) */
+  .navfocus { outline: 3px solid #fff !important; outline-offset: 2px; border-radius: 4px; box-shadow: 0 0 0 6px rgba(0,0,0,0.55); }
+  .row, .card, .morecard .mopts { scroll-margin: 46px; } .seg button, .mopt, .card, .btn, input, select, summary, .sw { scroll-margin: 46px; }
+  .usenav { cursor: none; } .usenav .overlay * { cursor: none !important; }
+  #navHint { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 60; display: flex; gap: 18px; background: rgba(10,11,13,0.92); border: 1px solid var(--line); border-radius: 20px; padding: 6px 18px; font-size: 13px; pointer-events: none; white-space: nowrap; }
+  #navHint.hidden { display: none; } #navHint span { color: var(--txt); }
+  #navPop { z-index: 50; } #navPop .panel { width: min(620px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: rgba(12,13,16,0.98); border: 1px solid var(--line); border-radius: 8px; pointer-events: auto; }
+  #navPop header { padding: 12px 18px; border-bottom: 1px solid var(--line); } #navPop h2 { margin: 0; font-size: 18px; }
+  .npBody { overflow: auto; padding: 14px 18px; } .npBody button { background: rgba(255,255,255,0.06); border: 1px solid var(--line); color: var(--txt); border-radius: 4px; padding: 10px 12px; font-size: 14px; cursor: pointer; } .npBody button.on { background: var(--red); border-color: var(--red); }
+  .npList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .npText { font-size: 30px; letter-spacing: 0.14em; min-height: 40px; text-align: center; font-weight: 700; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .npKeys { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; } .npKeys button { padding: 11px 0; font-size: 17px; } .npKeys .wide { grid-column: span 3; font-size: 14px; }
+  @media (max-width: 720px) { .cards.who, .cards.maps { grid-template-columns: 1fr 1fr; } .row { flex-wrap: wrap; } #roomBar, #playBar { flex-wrap: wrap; } #tabs { overflow-x: auto; } }
   #loadbar { width: 320px; height: 4px; background: rgba(255,255,255,0.1); margin: 18px auto 0; border-radius: 2px; overflow: hidden; }
   #loadbar i { display: block; height: 100%; width: 0; background: var(--red); transition: width 0.2s; }
   #padstatus { margin-top: 16px; font-size: 13px; color: var(--dim); }
   /* menu */
-  #menu .panel { width: min(900px, 94vw); height: min(640px, 90vh); background: rgba(12, 13, 16, 0.96); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+  #menu .panel { width: min(980px, 95vw); height: min(760px, 92vh); pointer-events: auto; background: rgba(12, 13, 16, 0.96); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
   #menu header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
   #menu header h2 { margin: 0; font-size: 20px; font-style: italic; letter-spacing: 0.06em; }
   #menu header h2 span { color: var(--red); }
@@ -128,12 +170,10 @@
   .carbtn.more.on { border-style: solid; }
   #moreCars { z-index: 30; }
   /* Game modes (Offroad Racing's settings) and an offroad race's results */
-  #modes { z-index: 20; }
-  #modes .panel, #raceRes .panel { width: min(820px, 94vw); max-height: 90vh; background: rgba(12, 13, 16, 0.97); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); text-align: left; }
-  #modes header, #raceRes header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-  #modes header h2, #raceRes header h2 { margin: 0; font-size: 20px; font-style: italic; letter-spacing: 0.06em; }
-  #modes header h2 span, #raceRes header h2 span { color: var(--red); }
-  #modesBody { overflow: auto; padding: 10px 20px 18px; }
+  #raceRes .panel { width: min(820px, 94vw); max-height: 90vh; background: rgba(12, 13, 16, 0.97); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); text-align: left; }
+  #raceRes header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  #raceRes header h2 { margin: 0; font-size: 20px; font-style: italic; letter-spacing: 0.06em; }
+  #raceRes header h2 span { color: var(--red); }
   #raceRes { z-index: 15; }
   #raceRes .panel { width: min(520px, 94vw); text-align: center; }
   #rrBody { padding: 14px 22px 20px; }
@@ -235,50 +275,43 @@
       <button class="carbtn" data-car="dragpak"><b>MOPAR DRAG PAK</b><span>supercharged 354 HEMI · race car · wheelie bars · chute</span></button>
       <button class="carbtn more" data-more="1"><b>MORE CARS</b><span>go-karts · monster truck · couch car…</span></button>
     </div>
-    <div id="mapPick" class="seg" style="justify-content:center;margin:0 0 16px;pointer-events:auto">
-      <button data-map="country">Map: Countryside</button><button data-map="tarmac">Map: All Road</button><button data-map="prepcountry">Map: Prepped Countryside</button><button data-map="preptarmac">Map: Prepped All Road</button><button data-map="straight">Map: Straightaway</button><button data-map="drag">Map: Drag Strip</button><button data-map="dirtdrag">Map: Dirt Drag</button><button data-map="arena">Map: Monster Arena</button><button data-map="ramps">Map: All Ramps</button><button data-map="mowtrack">Map: Mower Track</button><button data-map="mowwind">Map: Windy Mower Track</button><button data-map="rally">Map: Rally Stage</button><button data-map="rallywind">Map: Windy Rally Stage</button><button data-map="dunes">Map: Sand Dunes</button><button data-map="offroad">Map: Offroad Race</button><button data-map="uni">Map: Unicycle Racing</button>
-    </div>
-    <button class="btn" id="startBtn">Start engine</button> <button class="btn ghost" id="modesBtn" style="pointer-events:auto">Game modes</button> <button class="btn ghost" id="onlineBtn" style="pointer-events:auto">Play online</button>
+    <button class="btn" id="startBtn" data-default="1">Start engine</button> <button class="btn ghost" id="modesBtn">Maps &amp; races</button> <button class="btn ghost" id="onlineBtn">Play with friends</button> <button class="btn ghost" id="setBtn">Settings</button>
     <div id="modeTitle" style="margin-top:8px;font-size:13px;color:#ffb36b"></div>
     <div id="netTitle" style="margin-top:8px;font-size:13px;color:#9ab"></div>
     <div id="loadbar"><i></i></div>
     <div id="padstatus">Wheel users: press any button on your wheel so the browser can see it.</div>
-    <p style="font-size:12px;margin-top:18px">Press <kbd>Esc</kbd> any time for the options menu (transmission, tyres, drive modes, wheel setup, views).</p>
+    <p style="font-size:12px;margin-top:18px">Press <kbd>Esc</kbd> (or <kbd>Start</kbd> on a controller) any time for the menu.</p>
   </div>
 </div>
 
 <div id="menu" class="overlay hidden">
   <div class="panel">
-    <header><h2>HELLCAT <span>DRIVE</span> · OPTIONS</h2><div style="display:flex;gap:8px"><button class="btn small ghost" id="mReset">Reset car</button><button class="btn small" id="mResume">Resume (Esc)</button></div></header>
-    <div id="carPick">
+    <header data-region="head"><h2>HELLCAT <span>DRIVE</span> </h2><div style="display:flex;gap:8px"><button class="btn small ghost" id="mReset">Reset car</button><button class="btn small" id="mResume">Resume (Esc)</button></div></header>
+    <div id="roomBar" class="hidden" data-region="room"></div>
+    <div id="tabs" data-region="tabs"></div>
+    <div id="carPick" data-region="cars">
       <button class="carbtn" data-car="hellcat"><b>CHALLENGER SRT HELLCAT</b><span>717 hp · 656 lb-ft · 3.6 s 0-60 · 11.8 s ¼ mile</span></button>
       <button class="carbtn" data-car="demon"><b>CHALLENGER SRT DEMON 170</b><span>1,025 hp E85 · 945 lb-ft · 1.66 s 0-60 · 8.91 s @ 151 mph</span></button>
       <button class="carbtn" data-car="dragpak"><b>CHALLENGER MOPAR DRAG PAK</b><span>354 cu in Whipple HEMI · NHRA Factory Stock · 7.5 s @ 180 mph</span></button>
       <button class="carbtn more" data-more="1"><b>MORE CARS</b><span>go-karts · monster truck · couch car…</span></button>
     </div>
-    <div id="tabs"></div>
-    <div id="tabbody"></div>
+    <div id="tabbody" data-region="body"></div>
+    <div id="playBar" data-region="foot"></div>
   </div>
 </div>
 
 <div id="moreCars" class="overlay hidden">
   <div class="panel">
     <header><h2>MORE <span>CARS</span></h2><button class="btn small ghost" id="moreClose">Close</button></header>
-    <div id="moreList"></div>
-  </div>
-</div>
-
-<div id="modes" class="overlay hidden">
-  <div class="panel">
-    <header><h2>GAME <span>MODES</span></h2><button class="btn small ghost" id="modesClose">Close</button></header>
-    <div id="modesBody"></div>
+    <div id="moreCats" class="seg" data-region="cats"></div>
+    <div id="moreList" data-region="body"></div>
   </div>
 </div>
 
 <div id="raceRes" class="overlay hidden">
   <div class="panel">
     <header><h2>OFFROAD <span>RACE</span></h2><span style="color:var(--dim);font-size:12px;letter-spacing:0.12em">FINISHED</span></header>
-    <div id="rrBody"></div>
+    <div id="rrBody" data-region="body"></div>
   </div>
 </div>
 
@@ -293,12 +326,13 @@
   </div>
 </div>
 
-<script src="src/net.js?v=7978749a8a"></script>
+<script src="src/net.js?v=61591c9549"></script>
 <script src="src/worldgen.js?v=8e755fc88f"></script>
-<script src="src/vehicle.js?v=deccfd5aaa"></script>
+<script src="src/vehicle.js?v=3ab360af60"></script>
 <script src="src/cpu.js?v=919dfde03d"></script>
 <script src="src/audio.js?v=e4f96fe373"></script>
-<script src="src/input.js?v=edf1983a9d"></script>
+<script src="src/input.js?v=5083aee6ab"></script>
+<script src="src/menunav.js?v=210e5ad827"></script>
 <script src="src/normalmap.js?v=6a08eaf3c0"></script>
 <script src="src/carmodel.js?v=c383f147f2"></script>
 <script src="src/puller.js?v=70bec9a8ff"></script>
@@ -306,7 +340,7 @@
 <script src="src/monster.js?v=b786ef081d"></script>
 <script src="src/kart.js?v=9b7e5a7836"></script>
 <script src="src/mower.js?v=3670b149a6"></script>
-<script src="src/crushers.js?v=62ada5070d"></script>
+<script src="src/crushers.js?v=0251fd2cc2"></script>
 <script src="src/tank.js?v=e2e6fb242d"></script>
 <script src="src/sandcrawler.js?v=5bc54e768a"></script>
 <script src="src/bike.js?v=5b5d665b77"></script>
@@ -320,6 +354,6 @@
 <script src="src/post.js?v=3bf566bbdf"></script>
 <script src="src/fx.js?v=cd79880deb"></script>
 <script src="src/hud.js?v=7f806ad16e"></script>
-<script src="src/game.js?v=45b4c64119"></script>
+<script src="src/game.js?v=0d26019c0b"></script>
 </body>
 </html>

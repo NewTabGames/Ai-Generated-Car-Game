@@ -109,6 +109,8 @@
       setMap(map, off) { if (code && host) D.update(r('rooms/' + code + '/meta'), { map, off: off || null, go: 0 }).catch(() => {}); },
       // (the host's car and its setup: everyone drives it)
       setCar(car) { if (code && host) D.update(r('rooms/' + code + '/meta'), { car: clean(car) }).catch(() => {}); },
+      // (a new map and a new car together: one message, so everyone loads once)
+      setRoom(map, off, car) { if (code && host) D.update(r('rooms/' + code + '/meta'), { map, off: off || null, go: 0, car: clean(car) }).catch(() => {}); },
       // (the host starts a race: GO in 4 s, server time - a moment to get it round, then 3, 2, 1)
       startRace() { if (code && host) D.update(r('rooms/' + code + '/meta'), { go: Math.round(Date.now() + offset + 4000) }).catch(() => {}); },
       serverNow() { return Date.now() + offset; },

@@ -934,7 +934,7 @@
       const g0 = Math.abs(this.ratioOf(this.gear)), g1 = Math.abs(this.ratioOf(this.gear + 1)), t0 = T(rpm);
       return t0 <= 0 ? 9 : T(rpm * g1 / g0) * g1 / (t0 * g0);
     }
-    farLimiter() {   // limiter set above the end of the powerband (Fun tab)
+    farLimiter() {   // limiter set above the end of the powerband (Tune tab)
       const s = this.spec, c = s.torqueCurve;
       return s.limiterRpm > c[c.length - 1][0] * (s.rpmStretch || 1) + 500;
     }
@@ -1429,7 +1429,7 @@
         const heat = (0.55 * Ft * ss + 0.03 * Fzn * avx) * (wet < 1 ? 0.12 : 1);     // (the water carries most of it away)
         const cool = (w.temp - 25) * (22 + 9 * avx);
         w.temp += h * (heat - cool) / ty.heatCap;
-        // (the Fun tab's perfect tyre temperature: held mid-way through its working window, where it grips fully - tyres
+        // (the Tune tab's perfect tyre temperature: held mid-way through its working window, where it grips fully - tyres
         // that don't care about heat, warmT 1, are left as they are)
         if (s.tyrePerfect && ty.warmT > 1) w.temp = (ty.warmT + ty.hotT) / 2;
         if (w.surface === 0 && rho > 0.8 && !s.hover) squeal = Math.max(squeal, Math.min(1, (rho - 0.8) / 1.2) * Math.min(1, Fzn / 3000));
@@ -1967,7 +1967,7 @@
         const idleThr = clamp(e * 0.0009 + this.idleI, 0, 0.4);
         if (thr < idleThr) thr = idleThr;
       }
-      // rev limiter (fuel cut with hysteresis); the Fun tab can remove it
+      // rev limiter (fuel cut with hysteresis); the Tune tab can remove it
       if (EV) this.fuelCut = false;
       else if (rpm > s.limiterRpm && !s.noLimiter) this.fuelCut = true;
       else if (rpm < s.limiterRpm - 230 || s.noLimiter) this.fuelCut = false;
@@ -2014,7 +2014,7 @@
       } else this.wcCut = 1;
       let Te = (this.running && !this.fuelCut) ? this.thrEff * Twot * retard * this.tcCut * this.escCut * shiftCut * launchCut * this.wcCut - (1 - this.thrEff) * Tf : -Tf;
       if (this.cranking) Te += s.starterTorque * Math.max(0, 1 - rpm / 380);
-      // nitrous (Fun tab): a fixed horsepower shot on top, while the button is held at wide-open throttle
+      // nitrous (Tune tab): a fixed horsepower shot on top, while the button is held at wide-open throttle
       this.nosActive = !!(inp.nos && s.nosHp > 0 && this.running && !this.fuelCut && thr > 0.6 && rpm > 1500 && this.gear !== 0 && !this.launchHold);
       if (this.nosActive) Te += s.nosHp * 745.7 / Math.max(this.eOmega, 260) * this.tcCut * this.escCut * shiftCut;
       this.Te = Te;
@@ -4457,7 +4457,7 @@
       autoFinal: 3.55, tcStall: 2.2, lsdPreload: 200, bodyPts: sbirdPts(0.52, 0.57),
     } },
   }, 'c440', '440 Super Commando');
-  // Fun-tab tuning: rebuild spec s from the stock spec b and the tune t (shared by the game and the tests)
+  // Tune-tab tuning: rebuild spec s from the stock spec b and the tune t (shared by the game and the tests)
   function tuneSpec(s, b, t) {
     // (an electric motor has no boost, idle, nitrous, exhaust or launch rpm: those settings leave it alone)
     const EVb = !!b.electric;
@@ -4466,7 +4466,7 @@
     s.boostMax = EVb ? 0 : t.boost; s.rpmStretch = t.stretch;
     s.limiterRpm = t.limiter; s.redlineRpm = t.limiter - (b.limiterRpm - b.redlineRpm);
     s.noLimiter = !!t.nolimit || !!b.noLimiter;
-    // (a bigger turbo - the Fun tab's Turbo, k: its compressor and turbine k times the size - moves more air at the top but
+    // (a bigger turbo - the Tune tab's Turbo, k: its compressor and turbine k times the size - moves more air at the top but
     // takes longer to wind up and only lights later in the revs)
     if (b.turbo) { const k = t.turboSize || 1; s.turbo = k === 1 ? b.turbo : Object.assign({}, b.turbo, { lag: b.turbo.lag * k, rpm0: b.turbo.rpm0 * Math.pow(k, 0.35), rpm1: b.turbo.rpm1 * Math.pow(k, 0.35) }); }          // (the slider value still sets the redline and the automatic's shift points)
 

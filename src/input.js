@@ -10,7 +10,7 @@
     ['rev', 'Hold: neutral rev'], ['lineLock', 'Hold: line lock (burnout)'], ['camera', 'Change view (MODE)'],
     ['reset', 'Reset car to road'], ['pause', 'Menu / pause'], ['horn', 'Horn'], ['tcMode', 'Drive mode (TC/ESC)'],
     ['lights', 'Headlights'], ['lookBack', 'Look back'], ['reverse', 'Reverse (R ↔ D)'], ['engine', 'Engine start/stop'],
-    ['autoManual', 'Auto ↔ manual shifting'], ['chute', 'Parachute (Drag Pak)'], ['nos', 'Hold: nitrous (Fun tab)'],
+    ['autoManual', 'Auto ↔ manual shifting'], ['chute', 'Parachute (Drag Pak)'], ['nos', 'Hold: nitrous (Tune tab)'],
     ['rearMode', 'Rear steering mode (monster truck)'], ['rearLeft', 'Hold: rear steer left'], ['rearRight', 'Hold: rear steer right'],
   ];
   const AXES = [['steer', 'Steering'], ['throttle', 'Throttle pedal'], ['brake', 'Brake pedal'], ['clutch', 'Clutch pedal']];

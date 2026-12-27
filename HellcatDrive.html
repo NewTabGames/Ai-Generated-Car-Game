@@ -71,11 +71,53 @@
   .btn:hover { filter: brightness(1.15); }
   .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--txt); }
   .btn.small { padding: 6px 12px; font-size: 12px; }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  #menu header h2, #menu header .btn { white-space: nowrap; }
+  #tabs button { white-space: nowrap; }
+  /* the room you're in, and what the menu's about to do: always there, whichever tab */
+  #roomBar { display: flex; align-items: center; gap: 14px; padding: 9px 18px; background: rgba(46, 110, 200, 0.16); border-bottom: 1px solid var(--line); }
+  #roomBar.hidden { display: none; }
+  .rbCode small { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  .rbCode b { font-size: 22px; letter-spacing: 0.16em; line-height: 1.05; }
+  .rbTxt { flex: 1; min-width: 0; font-size: 13px; } .rbTxt small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #playBar { display: flex; align-items: center; gap: 8px; padding: 11px 18px; border-top: 1px solid var(--line); background: rgba(255,255,255,0.03); }
+  #playBar .btn:first-of-type { order: 9; padding: 11px 20px; font-size: 14px; }
+  #playBar .btn { white-space: nowrap; }
+  .pbTxt { flex: 1; min-width: 0; font-size: 14px; } .pbTxt small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .cards { display: grid; gap: 8px; margin: 8px 0 4px; } .cards.who, .cards.maps { grid-template-columns: repeat(3, 1fr); }
+  .card { text-align: left; background: rgba(255,255,255,0.05); border: 1px solid var(--line); color: var(--txt); padding: 10px 12px; border-radius: 6px; cursor: pointer; }
+  .card b { display: block; font-size: 14px; } .card span { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; line-height: 1.35; }
+  .card em { font-style: normal; font-size: 10px; letter-spacing: 0.08em; border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; margin-left: 7px; color: var(--dim); font-weight: 400; }
+  .card.on { border-color: var(--red); background: rgba(212, 22, 28, 0.22); } .card.on span, .card.on em { color: #d9c9c9; } .card:hover { border-color: #888; }
+  .cards.who .card { padding: 13px 14px; } .cards.who .card b { font-size: 16px; }
+  .setup { border: 1px solid var(--line); border-left: 3px solid var(--red); border-radius: 6px; padding: 4px 14px; margin: 8px 0 4px; } .setup .row:last-child { border-bottom: 0; }
+  .note { font-size: 13px; color: var(--dim); line-height: 1.5; padding: 10px 0; } .note b { color: var(--txt); } .note.bad { color: #ff8a8a; }
+  .btns { display: flex; gap: 8px; align-items: center; } .btns .btn { white-space: nowrap; }
+  .txt { background: #1a1c21; border: 1px solid var(--line); color: var(--txt); padding: 7px 10px; font-size: 14px; border-radius: 3px; max-width: 240px; box-sizing: border-box; }
+  .sld { display: flex; align-items: center; gap: 8px; } .rst { background: none; border: 1px solid var(--line); color: var(--txt); border-radius: 3px; width: 26px; height: 24px; cursor: pointer; padding: 0; } .rst.off { visibility: hidden; }
+  .pages { margin: 14px 0 6px; } .pages button { padding: 9px 16px; font-size: 13px; }
+  .row > .seg { justify-content: flex-end; flex-shrink: 0; max-width: 64%; } .row > .seg button { white-space: nowrap; }
+  #menu, #moreCars, #raceRes, #navPop { color-scheme: dark; }
+  details { margin-top: 18px; } summary { color: var(--dim); font-size: 13px; cursor: pointer; padding: 8px 6px; border-radius: 4px; }
+  #moreCats { padding: 12px 18px 0; }
+  #title .box { max-width: 860px; } #title .btn.ghost { pointer-events: auto; padding: 12px 18px; } #title.going #carPickTitle, #title.going .btn.ghost, #title.going .box p, #title.going #padstatus { display: none; }
+  /* (a controller, a wheel's buttons or the arrow keys: where you are, and what the buttons do) */
+  .navfocus { outline: 3px solid #fff !important; outline-offset: 2px; border-radius: 4px; box-shadow: 0 0 0 6px rgba(0,0,0,0.55); }
+  .row, .card, .morecard .mopts { scroll-margin: 46px; } .seg button, .mopt, .card, .btn, input, select, summary, .sw { scroll-margin: 46px; }
+  .usenav { cursor: none; } .usenav .overlay * { cursor: none !important; }
+  #navHint { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 60; display: flex; gap: 18px; background: rgba(10,11,13,0.92); border: 1px solid var(--line); border-radius: 20px; padding: 6px 18px; font-size: 13px; pointer-events: none; white-space: nowrap; }
+  #navHint.hidden { display: none; } #navHint span { color: var(--txt); }
+  #navPop { z-index: 50; } #navPop .panel { width: min(620px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: rgba(12,13,16,0.98); border: 1px solid var(--line); border-radius: 8px; pointer-events: auto; }
+  #navPop header { padding: 12px 18px; border-bottom: 1px solid var(--line); } #navPop h2 { margin: 0; font-size: 18px; }
+  .npBody { overflow: auto; padding: 14px 18px; } .npBody button { background: rgba(255,255,255,0.06); border: 1px solid var(--line); color: var(--txt); border-radius: 4px; padding: 10px 12px; font-size: 14px; cursor: pointer; } .npBody button.on { background: var(--red); border-color: var(--red); }
+  .npList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .npText { font-size: 30px; letter-spacing: 0.14em; min-height: 40px; text-align: center; font-weight: 700; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .npKeys { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; } .npKeys button { padding: 11px 0; font-size: 17px; } .npKeys .wide { grid-column: span 3; font-size: 14px; }
+  @media (max-width: 720px) { .cards.who, .cards.maps { grid-template-columns: 1fr 1fr; } .row { flex-wrap: wrap; } #roomBar, #playBar { flex-wrap: wrap; } #tabs { overflow-x: auto; } }
   #loadbar { width: 320px; height: 4px; background: rgba(255,255,255,0.1); margin: 18px auto 0; border-radius: 2px; overflow: hidden; }
   #loadbar i { display: block; height: 100%; width: 0; background: var(--red); transition: width 0.2s; }
   #padstatus { margin-top: 16px; font-size: 13px; color: var(--dim); }
   /* menu */
-  #menu .panel { width: min(900px, 94vw); height: min(640px, 90vh); background: rgba(12, 13, 16, 0.96); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+  #menu .panel { width: min(980px, 95vw); height: min(760px, 92vh); pointer-events: auto; background: rgba(12, 13, 16, 0.96); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
   #menu header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
   #menu header h2 { margin: 0; font-size: 20px; font-style: italic; letter-spacing: 0.06em; }
   #menu header h2 span { color: var(--red); }
@@ -128,12 +170,10 @@
   .carbtn.more.on { border-style: solid; }
   #moreCars { z-index: 30; }
   /* Game modes (Offroad Racing's settings) and an offroad race's results */
-  #modes { z-index: 20; }
-  #modes .panel, #raceRes .panel { width: min(820px, 94vw); max-height: 90vh; background: rgba(12, 13, 16, 0.97); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); text-align: left; }
-  #modes header, #raceRes header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-  #modes header h2, #raceRes header h2 { margin: 0; font-size: 20px; font-style: italic; letter-spacing: 0.06em; }
-  #modes header h2 span, #raceRes header h2 span { color: var(--red); }
-  #modesBody { overflow: auto; padding: 10px 20px 18px; }
+  #raceRes .panel { width: min(820px, 94vw); max-height: 90vh; background: rgba(12, 13, 16, 0.97); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); text-align: left; }
+  #raceRes header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  #raceRes header h2 { margin: 0; font-size: 20px; font-style: italic; letter-spacing: 0.06em; }
+  #raceRes header h2 span { color: var(--red); }
   #raceRes { z-index: 15; }
   #raceRes .panel { width: min(520px, 94vw); text-align: center; }
   #rrBody { padding: 14px 22px 20px; }
@@ -235,50 +275,43 @@
       <button class="carbtn" data-car="dragpak"><b>MOPAR DRAG PAK</b><span>supercharged 354 HEMI · race car · wheelie bars · chute</span></button>
       <button class="carbtn more" data-more="1"><b>MORE CARS</b><span>go-karts · monster truck · couch car…</span></button>
     </div>
-    <div id="mapPick" class="seg" style="justify-content:center;margin:0 0 16px;pointer-events:auto">
-      <button data-map="country">Map: Countryside</button><button data-map="tarmac">Map: All Road</button><button data-map="prepcountry">Map: Prepped Countryside</button><button data-map="preptarmac">Map: Prepped All Road</button><button data-map="straight">Map: Straightaway</button><button data-map="drag">Map: Drag Strip</button><button data-map="dirtdrag">Map: Dirt Drag</button><button data-map="arena">Map: Monster Arena</button><button data-map="ramps">Map: All Ramps</button><button data-map="mowtrack">Map: Mower Track</button><button data-map="mowwind">Map: Windy Mower Track</button><button data-map="rally">Map: Rally Stage</button><button data-map="rallywind">Map: Windy Rally Stage</button><button data-map="dunes">Map: Sand Dunes</button><button data-map="offroad">Map: Offroad Race</button><button data-map="uni">Map: Unicycle Racing</button>
-    </div>
-    <button class="btn" id="startBtn">Start engine</button> <button class="btn ghost" id="modesBtn" style="pointer-events:auto">Game modes</button> <button class="btn ghost" id="onlineBtn" style="pointer-events:auto">Play online</button>
+    <button class="btn" id="startBtn" data-default="1">Start engine</button> <button class="btn ghost" id="modesBtn">Maps &amp; races</button> <button class="btn ghost" id="onlineBtn">Play with friends</button> <button class="btn ghost" id="setBtn">Settings</button>
     <div id="modeTitle" style="margin-top:8px;font-size:13px;color:#ffb36b"></div>
     <div id="netTitle" style="margin-top:8px;font-size:13px;color:#9ab"></div>
     <div id="loadbar"><i></i></div>
     <div id="padstatus">Wheel users: press any button on your wheel so the browser can see it.</div>
-    <p style="font-size:12px;margin-top:18px">Press <kbd>Esc</kbd> any time for the options menu (transmission, tyres, drive modes, wheel setup, views).</p>
+    <p style="font-size:12px;margin-top:18px">Press <kbd>Esc</kbd> (or <kbd>Start</kbd> on a controller) any time for the menu.</p>
   </div>
 </div>
 
 <div id="menu" class="overlay hidden">
   <div class="panel">
-    <header><h2>HELLCAT <span>DRIVE</span> · OPTIONS</h2><div style="display:flex;gap:8px"><button class="btn small ghost" id="mReset">Reset car</button><button class="btn small" id="mResume">Resume (Esc)</button></div></header>
-    <div id="carPick">
+    <header data-region="head"><h2>HELLCAT <span>DRIVE</span> </h2><div style="display:flex;gap:8px"><button class="btn small ghost" id="mReset">Reset car</button><button class="btn small" id="mResume">Resume (Esc)</button></div></header>
+    <div id="roomBar" class="hidden" data-region="room"></div>
+    <div id="tabs" data-region="tabs"></div>
+    <div id="carPick" data-region="cars">
       <button class="carbtn" data-car="hellcat"><b>CHALLENGER SRT HELLCAT</b><span>717 hp · 656 lb-ft · 3.6 s 0-60 · 11.8 s ¼ mile</span></button>
       <button class="carbtn" data-car="demon"><b>CHALLENGER SRT DEMON 170</b><span>1,025 hp E85 · 945 lb-ft · 1.66 s 0-60 · 8.91 s @ 151 mph</span></button>
       <button class="carbtn" data-car="dragpak"><b>CHALLENGER MOPAR DRAG PAK</b><span>354 cu in Whipple HEMI · NHRA Factory Stock · 7.5 s @ 180 mph</span></button>
       <button class="carbtn more" data-more="1"><b>MORE CARS</b><span>go-karts · monster truck · couch car…</span></button>
     </div>
-    <div id="tabs"></div>
-    <div id="tabbody"></div>
+    <div id="tabbody" data-region="body"></div>
+    <div id="playBar" data-region="foot"></div>
   </div>
 </div>
 
 <div id="moreCars" class="overlay hidden">
   <div class="panel">
     <header><h2>MORE <span>CARS</span></h2><button class="btn small ghost" id="moreClose">Close</button></header>
-    <div id="moreList"></div>
-  </div>
-</div>
-
-<div id="modes" class="overlay hidden">
-  <div class="panel">
-    <header><h2>GAME <span>MODES</span></h2><button class="btn small ghost" id="modesClose">Close</button></header>
-    <div id="modesBody"></div>
+    <div id="moreCats" class="seg" data-region="cats"></div>
+    <div id="moreList" data-region="body"></div>
   </div>
 </div>
 
 <div id="raceRes" class="overlay hidden">
   <div class="panel">
     <header><h2>OFFROAD <span>RACE</span></h2><span style="color:var(--dim);font-size:12px;letter-spacing:0.12em">FINISHED</span></header>
-    <div id="rrBody"></div>
+    <div id="rrBody" data-region="body"></div>
   </div>
 </div>
 
@@ -405,6 +438,8 @@
       setMap(map, off) { if (code && host) D.update(r('rooms/' + code + '/meta'), { map, off: off || null, go: 0 }).catch(() => {}); },
       // (the host's car and its setup: everyone drives it)
       setCar(car) { if (code && host) D.update(r('rooms/' + code + '/meta'), { car: clean(car) }).catch(() => {}); },
+      // (a new map and a new car together: one message, so everyone loads once)
+      setRoom(map, off, car) { if (code && host) D.update(r('rooms/' + code + '/meta'), { map, off: off || null, go: 0, car: clean(car) }).catch(() => {}); },
       // (the host starts a race: GO in 4 s, server time - a moment to get it round, then 3, 2, 1)
       startRace() { if (code && host) D.update(r('rooms/' + code + '/meta'), { go: Math.round(Date.now() + offset + 4000) }).catch(() => {}); },
       serverNow() { return Date.now() + offset; },
@@ -3672,7 +3707,7 @@
       const g0 = Math.abs(this.ratioOf(this.gear)), g1 = Math.abs(this.ratioOf(this.gear + 1)), t0 = T(rpm);
       return t0 <= 0 ? 9 : T(rpm * g1 / g0) * g1 / (t0 * g0);
     }
-    farLimiter() {   // limiter set above the end of the powerband (Fun tab)
+    farLimiter() {   // limiter set above the end of the powerband (Tune tab)
       const s = this.spec, c = s.torqueCurve;
       return s.limiterRpm > c[c.length - 1][0] * (s.rpmStretch || 1) + 500;
     }
@@ -4167,7 +4202,7 @@
         const heat = (0.55 * Ft * ss + 0.03 * Fzn * avx) * (wet < 1 ? 0.12 : 1);     // (the water carries most of it away)
         const cool = (w.temp - 25) * (22 + 9 * avx);
         w.temp += h * (heat - cool) / ty.heatCap;
-        // (the Fun tab's perfect tyre temperature: held mid-way through its working window, where it grips fully - tyres
+        // (the Tune tab's perfect tyre temperature: held mid-way through its working window, where it grips fully - tyres
         // that don't care about heat, warmT 1, are left as they are)
         if (s.tyrePerfect && ty.warmT > 1) w.temp = (ty.warmT + ty.hotT) / 2;
         if (w.surface === 0 && rho > 0.8 && !s.hover) squeal = Math.max(squeal, Math.min(1, (rho - 0.8) / 1.2) * Math.min(1, Fzn / 3000));
@@ -4705,7 +4740,7 @@
         const idleThr = clamp(e * 0.0009 + this.idleI, 0, 0.4);
         if (thr < idleThr) thr = idleThr;
       }
-      // rev limiter (fuel cut with hysteresis); the Fun tab can remove it
+      // rev limiter (fuel cut with hysteresis); the Tune tab can remove it
       if (EV) this.fuelCut = false;
       else if (rpm > s.limiterRpm && !s.noLimiter) this.fuelCut = true;
       else if (rpm < s.limiterRpm - 230 || s.noLimiter) this.fuelCut = false;
@@ -4752,7 +4787,7 @@
       } else this.wcCut = 1;
       let Te = (this.running && !this.fuelCut) ? this.thrEff * Twot * retard * this.tcCut * this.escCut * shiftCut * launchCut * this.wcCut - (1 - this.thrEff) * Tf : -Tf;
       if (this.cranking) Te += s.starterTorque * Math.max(0, 1 - rpm / 380);
-      // nitrous (Fun tab): a fixed horsepower shot on top, while the button is held at wide-open throttle
+      // nitrous (Tune tab): a fixed horsepower shot on top, while the button is held at wide-open throttle
       this.nosActive = !!(inp.nos && s.nosHp > 0 && this.running && !this.fuelCut && thr > 0.6 && rpm > 1500 && this.gear !== 0 && !this.launchHold);
       if (this.nosActive) Te += s.nosHp * 745.7 / Math.max(this.eOmega, 260) * this.tcCut * this.escCut * shiftCut;
       this.Te = Te;
@@ -7195,7 +7230,7 @@
       autoFinal: 3.55, tcStall: 2.2, lsdPreload: 200, bodyPts: sbirdPts(0.52, 0.57),
     } },
   }, 'c440', '440 Super Commando');
-  // Fun-tab tuning: rebuild spec s from the stock spec b and the tune t (shared by the game and the tests)
+  // Tune-tab tuning: rebuild spec s from the stock spec b and the tune t (shared by the game and the tests)
   function tuneSpec(s, b, t) {
     // (an electric motor has no boost, idle, nitrous, exhaust or launch rpm: those settings leave it alone)
     const EVb = !!b.electric;
@@ -7204,7 +7239,7 @@
     s.boostMax = EVb ? 0 : t.boost; s.rpmStretch = t.stretch;
     s.limiterRpm = t.limiter; s.redlineRpm = t.limiter - (b.limiterRpm - b.redlineRpm);
     s.noLimiter = !!t.nolimit || !!b.noLimiter;
-    // (a bigger turbo - the Fun tab's Turbo, k: its compressor and turbine k times the size - moves more air at the top but
+    // (a bigger turbo - the Tune tab's Turbo, k: its compressor and turbine k times the size - moves more air at the top but
     // takes longer to wind up and only lights later in the revs)
     if (b.turbo) { const k = t.turboSize || 1; s.turbo = k === 1 ? b.turbo : Object.assign({}, b.turbo, { lag: b.turbo.lag * k, rpm0: b.turbo.rpm0 * Math.pow(k, 0.35), rpm1: b.turbo.rpm1 * Math.pow(k, 0.35) }); }          // (the slider value still sets the redline and the automatic's shift points)
 
@@ -8397,7 +8432,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     ['rev', 'Hold: neutral rev'], ['lineLock', 'Hold: line lock (burnout)'], ['camera', 'Change view (MODE)'],
     ['reset', 'Reset car to road'], ['pause', 'Menu / pause'], ['horn', 'Horn'], ['tcMode', 'Drive mode (TC/ESC)'],
     ['lights', 'Headlights'], ['lookBack', 'Look back'], ['reverse', 'Reverse (R ↔ D)'], ['engine', 'Engine start/stop'],
-    ['autoManual', 'Auto ↔ manual shifting'], ['chute', 'Parachute (Drag Pak)'], ['nos', 'Hold: nitrous (Fun tab)'],
+    ['autoManual', 'Auto ↔ manual shifting'], ['chute', 'Parachute (Drag Pak)'], ['nos', 'Hold: nitrous (Tune tab)'],
     ['rearMode', 'Rear steering mode (monster truck)'], ['rearLeft', 'Hold: rear steer left'], ['rearRight', 'Hold: rear steer right'],
   ];
   const AXES = [['steer', 'Steering'], ['throttle', 'Throttle pedal'], ['brake', 'Brake pedal'], ['clutch', 'Clutch pedal']];
@@ -8684,6 +8719,231 @@ registerProcessor('hellcat-synth', HellcatProcessor);
   }
 
   root.HCInput = { Input, ACTIONS, AXES, KEYMAP, DEFAULT_SETTINGS };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>/* src/menunav.js */
+/* Hellcat Drive — getting round the menus with a controller, a wheel's buttons or the arrow keys.
+   Whatever is on top (the title, the menu, the vehicle list, the results, a list or the letter board) is the layer it
+   works on: the D-pad or the left stick moves a highlight to the nearest thing that way, A presses it, B goes back,
+   LB / RB change tab, X is the big button at the bottom, Y puts a slider back, the right stick scrolls. */
+(function (root) {
+  'use strict';
+  const WAIT = 0.36, REPEAT = 0.1, SEL = 'button, input, select, summary, .sw';
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', BOARDS = {
+    room: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',            // (a room's code has no I, O, 0 or 1)
+    course: LETTERS + '0123456789-', name: LETTERS + '0123456789 ',
+  };
+
+  /** o: { input, layers() (the ones showing, the top one first), back(), tab(d), primary(), canPress(el), used() } */
+  function create(o) {
+    let cur = null, curKey = '', layer = null, goalX = null, kind = '', held = null, heldT = 0, armed = {}, mx = 0, my = 0;
+    const prev = {}, memory = new WeakMap();
+    const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+    const hint = el('<div id="navHint" class="hidden"></div>'); document.body.appendChild(hint);
+    const pop = el('<div id="navPop" class="overlay hidden"><div class="panel"><header><h2></h2></header><div class="npBody" data-region="body"></div></div></div>'); document.body.appendChild(pop);
+    let popDone = null, board = null;
+
+    const shown = (e) => e.offsetWidth > 0 && e.offsetHeight > 0 && !e.disabled && getComputedStyle(e).visibility !== 'hidden';
+    const items = (l) => Array.from(l.querySelectorAll(SEL)).filter(shown);
+    const region = (e) => { const r = e.closest('[data-region]'); return r ? r.dataset.region : ''; };
+    // (a menu is built again after every change: the highlight finds its way back by what it was on)
+    const keyOf = (e) => { const r = e.closest('.row'), l = r && r.querySelector('label'); return (l ? l.textContent : region(e)) + '|' + (e.dataset.k || e.title || e.placeholder || (e.type === 'range' ? 'range' : e.textContent.trim())); };
+    const top = () => (pop.classList.contains('hidden') ? o.layers()[0] || null : pop);
+
+    function mark(e, scroll) {
+      if (cur) cur.classList.remove('navfocus');
+      cur = e || null; if (!cur) return;
+      curKey = keyOf(cur); if (layer) memory.set(layer, curKey);
+      if (!kind) return;
+      cur.classList.add('navfocus');
+      if (scroll === false) return;
+      cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const b = cur.closest('[data-region="body"]');
+      if (b && !items(b).some((x) => x !== cur && x.getBoundingClientRect().top < cur.getBoundingClientRect().top - 4)) b.scrollTop = 0;       // (the first thing: with what's written above it)
+      hints();
+    }
+    const first = (l) => l.querySelector('[data-default]') || items(l).find((e) => region(e) === 'body') || items(l)[0] || null;
+    function check() {
+      const l = top();
+      if (l !== layer) { layer = l; held = null; armed = {}; goalX = null; if (cur) cur.classList.remove('navfocus'); cur = null; curKey = (l && memory.get(l)) || ''; hints(); }
+      if (!layer) return false;
+      if (!cur || !cur.isConnected || !shown(cur)) {
+        const was = curKey, e = was && items(layer).find((x) => keyOf(x) === was);
+        const lab = was.split('|')[0], near = !e && lab && items(layer).find((x) => keyOf(x).split('|')[0] === lab && region(x) === 'body');
+        mark(e || near || first(layer), !!kind);
+      }
+      return true;
+    }
+    function use(k) {
+      if (kind === k) return false;
+      const was = kind; kind = k; document.body.classList.toggle('usenav', !!k); hints();
+      if (!k) { if (cur) cur.classList.remove('navfocus'); } else if (cur) mark(cur);
+      return !was;                // (the first press only shows where you are)
+    }
+
+    function step(dir) {
+      const r = cur.getBoundingClientRect(), up = dir === 'up', down = dir === 'down', all = items(layer).filter((x) => x !== cur);
+      if (up || down) {
+        const x0 = goalX === null ? (r.left + r.right) / 2 : goalX, reg = region(cur);
+        const pick = (list) => {
+          let best = null, d0 = 1e9; const c = [];
+          for (const e of list) { const q = e.getBoundingClientRect(), d = up ? r.top - q.bottom : q.top - r.bottom; if (d < -Math.min(r.height, q.height) * 0.5) continue; c.push([e, q, d]); if (d < d0) d0 = d; }
+          let bx = 1e9; for (const [e, q, d] of c) { if (d > d0 + 12) continue; const dx = x0 < q.left ? q.left - x0 : x0 > q.right ? x0 - q.right : 0, s = dx + Math.abs((q.left + q.right) / 2 - x0) * 0.01; if (s < bx) { bx = s; best = e; } }
+          return best;
+        };
+        // (all of what scrolls comes before what's fixed under it)
+        let e = pick(all.filter((x) => region(x) === reg));
+        // (only words left that way, or on the whole page: it scrolls through them)
+        const b = layer.querySelector('[data-region="body"]');
+        if (!e && b && (reg === 'body' || !all.some((x) => region(x) === 'body')) && (up ? b.scrollTop > 2 : b.scrollTop + b.clientHeight < b.scrollHeight - 2)) { b.scrollTop += up ? -140 : 140; return; }
+        e = e || pick(all.filter((x) => region(x) !== reg));
+        if (e) { goalX = x0; const g = goalX; mark(e); goalX = g; }
+        return;
+      }
+      let best = null, bd = 1e9; const right = dir === 'right';
+      for (const e of all) {
+        const q = e.getBoundingClientRect(), lap = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top), d = right ? q.left - r.right : r.left - q.right;
+        if (lap < Math.min(r.height, q.height) * 0.3 || d < -4) continue; if (d < bd) { bd = d; best = e; }
+      }
+      // (the end of a line of buttons: on to the next line of the same set)
+      if (!best || (best.parentElement !== cur.parentElement && cur.parentElement.classList.contains('seg'))) {
+        const sib = right ? cur.nextElementSibling : cur.previousElementSibling; if (sib && sib.matches(SEL) && shown(sib)) best = sib;
+      }
+      if (best) { goalX = null; mark(best); }
+    }
+    function slide(d, fast) {
+      const e = cur, st = parseFloat(e.step) || 1, lo = parseFloat(e.min), hi = parseFloat(e.max), n = Math.max(1, Math.round((hi - lo) / st / 40));
+      const v = clamp(parseFloat(e.value) + d * st * (fast ? n * 2 : n), lo, hi); e.value = v;
+      e.dispatchEvent(new Event('input', { bubbles: true })); clearTimeout(e._navT); e._navT = setTimeout(() => e.dispatchEvent(new Event('change', { bubbles: true })), 250);
+    }
+    function move(dir, again) {
+      if (!check() || !cur) return;
+      if (cur.type === 'range' && (dir === 'left' || dir === 'right')) { slide(dir === 'left' ? -1 : 1, again > 12); return; }
+      step(dir);
+    }
+    function press() {
+      if (!check() || !cur || (o.canPress && !o.canPress(cur))) return;
+      if (cur.tagName === 'SELECT') { listFor(cur); return; }
+      if (cur.tagName === 'INPUT') { if (cur.type === 'range') return; if (kind === 'pad') boardFor(cur); else { cur.focus(); cur.select(); } return; }
+      cur.click(); check();
+    }
+
+    // ---- a list of a select's choices, and a board of letters for a text box
+    function openPop(title, build) { pop.querySelector('h2').textContent = title; const b = pop.querySelector('.npBody'); b.innerHTML = ''; b.className = 'npBody'; build(b); pop.classList.remove('hidden'); memory.delete(pop); check(); }
+    function closePop() { pop.classList.add('hidden'); board = null; const f = popDone; popDone = null; if (f) f(); check(); }
+    function listFor(sel) {
+      openPop('Pick one', (b) => {
+        b.classList.add('npList');
+        for (const op of sel.options) {
+          const x = el('<button></button>'); x.textContent = op.textContent; if (op.selected) { x.classList.add('on'); x.dataset.default = '1'; }
+          x.addEventListener('click', () => { sel.value = op.value; closePop(); sel.dispatchEvent(new Event('change', { bubbles: true })); });
+          b.appendChild(x);
+        }
+      });
+    }
+    function boardFor(inp) {
+      const max = inp.maxLength > 0 ? inp.maxLength : 20; let t = inp.value;
+      openPop(inp.placeholder || 'Type it in', (b) => {
+        b.classList.add('npBoard');
+        const out = el('<div class="npText"></div>'), keys = el('<div class="npKeys"></div>');
+        const show = () => { out.textContent = t || ' '; };
+        const add = (c) => { if (t.length >= max) return; t += inp.dataset.osk === 'name' && t && t[t.length - 1] !== ' ' ? c.toLowerCase() : c; show(); };
+        const del = () => { t = t.slice(0, -1); show(); };
+        for (const c of BOARDS[inp.dataset.osk] || BOARDS.name) { const x = el('<button></button>'); x.textContent = c === ' ' ? 'Space' : c; if (c === ' ') x.className = 'wide'; x.addEventListener('click', () => add(c)); keys.appendChild(x); }
+        const d = el('<button class="wide">Delete</button>'), k = el('<button class="wide on">Done</button>');
+        const done = () => { popDone = () => { inp.value = t; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); }; closePop(); };
+        d.addEventListener('click', del); k.addEventListener('click', done); keys.appendChild(d); keys.appendChild(k);
+        b.appendChild(out); b.appendChild(keys); show(); board = { add, del, done };
+      });
+    }
+
+    // ---- what the buttons do, along the bottom
+    function hints() {
+      const on = !!kind && !!layer; hint.classList.toggle('hidden', !on); if (!on) return;
+      const ps = o.input.pads().some((p) => /054c|dualshock|dualsense|playstation|wireless controller/i.test(p.id));
+      const K = kind === 'pad' ? (ps ? { a: '✕', b: '○', x: '□', y: '△', t: 'L1 R1' } : { a: 'A', b: 'B', x: 'X', y: 'Y', t: 'LB RB' }) : { a: 'Enter', b: 'Esc', x: '', y: '', t: 'Q E' };
+      const out = [], put = (k, t) => { if (k) out.push(`<span><kbd>${k}</kbd> ${t}</span>`); };
+      const range = cur && cur.type === 'range';
+      if (range) put('◄ ►', 'Change'); else put(K.a, 'Select');
+      if (layer.id !== 'title' && layer.id !== 'raceRes') put(K.b, 'Back');
+      if (layer.id === 'menu') { put(K.t, 'Tabs'); const p = o.primaryLabel(); if (p) { const t = document.createElement('i'); t.textContent = p; put(K.x, t.innerHTML); } }
+      if (board) put(K.x, 'Delete');
+      if (range && cur.parentElement.querySelector('.rst:not(.off)')) put(K.y, 'Back to stock');
+      hint.innerHTML = out.join('');
+    }
+
+    function back() { if (layer === pop || !pop.classList.contains('hidden')) { popDone = null; closePop(); return; } o.back(); check(); }
+    function act(a) {
+      if (a === 'a') press(); else if (a === 'b') back();
+      else if (a === 'lb' || a === 'rb') { if (layer.id === 'menu') { o.tab(a === 'rb' ? 1 : -1); goalX = null; cur && cur.classList.remove('navfocus'); cur = null; curKey = ''; check(); } }
+      else if (a === 'x') { if (board) board.del(); else if (layer.id === 'menu') { o.primary(); check(); } }
+      else if (a === 'y') { const r = cur && cur.parentElement.querySelector('.rst:not(.off)'); if (r) { r.click(); check(); } }
+    }
+
+    const STD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 };
+    const DIRS = ['up', 'down', 'left', 'right'];
+    /** Every frame, menus up or not (so a button already down when one opens isn't a press) */
+    function poll(dt) {
+      const live = !o.input.wizard && check(); let dir = null, any = false; const fire = [];
+      const prof = o.input.activeProfile();
+      for (const p of o.input.pads()) {
+        const std = p.mapping === 'standard', was = prev[p.index] || {}, now = {}, down = (i) => { const b = p.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
+        for (const a in STD) if (std || STD[a] < 6) now[a] = down(STD[a]);
+        // (a wheel that isn't laid out like an X-box pad: its D-pad is usually one axis, and its paddles are where the wheel setup found them)
+        if (!std) {
+          const h = p.axes[9]; if (h !== undefined && h >= -1.01 && h <= 1.01) { const k = Math.round((h + 1) * 3.5); now.up = k === 0 || k === 1 || k === 7; now.right = k === 2 || k === 3; now.down = k === 4 || k === 5; now.left = k === 6; }
+          if (prof && !prof.auto && prof.buttons) for (const [a, n] of [['shiftUp', 'rb'], ['shiftDown', 'lb']]) { const s = [].concat(prof.buttons[a] || [])[0]; if (s && s.pad === p.id && s.type === 'button') now[n] = down(s.index); }
+          if (!prof) now.start = down(9);
+        }
+        const sx = std ? p.axes[0] || 0 : 0, sy = std ? p.axes[1] || 0 : 0, m = Math.max(Math.abs(sx), Math.abs(sy));
+        // (a stick - or a wheel left turned - has to come back to the middle first)
+        if (m < 0.35) armed[p.index] = true;
+        let d = DIRS.find((a) => now[a]) || null;
+        if (!d && m > 0.6 && armed[p.index]) d = Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 'right' : 'left') : sy > 0 ? 'down' : 'up';
+        if (d) dir = d;
+        for (const a in now) if (now[a] && !was[a]) { any = true; if (live && !DIRS.includes(a)) fire.push(a); }
+        prev[p.index] = now;
+        if (live && std && Math.abs(p.axes[3] || 0) > 0.25) { const b = layer.querySelector('[data-region="body"]'); if (b) b.scrollTop += p.axes[3] * 900 * dt; }
+      }
+      if (any) o.used();
+      if (!live) { held = null; return; }
+      if (dir !== held) { held = dir; heldT = 0; if (dir) { if (!use('pad')) move(dir, 0); poll.n = 0; } }
+      else if (dir) { heldT += dt; if (heldT > WAIT) { heldT -= REPEAT; move(dir, ++poll.n); } }
+      for (const a of fire) {
+        if (a === 'start') { o.menu(); continue; }
+        // (the title's Start engine is what A means there, whether it's been moved to yet or not)
+        const fresh = use('pad'); if (fresh && a === 'a' && layer.id !== 'title' && layer.id !== 'raceRes') continue;
+        act(a);
+      }
+    }
+
+    // ---- the keyboard does the same: arrows, Enter, Q / E for the tabs (Esc is the game's own menu key)
+    root.addEventListener('keydown', (e) => {
+      if (o.input.wizard || e.ctrlKey || e.altKey || e.metaKey || !check()) return;
+      const t = e.target, text = t && t.tagName === 'INPUT' && t.type !== 'range';
+      if (text && !['ArrowUp', 'ArrowDown', 'Escape'].includes(e.key)) return;
+      if (t && t.tagName === 'SELECT') return;
+      const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+      if (text) { t.blur(); if (e.key === 'Escape') { e.preventDefault(); return; } }
+      if (dir) { e.preventDefault(); if (!use('keys') || text) move(dir, e.repeat ? 1 : 0); return; }
+      if (e.key === 'Enter' || (e.code === 'Space' && layer.id === 'title')) {
+        e.preventDefault(); if (e.repeat) return;
+        if (!kind) { const a = document.activeElement; if (a && a !== document.body && layer.contains(a)) { a.click(); return; } if (layer.id !== 'title') { use('keys'); return; } }
+        press(); return;
+      }
+      if (e.repeat || layer.id !== 'menu') return;
+      if (e.code === 'KeyQ' || e.code === 'KeyE') { use('keys'); act(e.code === 'KeyE' ? 'rb' : 'lb'); }
+    }, true);
+    root.addEventListener('mousemove', (e) => { const d = Math.hypot(e.clientX - mx, e.clientY - my); mx = e.clientX; my = e.clientY; if (kind && d > 3) use(''); });
+    root.addEventListener('pointerdown', () => use(''), true);
+    pop.addEventListener('click', (e) => { if (e.target === pop) back(); });
+
+    return { poll, check, hints, get popOpen() { return !pop.classList.contains('hidden'); }, closePop: () => { popDone = null; closePop(); }, get cur() { return cur; }, get kind() { return kind; }, act, move };
+  }
+
+  root.HCMenuNav = { create };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -15502,7 +15762,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         g.fillStyle = gr; g.beginPath(); g.arc(w / 2, w / 2, w / 2, 0, 7); g.fill(); }),
         transparent: true, opacity: 0, depthWrite: false, roughness: 0.3, metalness: 0.6, side: THREE.DoubleSide });
       const bladeMat = Object.assign(M.alu.clone(), { transparent: true });
-      // the turbo itself, its riser, charge pipe and downpipe - built to a size k (the Fun tab's Turbo: stock 1, Stage 2's
+      // the turbo itself, its riser, charge pipe and downpipe - built to a size k (the Tune tab's Turbo: stock 1, Stage 2's
       // big one 1.25, Unhinged's huge one 1.55): it grows up off its riser and out over the side, the pipes re-routed to it
       let turboG = null;
       function buildTurbo(k) {
@@ -27702,7 +27962,7 @@ void main(){ float r = length(vP), age = vQ.x;
   // alternatives: optKey / options as the More cars' (a button each on the card) and eng: per engine, what it changes
   const CC_CARS = {
     golf: { btn: 'GOLF CART', sub: 'A standard 19 mph cart, a street LSV, an electric hot rod, a 120 mph Hayabusa record cart and two jet carts', paint: 'White Knuckle', cam: [0.72, 0.95],
-      hint: 'Golf cart: shift up (E) for DRIVE - a standard 48 V cart, governed to 19 mph, with drum brakes on the back wheels only. The quicker ones are on its More Cars card (or Esc → Drive → Version).',
+      hint: 'Golf cart: shift up (E) for DRIVE - a standard 48 V cart, governed to 19 mph, with drum brakes on the back wheels only. The quicker ones are on its More Cars card (or Esc → Car).',
       info: 'A standard two-seat electric golf cart (Club Car / E-Z-GO type) · 48 V series-wound motor, ~4 kW, through a 12.44:1 rear axle · 18 x 8.50-8 tyres, leaf springs, drum brakes on the rears · a bag rack with two golf bags · 380 kg with the driver · governed to 19 mph',
       trans: 'Electric · forward / reverse', tyres: 'Cart tyres',
       snd: { nEng: 1, cyl: 8, ev: 1, whK: 0.12, whPure: 0, whine: 2.4, rpmRef: 4500, open: 1, fmul: 1, deep: 0, loud: 0, race: 0 },
@@ -27733,7 +27993,7 @@ void main(){ float r = length(vP), age = vQ.x;
           trans: '6-speed sequential · quickshifter', tyres: 'Cart slicks', snd: { nEng: 1, cyl: 4, fmul: 1.5, deep: 0, loud: 0.5, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 11000, race: 0.9, rough: 0.06 } },
       } },
     rally: { btn: 'RALLY CAR', sub: 'Rally4, Rally2 and Group B · gravel tyres, sequential boxes · 208-530 hp · its own gravel stages', paint: 'B5 Blue', cam: [1.0, 1.0], map: 'rally',
-      hint: 'Rally4: shift up (E) for DRIVE - front-wheel drive, a 1.2 turbo triple with 208 hp and a 5-speed sequential that flat-shifts (E / Q or the paddles). SPACE is the hydraulic handbrake for the hairpins. Its home is the gravel of the Rally Stage (and the Windy Rally Stage: Esc → Drive → Map).',
+      hint: 'Rally4: shift up (E) for DRIVE - front-wheel drive, a 1.2 turbo triple with 208 hp and a 5-speed sequential that flat-shifts (E / Q or the paddles). SPACE is the hydraulic handbrake for the hairpins. Its home is the gravel of the Rally Stage (and the Windy Rally Stage: Esc → Play).',
       info: 'A Rally4 hatch · front-wheel drive, a plated front diff · 1.2 L turbo triple on a 30 mm restrictor, 208 hp at 5,500, 290 Nm · 5-speed sequential dog box · long-travel dampers, hydraulic handbrake, roll cage · 195/65R15 gravel tyres · 1,240 kg with the crew · 0-60 ~6 s',
       trans: '5-speed sequential · FWD', tyres: 'Gravel rally tyres',
       snd: { nEng: 1, cyl: 3, fmul: 1.25, deep: 0.05, loud: 0.45, open: 0, whK: 0.45, whPure: 1, whine: 0.9, rpmRef: 6600, race: 0.8, rough: 0.12, surge: 1, turbo: 1, tsz: 0.8 },
@@ -27809,7 +28069,7 @@ void main(){ float r = length(vP), age = vQ.x;
         trans: '6-speed sequential · quickshifter',
         snd: { nEng: 1, cyl: 4, fmul: 1.5, deep: 0, loud: 0.5, open: 1, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 11000, race: 0.85, rough: 0.07, surge: 1, turbo: 1, tsz: 1 } } } },
     razor: { btn: 'RAZORS EDGE', sub: '110 kW electric glass wedge · 142 mph', paint: 'Go Mango', cam: [1.0, 0.95],
-      hint: 'Razors Edge: shift up (E) for DRIVE - a golf cart under a wedge of smoked glass, 110 kW electric, ~142 mph. The paint colour is its neon (Esc → Drive → Paint).',
+      hint: 'Razors Edge: shift up (E) for DRIVE - a golf cart under a wedge of smoked glass, 110 kW electric, ~142 mph. The paint colour is its neon (Esc → Car → Paint).',
       info: 'The game\'s Halloween special after the Lo Res Car: a golf-cart chassis under a faceted body of smoked glass edged in neon, a graveyard on its flanks · 110 kW / 250 Nm electric motor, a single 4.95:1 reduction · 18 x 8.50-8 cart tyres · 530 kg · 0-60 ~4.4 s, ~142 mph',
       trans: 'Electric · single speed', tyres: 'Cart tyres',
       snd: { nEng: 1, cyl: 8, ev: 1, whK: 0.1, whPure: 0, whine: 3.4, rpmRef: 12000, open: 0, fmul: 1, deep: 0, loud: 0, race: 0 },
@@ -27842,7 +28102,7 @@ void main(){ float r = length(vP), age = vQ.x;
           snd: { nEng: 1, cyl: 8, fmul: 0.92, deep: 0.4, loud: 0.9, open: 1, whK: 0.118, whPure: 0, whine: 0.4, rpmRef: 7000, race: 1, rough: 0.2 } },
       } },
     buggy: { btn: 'DUNE BUGGY', sub: 'A VW sand rail · tube frame, diamond-plate floor, two buckets and a roll cage · a 1600 VW, a built 2276 on dual Webers, or an LS V8 · sand paddles or off-road knobbies · its own sand dunes', paint: 'Crimson', tc: 1, cam: [0.95, 1.05], map: 'dunes',
-      hint: 'Dune Buggy: shift up (E) for DRIVE - a stock 1600 VW flat-four, ~60 hp through the VW 4-speed (it shifts for you, or E / Q), 560 kg, ~80 mph. Light, rear-engined and loose on its skinny fronts - it slides in the dirt. Tyres (Esc → Drive): sand paddles for the dunes, or off-road knobbies.',
+      hint: 'Dune Buggy: shift up (E) for DRIVE - a stock 1600 VW flat-four, ~60 hp through the VW 4-speed (it shifts for you, or E / Q), 560 kg, ~80 mph. Light, rear-engined and loose on its skinny fronts - it slides in the dirt. Tyres (Esc → Car): sand paddles for the dunes, or off-road knobbies.',
       info: 'A VW-based sand rail: a chromoly tube frame on a diamond-plate floor, a roll cage with two lamps, two high-back buckets, the battery on the nose · 1600 cc VW flat-four (dual-port), ~60 hp, 82 lb-ft · VW 4-speed transaxle · VW beam front end on coil-overs, trailing arms at the back · 5.60-15 fronts, 235/75R15 rears on polished five-spokes · ~560 kg with the driver, 38 / 62 · 0-60 ~10 s, ~80 mph',
       trans: 'VW 4-speed', tyres: 'Buggy tyres',
       snd: { nEng: 1, cyl: 4, fmul: 1.25, deep: 0.1, loud: 0.35, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 5000, race: 0.3, rough: 0.35 },
@@ -27933,7 +28193,7 @@ void main(){ float r = length(vP), age = vQ.x;
           trans: 'Electric · single speed · tri-motor AWD', snd: { nEng: 1, cyl: 8, ev: 1, whK: 0.08, whPure: 1, whine: 2.7, rpmRef: 14000, open: 0, fmul: 1, deep: 0, loud: 0, race: 0 } },
       } },
     atv: { btn: 'ATV', sub: 'A sport quad · a 200 cc on a CVT, a 450 race quad or a 140 hp turbo drag quad · knobbies (or sand paddles) · you ride it: lean into the turns', paint: 'Crimson', tc: 1, cam: [0.62, 0.78],
-      hint: 'ATV (200 Sport): shift up (E) for DRIVE - an air-cooled 200 cc single on a CVT: twist and go, ~48 mph. A solid rear axle and a high seat: it pushes wide in a turn and the inside rear lifts - the rider hangs off the inside to keep it down, but turn hard enough on pavement and it will go over. Tyres (Esc → Drive): sand paddles for the dunes.',
+      hint: 'ATV (200 Sport): shift up (E) for DRIVE - an air-cooled 200 cc single on a CVT: twist and go, ~48 mph. A solid rear axle and a high seat: it pushes wide in a turn and the inside rear lifts - the rider hangs off the inside to keep it down, but turn hard enough on pavement and it will go over. Tyres (Esc → Car): sand paddles for the dunes.',
       info: 'A full-size sport quad: a steel frame under red plastics, a tube front bumper, a rear rack · 200 cc air-cooled 4-stroke single, ~12 hp · CVT automatic with reverse, a chain to a solid rear axle · double A-arms and a swingarm on red coil-overs · 21x7-10 / 22x10-10 knobbies on 10 in alloys · ~195 kg + the rider · 0-30 ~7 s, ~48 mph',
       trans: 'CVT automatic', tyres: 'ATV knobbies',
       snd: { nEng: 1, cyl: 1, fmul: 1.45, deep: 0, loud: 0.3, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 8000, race: 0.35, rough: 0.35 },
@@ -27948,7 +28208,7 @@ void main(){ float r = length(vP), age = vQ.x;
           info: 'A 450 race quad: a 449 cc DOHC single, ~47 hp at 9,000, 30 lb-ft · 5-speed, a manual clutch worked for you, a chain to a solid axle · long-travel A-arms and a swingarm on piggyback shocks (~9 / 10 in), a wider stance, nerf bars · 21x7-10 / 20x11-9 knobbies · ~185 kg + the rider · 0-60 ~6 s, ~77 mph',
           trans: '5-speed', tyres: 'ATV knobbies',
           snd: { nEng: 1, cyl: 1, fmul: 1.25, deep: 0.1, loud: 0.65, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 10500, race: 0.9, rough: 0.3 } },
-        turbo: { hint: 'ATV (turbo drag quad): shift up (E) for DRIVE - the 450 turbocharged on race fuel, ~140 hp, a swingarm stretched 10 in with a wheelie bar, drag slicks: 0-60 in ~3.6 s, ~117 mph. Hold SPACE to stage it on the boost. The slicks are hopeless in the dirt - fit the sand paddles (Esc → Drive) for that. Traction control starts on Street.',
+        turbo: { hint: 'ATV (turbo drag quad): shift up (E) for DRIVE - the 450 turbocharged on race fuel, ~140 hp, a swingarm stretched 10 in with a wheelie bar, drag slicks: 0-60 in ~3.6 s, ~117 mph. Hold SPACE to stage it on the boost. The slicks are hopeless in the dirt - fit the sand paddles (Esc → Car) for that. Traction control starts on Street.',
           info: 'A turbo drag quad: the 450 single with a turbo on race fuel, ~140 hp at 9,500, 78 lb-ft · 5-speed with an air shifter · the swingarm stretched 10 in, a wheelie bar, lowered · 21x7-10 front, 21x11-8 drag slicks · ~205 kg + the rider · 0-60 ~3.6 s, 1/4 mile ~11.5 s, ~117 mph',
           trans: '5-speed · air shifter', tyres: 'Knobby fronts · drag slick rears',
           snd: { nEng: 1, cyl: 1, fmul: 1.2, deep: 0.15, loud: 0.8, open: 1, whK: 0.118, whPure: 1, whine: 1.3, rpmRef: 10500, race: 1, rough: 0.3, turbo: 1, surge: 1, tsz: 0.85 } },
@@ -28017,7 +28277,7 @@ void main(){ float r = length(vP), age = vQ.x;
           snd: { nEng: 1, cyl: 8, fmul: 0.88, deep: 0.55, loud: 0.9, open: 0.7, whK: 0.118, whPure: 0, whine: 0, rpmRef: 6400, race: 0.55, rough: 0.2 } },
       } },
     rc: { btn: 'RC TRUCK', sub: 'A 1/10 4WD monster-truck RC car · brushed 2S, brushless 3S or a 6S speed-run build · drive it on the real roads - or from the little driver\'s seat (C)', paint: 'Bay Blue', tc: 1, cam: [0.17, 0.18], scale: 0.12, noPkg: true,
-      hint: 'RC truck (Brushless 3S): shift up (E) for DRIVE - a 3,200 kV brushless on a 3S LiPo, 4WD: 0-30 in ~1.7 s, ~45 mph, at the size of a shoebox. It turns like a kart and rolls over like an RC truck: its gyro and the stability control are on (Sport, T for Off) - the steering is scaled to the speed, like a transmitter\'s dual rate. Slicks or knobbies: Esc → Drive → Tyres. Press C for the view from the cab.',
+      hint: 'RC truck (Brushless 3S): shift up (E) for DRIVE - a 3,200 kV brushless on a 3S LiPo, 4WD: 0-30 in ~1.7 s, ~45 mph, at the size of a shoebox. It turns like a kart and rolls over like an RC truck: its gyro and the stability control are on (Sport, T for Off) - the steering is scaled to the speed, like a transmitter\'s dual rate. Slicks or knobbies: Esc → Car → Tyres. Press C for the view from the cab.',
       info: 'A 1/10-scale 4WD monster-truck basher like the Sandstorm: a blue polycarbonate pickup shell with a black hood, the white flash and SAND STORM on the quarters, tinted glass, a big rear wing; a plastic tub chassis with front and rear bumpers (LED lamps up front), A-arms, dogbones and four oil-filled coil-overs that work with the wheels; 150 mm chevron tyres on blue beadlock wheels; gear diffs front and rear on a centre slipper · a 3660 3,200 kV brushless on 3S (11.1 V), ~0.9 kW, 12.5:1 overall · 0.47 m long, 0.37 m wide · 2.6 kg · 0-30 ~1.7 s, ~45 mph · a tiny cab inside with two seats, the dash, a wheel and a 1/12 driver',
       trans: 'Single speed · 4WD', tyres: '150 mm RC knobbies',
       tyreOpts: [['rcKnob', 'Knobbies', '150 mm RC knobbies'], ['rcSlick', 'Belted slicks', '150 mm belted slicks']],
@@ -28056,7 +28316,7 @@ void main(){ float r = length(vP), age = vQ.x;
       } },
     busderby: { btn: 'DERBY BUS', sub: 'A school bus stripped for the demolition derby · graffiti, the glass out, a cage · the DT466 diesel, a 454 big-block or a blown 572 · the cowcatcher on or off · its own arena', paint: 'Bus Yellow', tc: 3, cam: [1.75, 1.6], map: 'arena', noPkg: true, soot: 0.5,
       toggle: { key: 'busCow', label: 'Cowcatcher', on: 'Bolted on', off: 'Off', note: 'A welded V-plow of bars off the front bumper: 350 kg on the nose, and it reaches 0.8 m further - it takes the hits and shoves the junk aside' },
-      hint: 'Derby bus: shift up (E) for DRIVE - the stock DT466 diesel, 210 hp in 7.8 t: 0-60 in ~40 s, ~68 mph. Traction control is off - it\'s a derby. Hit things with the cowcatcher (Esc → Drive to take it off). It brought you to the arena: the junk cars are there to be crushed.',
+      hint: 'Derby bus: shift up (E) for DRIVE - the stock DT466 diesel, 210 hp in 7.8 t: 0-60 in ~40 s, ~68 mph. Traction control is off - it\'s a derby. Hit things with the cowcatcher (Esc → Car to take it off). It brought you to the arena: the junk cars are there to be crushed.',
       info: 'A conventional school bus (an International 3800 kind: the hood out front, a 5.6 m wheelbase) stripped for the demolition derby: every pane knocked out, a mesh over the windshield, most of the seats pulled, a roll cage round the driver, the crew\'s graffiti sprayed all over the faded yellow - GFP 95, Dave, Lawn, Nick 69 - orange steel wheels, duals at the back · the cowcatcher: a welded V of steel bars off the bumper · the DT466 diesel, 210 hp, 520 lb-ft · Allison 5-speed, 5.29 gears · ~7.8 t · 0-60 ~40 s, ~68 mph',
       trans: '5-speed auto (Allison)', tyres: '11R22.5 recaps',
       snd: { nEng: 1, cyl: 6, fmul: 0.78, deep: 0.35, loud: 0.6, open: 0.7, whK: 0.118, whPure: 1, whine: 0.8, rpmRef: 2800, race: 0.3, rough: 0.3, turbo: 1, diesel: 0.9, tsz: 1.5 },
@@ -28066,7 +28326,7 @@ void main(){ float r = length(vP), age = vQ.x;
         ['blown', 'Blown 572', 'A 572 big-block under a roots blower, 900 hp, 850 lb-ft · 0-60 ~11 s · ~114 mph - it smokes the duals'],
       ],
       eng: {
-        bigblock: { hint: 'Derby bus, 454 big-block: shift up (E) for DRIVE - a junkyard 454 gas V8 on open headers, 390 hp: 0-60 in ~20 s, ~89 mph. Traction control is off. The cowcatcher comes off in Esc → Drive.',
+        bigblock: { hint: 'Derby bus, 454 big-block: shift up (E) for DRIVE - a junkyard 454 gas V8 on open headers, 390 hp: 0-60 in ~20 s, ~89 mph. Traction control is off. The cowcatcher comes off in Esc → Car.',
           info: 'The derby bus with a 454 big-block gas V8 swapped in: 390 hp, 500 lb-ft, open headers out the side · the 5-speed on 4.33s · ~7.55 t · 0-60 ~20 s, ~89 mph', soot: 0,
           snd: { nEng: 1, cyl: 8, fmul: 0.86, deep: 0.5, loud: 0.85, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 5200, race: 0.75, rough: 0.35 } },
         blown: { hint: 'Derby bus, blown 572: shift up (E) for DRIVE - a 572 big-block under a roots blower, 900 hp: 0-60 in ~11 s, ~114 mph, and it lights up the duals in the first three gears. Traction control is off.',
@@ -28209,11 +28469,11 @@ void main(){ float r = length(vP), age = vQ.x;
   if (UNIMODE) {
     const T = W.track, U = W.uni;
     TRACK_HINT.uni = 'Unicycle Racing: a ' + Math.round(T.L) + ' m BMX track, ' + U.laps + (U.laps > 1 ? ' laps' : ' lap') + ' - down the start hill when the gate drops, over the rollers, doubles and tabletops, round the berms'
-      + (U.bank === 'flat' ? '' : ' (lean into them high up the bowl - the bank carries you round faster)') + '. The countdown starts by itself; Backspace puts you back on the track. Esc → Modes for a new track.';
+      + (U.bank === 'flat' ? '' : ' (lean into them high up the bowl - the bank carries you round faster)') + '. The countdown starts by itself; Backspace puts you back on the track. Esc → Play for a new track.';
   } else if (OFFMODE) {
     const T = W.track, O = W.offroad, J = T.feats.filter((f) => f.kind === 'jump').length;
     TRACK_HINT.offroad = 'Offroad Race · ' + T.B.name + ': ' + (T.L / 1000).toFixed(1) + ' km, ' + O.laps + (O.laps > 1 ? ' laps' : ' lap') + ' - follow the marker stakes' + (O.biome === 'dunes' ? ' (the orange flags)' : '')
-      + (J ? ', ' + J + ' jump' + (J > 1 ? 's' : '') + ' (a JUMP sign before each)' : '') + '. The countdown starts by itself; Backspace puts you back on the course. Esc → Modes for a new course.';
+      + (J ? ', ' + J + ' jump' + (J > 1 ? 's' : '') + ' (a JUMP sign before each)' : '') + '. The countdown starts by itself; Backspace puts you back on the course. Esc → Play for a new course.';
   }
   const spawn = S.netRoom && COURSE ? gridSpot(Math.floor(Math.random() * 8))        // (back in a room: somewhere on the grid)
     : DRAGMAP ? { x: W.DRAG.LANE, y: 0, z: W.DRAG.SPAWN_Z, tx: 0, tz: -1 }
@@ -28230,7 +28490,7 @@ void main(){ float r = length(vP), age = vQ.x;
   if (OFFMODE) { veh.input.brake = 1; for (let i = 0; i < 180; i++) veh.step(1 / 120); veh.input.brake = 0; }
   const sp = veh.spec;
 
-  // ------------------------------------------------------------------ Fun tab: live tuning (saved per car)
+  // ------------------------------------------------------------------ Tune tab: live tuning (saved per car)
   const STOCK = JSON.parse(JSON.stringify(veh.spec));
   const JET = !!STOCK.jet;                      // (the jet golf cart: thrust, no driven wheels)
   const HOVER = !!STOCK.hover;                  // (the landspeeder: repulsors for wheels)
@@ -28470,24 +28730,32 @@ void main(){ float r = length(vP), age = vQ.x;
   // ------------------------------------------------------------------ title / loading
   const loadBar = document.querySelector('#loadbar i');
   $('startBtn').addEventListener('click', startGame);
-  for (const b of document.querySelectorAll('#mapPick button')) {
-    b.classList.toggle('on', b.dataset.map === S.map);
-    b.addEventListener('click', () => { if (b.dataset.map !== S.map) { if (mapLocked()) return; S.map = b.dataset.map; saveS(); location.reload(); } });
+  // (a change made in the menu that needs the game loaded again: back in as soon as it's ready, not to the title)
+  let goIn = false;
+  try { const t = +sessionStorage.getItem('hc_go'); sessionStorage.removeItem('hc_go'); goIn = !!t && Date.now() - t < 90000; } catch (e) { /* storage unavailable */ }
+  $('title').classList.toggle('going', goIn);
+  function reloadInto(ms) {
+    try { sessionStorage.setItem('hc_go', String(Date.now() + (ms || 0))); } catch (e) { /* storage unavailable */ }
+    if (ms) setTimeout(() => location.reload(), ms); else location.reload();
   }
-  window.addEventListener('keydown', (e) => { if (!G.started && (e.code === 'Enter' || e.code === 'Space') && G.loadDone) startGame(); });
+  // (a page that starts by itself gets no sound till a key, a click or a button: the first one turns it on)
+  const wakeAudio = () => { if (audio.ready && audio.ctx.state === 'suspended') audio.resume(); };
+  window.addEventListener('pointerdown', wakeAudio); window.addEventListener('keydown', wakeAudio);
   async function startGame() {
     if (G.started) return;
+    if (G.menu) openMenu(false);
     G.started = true;
     $('startBtn').textContent = 'Starting…';
     try { await audio.init(); audio.resume(); } catch (e) { console.warn('audio init failed', e); }
     $('title').classList.add('hidden');
     $('hud').classList.toggle('hidden', !S.showHud);
     G.paused = false;
+    if (audio.ctx && audio.ctx.state === 'suspended') setTimeout(() => { if (audio.ctx.state === 'suspended') hud.toast('Press any key for sound', 4); }, 1200);
     veh.startEngine();
     cam.init = false;
     if (PULLER) setTimeout(() => hud.hint('Pulling tractor: shift up (E) for DRIVE, hold SPACE and floor it, let go of SPACE to dump the clutch. On dirt it stands up on its weight bar — lift to steer! Ease into the throttle in turns.', 9), 1600);
     else if (DRAGSTER) setTimeout(() => hud.hint(CARDEF.short + ' dragster: shift up (E) for DRIVE. Burnout: hold B and floor it (it rolls — no front brakes). Stage, hold SPACE (clutch pedal) and floor it, let go on green. '
-      + (DRAGMAP ? 'The chutes pop by themselves past the ' + (FINISH === 1000 ? '1,000 ft' : '¼ mile') + ' line (F pulls them).' : 'It lives on the Drag Strip map (Esc → Drive → Map).'), 11), 1600);
+      + (DRAGMAP ? 'The chutes pop by themselves past the ' + (FINISH === 1000 ? '1,000 ft' : '¼ mile') + ' line (F pulls them).' : 'It lives on the Drag Strip map (Esc → Play).'), 11), 1600);
     else if (KART) setTimeout(() => hud.hint('Go-kart: shift up (E) for DRIVE and floor it. No suspension and a solid rear axle: brake in a straight line, turn in smoothly, let it roll through the corner.'
       + (CARDEF.cls === 'kz' ? ' KZ shifter: 6 gears - E / Q or the paddles (M holds it in manual).' : CARDEF.cls === 'tag' ? ' The clutch is fully in by 6,000 rpm, so it pulls away off the pipe - it comes alive past ~9,000.'
         : CARDEF.cls === 'sc' ? ' Supercharged: 200 hp through 6 gears (E / Q or the paddles). Traction control is on Track - with it Off, any real throttle lights up the slicks.' : ''), 10), 1600);
@@ -28495,12 +28763,12 @@ void main(){ float r = length(vP), age = vQ.x;
       + (CARDEF.cls === 'bp' ? 'A real garden tractor on turf tyres: turn in gently and let it slide. '
         : CARDEF.cls === 'fx' ? 'Tube chassis, 34 hp single, kart dirt tyres: it digs in on grass and dirt. '
           : 'A 189 hp superbike engine and racing slicks: 0-100 in ~6.3 s, ~150 mph, 6 gears (E / Q or the paddles). Keep it on the pavement - slicks are hopeless on grass and dirt. ')
-      + (CARDEF.cls === 'rec' ? (S.map === 'straight' ? 'The Straightaway is its record strip: see how close to 150 you get.' : 'Its record strip is the Straightaway map (Esc → Drive → Map).')
-        : MOWTRACK ? 'Laps are timed at the start / finish arch - left turns, anticlockwise.' : MOWCOURSE ? 'Laps are timed at the start / finish arch.' : 'Its home is the Mower Track map (Esc → Drive → Map); the Windy Mower Track twists.'), 11), 1600);
-    else if (CC) setTimeout(() => hud.hint(CCD.hint + (CCD.map && S.map !== CCD.map && !(CCD.map === 'rally' && S.map === 'rallywind') ? ' Its home is the ' + (MAP_NAMES[CCD.map] || CCD.map) + ' map (Esc → Drive → Map).' : TRKMAP ? ' ' + TRACK_HINT[S.map] : DUNESMAP ? ' ' + DUNES_HINT : ''), 14), 1600);
+      + (CARDEF.cls === 'rec' ? (S.map === 'straight' ? 'The Straightaway is its record strip: see how close to 150 you get.' : 'Its record strip is the Straightaway map (Esc → Play).')
+        : MOWTRACK ? 'Laps are timed at the start / finish arch - left turns, anticlockwise.' : MOWCOURSE ? 'Laps are timed at the start / finish arch.' : 'Its home is the Mower Track map (Esc → Play); the Windy Mower Track twists.'), 11), 1600);
+    else if (CC) setTimeout(() => hud.hint(CCD.hint + (CCD.map && S.map !== CCD.map && !(CCD.map === 'rally' && S.map === 'rallywind') ? ' Its home is the ' + (MAP_NAMES[CCD.map] || CCD.map) + ' map (Esc → Play).' : TRKMAP ? ' ' + TRACK_HINT[S.map] : DUNESMAP ? ' ' + DUNES_HINT : ''), 14), 1600);
     else if (MONSTER) setTimeout(() => hud.hint('Monster truck: shift up (E) for DRIVE. All four wheels drive AND steer: G cycles the rear steering (AUTO / CRAB / MANUAL with , and .). '
-      + 'In the air, GAS lifts the nose and BRAKE drops it (air assist keeps it landable - turn it off in Esc → Drive for flips). Rolled it? Steer left or right to flip it back over.'
-      + (FREESTYLE ? '' : ' Its home is the Monster Arena map (Esc → Drive → Map); All Ramps is nothing but jumps.'), 12), 1600);
+      + 'In the air, GAS lifts the nose and BRAKE drops it (air assist keeps it landable - turn it off in Esc → Car for flips). Rolled it? Steer left or right to flip it back over.'
+      + (FREESTYLE ? '' : ' Its home is the Monster Arena map (Esc → Play); All Ramps is nothing but jumps.'), 12), 1600);
     else if (TRKMAP) setTimeout(() => hud.hint(TRACK_HINT[S.map], 10), 1600);
     else if (DUNESMAP) setTimeout(() => hud.hint(DUNES_HINT, 12), 1600);
     else if (MOWTRACK) setTimeout(() => hud.hint('Mower Track: a 1/5-mile dirt oval in a mown field, straw bales for walls, left turns. Laps are timed at the start / finish arch; the gap on the outside of the front straight leads out to the field. (The racing mowers live here: Esc → More cars.)', 10), 1600);
@@ -28531,13 +28799,14 @@ void main(){ float r = length(vP), age = vQ.x;
   canvas.addEventListener('wheel', (e) => { cam.zoom = clamp(cam.zoom * (e.deltaY > 0 ? 1.08 : 0.93), 0.6, 2.2); }, { passive: true });
 
   // ------------------------------------------------------------------ menu
-  const TABS = ['Drive', 'Modes', 'Fun', 'Online', 'Controls', 'Graphics', 'Audio', 'Help'];
+  const TABS = ['Play', 'Car', 'Tune', 'Controls', 'Display', 'Audio', 'Help'];
   const MAP_NAMES = { country: 'Countryside', tarmac: 'All Road', prepcountry: 'Prepped Countryside', preptarmac: 'Prepped All Road', straight: 'Straightaway', drag: 'Drag Strip',
     dirtdrag: 'Dirt Drag', arena: 'Monster Arena', ramps: 'All Ramps', mowtrack: 'Mower Track', mowwind: 'Windy Mower Track', rally: 'Rally Stage', rallywind: 'Windy Rally Stage', dunes: 'Sand Dunes', offroad: 'Offroad Race', uni: 'Unicycle Racing' };
-  let curTab = 'Drive';
+  let curTab = 'Play', shownTab = '', tuneSec = '', carCat = 'all';
   function openMenu(v) {
     G.menu = v;
-    $('menu').classList.toggle('hidden', !v);
+    $('menu').classList.toggle('hidden', !v); if (!v) shownTab = '';
+    $('mReset').classList.toggle('hidden', !G.started); $('mResume').textContent = G.started ? 'Resume' : 'Close';
     G.paused = v || !G.started || !$('raceRes').classList.contains('hidden');
     if (v && lapRace() && !inRoom() && raceHolding()) RACE.go = 0;
     if (v) input.stopRumble();              // (paused: no vibration left running under the menu)
@@ -28594,11 +28863,30 @@ void main(){ float r = length(vP), age = vQ.x;
     ...Object.entries(CC_CARS).map(([id, c]) => ({ id, name: c.btn, btn: c.btn, paint: c.paint, tc: c.tc, map: c.map, sub: c.sub, desc: c.info, optKey: c.optKey, options: c.options, toggle: c.toggle })),
   ];
   const MORE_IDS = MORE_CARS.map((m) => m.id);
+  // (on the title a car loads there and then; in the menu it's picked, and the button at the bottom loads it - with the
+  // map and whatever else was changed - all in one go)
   function pickCar(id, opt) {
     if (carLocked()) { $('moreCars').classList.add('hidden'); return; }
-    if (S.map === 'uni' && id !== 'unicycle') { hud.toast('Unicycle Racing: everyone rides a unicycle - Esc → Modes to pick the version, or leave the race', 3.5); $('moreCars').classList.add('hidden'); return; }
+    if (G.menu) { stageCar(id, opt); return; }
     const m = MORE_CARS.find((x) => x.id === id);
     if (id === S.car && (!m || !opt || S[m.optKey] === opt)) { $('moreCars').classList.add('hidden'); return; }
+    S.map = homeFor(id, opt, S.map, true); if (S.map !== 'uni') delete S.carBeforeUni;
+    applyPick(id, opt); saveS(); location.reload();
+  }
+  // where a car picked now would be driven: its home map if it has one (and the map you came from when you leave it)
+  function homeFor(id, opt, map, keep) {
+    const m = MORE_CARS.find((x) => x.id === id), back = S.mapPrev && !GMODES[S.mapPrev] ? S.mapPrev : 'country';
+    if (inRoom()) return map;
+    if (map === 'uni') { if (id === 'unicycle') return map; map = back; } else if (GMODES[map]) return map;
+    const homeOf = (mm, key) => { if (!mm) return null; const oo = key && mm.options ? mm.options.find((x) => x[0] === key) : null; return (oo && oo[5]) || mm.map || null; };
+    const from = MORE_CARS.find((x) => x.id === S.car), homeNew = homeOf(m, opt || (m && S[m.optKey])), homeOld = homeOf(from, from && S[from.optKey]);
+    // (All Ramps is a monster truck's home too, the windy course a mower's, the windy stage a rally car's)
+    const atHome = (h) => map === h || (h === 'arena' && map === 'ramps') || (h === 'mowtrack' && map === 'mowwind') || (h === 'rally' && map === 'rallywind');
+    if (homeNew && !atHome(homeNew)) { if (keep && (!homeOld || !atHome(homeOld))) S.mapPrev = map; return homeNew; }
+    return !homeNew && homeOld && atHome(homeOld) && S.mapPrev ? S.mapPrev : map;
+  }
+  function applyPick(id, opt) {
+    const m = MORE_CARS.find((x) => x.id === id);
     const o = m && opt && m.options ? m.options.find((x) => x[0] === opt) : null;
     if (m && ((id !== S.car && m.paint) || (o && o[3] && S[m.optKey] !== opt))) S.paint = (o && o[3]) || m.paint;
     // the tractor and the dragsters start on Track traction control (on the road, throttle in a turn would otherwise
@@ -28611,21 +28899,9 @@ void main(){ float r = length(vP), age = vQ.x;
     }
     // (an option can start on its own traction-control mode; switching away from it goes back to the vehicle's)
     if (m && o && (id !== S.car || S[m.optKey] !== opt)) S.tcMode = o[4] !== undefined ? o[4] : m.tc !== undefined ? m.tc : S.tcMode;
-    // (a car with a home map takes you there; the map you came from comes back when you leave it. An option can have its
-    // own home - 6th entry - e.g. the record mower's is the Straightaway, not the mowers' dirt oval)
-    {
-      const homeOf = (mm, key) => { if (!mm) return null; const oo = key && mm.options ? mm.options.find((x) => x[0] === key) : null; return (oo && oo[5]) || mm.map || null; };
-      const from = MORE_CARS.find((x) => x.id === S.car);
-      const homeNew = homeOf(m, opt || (m && S[m.optKey])), homeOld = homeOf(from, from && S[from.optKey]);
-      // (All Ramps is a monster truck's home too, the windy course a mower's, the windy stage a rally car's)
-      const atHome = (h) => S.map === h || (h === 'arena' && S.map === 'ramps') || (h === 'mowtrack' && S.map === 'mowwind') || (h === 'rally' && S.map === 'rallywind');
-      if (inRoom() || GMODES[S.map]) { /* online: the host picks the map; racing a game mode, you stay on its track */ } else if (homeNew && !atHome(homeNew)) { if (!homeOld || !atHome(homeOld)) S.mapPrev = S.map; S.map = homeNew; }
-      else if (!homeNew && homeOld && atHome(homeOld) && S.mapPrev) S.map = S.mapPrev;
-    }
     S.car = id;
     if (m && opt) S[m.optKey] = opt;
     if (S.car === 'dragpak') S.paint = 'White Knuckle';   // the livery is designed around the standard white
-    saveS(); location.reload();
   }
   function wireCarPick(root) {
     for (const b of root.querySelectorAll('button[data-car]')) {
@@ -28640,14 +28916,23 @@ void main(){ float r = length(vP), age = vQ.x;
       more.addEventListener('click', () => { if (!carLocked()) openMoreCars(); });
     }
   }
+  // (the kinds of vehicle, to find one without scrolling past them all)
+  const CAR_CATS = [['all', 'All'], ['road', 'Road & muscle'], ['drag', 'Drag'], ['dirt', 'Offroad'], ['big', 'Big & heavy'], ['small', 'Small & silly']];
+  const CAT_OF = { gtr: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', bluebird: 'road',
+    dragster: 'drag', puller: 'drag', razor: 'drag', rally: 'dirt', trophy: 'dirt', buggy: 'dirt', ram: 'dirt', atv: 'dirt', diesel: 'dirt', landspeeder: 'dirt',
+    monster: 'big', avenger: 'big', tank: 'big', coach: 'big', busderby: 'big', firetruck: 'big', sandcrawler: 'big' };
   function openMoreCars() {
     const list = $('moreList'); list.innerHTML = '';
+    const cats = $('moreCats'); cats.innerHTML = '';
+    for (const [k, t] of CAR_CATS) { const b = el(`<button class="${k === carCat ? 'on' : ''}">${t}</button>`); b.addEventListener('click', () => { carCat = k; list.scrollTop = 0; openMoreCars(); }); cats.appendChild(b); }
+    const now = plannedCar();
     for (const m of MORE_CARS) {
-      const on = S.car === m.id;
-      const card = el(`<div class="morecard ${on ? 'on' : ''}"><div class="mhead"><b>${m.name}</b>${on ? '<em>DRIVING</em>' : ''}</div><span class="msub">${m.sub}</span><p>${m.desc}</p><div class="mopts"></div></div>`);
+      if (carCat !== 'all' && (CAT_OF[m.id] || 'small') !== carCat) continue;
+      const on = now.id === m.id;
+      const card = el(`<div class="morecard ${on ? 'on' : ''}"><div class="mhead"><b>${m.name}</b>${S.car === m.id ? '<em>DRIVING</em>' : on ? '<em>PICKED</em>' : ''}</div><span class="msub">${m.sub}</span><p>${m.desc}</p><div class="mopts"></div></div>`);
       const opts = card.querySelector('.mopts');
       for (const [key, label, note] of (m.options || [[null, 'Drive it', '']])) {   // (+ an optional paint per option)
-        const sel = on && (!key || S[m.optKey] === key);
+        const sel = on && (!key || now.opt === key);
         const b = el(`<button class="mopt ${sel ? 'on' : ''}"><b>${label}</b><span>${note}</span></button>`);
         b.addEventListener('click', () => pickCar(m.id, key));
         opts.appendChild(b);
@@ -28657,14 +28942,17 @@ void main(){ float r = length(vP), age = vQ.x;
         const T = m.toggle, tg = el('<div class="mopts"></div>');
         for (const [val, lab] of [[true, T.on], [false, T.off]]) {
           const b = el(`<button class="mopt ${S[T.key] !== false === val ? 'on' : ''}"><b>${T.label}: ${lab}</b><span>${val ? T.note : 'The plain bumper'}</span></button>`);
-          b.addEventListener('click', () => { if (carLocked()) return; S[T.key] = val; saveS(); if (S.car === m.id) location.reload(); else openMoreCars(); });
+          b.addEventListener('click', () => {
+            if (carLocked()) return;
+            if (G.menu && S.car === m.id) { plan().tog = val === (S[T.key] !== false) ? null : { key: T.key, val }; renderMenu(); openMoreCars(); return; }
+            S[T.key] = val; saveS(); if (S.car === m.id) location.reload(); else openMoreCars();
+          });
           tg.appendChild(b);
         }
         card.appendChild(tg);
       }
       list.appendChild(card);
     }
-    list.appendChild(el('<div class="moresoon">More vehicles will land here.</div>'));
     $('moreCars').classList.remove('hidden');
   }
   $('moreClose').addEventListener('click', () => $('moreCars').classList.add('hidden'));
@@ -28685,23 +28973,29 @@ void main(){ float r = length(vP), age = vQ.x;
     }
     return d;
   }
-  function slider(min, max, step, val, fmt, onChange) {
-    const d = el('<div style="display:flex;align-items:center;gap:8px"></div>');
+  function slider(min, max, step, val, fmt, onChange, stock) {
+    const d = el('<div class="sld"></div>');
     const i = el(`<input type="range" min="${min}" max="${max}" step="${step}" value="${val}">`);
     const v = el(`<span class="val">${fmt(val)}</span>`);
-    i.addEventListener('input', () => { const x = parseFloat(i.value); v.textContent = fmt(x); onChange(x); });
+    const rst = stock === undefined ? null : el('<button class="rst" title="Back to stock">&#8634;</button>');
+    const off = () => rst && rst.classList.toggle('off', Math.abs(parseFloat(i.value) - clamp(stock, min, max)) < step * 0.51);
+    i.addEventListener('input', () => { const x = parseFloat(i.value); v.textContent = fmt(x); onChange(x); off(); });
+    if (rst) rst.addEventListener('click', () => { i.value = stock; v.textContent = fmt(stock); onChange(stock); off(); saveS(); });
     i.addEventListener('change', () => { saveS(); input.saveSettings(); });
-    d.appendChild(i); d.appendChild(v); return d;
+    d.appendChild(i); d.appendChild(v); if (rst) { d.appendChild(rst); off(); } return d;
   }
-  function renderFun(add) {
+  function renderFun(put) {
+    // (what's before the first heading stays on top; each heading's sliders are a page of their own)
+    let into = null; const groups = [], add = (n) => (into ? into.push(n) : put(n));
+    if (plan().car || plan().fuel || plan().tog) put(el(`<div class="note">You've picked <b>${esc(plannedLabel())}</b>. This is still the tune of the car you're in now: load the other one first to tune it.</div>`));
     if (carLocked(true)) {
-      add(row('<span style="color:#7fb4ff">Online: the host\'s tune</span>', 'Everyone in the room drives the host\'s car with the host\'s Fun-tab tune - it changes when they change it. '
+      add(row('<span style="color:#7fb4ff">Online: the host\'s tune</span>', 'Everyone in the room drives the host\'s car with the host\'s tune - it changes when they change it. '
         + 'Your own tune for this car is kept, and comes back when you leave the room.', el('<span></span>')));
       return;
     }
-    const onT = (k) => (x) => { tune[k] = x; applyTune(); stats(); };
-    const T = (k, label, sub, min, max, step, fmt) => add(row(label, sub, slider(min, max, step, tune[k], fmt, onT(k))));
-    const sect = (t) => add(el(`<div class="sect">${t}</div>`));
+    const STOCK_TUNE = tuneDefaults(), onT = (k) => (x) => { tune[k] = x; applyTune(); stats(); };
+    const T = (k, label, sub, min, max, step, fmt) => add(row(label, sub, slider(min, max, step, tune[k], fmt, onT(k), STOCK_TUNE[k])));
+    const sect = (t) => { groups.push([t, into = []]); };
     const statsEl = el('<div class="tunestats"></div>');
     function stats() {
       const e10 = DEMON && S.fuel === 'e10', ratedHp = e10 ? 900 : CARDEF.hp, ratedTq = e10 ? 810 : CARDEF.tq;
@@ -28710,7 +29004,7 @@ void main(){ float r = length(vP), age = vQ.x;
       statsEl.innerHTML = `<b>${Math.round(hp).toLocaleString()} hp</b> · ${Math.round(tq).toLocaleString()} lb-ft · ${Math.round(lb).toLocaleString()} lb · ${(lb / hp).toFixed(2)} lb/hp` +
         (tune.nos ? ` · +${tune.nos} hp nitrous` : '') + (tune.gravity !== 1 ? ` · ${tune.gravity.toFixed(2)} g` : '');
     }
-    add(row('Tune the ' + CARDEF.name, 'Everything applies instantly and is saved for this car. The dash, tach and sound follow along.', statsEl));
+    add(row('Tune the ' + CARDEF.name, 'Changes apply right away and are saved for this car' + (inRoom() ? '. Everyone in the room gets them too' : ''), statsEl));
     stats();
     add(row('Presets', '', seg([['stock', 'Stock'], ['stage2', 'Stage 2'], ['unhinged', 'Unhinged'], ['moon', 'Moon gravity']], null, (v) => {
       Object.assign(tune, TUNE_PRESETS[v]()); applyTune();
@@ -28763,7 +29057,7 @@ void main(){ float r = length(vP), age = vQ.x;
     } else T('finalManual', 'Final drive ratio', 'Higher = harder launch, lower top speed (stock ' + STOCK.manualFinal + ')', 1.8, 25, 0.01, (x) => x.toFixed(2));
     if (!EVT) T('launch', 'Launch / TransBrake rpm', 'Where the engine is held while you hold SPACE at a stop', 1000, 9000, 100, (x) => k(x));
     if (STOCK.govSpeed) add(row('Top speed governor', 'The Demon 170 is limited to 149 mph on its drag radials', seg([[true, 'On'], [false, 'Removed']], tune.gov, (v) => { tune.gov = v; applyTune(); })));
-    sect('Chassis');
+    sect('Handling');
     T('mass', 'Weight', 'Springs and dampers are rescaled so it still rides right', 600, Math.max(3200, Math.round(STOCK.mass * 1.6)), 5, (x) => k(x * 2.20462) + ' lb');
     T('grip', 'Tyre grip', 'Multiplies every tyre, on every surface', 0.4, 2.5, 0.05, (x) => Math.round(x * 100) + '%');
     if (!HOVER) add(row('Tyre temperature', 'Perfect: every tyre held in the middle of its working window - full grip from the first metre, never cold, never overheated',
@@ -28778,6 +29072,9 @@ void main(){ float r = length(vP), age = vQ.x;
     if (!EVT) T('pops', 'Pops & bangs', 'Overrun crackles and backfire flames', 0, 6, 0.25, (x) => x ? x.toFixed(2) + '×' : 'off');
     T('whine', JET ? 'Turbine whine' : EVT ? 'Motor whine' : STOCK.turbo ? 'Turbo sound' : 'Supercharger whine', '', 0, 3, 0.05, (x) => Math.round(x * 100) + '%');
     T('smoke', 'Tyre smoke', '', 0, 4, 0.1, (x) => Math.round(x * 100) + '%');
+    if (!groups.some((g) => g[0] === tuneSec)) tuneSec = groups[0][0];
+    const pages = seg(groups.map((g) => [g[0], g[0]]), tuneSec, (v) => { tuneSec = v; }); pages.classList.add('pages'); put(pages);
+    for (const n of groups.find((g) => g[0] === tuneSec)[1]) put(n);
   }
   function peakRpm(stretch) {
     let best = 0, at = 0;
@@ -28788,22 +29085,51 @@ void main(){ float r = length(vP), age = vQ.x;
   function renderMenu() {
     // (online, in someone else's room: the car buttons are the host's to press)
     $('carPick').classList.toggle('locked', carLocked(true));
+    if (!G.menu) return;
     const tabs = $('tabs'); tabs.innerHTML = '';
     for (const t of TABS) { const b = el(`<button class="${t === curTab ? 'on' : ''}">${t}</button>`); b.addEventListener('click', () => { curTab = t; renderMenu(); }); tabs.appendChild(b); }
-    const body = $('tabbody'); body.innerHTML = '';
-    const add = (n) => body.appendChild(n);
-    if (curTab === 'Drive') {
-      if (carLocked(true)) add(row('<span style="color:#7fb4ff">Online: the host\'s car</span>', 'Everyone in the room drives the car the host picked, set up their way - its '
-        + 'version, tyres, transmission, package and Fun-tab tune. Your paint, driver aids and controls are still yours. Leaving the room puts you back in your own car.', el('<span></span>')));
+    const body = $('tabbody'), at = shownTab === curTab ? body.scrollTop : 0, ae = document.activeElement, typing = ae && body.contains(ae) && ae.tagName === 'INPUT' && ae.type === 'text' ? [ae.placeholder, ae.value, ae.selectionStart] : null;
+    body.innerHTML = '';
+    let add = (n) => body.appendChild(n);
+    renderRoomBar(); renderPlayBar(); markCars();
+    renderTab(add);
+    shownTab = curTab; body.scrollTop = at;
+    // (rebuilt while you were typing in it: carry on where you were)
+    if (typing) { const x = [...body.querySelectorAll('input[type=text]')].find((q) => q.placeholder === typing[0]); if (x) { x.value = typing[1]; x.focus(); x.setSelectionRange(typing[2], typing[2]); } }
+    NAV.check(); NAV.hints();
+  }
+  // rows into sections under their headings: where each goes is by its name (what only tells you something goes in the last)
+  function sections(put, order, of) {
+    const box = new Map(order.map(([k]) => [k, []]));
+    return { add: (n) => box.get(of(n)).push(n), done: () => { for (const [k, title, fold] of order) { const l = box.get(k); if (!l.length) continue;
+      if (fold) { const d = el(`<details><summary>${title}</summary></details>`); for (const n of l) d.appendChild(n); put(d); }
+      else { if (title) put(el(`<div class="sect">${title}</div>`)); for (const n of l) put(n); } } } };
+  }
+  const rowName = (n) => { const l = n.querySelector('label'); return l ? l.textContent : ''; };
+  function renderTab(put) {
+    let add = put;
+    if (curTab === 'Play') renderPlay(put);
+    else if (curTab === 'Car') {
+      const P = plan(), pc = plannedCar(), m = MORE_CARS.find((x) => x.id === pc.id), here = pc.id === S.car, locked = carLocked(true);
+      const SC = sections(put, [['ver', ''], ['tyres', 'Tyres & wheels'], ['gear', 'Gearbox'], ['aids', 'Driving aids'], ['look', 'Paint'], ['info', 'About this vehicle and how to drive it', true]], (n) => {
+        const t = rowName(n);
+        return /^(Vehicle|Version|Engine|Class|Power|Fuel|Online)/.test(t) || (CC && CCD.toggle && t === CCD.toggle.label) ? 'ver' : /tyres|Tyres|Drag wheels|Off-road package/.test(t) ? 'tyres' : /^(Transmission|Manual clutch)/.test(t) ? 'gear'
+          : t === 'Paint' ? 'look' : /^(Drive mode|Traction control|ABS|Air assist|Rear steering|Freestyle)/.test(t) ? 'aids' : 'info';
+      });
+      add = SC.add;
+      const tb = el('<button class="btn small ghost">Tune it</button>'); tb.addEventListener('click', () => { curTab = 'Tune'; renderMenu(); });
+      if (!locked) add(row('Vehicle', '<b>' + esc(plannedLabel()) + '</b>' + (here ? ' · ' + (CARDEF.hp ? '~' + Math.round(CARDEF.hp * (tune.power || 1)).toLocaleString() + ' hp · ' : '') + Math.round(tune.mass * 2.20462).toLocaleString() + ' lb' + (inRoom() ? ' · everyone in the room drives it' : '')
+        : ' · picked, not loaded yet'), here ? tb : el('<span></span>')));
+      if (!locked && m && m.options) add(row(m.optLabel || 'Version', (m.options.find((o) => o[0] === pc.opt) || [])[2] || 'Each one keeps its own tune', seg(m.options.map((o) => [o[0], o[1]]), pc.opt, (v) => stageCar(pc.id, v))));
+      if (!here) { SC.done(); put(el('<div class="note">Its tyres, paint and driving aids are here once it\'s loaded: use the button at the bottom. You can pick a map on the Play tab first, and load both together.</div>')); return; }
+      if (carLocked(true)) add(row('<span style="color:#7fb4ff">Online: the host\'s car</span>', 'Everyone drives what the host picked, set up their way. Paint, driving aids and controls are still yours, and your own car comes back when you leave the room', el('<span></span>')));
       if (DEMON) {
         add(row('Fuel', 'E85: 1,025 hp / 945 lb-ft (calibrated to the NHRA 8.91 s @ 151 mph pass) · 91-octane E10: 900 hp / 810 lb-ft (restarts)',
-          seg([['e85', 'E85 — 1,025 hp'], ['e10', '91 octane — 900 hp']], S.fuel, (v) => { if (v !== S.fuel) { if (carLocked()) return; S.fuel = v; saveS(); location.reload(); } })));
+          seg([['e85', 'E85 — 1,025 hp'], ['e10', '91 octane — 900 hp']], P.fuel || S.fuel, (v) => { if (carLocked()) return; P.fuel = v === S.fuel ? null : v; })));
         add(row('TransBrake 2.0', 'Hold SPACE (handbrake button) at the line, floor it, release SPACE to launch. 8HP90 auto · MT ET Street R 315/50R17 drag radials · governed to 149 mph', el('<span></span>')));
       }
       if (PULLER) {
         add(row('Modified pulling tractor', '3.6 t · ' + CARDEF.hp.toLocaleString() + ' hp · 30.5L-32 cut pulling tyres · slider clutch + 3-speed planetary · spool · no suspension, no ABS / ESC. Hold SPACE on the line, floor it, let go to dump the clutch.', el('<span></span>')));
-        add(row('Engines', 'Swapping engines restarts the game (each package keeps its own Fun-tab tune)',
-          seg(VEH.CARS.puller.make && Object.entries(VEH.CARS.puller.engines).map(([k, e]) => [k, e.short]), CARDEF.engine, (v) => { if (v !== CARDEF.engine) { if (carLocked()) return; S.pullerEng = v; saveS(); location.reload(); } })));
         add(row('Weight bar', 'On dirt, gravel or a prepped strip it stands up on its weight bar (the front wheels in the air — you can\'t steer). Lift off to set it down. On pavement the pulling tyres just spin.', el('<span></span>')));
         add(row('Staying straight', 'Traction control on Track (the default) keeps the tyres hooked so it stays straight at speed. Off is the real thing: floor it in a turn on pavement and it swaps ends.', el('<span></span>')));
       }
@@ -28812,10 +29138,6 @@ void main(){ float r = length(vP), age = vQ.x;
           ? 'The Top Fuel engine ahead of the driver under a one-piece carbon flip-top body · 125 in wheelbase, 2,600 lb · 6-disc slipper clutch into a 3.20 rear end · wheelie bars (it stands up on the hit) · rear brakes + two chutes · races to 1,000 ft'
           : NITRO ? '500 ci HEMI on 90 % nitromethane, 14-71 blower at 58 psi, ~11,000 hp · no gearbox: 6-disc slipper clutch into a 3.20 rear end · 36x17.5 slicks · 2,330 lb · rear brakes + two chutes · races to 1,000 ft'
           : '526 ci blown methanol HEMI, ~3,900 hp · 5-disc clutch into a 2-speed planetary box · 34.5x17 slicks · 2,050 lb · rear brakes + two chutes · races the full ¼ mile', el('<span></span>')));
-        add(row('Class', 'Switching restarts the game (each class keeps its own Fun-tab tune)',
-          seg(Object.entries(VEH.CARS.dragster.classes).map(([k, c]) => [k, c.short]), CARDEF.cls, (v) => {
-            if (v !== CARDEF.cls) { if (carLocked()) return; const o = MORE_CARS.find((x) => x.id === 'dragster').options.find((x) => x[0] === v); if (o && o[3]) S.paint = o[3]; S.dragClass = v; saveS(); location.reload(); }
-          })));
         add(row('Making a pass', 'Burnout: hold B and floor it — no front brakes, so it rolls forward spinning its wet slicks (that\'s the heat they need). Back up (X / reverse, it creeps). Stage, hold SPACE (clutch pedal in) and floor it, let go of SPACE on green. The clutch slips by design — the engine sits near 7,000 rpm and climbs as the clutch locks up. Lift at the finish; the chutes pop by themselves (F pulls them).', el('<span></span>')));
         add(row('Staying straight', 'Traction control on Track (the default) plays crew chief: it backs off the clutch and timing when the slicks start to spin. Off is the real thing — on plain asphalt it goes up in smoke and swaps ends.', el('<span></span>')));
       }
@@ -28824,27 +29146,21 @@ void main(){ float r = length(vP), age = vQ.x;
           : CARDEF.cls === 'kz' ? '125 cc 2-stroke single, ~48 hp at 13,500, 14,500 limiter · 6-speed sequential (E / Q, paddles) · brakes on all four wheels · 175 kg with the driver · slicks'
           : CARDEF.cls === 'tag' ? 'Water-cooled 125 cc 2-stroke single, ~30 hp at 13,000, 19.5 Nm, 16,000 limiter · centrifugal clutch straight to the axle · rear brake only · 158 kg with the driver · slicks'
           : '390 cc 4-stroke single, ~13 hp, governed · centrifugal clutch · one rear disc · hard long-life tyres · 235 kg with the driver', el('<span></span>')));
-        add(row('Class', 'Switching restarts the game (each class keeps its own Fun-tab tune)',
-          seg(Object.entries(VEH.CARS.kart.classes).map(([k, c]) => [k, c.short]), CARDEF.cls, (v) => { if (v !== CARDEF.cls) pickCar('kart', v); })));
         add(row('Driving a kart', 'No suspension, no differential: the tyres and the flexing frame do everything. Brake in a straight line (the rear-braked karts lock up easily), turn in smoothly and carry the speed - scrubbing the fronts or sliding the rear costs time. Slicks need a lap to warm up.', el('<span></span>')));
       }
       if (MOWER) {
         add(row(CARDEF.name, CARDEF.cls === 'rec' ? '999 cc superbike inline-four, ~189 hp at 13,000, 116 Nm · 6-speed with a quickshifter (E / Q, paddles) · 18x7.5-10 racing slicks on 10 in wheels · short-travel suspension · ~225 kg with the rider · starts on Track traction control'
           : CARDEF.cls === 'fx' ? '459 cc OHV single built on pump gas, ~34 hp at 7,400 · centrifugal clutch, 3-speed box, chain to a solid axle · go-kart dirt tyres · no suspension, pinned front axle · hydraulic brakes · 205 kg with the driver'
             : 'Garden tractor, stamped-steel frame · 810 cc OHV V-twin built inside, ~38 hp at 6,000 · the mower\'s 5-speed transaxle re-geared · foot clutch (worked for you) · turf tyres · no suspension · 265 kg with the driver', el('<span></span>')));
-        add(row('Class', 'Switching restarts the game (each class keeps its own Fun-tab tune)',
-          seg(Object.entries(VEH.CARS.mower.classes).map(([k, c]) => [k, c.short]), CARDEF.cls, (v) => { if (v !== CARDEF.cls) pickCar('mower', v); })));
         add(row('Driving a racing mower', 'No suspension: the soft tyres and the seat are it. The driver sits high on a narrow track - on level ground the tyres slide before it tips, but a side slope or a bump taken sideways can put it over. Turn in smoothly, lift to tighten the line, and lean on the throttle out of the turn. Real races run on grass and dirt ovals.', el('<span></span>')));
       }
       if (CC) add(row(CARDEF.name, CCD.info, el('<span></span>')));
-      if (CC && CCD.options) add(row(CCD.optLabel || 'Engine', (CCD.optLabel ? 'Switching' : 'Swapping engines') + ' restarts the game (each keeps its own Fun-tab tune)',
-        seg(CCD.options.map((o) => [o[0], o[1]]), CARDEF.engine || 'ev', (v) => { if (v !== (CARDEF.engine || 'ev')) pickCar(S.car, v); })));
       if (CC && CCD.tyreOpts) add(row('Tyres', CCD.tyreNote, seg(CCD.tyreOpts.map((t) => [t[0], t[1]]), ccTyre() ? ccTyre()[0] : CCD.tyreOpts[0][0], (v) => {
         if (carLocked()) return;
         S.ccTyre = Object.assign({}, S.ccTyre, { [S.car]: v }); applyVehicleSettings();
       })));
-      if (CC && CCD.toggle) add(row(CCD.toggle.label, CCD.toggle.note + ' · changing it restarts the game',
-        seg([[true, CCD.toggle.on], [false, CCD.toggle.off]], S[CCD.toggle.key] !== false, (v) => { if (carLocked() || v === (S[CCD.toggle.key] !== false)) return; S[CCD.toggle.key] = v; saveS(); location.reload(); })));
+      if (CC && CCD.toggle) add(row(CCD.toggle.label, CCD.toggle.note,
+        seg([[true, CCD.toggle.on], [false, CCD.toggle.off]], P.tog ? P.tog.val : S[CCD.toggle.key] !== false, (v) => { if (carLocked()) return; P.tog = v === (S[CCD.toggle.key] !== false) ? null : { key: CCD.toggle.key, val: v }; })));
       if (MONSTER) {
         if (!CC) add(row('Monster truck', '12,000 lb · supercharged 540 ci methanol big-block, ~1,500 hp · 2-speed race automatic · locked transfer case, planetary axles with lockers - all four wheels always driven · 66x43.00-25 hand-cut tyres · 30 in of travel · no traction control, no ABS', el('<span></span>')));
         add(row('Rear steering (G)', 'AUTO: the rears counter-steer at low speed for tight turns and straighten out as you go faster · CRAB: they follow the fronts, so it slides sideways · MANUAL: the real thing - hold , or . to swing them, they stay where you leave them · FRONT: rears locked straight',
@@ -28870,23 +29186,23 @@ void main(){ float r = length(vP), age = vQ.x;
         + 'best once they\'re warm (do a burnout: hold B) · on dirt, grass and gravel they skate. They take the place of the off-road tyres',
         seg([[false, 'Off'], [true, 'Drag wheels']], DRAGW(), (v) => {
           if (carLocked()) return;
-          S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'drag' : false }); applyVehicleSettings(); renderMenu();
+          S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'drag' : false }); applyVehicleSettings();
         })));
       if (S.car === 'buggy') add(row('Tyres', 'Buggy tyres: a narrow bias front, a fat street-tread rear · Sand paddles: rubber scoops across a smooth rear carcass and ribbed fronts - made for the dunes: '
         + 'huge bite in sand (and dirt and mud), they float over it, next to none on pavement · Off-road knobbies: 27 in fronts, 31 in rears - they bite in dirt, gravel, grass and mud and hold their own in sand, less grip on pavement',
         seg([[false, 'Buggy tyres'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() ? 'drag' : (S.offroad && S.offroad.buggy) || false, (v) => {
           if (carLocked()) return;
-          S.offroad = Object.assign({}, S.offroad, { buggy: v }); applyVehicleSettings(); renderMenu();
+          S.offroad = Object.assign({}, S.offroad, { buggy: v }); applyVehicleSettings();
         })));
       else if (S.car === 'trophy') add(row('Tyres', 'Desert tyres: 39 in, interlocking blocks - made for the rough stuff at speed · Sand paddles: 39 in paddles on the back, ribbed fronts - '
         + 'the dune buggy\'s sand tyres in the truck\'s size: huge bite in sand (and dirt and mud), they float over it, next to none on pavement · Mud-terrains: 40 in, open lugs for mud and grass',
         seg([[false, 'Desert tyres'], ['paddle', 'Sand paddles'], [true, '40 in mud-terrains']], DRAGW() ? 'drag' : (S.offroad && S.offroad.trophy) || false, (v) => {
           if (carLocked()) return;
-          S.offroad = Object.assign({}, S.offroad, { trophy: v }); applyVehicleSettings(); renderMenu();
+          S.offroad = Object.assign({}, S.offroad, { trophy: v }); applyVehicleSettings();
         })));
       else if (!(CC && CCD.noPkg)) add(row('Off-road package', PKG_UI[2], seg([[false, 'Off'], [true, PKG_UI[1]]], OFFROAD(), (v) => {
         if (carLocked()) return;
-        S.offroad = Object.assign({}, S.offroad, { [S.car]: v }); applyVehicleSettings(); renderMenu();
+        S.offroad = Object.assign({}, S.offroad, { [S.car]: v }); applyVehicleSettings();
       })));
       if (!FIXED && !OFFROAD() && !DRAGW()) add(row('Rear tyres', 'Drag radials: huge launch grip once warm (do a burnout!), soft sidewall, less cornering grip, slick when cold', seg([['street', 'Pirelli P Zero 275/40ZR20'], ['drag', 'Nitto NT555R II 315/35R20 drag radials']], S.rearTire, (v) => { if (carLocked()) return; S.rearTire = v; applyVehicleSettings(); })));
       add(row(DRAGPAK || PULLER || DRAGSTER || MONSTER ? 'Traction control' + (DRAGPAK ? ' (Holley EFI)' : DRAGSTER ? ' (clutch management)' : '') : 'Drive mode (ESC / traction)', DRAGPAK ? 'Timing-based wheel-speed traction management — Street: most intervention · Track: least · Off: all on you (no ESC on a race car)' : 'Street: full nannies · Sport: some slip · Track: TC only, ESC off · Off: everything off', seg(TC_NAMES.map((n, i) => [i, n]), S.tcMode, (v) => { S.tcMode = v; applyVehicleSettings(); })));
@@ -28898,25 +29214,22 @@ void main(){ float r = length(vP), age = vQ.x;
         sw.appendChild(b);
       }
       add(row('Paint', S.paint, sw));
-      add(row('Map', 'Countryside: endless roads · All Road: the whole world is pavement, drive anywhere · Prepped: the same two with every road prepped like a drag strip (sticky, rubbered in) · Straightaway: flat straight road · Drag Strip: prepped strip with a Christmas tree & timing · Dirt Drag: the same on groomed dirt · Monster Arena: a stadium of dirt jumps and junk cars · All Ramps: the whole world is dirt covered in jumps (restarts)',
-        seg(Object.entries(MAP_NAMES), S.map, (v) => { if (v !== S.map) { if (mapLocked()) return; S.map = v; saveS(); location.reload(); } })));
-      add(row('0-60 / ¼-mile timers', '1-ft rollout is how magazines & the NHRA time runs (their 0-60 figures use it)',
-        seg([[true, '1-ft rollout'], [false, 'From standstill']], S.rollout, (v) => { S.rollout = v; perf.rollout = v; })));
-      if (DRAGMAP) add(row('Christmas tree', 'Pro: all ambers, green 0.4 s later · Sportsman: ambers 0.5 s apart',
-        seg([['pro', 'Pro .400'], ['sportsman', 'Sportsman .500']], S.tree, (v) => { S.tree = v; })));
-      add(row('Time of day', '', seg([['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']], S.time, (v) => { S.time = v; world.setTime(v, renderer); })));
-      add(row('Units', '', seg([['mph', 'MPH'], ['kmh', 'KM/H']], S.units, (v) => { S.units = v; hud.units = v; })));
-      add(row('View', 'Also: C key or your wheel\'s MODE/camera button', seg(VIEW_NAMES.map((n, i) => [i, n]), cam.mode, (v) => { cam.mode = v; S.camMode = v; cam.init = false; })));
-      const clr = el('<button class="btn small ghost">Clear best times</button>');
-      clr.addEventListener('click', () => { perf.clearBest(); hud.toast('Best times cleared'); });
-      add(row('Performance timers', 'Stop fully, then launch — 0-60, 0-100, ¼ mile, 60-0 braking are timed automatically', clr));
-    } else if (curTab === 'Modes') {
-      renderModes(add);
-    } else if (curTab === 'Fun') {
+      SC.done();
+    } else if (curTab === 'Tune') {
       renderFun(add);
     } else if (curTab === 'Controls') {
       renderControls(add);
-    } else if (curTab === 'Graphics') {
+    } else if (curTab === 'Display') {
+      const SC = sections(put, [['view', 'View'], ['hud', 'On screen'], ['gfx', 'Graphics'], ['time', 'Timers']], (n) => { const t = rowName(n);
+        return /^(View$|Cockpit field|Chase field|Seat)/.test(t) ? 'view' : /^(HUD|Units|Pedal|Gauges|Tyre smoke)/.test(t) ? 'hud' : /imers/.test(t) ? 'time' : 'gfx'; });
+      add = SC.add;
+      add(row('View', 'Also: C, or your controller\'s camera button', seg(VIEW_NAMES.map((n, i) => [i, n]), cam.mode, (v) => { cam.mode = v; S.camMode = v; cam.init = false; })));
+      add(row('Units', '', seg([['mph', 'MPH'], ['kmh', 'KM/H']], S.units, (v) => { S.units = v; hud.units = v; })));
+      add(row('0-60 / ¼-mile timers', '1-ft rollout is how magazines & the NHRA time runs (their 0-60 figures use it)',
+        seg([[true, '1-ft rollout'], [false, 'From standstill']], S.rollout, (v) => { S.rollout = v; perf.rollout = v; })));
+      const clr = el('<button class="btn small ghost">Clear best times</button>');
+      clr.addEventListener('click', () => { perf.clearBest(); hud.toast('Best times cleared'); });
+      add(row('Best times (timers)', 'Stop fully, then launch: 0-60, 0-100, ¼ mile and 60-0 braking are timed by themselves', clr));
       add(row('View distance', '', slider(900, 2600, 100, S.viewDist, (v) => v + ' m', (v) => { S.viewDist = v; world.setQuality({ viewDist: v }); })));
       add(row('Tree density', 'Applies to newly loaded areas', slider(0.2, 1, 0.1, S.treeDensity, (v) => Math.round(v * 100) + '%', (v) => { S.treeDensity = v; world.setQuality({ treeDensity: v }); world.rebuildAll(); })));
       add(row('Shadows', 'Soft: sharp where a shadow touches what casts it, softer the further away that is. Sharp = faster',
@@ -28939,8 +29252,7 @@ void main(){ float r = length(vP), age = vQ.x;
       add(row('HUD', '', seg([[true, 'Show'], [false, 'Hide']], S.showHud, (v) => { S.showHud = v; $('hud').classList.toggle('hidden', !v); })));
       add(row('Pedal / steering bars', '', seg([[true, 'Show'], [false, 'Hide']], S.showInputs, (v) => { S.showInputs = v; })));
       add(row('Gauges in cockpit view', 'The real dash works — the big HUD gauge is hidden by default in the cockpit', seg([[false, 'Dash only'], [true, 'Dash + HUD']], S.cockpitHud, (v) => { S.cockpitHud = v; })));
-    } else if (curTab === 'Online') {
-      renderOnline(add);
+      SC.done();
     } else if (curTab === 'Audio') {
       add(row('Master volume', '', slider(0, 1, 0.05, S.vol, (v) => Math.round(v * 100) + '%', (v) => { S.vol = v; })));
       add(row('Engine & supercharger', '', slider(0, 1.5, 0.05, S.engVol, (v) => Math.round(v * 100) + '%', (v) => { S.engVol = v; })));
@@ -28960,8 +29272,13 @@ void main(){ float r = length(vP), age = vQ.x;
 <tr><td>Change view (chase / far / cockpit)</td><td><kbd>C</kbd></td></tr><tr><td>Look back</td><td><kbd>V</kbd></td></tr>
 <tr><td>Drive mode Street/Sport/Track/Off</td><td><kbd>T</kbd></td></tr><tr><td>Reverse / Park</td><td><kbd>X</kbd> / <kbd>P</kbd></td></tr>
 <tr><td>Auto ↔ manual shifting (D/M)</td><td><kbd>M</kbd></td></tr><tr><td>Engine start/stop</td><td><kbd>I</kbd></td></tr>
-<tr><td>Horn / headlights</td><td><kbd>H</kbd> / <kbd>L</kbd></td></tr><tr><td>Monster truck rear steer: mode / manual</td><td><kbd>G</kbd> / <kbd>,</kbd> <kbd>.</kbd></td></tr><tr><td>Parachute (Drag Pak, dragsters)</td><td><kbd>F</kbd></td></tr><tr><td>Nitrous (set a shot in Esc → Fun)</td><td><kbd>N</kbd></td></tr><tr><td>Reset to road</td><td><kbd>Backspace</kbd></td></tr>
-<tr><td>Menu</td><td><kbd>Esc</kbd></td></tr><tr><td>Orbit camera / zoom</td><td>drag mouse / wheel</td></tr></table>
+<tr><td>Horn / headlights</td><td><kbd>H</kbd> / <kbd>L</kbd></td></tr><tr><td>Monster truck rear steer: mode / manual</td><td><kbd>G</kbd> / <kbd>,</kbd> <kbd>.</kbd></td></tr><tr><td>Parachute (Drag Pak, dragsters)</td><td><kbd>F</kbd></td></tr><tr><td>Nitrous (set a shot in Esc → Tune)</td><td><kbd>N</kbd></td></tr><tr><td>Reset to road</td><td><kbd>Backspace</kbd></td></tr>
+<tr><td>Menu</td><td><kbd>Esc</kbd> (then arrows, <kbd>Enter</kbd>, <kbd>Q</kbd> <kbd>E</kbd> for the tabs)</td></tr><tr><td>Orbit camera / zoom</td><td>drag mouse / wheel</td></tr></table>
+<h3>Controller</h3><table class="keys">
+<tr><td>Throttle / brake / steer</td><td><kbd>RT</kbd> <kbd>LT</kbd> left stick</td></tr><tr><td>Shift up / down</td><td><kbd>RB</kbd> / <kbd>LB</kbd></td></tr>
+<tr><td>Handbrake / hold: neutral rev / hold: line lock</td><td><kbd>A</kbd> / <kbd>B</kbd> / <kbd>X</kbd></td></tr><tr><td>Change view / look back</td><td><kbd>Y</kbd> / D-pad down</td></tr>
+<tr><td>Reverse / engine / headlights</td><td>D-pad left / right / up</td></tr><tr><td>Horn / drive mode</td><td>press the left / right stick</td></tr><tr><td>Menu / reset car</td><td><kbd>Start</kbd> / <kbd>Back</kbd></td></tr>
+<tr><td>In the menus</td><td>D-pad or left stick to move, <kbd>A</kbd> select, <kbd>B</kbd> back, <kbd>LB</kbd> <kbd>RB</kbd> tabs, <kbd>X</kbd> the big button, <kbd>Y</kbd> slider back to stock, right stick scrolls</td></tr></table>
 <h3>PXN V3 Pro</h3><p>Set the wheel to PC mode. In X-input mode it works out of the box (wheel = steering, RT/LT = pedals, RB/LB = paddles). In D-input mode, or to use the clutch pedal / shifter / MODE button, open <b>Controls → Run wheel setup</b> and follow the prompts. The V3 Pro turns 180°, so steering is speed-sensitive by default — adjust it in Controls. Rumble uses the wheel's vibration motors when the browser supports it.</p>
 </div>`));
     }
@@ -29122,7 +29439,7 @@ void main(){ float r = length(vP), age = vQ.x;
   // ------------------------------------------------------------------ per-frame: controls
   function handleControls(dt) {
     const st = input.state, P = input.pressed, A = input.actions;
-    if (P.pause) { if (input.wizard) return; if (!G.started) return; openMenu(!G.menu); }
+    if (P.pause) { menuKey(); if (!G.started) return; }
     if (G.menu || !G.started || input.wizard) return;
     if (P.camera) { cam.mode = (cam.mode + 1) % 3; S.camMode = cam.mode; saveS(); cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK) { cam.orbitYaw = 0; cam.orbitPitch = 0; } }
     if (P.shiftUp) veh.shiftUp();
@@ -29496,7 +29813,7 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   const ENG_SND = engSndFor(S.car, CARDEF);
   function audioUpdate() {
-    if (!audio.ready) return;
+    if (!audio.ready || audio.ctx.state === 'suspended') return;
     let squeal = veh.squeal || 0, spin = 0, pitch = 0.5;
     for (const w of veh.wheels) {
       if (!w.contact || w.surface !== 0) continue;
@@ -29880,7 +30197,7 @@ void main(){ float r = length(vP), age = vQ.x;
   // hiccup). They're solid - you can bump them (each game pushes its own car out) - their engines play from where they
   // are, and their names float over them
   const ONLINE = { net: null, ghosts: new Map(), pending: {}, sendT: 0, profT: 0, lastProf: '', boxes: [], busy: false, status: '', err: '', reloading: false,
-    hostMap: S.map, carT: 0, lastCar: '', hitOut: {}, lastPub: 0 };
+    wantIn: false, carT: 0, lastCar: '', hitOut: {}, lastPub: 0 };
   const NET_DELAY = 130, NET_SEND = 0.1, VOICES = 4;
   if (!S.netName) { S.netName = 'Driver ' + Math.floor(100 + Math.random() * 900); saveS(); }
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29892,7 +30209,7 @@ void main(){ float r = length(vP), age = vQ.x;
     return true;
   }
   // the host's car and its setup, as it goes out with the room: the car, its version / class / engine, the Demon's
-  // fuel, the transmission, the tyres, the off-road package and the Fun-tab tune (no undefined: the database won't take it)
+  // fuel, the transmission, the tyres, the off-road package and the tune (no undefined: the database won't take it)
   function carSetup() {
     const m = MORE_CARS.find((x) => x.id === S.car);
     return JSON.parse(JSON.stringify({ c: S.car, o: m && m.optKey ? S[m.optKey] || '' : '', fuel: S.fuel, trans: S.trans, rear: S.rearTire, dp: S.dpRear || 'etdrag', off: (S.offroad && S.offroad[S.car]) || false, tune }));
@@ -29916,7 +30233,7 @@ void main(){ float r = length(vP), age = vQ.x;
     const restart = own.car !== S.car || (k && own[k] && own[k] !== S[k]) || (own.car === 'demon' && own.fuel !== S.fuel);
     for (const key of OWN_KEYS) if (own[key] !== undefined) S[key] = own[key];
     saveS();
-    if (restart) { hud.toast('Back in your own car…', 2.5); setTimeout(() => location.reload(), 900); }
+    if (restart) { hud.toast('Back in your own car…', 2.5); if (G.started) reloadInto(900); else setTimeout(() => location.reload(), 900); }
     else { applyVehicleSettings(); veh.tcMode = S.tcMode; }
   }
   // a joiner follows the host: their course, and their car set up their way. Changes that need a restart (the course,
@@ -29957,7 +30274,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (ONLINE.reloading) return;
     ONLINE.reloading = true;
     hud.toast('Following the host: loading ' + why + '…', 3);
-    setTimeout(() => location.reload(), 900);
+    if (G.started || ONLINE.wantIn) reloadInto(900); else setTimeout(() => location.reload(), 900);
   }
   // (in a room the host picks the map)
   function mapLocked() {
@@ -29989,7 +30306,7 @@ void main(){ float r = length(vP), age = vQ.x;
   function netCreate() {
     if (ONLINE.net) return ONLINE.net;
     ONLINE.net = window.HCNet.create({
-      onStatus: (m) => { ONLINE.status = m; if (G.menu && curTab === 'Online') renderMenu(); netTitle(); },
+      onStatus: (m) => { ONLINE.status = m; renderOnlineIfOpen(); netTitle(); },
       onMeta: (m) => { raceMeta(m); followHost(m); },
       onRoomGone: () => { hud.toast('The room has closed', 3); onlineLeave(); },
       onPlayer: (uid, prof) => ghostProfile(uid, prof),
@@ -30006,19 +30323,20 @@ void main(){ float r = length(vP), age = vQ.x;
     });
     return ONLINE.net;
   }
-  async function onlineHost() {
+  // (after: what else was picked with it - the car, a new course - to put in place before the reload onto the map)
+  async function onlineHost(to, off, after) {
     if (ONLINE.busy) return;
     ONLINE.busy = true; ONLINE.err = ''; renderOnlineIfOpen();
     try {
-      const net = netCreate(), map = MAP_NAMES[ONLINE.hostMap] ? ONLINE.hostMap : S.map;
-      await net.hostRoom(map, netProfile(), modeCode(map));
+      const net = netCreate(), map = MAP_NAMES[to] ? to : S.map;
+      await net.hostRoom(map, netProfile(), off || modeCode(map));
       ONLINE.lastProf = JSON.stringify(netProfile());
       S.netRoom = net.code; saveS();
-      if (map !== S.map) {
+      if (after) {
         // (not on it yet: load it - the room's rejoined after the reload)
-        ONLINE.reloading = true; S.map = map; saveS();
+        ONLINE.reloading = true; after(); saveS();
         hud.toast('Room ' + net.code + ' is open - loading the ' + MAP_NAMES[map] + '…', 4);
-        setTimeout(() => location.reload(), 1200);
+        reloadInto(1200);
       } else hud.toast('Room ' + net.code + ' is open - give your friends the code', 5);
     } catch (e) { ONLINE.err = netErr(e); console.warn(e); }
     ONLINE.busy = false; renderOnlineIfOpen(); netTitle();
@@ -30048,7 +30366,7 @@ void main(){ float r = length(vP), age = vQ.x;
     ownCarBack();
     renderOnlineIfOpen(); netTitle();
   }
-  function renderOnlineIfOpen() { if (G.menu && curTab === 'Online') renderMenu(); }
+  function renderOnlineIfOpen() { if (G.menu) renderMenu(); }
 
   // ---- the other players' cars
   const TIRE_OK = (t) => (t && VEH.TIRES[t] ? t : null);
@@ -30187,7 +30505,7 @@ void main(){ float r = length(vP), age = vQ.x;
       ONLINE.profT -= dt;
       if (ONLINE.profT <= 0) { ONLINE.profT = 2; netProfileSync(); }
       ONLINE.carT -= dt;
-      if (ONLINE.carT <= 0 && ONLINE.net.isHost) {
+      if (ONLINE.carT <= 0 && ONLINE.net.isHost && !ONLINE.reloading) {
         ONLINE.carT = 1;
         const cs = carSetup(), k = JSON.stringify(cs);
         if (k !== ONLINE.lastCar) { ONLINE.lastCar = k; ONLINE.net.setCar(cs); }
@@ -30308,9 +30626,6 @@ void main(){ float r = length(vP), age = vQ.x;
   // and the drag strips, in the other lane on the same tree. It's a whole second car on the full physics, drawn and heard
   // like another player's, and solid like one
   const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'uni'];
-  const CPU_WHERE = { drag: 'Side by side down the ¼ mile (1,000 ft in a Top Fuel car): stage, and it goes on the same lights as you', dirtdrag: 'The strip in the dirt: whoever finds the grip',
-    rally: '4 km of fast gravel through the woods', rallywind: '2.4 km of narrow, twisting gravel with hairpins', mowtrack: 'The little dirt oval between the straw bales', mowwind: 'The twisting mown-field course, bales both sides',
-    offroad: 'A new generated course, with the settings from the Offroad Racing page', uni: 'A new BMX track, on unicycles, with the settings from the Unicycle Racing page' };
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
     medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way',
     impossible: 'Right on the limit of the car, every corner, and it doesn\'t hit things', god: 'Perfect. Its car also has 20% more grip and power than yours - practically impossible to beat' };
@@ -30710,10 +31025,10 @@ void main(){ float r = length(vP), age = vQ.x;
       const left = RACE.go ? RACE.go - raceNow() : Infinity, host = inRoom() && ONLINE.net.isHost;
       if (OFFMODE && inRoom() && ORACE.fin && (ORACE.finT > 0 || host)) {
         big = 'FINISHED · P' + offStandings().place; btn = host;
-        sub = lapFmt(ORACE.fin) + (host ? ' - start the next race when everyone\'s in (or Esc → Online)' : ' - wait for the host to start the next one');
+        sub = lapFmt(ORACE.fin) + (host ? ' - start the next race when everyone\'s in (Esc)' : ' - wait for the host to start the next one');
       } else if (!RACE.go) {
         big = inRoom() ? 'ON THE GRID' : '';
-        sub = host ? 'Start the race when everyone\'s here (or Esc → Online) - you can rev meanwhile' : inRoom() ? 'Waiting for the host to start the race - you can rev meanwhile' : '';
+        sub = host ? 'Start the race when everyone\'s here (or Esc → Play) - you can rev meanwhile' : inRoom() ? 'Waiting for the host to start the race - you can rev meanwhile' : '';
         btn = host;
       } else if (left > 3000) { big = 'GET READY'; sub = lapRace() ? courseText() + ' · ' + raceLaps() + (raceLaps() > 1 ? ' laps' : ' lap') + (cpuOn() ? ' · against the CPU (' + CPUM.LEVELS[cpuLevel()].name + ')' : '') : 'The race starts in a moment'; }
       else if (left > 0) big = String(Math.ceil(left / 1000));
@@ -30833,8 +31148,8 @@ void main(){ float r = length(vP), age = vQ.x;
     if (audio.ready) audio.master.gain.setTargetAtTime(1, audio.ctx.currentTime, 0.1);
     if (a === 'again') offRestart();
     else if (a === 'new') offApply(Object.assign({}, GM.cfg(), { seed: offSeed() }), S.map);
-    else if (a === 'set') { curTab = 'Modes'; openMenu(true); }
-    else if (a === 'roam') { if (OFFMODE) offLeave(); else { cpuSet('off'); G.paused = G.menu; } }
+    else if (a === 'set') { curTab = 'Play'; PLAN = null; openMenu(true); }
+    else if (a === 'roam') { if (OFFMODE) offLeave(); else { cpuSet('off'); PLAN = null; G.paused = G.menu; } }
   }
   // back on the grid, the clock reset, the countdown again (racing alone - a room's host starts it for everyone)
   function offRestart() {
@@ -30852,16 +31167,16 @@ void main(){ float r = length(vP), age = vQ.x;
     const M = GMODES[mode]; cfg = M.norm(cfg);
     if (!GMODES[S.map]) S.mapPrev = S.map;
     if (mode === 'uni') { if (S.map !== 'uni' && S.car !== 'unicycle' && !S.netOwn) S.carBeforeUni = { car: S.car, uniEng: S.uniEng, tcMode: S.tcMode }; S.car = 'unicycle'; S.uniEng = cfg.ver; }
-    S[M.key] = cfg; S[M.draft] = Object.assign({}, cfg); S.map = mode; S.reopenModes = false; saveS();
+    S[M.key] = cfg; S[M.draft] = Object.assign({}, cfg); S.map = mode; saveS();
     if (inRoom()) { ONLINE.reloading = true; ONLINE.net.setMap(mode, M.code(cfg)); }
     hud.toast('Generating the ' + M.what + ' - ' + M.code(cfg) + '…', 3);
-    setTimeout(() => location.reload(), 300);
+    reloadInto(300);
   }
   function offLeave() {
     if (mapLocked()) return;
     S.map = S.mapPrev && !GMODES[S.mapPrev] ? S.mapPrev : 'country'; saveS();
     if (inRoom()) { ONLINE.reloading = true; ONLINE.net.setMap(S.map, null); }
-    location.reload();
+    reloadInto(inRoom() ? 300 : 0);
   }
   function offBoard() {
     const L = CRS_T.L, t = ORACE.fin || (ORACE.on ? veh.time - ORACE.t0 : 0), { list, place } = offStandings(), multi = list.length > 1;
@@ -30883,7 +31198,7 @@ void main(){ float r = length(vP), age = vQ.x;
 
   // ---- Game modes: Offroad Racing's settings - the Modes tab, and the title's Game modes. Changes are a draft till you
   // generate a course from them
-  const MODE_D = { d: W.offNormalize(S.offDraft || S.offCfg || null), mode: S.modeTab === 'cpu' ? 'cpu' : GMODES[S.map] ? S.map : S.modeTab === 'uni' ? 'uni' : 'offroad' };
+  const MODE_D = { d: W.offNormalize(S.offDraft || S.offCfg || null) };
   const UNI_D = { d: W.uniNormalize(S.uniDraft || S.uniCfg || null) };
   // (a course code typed in: either kind - it takes you to its mode)
   const parseAnyCode = (t) => { const c = W.offParse(t); if (c) return [c, 'offroad']; const u = W.uniParse(t); return u ? [u, 'uni'] : null; };
@@ -30895,173 +31210,269 @@ void main(){ float r = length(vP), age = vQ.x;
     mountain: 'Gravel up and down the mountainside: cuttings and drops, pines below the tree line, snow up top',
   };
   const BIOME_CARS = { dunes: ['buggy', 'trophy', 'atv', 'monster'], forest: ['rally', 'trophy', 'atv', 'buggy'], desert: ['trophy', 'buggy', 'atv', 'ram'], mud: ['monster', 'tank', 'trophy', 'diesel'], mountain: ['rally', 'trophy', 'atv', 'ram'] };
-  function renderModes(add) {
-    add(row('Game mode', '', seg([['offroad', 'Offroad Racing'], ['uni', 'Unicycle Racing'], ['cpu', 'Race the CPU']], MODE_D.mode, (v) => { MODE_D.mode = v; S.modeTab = v; renderModesOverlay(); })));
-    if (MODE_D.mode === 'cpu') { renderCpuModes(add); return; }
-    if (MODE_D.mode === 'uni') { renderUniModes(add); return; }
-    const D = MODE_D.d, guest = inRoom() && !ONLINE.net.isHost;
-    const set = (k) => (v) => { D[k] = v; S.offDraft = Object.assign({}, D); renderModesOverlay(); };
-    const sg = (opts, k) => seg(opts, D[k], set(k));
-    add(row('<b style="font-size:16px;letter-spacing:0.06em;font-style:italic">OFFROAD RACING</b>', 'A new offroad course generated for every race, on the kind of land you pick, laid out the way you set it here. '
-      + 'Race it in laps against the clock - or online, against the room: everyone in the host\'s car and tune.'
-      + (S.map === 'offroad' ? '<br>Racing now: <b class="modecode">' + OFF_CODE + '</b> · ' + W.track.B.name + ' · ' + (W.track.L / 1000).toFixed(1) + ' km × ' + OFF_LAPS : ''), el('<span></span>')));
-    if (guest) {
-      add(row('Online', 'The host picks the course and the car - you\'re racing ' + (OFFMODE ? '<b class="modecode">' + OFF_CODE + '</b>' : 'their map') + ' in their ' + esc(carLabel(S.car, optOf())), el('<span></span>')));
+  // ---- what's picked in the menu but not loaded yet: who you're racing, the map, the car. The button at the bottom does it
+  // all in one go. (tune, tyres, paint, aids and the time of day are live, so they aren't in here)
+  let PLAN = null;
+  function plan() {
+    if (!PLAN) PLAN = { who: inRoom() ? 'friends' : cpuOn() ? 'cpu' : 'solo', map: S.map, mapSet: false, car: null, fuel: null, tog: null, cfg: null,
+      level: cpuLevel() || (CPUM.LEVELS[S.cpuLast] ? S.cpuLast : 'medium'), cpuCar: S.cpuCar || 'same', laps: raceLapsSet(), join: '' };
+    return PLAN;
+  }
+  const raceLapsSet = () => clamp(S.cpuLaps | 0 || 2, 1, 10);
+  const guestHere = () => inRoom() && !ONLINE.net.isHost;
+  const loadedOpt = () => { const m = MORE_CARS.find((x) => x.id === S.car); return m && m.options ? optOf() || S[m.optKey] || m.options[0][0] : ''; };
+  // (the car it would be: a BMX track puts you on its unicycle)
+  function plannedCar() {
+    const P = plan();
+    if (P.map === 'uni') return { id: 'unicycle', opt: guestHere() ? loadedOpt() : UNI_D.d.ver };
+    if (P.car) return P.car;
+    if (S.map === 'uni' && S.carBeforeUni && P.map !== 'uni') { const id = S.carBeforeUni.car, m = MORE_CARS.find((x) => x.id === id); return { id, opt: m && m.optKey ? S[m.optKey] : '' }; }
+    return { id: S.car, opt: loadedOpt() };
+  }
+  const plannedLabel = () => { const c = plannedCar(), P = plan(); return carLabel(c.id, c.opt) + (c.id === 'demon' && P.fuel ? (P.fuel === 'e10' ? ' on 91 octane' : ' on E85') : ''); };
+  function stageCar(id, opt) {
+    const P = plan(), m = MORE_CARS.find((x) => x.id === id);
+    if (carLocked()) return;
+    if (inRoom() && P.map === 'uni' && id !== 'unicycle') { hud.toast('Unicycle Racing: everyone rides a unicycle. Pick another map to drive this', 3.5); $('moreCars').classList.add('hidden'); return; }
+    opt = m && m.options ? opt || S[m.optKey] || m.options[0][0] : '';
+    if (id !== S.car) P.fuel = P.tog = null;
+    if (P.map === 'uni' && id === 'unicycle') { UNI_D.d.ver = opt; S.uniDraft = Object.assign({}, UNI_D.d); P.cfg = null; }
+    else {
+      P.car = id === S.car && opt === loadedOpt() && !(S.map === 'uni') ? null : { id, opt };
+      // (a car made for one of the maps suggests it - unless you've picked where to go yourself)
+      if (!P.mapSet || (P.map === 'uni' && id !== 'unicycle')) { P.map = homeFor(id, opt, S.map, false); if (P.who === 'cpu' && !CPU_MAPS.includes(P.map)) P.map = CPU_MAPS.includes(S.map) && S.map !== 'uni' ? S.map : 'rally'; }
+    }
+    $('moreCars').classList.add('hidden'); renderMenu();
+  }
+  function markCars() {
+    const c = plannedCar();
+    for (const b of $('carPick').querySelectorAll('button[data-car]')) b.classList.toggle('on', b.dataset.car === c.id);
+    const more = $('carPick').querySelector('button[data-more]'), m = MORE_CARS.find((x) => x.id === c.id);
+    more.classList.toggle('on', !!m); more.innerHTML = m ? `<b>${m.btn || m.name}</b><span>${MORE_CARS.length} more vehicles…</span>` : `<b>MORE CARS</b><span>${MORE_CARS.length} more vehicles…</span>`;
+    $('carPick').classList.toggle('hidden', curTab !== 'Car');
+  }
+  const draftOf = (map) => (map === 'uni' ? UNI_D : MODE_D).d;
+  // the course's settings against the one that's loaded: '' the same, 'laps' only the laps, 'new' another course
+  function courseDiff(map) {
+    if (!GMODES[map]) return '';
+    if (map !== S.map || plan().cfg) return 'new';
+    const D = draftOf(map), C = GMODES[map].cfg();
+    return Object.keys(D).some((k) => k !== 'seed' && k !== 'laps' && D[k] !== C[k]) ? 'new' : D.laps !== C.laps ? 'laps' : '';
+  }
+  const planLevel = () => { const P = plan(); return !inRoom() && P.who === 'cpu' && CPU_MAPS.includes(P.map) ? P.level : 'off'; };
+  // (what needs the game loaded again, and what only needs the race set up again)
+  function planLoads() { const P = plan(); return !guestHere() && (P.map !== S.map || !!courseDiff(P.map) || (!!P.car && P.map !== 'uni') || !!P.fuel || !!P.tog); }
+  const planRace = () => { const P = plan(); return planLevel() !== (cpuLevel() || 'off') || (planLevel() !== 'off' && (P.cpuCar !== (S.cpuCar || 'same') || P.laps !== raceLapsSet())); };
+  function planUndo() {
+    PLAN = null;
+    if (GM) { const D = Object.assign({}, GM.cfg()); if (UNIMODE) { UNI_D.d = D; S.uniDraft = Object.assign({}, D); } else { MODE_D.d = D; S.offDraft = Object.assign({}, D); } saveS(); }
+  }
+  // the picks go into the settings, ready for the reload
+  function planCommit(cfg) {
+    const P = plan(), gm = GMODES[P.map];
+    if (P.car && P.map !== 'uni') { delete S.carBeforeUni; homeFor(P.car.id, P.car.opt, S.map, true); applyPick(P.car.id, P.car.opt); }
+    if (P.fuel) S.fuel = P.fuel;
+    if (P.tog) S[P.tog.key] = P.tog.val;
+    if (P.map !== S.map && !GMODES[S.map]) S.mapPrev = S.map;
+    if (P.map === 'uni') { if (S.map !== 'uni' && S.car !== 'unicycle' && !S.netOwn) S.carBeforeUni = { car: S.car, uniEng: S.uniEng, tcMode: S.tcMode }; S.car = 'unicycle'; S.uniEng = (cfg || W.uni || UNI_D.d).ver; }
+    if (gm && cfg) { S[gm.key] = cfg; S[gm.draft] = Object.assign({}, cfg); }
+    S.map = P.map; saveS();
+  }
+  // back to the driving (from the title: start)
+  function enterGame() { openMenu(false); if (!G.started) startGame(); }
+  function planGo(fresh) {
+    if (guestHere()) { enterGame(); return; }
+    if (ONLINE.busy || ONLINE.reloading) return;
+    const P = plan(), gm = GMODES[P.map], hosting = P.who === 'friends' && !inRoom(), d = courseDiff(P.map), level = planLevel();
+    if (hosting && !String(S.netName || '').trim()) S.netName = 'Driver';
+    let cfg = null;
+    if (gm) { const D = draftOf(P.map); cfg = P.cfg ? Object.assign({}, P.cfg, { laps: D.laps }) : fresh || d === 'new' ? Object.assign({}, D, { seed: offSeed() }) : d === 'laps' ? Object.assign({}, gm.cfg(), { laps: D.laps }) : null; if (cfg) cfg = gm.norm(cfg); }
+    const loads = planLoads() || !!cfg, race = planRace();
+    S.cpuCar = P.cpuCar; S.cpuLaps = P.laps; if (P.who === 'cpu') S.cpuLast = P.level;
+    if (hosting) { S.cpu = 'off'; if (CPU.g) cpuGone(); saveS(); onlineHost(P.map, gm && cfg ? gm.code(cfg) : null, loads ? () => planCommit(cfg) : null).then(() => { if (!loads) PLAN = null; renderOnlineIfOpen(); }); return; }
+    if (!loads) {
+      const host = inRoom(); PLAN = null; saveS();
+      enterGame();
+      if (host) { if (COURSE) ONLINE.net.startRace(); }
+      else if (level !== 'off' || race) cpuSet(level);
+      else if (OFFMODE) offRestart();
       return;
     }
-    add(el('<div class="sect">Terrain</div>'));
-    add(row('Map type', BIOME_TXT[D.biome], sg(W.OFF_OPTS.biome.map(([k]) => [k, W.OFF_BIOMES[k].name]), 'biome')));
-    add(el('<div class="sect">Course</div>'));
-    add(row('Length', 'Round the loop once', sg([['short', 'Short · 2 km'], ['medium', 'Medium · 3.5 km'], ['long', 'Long · 5.5 km']], 'len')));
-    add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], 'laps')));
-    add(row('Corners', 'Flowing: fast sweepers · Mixed · Technical: tight turns, esses and hairpins', sg([['flowing', 'Flowing'], ['mixed', 'Mixed'], ['technical', 'Technical']], 'twist')));
-    add(row('Width', '', sg([['narrow', 'Narrow'], ['normal', 'Normal'], ['wide', 'Wide']], 'width')));
-    add(row('Jumps', 'Tabletops built into the straighter bits (kickers too, with Lots) - a JUMP sign before each', sg([['none', 'None'], ['some', 'Some'], ['lots', 'Lots']], 'jumps')));
-    add(row('Whoops', 'Runs of rollers ~9 m apart: skim them flat out, or get bucked', sg([['none', 'None'], ['some', 'Some'], ['lots', 'Lots']], 'whoops')));
-    add(el('<div class="sect">Car</div>'));
-    const ty = VEH.TIRES[tireR()], hp = Math.round((CARDEF.hp || 0) * (tune.power || 1));
-    const pickB = el('<button class="btn small ghost">Pick a car</button>');
-    pickB.addEventListener('click', () => { if (carLocked()) return; S.reopenModes = !G.started; saveS(); openMoreCars(); });
-    add(row(esc(carLabel(S.car, optOf())), (hp ? '~' + hp.toLocaleString() + ' hp · ' : '') + Math.round(tune.mass * 2.20462).toLocaleString() + ' lb' + (ty ? ' · ' + esc(ty.short || ty.name) : '') + (OFFROAD() ? ' (off-road package)' : '')
-      + (inRoom() ? ' · everyone in the room races it' : ''), pickB));
-    add(row('Good on ' + W.OFF_BIOMES[D.biome].name.toLowerCase(), 'Built for it - or give anything a go (the Drive tab has the off-road tyre packages)',
-      seg(BIOME_CARS[D.biome].map((id) => [id, carLabel(id)]), S.car, (id) => { if (id !== S.car && !carLocked()) { S.reopenModes = !G.started; saveS(); pickCar(id); } })));
-    const tuneB = el('<button class="btn small ghost">Tune it</button>');
-    tuneB.addEventListener('click', () => { $('modes').classList.add('hidden'); curTab = 'Fun'; openMenu(true); });
-    add(row('Setup', 'Power, weight, grip, gearing, suspension... on the Fun tab, saved for this car' + (inRoom() ? ' - the room races your tune' : ''), tuneB));
-    add(row('Air assist', 'Over the jumps and brows: it eases the gas or brake in the air and nudges the car level for the slope it\'ll land on, like a seasoned driver - Off and you fly it yourself',
-      seg([[true, 'On'], [false, 'Off']], S.airAssist !== false, (v) => { S.airAssist = v; renderModesOverlay(); })));
-    cpuRows(add);
-    add(el('<div class="sect">Race</div>'));
-    const go = el('<button class="btn">Generate a new course &amp; race</button>');
-    go.addEventListener('click', () => offApply(Object.assign({}, D, { seed: offSeed() }), 'offroad'));
-    add(row('New course', 'A fresh random course with these settings' + (inRoom() ? ' - everyone in the room comes with you' : ''), go));
-    if (S.map === 'offroad') {
-      const same = ['biome', 'len', 'twist', 'width', 'jumps', 'whoops'].every((k) => D[k] === W.offroad[k]);
-      const again = el(`<button class="btn small">${same && D.laps === W.offroad.laps ? 'Restart this race' : 'Race this course with these laps'}</button>`);
-      again.addEventListener('click', () => {
-        if (D.laps !== W.offroad.laps) { offApply(Object.assign({}, W.offroad, { laps: D.laps })); return; }
-        offRestart(); $('modes').classList.add('hidden'); openMenu(false);
-      });
-      const leave = el('<button class="btn small ghost">Leave - free roam</button>');
-      leave.addEventListener('click', () => offLeave());
-      const w = el('<div style="display:flex;gap:8px"></div>'); w.appendChild(again); w.appendChild(leave);
-      const pb = S.offPB && S.offPB[offKey()];
-      add(row('This course', '<b class="modecode">' + OFF_CODE + '</b>' + (pb ? ' · your best ' + lapFmt(pb.t) + ' (lap ' + lapFmt(pb.lap) + ')' : '') + (same ? '' : ' · the settings above make a different course - generate one to race them'), w));
+    if (!inRoom()) S.cpu = level;
+    planCommit(cfg);
+    const what = gm && cfg ? 'the ' + gm.what + ' · ' + gm.code(cfg) : MAP_NAMES[S.map] + ' · ' + carLabel(S.car, plannedCar().opt);
+    if (inRoom()) {
+      // (the map and the car in one message, so everyone loads once. The tune follows when the car's here)
+      ONLINE.reloading = true; const cs = carSetup(); delete cs.tune;
+      ONLINE.net.setRoom ? ONLINE.net.setRoom(S.map, gm ? gm.code(S[gm.key]) : null, cs) : ONLINE.net.setMap(S.map, gm ? gm.code(S[gm.key]) : null);
     }
-    const code = el('<input type="text" maxlength="20" placeholder="FOR-M3MR11-XXXX" style="width:170px;background:rgba(255,255,255,0.06);border:1px solid var(--line);color:var(--txt);padding:7px 10px;font-size:13px;border-radius:3px;text-transform:uppercase;letter-spacing:0.08em">');
-    const load = el('<button class="btn small ghost">Race it</button>');
-    const doLoad = () => { const c = parseAnyCode(code.value); if (!c) { hud.toast('That isn\'t a course code - they look like FOR-M3MR11-1A2B3C or UNI-PBM3M1B-1A2B3', 3); return; } offApply(c[0], c[1]); };
-    load.addEventListener('click', doLoad);
-    code.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') doLoad(); });
-    const cw = el('<div style="display:flex;gap:8px;align-items:center"></div>'); cw.appendChild(code); cw.appendChild(load);
-    add(row('Course code', 'Every course has one (on the results and here): type a friend\'s in to race the very same course', cw));
+    PLAN = null; hud.toast('Loading ' + what + '…', 3); $('goBtn').textContent = 'Loading…';
+    reloadInto(inRoom() ? 400 : 60);
   }
-  // Unicycle Racing's settings: the unicycle everyone rides, the BMX track's size, length, laps, how it winds, jumps,
-  // rhythm sections and berms
-  function renderUniModes(add) {
-    const D = UNI_D.d, guest = inRoom() && !ONLINE.net.isHost, here = UNIMODE;
-    const set = (k) => (v) => { D[k] = v; S.uniDraft = Object.assign({}, D); renderModesOverlay(); };
-    const sg = (opts, k) => seg(opts, D[k], set(k));
-    add(row('<b style="font-size:16px;letter-spacing:0.06em;font-style:italic">UNICYCLE RACING</b>', 'BMX on one wheel: a new BMX-style track generated for every race - its own winding layout every time, the start hill and its gate, berms, rollers, rhythm sections, doubles, tabletops - and everyone on unicycles. '
-      + 'Race it in laps against the clock, or online against the room: the host picks the track and the unicycle.'
-      + (here ? '<br>Racing now: <b class="modecode">' + OFF_CODE + '</b> · ' + Math.round(W.track.L) + ' m × ' + OFF_LAPS : ''), el('<span></span>')));
+  // the buttons at the bottom: the big one, and what else there is to do here
+  function planButtons() {
+    const P = plan(), gm = GMODES[P.map], loads = planLoads(), out = [];
+    if (ONLINE.busy) return [['One moment…', () => {}]];
+    if (guestHere()) return [[G.started ? 'Back to driving' : 'Join in', enterGame]];
+    const newOne = gm && !loads && [P.map === 'uni' ? 'New track' : 'New course', () => planGo(true)];
+    if (inRoom()) out.push([loads ? 'Load it for everyone' : COURSE ? 'Start the race' : G.started ? 'Back to driving' : 'Start driving', () => (loads || COURSE ? planGo() : enterGame())]);
+    else if (P.who === 'friends') out.push(['Host this game', () => planGo()]);
+    else if (planLevel() !== 'off') out.push(['Race the CPU', () => planGo()]);
+    else if (gm) out.push([courseDiff(P.map) === 'new' ? 'Make the course & race' : loads ? 'Load & race' : ORACE.on || G.started ? 'Restart the race' : 'Race', () => planGo()]);
+    else out.push([loads ? 'Load & drive' : G.started && !planRace() ? 'Back to driving' : 'Drive', () => (loads || planRace() ? planGo() : enterGame())]);
+    if (newOne) out.push(newOne);
+    if (!loads && (COURSE || DRAGMAP) && G.started) out.push(['Keep driving', enterGame]);
+    if (loads || planRace()) out.push(['Undo', () => { planUndo(); renderMenu(); }]);
+    return out;
+  }
+  function renderPlayBar() {
+    const P = plan(), bar = $('playBar'), gm = GMODES[P.map], loads = planLoads(), lv = planLevel();
+    bar.innerHTML = ''; const bits = ['<b>' + esc(plannedLabel()) + '</b>', esc(MAP_NAMES[P.map])];
+    if (lv !== 'off') bits.push('against the CPU (' + CPUM.LEVELS[lv].name + ')');
+    if (gm && !guestHere()) bits.push(draftOf(P.map).laps + (draftOf(P.map).laps > 1 ? ' laps' : ' lap')); else if (lv !== 'off' && !/drag/.test(P.map)) bits.push(P.laps + (P.laps > 1 ? ' laps' : ' lap'));
+    bar.appendChild(el(`<div class="pbTxt">${bits.join(' · ')}<small>${guestHere() ? 'The host picks the car and the map' : loads ? 'Picked, not loaded yet' + (inRoom() ? ': everyone comes with you' : '') : 'Loaded now'}</small></div>`));
+    planButtons().forEach(([t, f], i) => { const b = el(`<button class="btn small${i ? ' ghost' : ''}"${i ? '' : ' id="goBtn"'}></button>`); b.textContent = t; b.addEventListener('click', f); bar.appendChild(b); });
+  }
+  // the room you're in, on every tab: its code, who's in it, the way out
+  function renderRoomBar() {
+    const bar = $('roomBar'); bar.classList.toggle('hidden', !inRoom()); bar.innerHTML = ''; if (!inRoom()) return;
+    const net = ONLINE.net, n = ONLINE.ghosts.size + 1;
+    bar.appendChild(el(`<div class="rbCode"><small>Room</small><b>${esc(net.code)}</b></div>`));
+    const cp = el('<button class="btn small ghost">Copy code</button>');
+    cp.addEventListener('click', () => { const code = net.code; if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => { cp.textContent = 'Copied'; }, () => { cp.textContent = code; }); });
+    bar.appendChild(cp);
+    bar.appendChild(el(`<div class="rbTxt">${net.isHost ? '<b>You\'re the host.</b> Everyone gets the map, car and tune you pick' : '<b>The host picks</b> the map, car and tune'}<small>${n} ${n > 1 ? 'drivers' : 'driver'}${n > 1 ? ': ' + [S.netName].concat([...ONLINE.ghosts.values()].map((g) => g.prof.n)).map(esc).join(', ') : (net.isHost ? ' so far: give your friends the code' : ' here')}</small></div>`));
+    const lv = el('<button class="btn small ghost">Leave room</button>'); lv.addEventListener('click', () => { PLAN = null; onlineLeave(); }); bar.appendChild(lv);
+  }
+
+  // ---- the Play tab: who with, where, and how that place is set up
+  const MAP_GROUPS = [['Free driving', ['country', 'tarmac', 'straight', 'prepcountry', 'preptarmac', 'dunes']], ['Race courses', ['rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'uni']], ['Drag strips', ['drag', 'dirtdrag']], ['Stunts', ['arena', 'ramps']]];
+  const MAP_TXT = { country: 'Endless roads and hills', tarmac: 'Pavement everywhere, drive anywhere', straight: 'One flat road that never ends', prepcountry: 'The countryside, its roads sticky like a drag strip', preptarmac: 'All pavement, all of it sticky',
+    dunes: 'Sand to the horizon', rally: '4 km of fast gravel', rallywind: '2.4 km of tight gravel and hairpins', mowtrack: 'A little dirt oval with straw bales', mowwind: 'A twisting field course between bales', offroad: 'A new course every race, set up your way',
+    uni: 'A new BMX track every race, on unicycles', drag: 'The ¼ mile, with lights and time slips', dirtdrag: 'The strip in the dirt', arena: 'Jumps and cars to crush, scored', ramps: 'Nothing but jumps, scored' };
+  function renderPlay(add) {
+    const P = plan(), guest = guestHere(), sect = (t) => add(el(`<div class="sect">${t}</div>`));
+    if (!inRoom()) {
+      const w = el('<div class="cards who"></div>');
+      for (const [k, t, d] of [['solo', 'On my own', 'Free driving, or a race against the clock'], ['cpu', 'Against the CPU', 'A computer driver, six levels'], ['friends', 'With friends', 'Host a room, or join one with its code']]) {
+        const b = el(`<button class="card ${P.who === k ? 'on' : ''}" data-k="${k}"><b>${t}</b><span>${d}</span></button>`);
+        b.addEventListener('click', () => { P.who = k; if (k === 'cpu' && !CPU_MAPS.includes(P.map)) { P.map = CPU_MAPS.includes(S.map) ? S.map : 'rally'; } renderMenu(); }); w.appendChild(b);
+      }
+      add(w);
+    }
+    if (P.who === 'friends' && !inRoom()) {
+      const inp = (ph, v, max, w, kind) => el(`<input type="text" class="txt" maxlength="${max}" placeholder="${ph}" value="${esc(v)}" data-osk="${kind}" style="width:${w}px">`);
+      const name = inp('Your name', S.netName, 16, 170, 'name');
+      name.addEventListener('change', () => { const v = name.value.trim().slice(0, 16); if (v) { S.netName = v; saveS(); netProfileSync(); } });
+      const code = inp('Room code', P.join, 5, 120, 'room'); code.style.textTransform = 'uppercase'; code.style.letterSpacing = '0.12em';
+      const jb = el('<button class="btn small">Join</button>'), go = () => { ONLINE.wantIn = true; onlineJoin(P.join).then(() => { if (inRoom()) PLAN = null; renderOnlineIfOpen(); }); };
+      code.addEventListener('input', () => { P.join = code.value.toUpperCase(); }); jb.addEventListener('click', go);
+      code.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+      const w = el('<div class="btns"></div>'); w.appendChild(code); w.appendChild(jb);
+      add(row('Your name', 'Shown over your car', name));
+      add(row('Join a friend', 'Type the 5-letter code they give you. You\'ll drive the car they picked, on their map', w));
+      add(row('Or host', 'Pick the map here and the car on the Car tab, then press <b>Host this game</b> at the bottom. You get a code to share, and you can change anything later', el('<span></span>')));
+      if (ONLINE.busy) add(el(`<div class="note">${esc(ONLINE.status || 'Connecting…')}</div>`));
+      if (ONLINE.err) add(el(`<div class="note bad">${esc(ONLINE.err)}</div>`));
+    }
     if (guest) {
-      add(row('Online', 'The host picks the track and the unicycle - you\'re racing ' + (here ? '<b class="modecode">' + OFF_CODE + '</b>' : 'their map') + ' on their ' + esc(carLabel(S.car, optOf())), el('<span></span>')));
-      return;
+      add(row('You\'re on', 'The host changes the map and starts the races', el(`<b>${esc(MAP_NAMES[S.map])}</b>`)));
+      if (OFFMODE) add(row('Course', esc(courseText()) + ' × ' + OFF_LAPS, el('<b class="modecode">' + OFF_CODE + '</b>')));
+    } else {
+      if (P.who === 'cpu') {
+        sect('The CPU');
+        add(row('Level', CPU_TXT[P.level], seg(Object.entries(CPUM.LEVELS).map(([k, l]) => [k, l.name]), P.level, (v) => { P.level = v; })));
+        if (P.map !== 'uni') {
+          const sel = el('<select class="txt"></select>');
+          for (const [k, t] of [['same', 'The same as mine'], ['random', 'Surprise me'], ...['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => k !== 'unicycle').map((k) => [k, carLabel(k)])]) { const o = document.createElement('option'); o.value = k; o.textContent = t; o.selected = k === P.cpuCar; sel.appendChild(o); }
+          sel.addEventListener('change', () => { P.cpuCar = sel.value; renderMenu(); });
+          add(row('It drives', P.cpuCar === 'same' ? 'Your car with your tune, so it comes down to the driving' : 'As it comes, on its own tyres', sel));
+        }
+      }
+      for (const [title, ids] of MAP_GROUPS) {
+        const l = P.who === 'cpu' ? ids.filter((k) => CPU_MAPS.includes(k)) : ids; if (!l.length) continue;
+        sect(title); const w = el('<div class="cards maps"></div>');
+        for (const k of l) {
+          const b = el(`<button class="card ${P.map === k ? 'on' : ''}" data-k="${k}"><b>${MAP_NAMES[k]}${S.map === k ? '<em>HERE</em>' : ''}</b><span>${MAP_TXT[k]}</span></button>`);
+          b.addEventListener('click', () => { P.map = k; P.mapSet = true; P.cfg = null; renderMenu(); }); w.appendChild(b);
+        }
+        add(w);
+        // (its settings open right under the cards it's in)
+        if (l.includes(P.map)) renderSetup(add, P);
+      }
     }
-    add(el('<div class="sect">Unicycle</div>'));
-    add(row('Everyone rides', 'Pedal: legs only, ~14 mph · Improved: a geared hub and a sprinter, ~35 mph · Jet: a model turbojet behind the saddle, ~85 mph - give it the Supercross size',
-      seg([['pedal', 'Pedal'], ['improved', 'Improved pedal'], ['jet', 'Jet']], D.ver, (v) => { if (v === 'jet' && D.ver !== 'jet') D.size = 'super'; set('ver')(v); })));   // (the jet's too quick for a BMX-size track: onto Supercross - it can go back)
-    add(el('<div class="sect">Track</div>'));
-    add(row('Size', 'BMX: a tight track for pedal power · Supercross: everything ~1.8 × as big, for the faster unicycles', sg([['bmx', 'BMX'], ['super', 'Supercross']], 'size')));
-    add(row('Length', 'A lap: short ~360 m · medium ~460 m · long ~650 m (Supercross ~1.8 × that)', sg([['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], 'len')));
-    add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5']], 'laps')));
-    add(row('Turns', 'How it winds: Flowing - fewer, wider turns and longer straights (more jumps) · Windy - hairpins, S-bends and bends in the straights · Tight - one turn after another', sg([['flowing', 'Flowing'], ['windy', 'Windy'], ['tight', 'Tight']], 'turns')));
-    add(row('Jumps', 'How big the doubles, tabletops and step-ups are', sg([['small', 'Small'], ['medium', 'Medium'], ['big', 'Big']], 'jumps')));
-    add(row('Rhythm sections', 'Runs of little rollers one after another', sg([['none', 'None'], ['some', 'Some'], ['lots', 'Lots']], 'rhythm')));
-    add(row('Berms', 'Flat turns, or banked bowls - ride up into them and they carry you round faster (Steep: more so)', sg([['flat', 'Flat'], ['banked', 'Banked'], ['steep', 'Steep']], 'bank')));
-    add(row('Air assist', 'Over the jumps: it keeps the unicycle level in the air for the landing - Off and you fly it yourself',
-      seg([[true, 'On'], [false, 'Off']], S.airAssist !== false, (v) => { S.airAssist = v; renderModesOverlay(); })));
-    cpuRows(add);
-    add(el('<div class="sect">Race</div>'));
-    const go = el('<button class="btn">Generate a new track &amp; race</button>');
-    go.addEventListener('click', () => offApply(Object.assign({}, D, { seed: offSeed() }), 'uni'));
-    add(row('New track', 'A fresh random BMX track with these settings' + (inRoom() ? ' - everyone in the room comes with you, on that unicycle' : ''), go));
-    if (here) {
-      const U = W.uni, same = ['ver', 'size', 'len', 'turns', 'jumps', 'rhythm', 'bank'].every((k) => D[k] === U[k]);
-      const again = el(`<button class="btn small">${same && D.laps === U.laps ? 'Restart this race' : 'Race this track with these laps'}</button>`);
-      again.addEventListener('click', () => {
-        if (D.laps !== U.laps) { offApply(Object.assign({}, U, { laps: D.laps }), 'uni'); return; }
-        offRestart(); $('modes').classList.add('hidden'); openMenu(false);
-      });
-      const leave = el('<button class="btn small ghost">Leave - free roam</button>');
-      leave.addEventListener('click', () => offLeave());
-      const w = el('<div style="display:flex;gap:8px"></div>'); w.appendChild(again); w.appendChild(leave);
-      const pb = S.offPB && S.offPB[offKey()];
-      add(row('This track', '<b class="modecode">' + OFF_CODE + '</b>' + (pb ? ' · your best ' + lapFmt(pb.t) + ' (lap ' + lapFmt(pb.lap) + ')' : '') + (same ? '' : ' · the settings above make a different track - generate one to race them'), w));
+    sect('Time of day');
+    add(row('Light', 'Changes right away' + (inRoom() ? ', for you only' : ''), seg([['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']], S.time, (v) => { S.time = v; world.setTime(v, renderer); })));
+    if (inRoom()) {
+      sect('Drivers');
+      const pts = (p) => (OFFMODE ? (p < 0 ? 'finished ' + lapFmt(-p / 100) : 'lap ' + Math.min(OFF_LAPS, Math.floor(Math.max(0, p || 0) / CRS_T.L) + 1)) : COURSE ? Math.round(p || 0).toLocaleString() + ' pts' : '');
+      const line = (n, c, p) => add(row(esc(n), esc(c), el(`<b>${pts(p)}</b>`)));
+      line(S.netName + ' (you)', carLabel(S.car, optOf()), RACE.pts);
+      for (const g of ONLINE.ghosts.values()) { const L = g.snaps[g.snaps.length - 1]; line(g.prof.n, carLabel(g.prof.c, g.prof.o), L && L.length > 31 ? L[31] : 0); }
     }
-    const code = el('<input type="text" maxlength="20" placeholder="UNI-PBM3M1B-XXXX" style="width:170px;background:rgba(255,255,255,0.06);border:1px solid var(--line);color:var(--txt);padding:7px 10px;font-size:13px;border-radius:3px;text-transform:uppercase;letter-spacing:0.08em">');
-    const load = el('<button class="btn small ghost">Race it</button>');
-    const doLoad = () => { const c = parseAnyCode(code.value); if (!c) { hud.toast('That isn\'t a track code - they look like UNI-PBM3M1B-1A2B3', 3); return; } offApply(c[0], c[1]); };
-    load.addEventListener('click', doLoad);
-    code.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') doLoad(); });
-    const cw = el('<div style="display:flex;gap:8px;align-items:center"></div>'); cw.appendChild(code); cw.appendChild(load);
-    add(row('Track code', 'Every track has one (on the results and here): type a friend\'s in to race the very same track', cw));
   }
-  // ---- Race the CPU: the opponent, the course, and off you go
-  function renderCpuModes(add) {
-    add(row('<b style="font-size:16px;letter-spacing:0.06em;font-style:italic">RACE THE CPU</b>', 'An opponent to race offline, on any of the race courses or the drag strips. The computer drives a real car - the same '
-      + 'physics, tyres and ground as yours, with only the wheel and the pedals to work it - and it\'s solid: you can lean on each other.', el('<span></span>')));
-    if (inRoom()) { add(row('Online', 'You\'re in a room: the others in it are your opponents. Leave the room (the Online tab) to race the CPU', el('<span></span>'))); return; }
-    cpuRows(add);
-    add(el('<div class="sect">Course</div>'));
-    if (!CPU.pick) CPU.pick = CPU_MAPS.includes(S.map) ? S.map : 'rally';
-    const pick = CPU.pick;
-    add(row('Where', CPU_WHERE[pick], seg(CPU_MAPS.map((k) => [k, MAP_NAMES[k]]), pick, (v) => { CPU.pick = v; renderModesOverlay(); })));
-    if (!GMODES[pick] && !/drag/.test(pick)) add(row('Laps', '', seg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], S.cpuLaps, (v) => { S.cpuLaps = v; if (S.map === pick && cpuOn()) offRestart(); renderModesOverlay(); })));
-    add(el('<div class="sect">Race</div>'));
-    const go = el(`<button class="btn">${cpuLevel() ? 'Race the CPU · ' + CPUM.LEVELS[cpuLevel()].name : 'Race the CPU · Medium'}</button>`);
-    go.addEventListener('click', () => {
-      if (mapLocked()) return;
-      if (!cpuLevel()) S.cpu = 'medium';
-      saveS();
-      if (pick === S.map) { cpuSet(S.cpu); $('modes').classList.add('hidden'); openMenu(false); return; }
-      if (GMODES[pick]) { offApply(Object.assign({}, GMODES[pick].norm(S[GMODES[pick].draft] || S[GMODES[pick].key] || null), { seed: offSeed() }), pick); return; }
-      S.map = pick; saveS(); location.reload();
-    });
-    add(row('Go', pick === S.map ? 'You\'re on this map already: back to the start and race' : 'Loads the map, with the CPU waiting on the start', go));
+  // the picked map's own settings
+  function renderSetup(put, P) {
+    const box = el('<div class="setup"></div>'), add = (n) => box.appendChild(n), k = P.map, gm = GMODES[k], uni = k === 'uni';
+    if (gm) {
+      const D = draftOf(k), set = (q) => (v) => { D[q] = v; if (q !== 'laps') P.cfg = null; S[gm.draft] = Object.assign({}, D); }, sg = (opts, q) => seg(opts, D[q], set(q));
+      if (uni) {
+        add(row('Everyone rides', 'Pedal ~14 mph · Improved ~35 mph · Jet ~85 mph', seg([['pedal', 'Pedal'], ['improved', 'Improved pedal'], ['jet', 'Jet']], D.ver, (v) => { if (v === 'jet' && D.ver !== 'jet') D.size = 'super'; set('ver')(v); })));   // (the jet's too quick for a BMX-size track: onto Supercross - it can go back)
+        add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5']], 'laps')));
+        add(row('Size', 'Supercross is ~1.8 × as big, for the faster unicycles', sg([['bmx', 'BMX'], ['super', 'Supercross']], 'size')));
+        add(row('Length', '', sg([['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], 'len')));
+        add(row('Turns', '', sg([['flowing', 'Flowing'], ['windy', 'Windy'], ['tight', 'Tight']], 'turns')));
+        add(row('Jumps', '', sg([['small', 'Small'], ['medium', 'Medium'], ['big', 'Big']], 'jumps')));
+        add(row('Rhythm sections', 'Runs of little rollers', sg([['none', 'None'], ['some', 'Some'], ['lots', 'Lots']], 'rhythm')));
+        add(row('Berms', 'Banked turns carry you round faster', sg([['flat', 'Flat'], ['banked', 'Banked'], ['steep', 'Steep']], 'bank')));
+      } else {
+        add(row('Land', BIOME_TXT[D.biome], sg(W.OFF_OPTS.biome.map(([q]) => [q, W.OFF_BIOMES[q].name]), 'biome')));
+        add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], 'laps')));
+        add(row('Length', 'One lap', sg([['short', 'Short · 2 km'], ['medium', 'Medium · 3.5 km'], ['long', 'Long · 5.5 km']], 'len')));
+        add(row('Corners', '', sg([['flowing', 'Flowing'], ['mixed', 'Mixed'], ['technical', 'Technical']], 'twist')));
+        add(row('Width', '', sg([['narrow', 'Narrow'], ['normal', 'Normal'], ['wide', 'Wide']], 'width')));
+        add(row('Jumps', '', sg([['none', 'None'], ['some', 'Some'], ['lots', 'Lots']], 'jumps')));
+        add(row('Whoops', 'Runs of rollers ~9 m apart', sg([['none', 'None'], ['some', 'Some'], ['lots', 'Lots']], 'whoops')));
+        add(row('Good cars for it', 'Or give anything a go', seg(BIOME_CARS[D.biome].map((id) => [id, carLabel(id)]), plannedCar().id, (id) => { P.mapSet = true; stageCar(id); })));
+      }
+      add(row('Air assist', 'Helps you land level off the jumps', seg([[true, 'On'], [false, 'Off']], S.airAssist !== false, (v) => { S.airAssist = v; })));
+      const code = el(`<input type="text" class="txt" maxlength="20" placeholder="${uni ? 'UNI-PBM3M1B-XXXX' : 'FOR-M3MR11-XXXX'}" data-osk="course" style="width:170px;text-transform:uppercase;letter-spacing:0.06em">`), use = el('<button class="btn small ghost">Use it</button>');
+      const go = () => { const c = parseAnyCode(code.value); if (!c) { hud.toast('That isn\'t a course code: they look like FOR-M3MR11-1A2B3C or UNI-PBM3M1B-1A2B3', 3); return; }
+        P.map = c[1]; P.mapSet = true; P.cfg = GMODES[c[1]].norm(c[0]); const nd = Object.assign({}, P.cfg); if (c[1] === 'uni') UNI_D.d = nd; else MODE_D.d = nd; hud.toast('Course ' + GMODES[c[1]].code(P.cfg) + ' picked', 2); code.blur(); renderMenu(); };
+      use.addEventListener('click', go); code.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') go(); });
+      const w = el('<div class="btns"></div>'); w.appendChild(code); w.appendChild(use);
+      const pb = S.map === k && S.offPB && S.offPB[offKey()], now = P.cfg ? gm.code(P.cfg) : S.map === k ? OFF_CODE : '';
+      add(row('Course code', (now ? (P.cfg ? 'Picked: ' : 'Loaded: ') + '<b class="modecode">' + now + '</b>' + (pb && !P.cfg ? ' · your best ' + lapFmt(pb.t) : '') + ' · ' : '') + 'type a friend\'s to race the very same course', w));
+    } else if (P.who === 'cpu' && !/drag/.test(k)) add(row('Laps', '', seg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], P.laps, (v) => { P.laps = v; })));
+    else if (P.who === 'friends' && ['rally', 'rallywind', 'mowtrack', 'mowwind'].includes(k)) add(el('<div class="note">Everyone waits on the grid until the host starts the race. Points for ground covered on the road, with a streak for staying on it; hitting a bale costs ' + HAY_PTS + '.</div>'));
+    if (/drag/.test(k)) add(row('Christmas tree', 'Pro: all ambers, green 0.4 s later · Sportsman: ambers 0.5 s apart', seg([['pro', 'Pro .400'], ['sportsman', 'Sportsman .500']], S.tree, (v) => { S.tree = v; })));
+    if (box.children.length) put(box);
   }
-  // (who you're racing: on this page, and in the two game modes' own settings)
-  function cpuRows(add) {
-    if (inRoom()) return;
-    add(el('<div class="sect">CPU opponent</div>'));
-    const lv = cpuLevel();
-    add(row('Opponent', lv ? CPU_TXT[lv] : 'Nobody: you against the clock', seg([['off', 'Off'], ...Object.entries(CPUM.LEVELS).map(([k, l]) => [k, l.name])], lv || 'off', (v) => { cpuSet(v); renderModesOverlay(); })));
-    if (!lv || (UNIMODE && MODE_D.mode !== 'cpu') || MODE_D.mode === 'uni') return;
-    const sel = el('<select style="background:#1a1c21;border:1px solid var(--line);color:var(--txt);padding:7px 10px;font-size:13px;border-radius:3px;max-width:240px"></select>');
-    for (const [k, t] of [['same', 'The same as mine'], ['random', 'Surprise me'], ...['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => k !== 'unicycle').map((k) => [k, carLabel(k)])]) {
-      const o = document.createElement('option'); o.value = k; o.textContent = t; o.selected = k === (S.cpuCar || 'same'); sel.appendChild(o);
-    }
-    sel.addEventListener('keydown', (e) => e.stopPropagation());
-    sel.addEventListener('change', () => { S.cpuCar = sel.value; saveS(); cpuSet(S.cpu); renderModesOverlay(); });
-    add(row('It drives', S.cpuCar === 'same' || !S.cpuCar ? 'Your car, set up your way - so it comes down to the driving' : 'As it comes, on its own tyres', sel));
+  function openPlay(who) { curTab = 'Play'; if (who) plan().who = inRoom() ? 'friends' : who; openMenu(true); }
+  $('modesBtn').addEventListener('click', () => openPlay());
+  $('setBtn').addEventListener('click', () => { curTab = 'Controls'; openMenu(true); });
+
+  // ---- the controller, the wheel's buttons and the arrow keys in all of it (menunav.js)
+  // (Esc / Start: shuts whatever's on top, or opens the menu)
+  function menuKey() {
+    if (input.wizard) return;
+    if (NAV.popOpen) { NAV.closePop(); return; }
+    if (!$('moreCars').classList.contains('hidden')) { $('moreCars').classList.add('hidden'); return; }
+    if (G.menu) openMenu(false); else if (G.started) openMenu(true);
   }
-  function renderModesOverlay() {
-    if ($('modes').classList.contains('hidden')) return;
-    const b = $('modesBody'); b.innerHTML = '';
-    renderModes((nd) => b.appendChild(nd));
-  }
-  function openModes() { $('modes').classList.remove('hidden'); renderModesOverlay(); }
-  $('modesClose').addEventListener('click', () => $('modes').classList.add('hidden'));
-  $('modesBtn').addEventListener('click', () => { if (G.loadDone || true) openModes(); });
-  $('moreClose').addEventListener('click', () => { if (S.reopenModes) { S.reopenModes = false; saveS(); } });
-  // (the title: what's loaded - and back to Game modes after a car was picked from it)
+  const NAV = window.HCMenuNav.create({
+    input, layers: () => ['moreCars', 'raceRes', 'menu', 'title'].map($).filter((x) => !x.classList.contains('hidden') && (x.id !== 'title' || !x.classList.contains('going'))),
+    menu: menuKey, back: () => { if (G.menu || !$('moreCars').classList.contains('hidden')) menuKey(); },
+    tab: (d) => { curTab = TABS[(TABS.indexOf(curTab) + d + TABS.length) % TABS.length]; renderMenu(); },
+    primary: () => { const b = $('goBtn'); if (b) b.click(); }, primaryLabel: () => { const b = $('goBtn'); return b ? b.textContent : ''; },
+    canPress: (e) => e.id !== 'startBtn' || G.loadDone, used: wakeAudio,
+  });
+
+  // (the title: what's loaded)
   if (OFFMODE) {
     const pb = S.offPB && S.offPB[offKey()];
     $('modeTitle').textContent = (UNIMODE ? 'Unicycle Racing · BMX track · ' + Math.round(W.track.L) + ' m' : 'Offroad Race · ' + W.track.B.name + ' · ' + (W.track.L / 1000).toFixed(1) + ' km') + ' × ' + OFF_LAPS + ' · course ' + OFF_CODE + (pb ? ' · your best ' + lapFmt(pb.t) : '') + ' - Start engine to race';
-  }
-  if (S.reopenModes) { S.reopenModes = false; saveS(); if (!S.netRoom) setTimeout(openModes, 200); }
+  } else $('modeTitle').textContent = 'Loaded: ' + carLabel(S.car, optOf()) + ' · ' + MAP_NAMES[S.map] + (cpuOn() ? ' · against the CPU (' + CPUM.LEVELS[cpuLevel()].name + ')' : '');
 
   // (the others' cars are solid - our car's obstacle list gets their footprints - and so are the course's walls)
   veh.world.collidersNear = (x, z, r, c, b) => {
@@ -31070,75 +31481,18 @@ void main(){ float r = length(vP), age = vQ.x;
     for (const w of RACE.walls) b.push(w);
   };
 
-  // ---- the Online tab
-  function renderOnline(add) {
-    const net = ONLINE.net, on = inRoom(), maps = Object.entries(MAP_NAMES);
-    add(row('Online play', 'Drive with your friends: one of you hosts a room and shares its code, the others join it. Everyone drives the host\'s car, set up the host\'s way, on the host\'s map - any map. '
-      + 'Needs an internet connection.' + (ONLINE.status ? ' · <b>' + esc(ONLINE.status) + '</b>' : ''), el('<span></span>')));
-    add(row('Racing for points', 'On the race courses - the Windy Rally Stage, the Rally Stage, the Windy Mower Track and the Mower Track: points for ground covered along the course, on the road 1 a metre times a streak that builds the longer you stay on it (up to ×' + STREAK_MAX + '); '
-      + 'off the road a quarter, and the streak\'s gone. Hitting a straw bale costs ' + HAY_PTS + '. Invisible walls well off the road stop shortcuts, '
-      + 'and you can reset (Backspace) once every ' + RESET_WAIT + ' s. Everyone waits on the start grid till the host starts the race.', el('<span></span>')));
-    add(row('Offroad Racing · Unicycle Racing', 'Host on the Offroad Race or Unicycle Racing map and everyone races the track you set up in Game modes (Esc → Modes) - offroad in your car and tune, BMX on the unicycle you picked: laps, places by ground covered, then by finishing time. '
-      + 'A reset back onto the track every ' + RESET_WAIT + ' s.', el('<span></span>')));
-    const inp = (ph, v, max, w) => el(`<input type="text" maxlength="${max}" placeholder="${ph}" value="${esc(v)}" style="width:${w}px;background:rgba(255,255,255,0.06);border:1px solid var(--line);color:var(--txt);padding:7px 10px;font-size:14px;border-radius:3px">`);
-    const name = inp('Your name', S.netName, 16, 170);
-    name.addEventListener('change', () => { const v = name.value.trim().slice(0, 16); if (v) { S.netName = v; saveS(); netProfileSync(); } });
-    add(row('Your name', 'Shown over your car', name));
-    const carNow = el(`<b style="font-size:13px">${esc(carLabel(S.car, optOf()))}</b>`);
-    if (!on) add(row('Car', 'Hosting? Everyone in your room drives the car you\'re in now, set up your way - its version, tyres, transmission, off-road package and Fun-tab tune', carNow));
-    else if (net.isHost) add(row('Car', 'Everyone drives the car you\'re in, set up your way (version, tyres, transmission, package, Fun-tab tune). Change any of it and they follow', carNow));
-    else add(row('Car', 'Picked by the host, set up their way - everyone drives the same car. Leaving the room puts you back in your own', carNow));
-    if (!on) {
-      add(row('Map', 'For a room you host (the race courses score points; the Offroad Race is a race)', seg(maps, ONLINE.hostMap, (v) => { ONLINE.hostMap = v; })));
-      if (GMODES[ONLINE.hostMap]) { const b = el('<button class="btn small ghost">Set it up</button>'); b.addEventListener('click', () => { MODE_D.mode = ONLINE.hostMap; curTab = 'Modes'; renderMenu(); }); add(row(ONLINE.hostMap === 'uni' ? 'Track' : 'Course', 'From your Game modes settings: <b class="modecode">' + modeCode(ONLINE.hostMap) + '</b>', b)); }
-      const hb = el('<button class="btn small">Host a game</button>');
-      hb.addEventListener('click', () => onlineHost());
-      add(row('Host', 'Opens a room on that map (loading it if you\'re not on it) and gives you its code to share', hb));
-      const code = inp('CODE', '', 5, 90); code.style.textTransform = 'uppercase'; code.style.letterSpacing = '0.15em';
-      const jb = el('<button class="btn small">Join</button>');
-      jb.addEventListener('click', () => onlineJoin(code.value));
-      code.addEventListener('keydown', (e) => { if (e.key === 'Enter') onlineJoin(code.value); });
-      const w = el('<div style="display:flex;gap:8px;align-items:center"></div>'); w.appendChild(code); w.appendChild(jb);
-      add(row('Join a friend', 'Type the 5-letter code they give you', w));
-    } else {
-      add(row('Room code', net.isHost ? 'You\'re the host: the map and car you pick are everyone\'s. Give your friends this code.' : 'The host picks the map and the car.',
-        el(`<b style="font-size:28px;letter-spacing:0.2em;color:#fff">${esc(net.code)}</b>`)));
-      if (net.isHost) {
-        add(row('Map', 'Everyone follows you to it', seg(maps, S.map, (v) => { if (v !== S.map) { S.map = v; saveS(); location.reload(); } })));
-        if (OFFMODE) { const b = el('<button class="btn small ghost">Change it</button>'); b.addEventListener('click', () => { MODE_D.mode = S.map; curTab = 'Modes'; renderMenu(); }); add(row(UNIMODE ? 'Track' : 'Course', '<b class="modecode">' + OFF_CODE + '</b> · ' + W.track.B.name + ' · ' + (UNIMODE ? Math.round(W.track.L) + ' m' : (W.track.L / 1000).toFixed(1) + ' km') + ' × ' + OFF_LAPS, b)); }
-        if (COURSE) {
-          const rb = el('<button class="btn small">Start race</button>');
-          rb.addEventListener('click', () => { net.startRace(); openMenu(false); });
-          add(row('Start race', 'Everyone back on the start grid with 0 points, a 3 s countdown (engines can rev), then GO - everyone\'s put in drive', rb));
-        }
-      }
-      const pts = (p) => OFFMODE ? (p < 0 ? 'finished <b>' + lapFmt(-p / 100) + '</b>' : 'lap ' + Math.min(OFF_LAPS, Math.floor(Math.max(0, p || 0) / CRS_T.L) + 1)) : '<b>' + Math.round(p || 0).toLocaleString() + '</b> pts';
-      const list = [`<b>${esc(S.netName)}</b> (you) · ${esc(carLabel(S.car, optOf()))} · ${pts(RACE.pts)}`]
-        .concat([...ONLINE.ghosts.values()].map((g) => { const L = g.snaps[g.snaps.length - 1]; return `${esc(g.prof.n)} · ${esc(carLabel(g.prof.c, g.prof.o))} · ${pts(L && L.length > 31 ? L[31] : 0)}`; }));
-      add(row('Drivers', list.length + ' in the room', el('<div style="text-align:right;font-size:13px;line-height:1.7">' + list.join('<br>') + '</div>')));
-      const lb = el('<button class="btn small ghost">Leave the room</button>');
-      lb.addEventListener('click', () => onlineLeave());
-      add(row('', '', lb));
-    }
-    if (ONLINE.busy) add(row('Working…', '', el('<span></span>')));
-    if (ONLINE.err) add(row('<span style="color:#ff6b6b">Couldn\'t do that</span>', esc(ONLINE.err), el('<span></span>')));
-  }
   // ---- the title screen: Play online (start, then the Online tab), and the room it's in / rejoining
   function netTitle() {
     const t = $('netTitle'); if (!t) return;
     t.textContent = inRoom() ? 'Online · room ' + ONLINE.net.code + (ONLINE.net.isHost ? ' (you host)' : '') : S.netRoom ? 'Rejoining room ' + S.netRoom + '…' : '';
   }
-  $('onlineBtn').addEventListener('click', async () => {
-    if (!G.loadDone) return;
-    await startGame();
-    curTab = 'Online'; openMenu(true);
-  });
+  $('onlineBtn').addEventListener('click', () => openPlay('friends'));
   netTitle();
   // (back in the room you were in after a reload - a new car, the host's map)
   if (S.netRoom) onlineJoin(S.netRoom, true);
 
   if (cpuOn()) cpuBuild();        // (while it's loading, so its paint and all are ready before the first frame)
-  window.__hc = { CPU, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
+  window.__hc = { CPU, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
   Object.assign(window.__hc, { VEH, buildModel, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });
@@ -31155,6 +31509,7 @@ void main(){ float r = length(vP), age = vQ.x;
     input.poll(dt, veh.forwardSpeed, BIKE ? undefined : (() => { const a = carAxes(); const vr = veh.vx * a.rx + veh.vz * a.rz, vf = veh.vx * a.fx + veh.vz * a.fz; return Math.abs(vf) > 3 ? clamp(Math.atan2(vr, Math.abs(vf)), -0.5, 0.5) : 0; })());
     wzTick(dt);
     handleControls(dt);
+    NAV.poll(dt);
     if (!G.paused) {
       veh.step(dt);
       processEvents();
@@ -31185,7 +31540,7 @@ void main(){ float r = length(vP), age = vQ.x;
       loadBar.style.width = Math.round(100 * (1 - Math.min(1, left / (total * 1.6)))) + '%';
       if (ready && !G.gpuT) G.gpuT = performance.now();
       if (ready && G.gpu !== 2 && performance.now() - G.gpuT < 15000) $('startBtn').textContent = 'Preparing graphics…';
-      else if (ready) { try { warmUp(); } catch (e) { console.warn('warm-up', e); } scene.remove(G.samples); G.loadDone = true; loadBar.style.width = '100%'; $('startBtn').textContent = 'Start engine'; }
+      else if (ready) { try { warmUp(); } catch (e) { console.warn('warm-up', e); } scene.remove(G.samples); G.loadDone = true; loadBar.style.width = '100%'; $('startBtn').textContent = 'Start engine'; if (goIn) { goIn = false; startGame(); } }
     }
     world.frame(dt, camera, car.root.position);
     if (G.started) { audioUpdate(); hudUpdate(dt); }
