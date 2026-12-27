@@ -1862,7 +1862,7 @@
     renderer.shadowMap.autoUpdate = true;
     m.mesh.visible = true;
   }
-  // watching: a controller's left stick turns the camera like dragging it does, and it stays there; the right one zooms, up: closer
+  // watching: a controller's left stick turns the camera like dragging it does, and it stays there; the triggers zoom, right: closer, left: further off
   // (nobody's steering with them)
   const pitchTo = (p) => clamp(p, CPU.auto ? -0.35 : -0.5, CPU.auto ? 1.15 : 0.9), zoomTo = (z) => clamp(z, CPU.auto ? 0.35 : 0.6, CPU.auto ? 6 : 2.2);
   function stickCam(dt) {
@@ -1870,7 +1870,7 @@
     let x = 0, y = 0, z = 0;
     for (const p of navigator.getGamepads()) {
       if (!p || !p.connected || p.mapping !== 'standard') continue;
-      const dz = (v) => { v = v || 0; const a = Math.abs(v); return a < 0.12 ? 0 : Math.sign(v) * ((a - 0.12) / 0.88) ** 1.6; }; x += dz(p.axes[0]); y += dz(p.axes[1]); z += dz(p.axes[3]);
+      const dz = (v) => { v = v || 0; const a = Math.abs(v); return a < 0.12 ? 0 : Math.sign(v) * ((a - 0.12) / 0.88) ** 1.6; }; x += dz(p.axes[0]); y += dz(p.axes[1]); const tr = (i) => dz(p.buttons[i] && p.buttons[i].value); z += tr(6) - tr(7);
     }
     // (eased in and out, so it glides)
     const k = 1 - Math.exp(-dt * 12), V = cam.stick || (cam.stick = { x: 0, y: 0, z: 0 }); V.x += (clamp(x, -1, 1) - V.x) * k; V.y += (clamp(y, -1, 1) - V.y) * k; V.z += (clamp(z, -1, 1) - V.z) * k;
@@ -3027,7 +3027,7 @@
       if (!COURSE) { stripReady(A, 1); putCar({ x: W.DRAG.LANE, y: 0, z: sp.cgToFront + 0.1, tx: 0, tz: -1 }); }
       A.d = cpuDriver(A, veh, (x, y, z, tx, tz) => { putCar({ x, y, z, tx, tz }); veh.selectDrive(); }); A.going = false; A.wait = A.d.reaction(Math.random());
       if (!COURSE) A.d.warmTyres();
-      A.others = CPU.list.map((R) => R.rv); if (CPU.list.length) hud.hint('Watching: bumpers, paddles or E / Q for the next car · drag or left stick to look round, wheel or right stick to zoom', 5);
+      A.others = CPU.list.map((R) => R.rv); if (CPU.list.length) hud.hint('Watching: bumpers, paddles or E / Q for the next car · drag or left stick to look round, mouse wheel or triggers to zoom', 5);
     }
     for (const R of CPU.list) { cpuBox(R); R.others = [CPU.me].concat(CPU.list.filter((q) => q !== R).map((q) => q.rv)); }
   }
@@ -3138,7 +3138,7 @@
       C.st = 'go'; C.green = green; d.go(); C.z = -1; C.t = DR.t;
     }
     if (C.st !== 'go') return;
-    { const o = R.auto ? CPU.list[0] : CPU.auto || { lvl: '' }, ov = R.auto ? o && o.v : veh; if (R.lvl === 'god' && ov && o.lvl !== 'god' && -v.pz < fin) d.chase(dt, Math.max(0, -ov.pz) + v.pz, 3, 12); }          // (as on the courses)
+    { const o = R.auto ? CPU.list[0] : CPU.auto || { lvl: '' }, ov = R.auto ? o && o.v : veh; if (R.lvl === 'god' && ov && o.lvl !== 'god' && -v.pz < fin) d.huntStrip(dt, Math.max(0, -ov.pz) + v.pz, Math.max(-ov.pz, -v.pz) / fin); }          // (as on the courses)
     d.strip(dt, C.side * W.DRAG.LANE, fin);
     if (R.auto) return;                // (yours is timed like any run of yours)
     const z = -(v.wheels[0].hz + v.wheels[1].hz) / 2, z0 = C.z, t1 = DR.t, t0 = t1 - dt, at = (m) => t0 + dt * clamp((m - z0) / Math.max(1e-6, z - z0), 0, 1);
