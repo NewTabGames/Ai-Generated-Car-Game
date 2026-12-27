@@ -7475,21 +7475,25 @@ class CarSynth {
     // turbocharger: the exhaust winds the shaft up with the boost, and with nothing but its bearings to slow it, it coasts down
     // after a lift. What you hear is the shaft's own rate (~140,000 rpm = 2.3 kHz on a small one; the blades passing are
     // up beyond hearing), unsteady and breathy, under the rush of the air it's moving
+    const chg = tb ? Math.max(boostN, 0.8 * (this.tSh || 0)) : boostN;      // (what's in the pipes to let go of on a lift)
     let tF = 0, tF2 = 0, tA = 0, tN = 0; const tw = tb ? Math.pow(c.whine, 0.7) : 0;
     if (tb) {
       if (!this.tBP) { this.tBP = this.bp(1000, 16); this.tBP2 = this.bp(1000, 16); this.tHs = this.bp(1200, 0.7); this.tBl = this.bp(5000, 2.5); this.tSh = 0; this.tPh = 0; this.tPh2 = 0; this.tJ = 0; this.tW = 0; this.bv = 0; this.bvA = 0; this.bvBP = this.bp(2500, 0.8); }
-      const z = Math.max(0.5, c.tsz || 1), tg = c.run > 0.5 ? Math.max(0.1 + 0.16 * Math.min(1, rpmN) * (0.4 + 0.6 * load), Math.pow(boostN, 0.55)) : 0;
+      // (it's the gas going through it that spins it, load or no load: revved out in neutral, with the limiter chopping the
+      // fuel and next to no boost made, the shaft's still up there - and there to flutter or vent when you lift)
+      const thrF = Math.max(c.thr, Math.min(1, this.thrSlow || 0)), ldT = Math.max(load, 0.9 * thrF * Math.min(1, rpmN));
+      const z = Math.max(0.5, c.tsz || 1), tg = c.run > 0.5 ? Math.max(0.1 + 0.16 * Math.min(1, rpmN) * (0.4 + 0.6 * load), Math.pow(boostN, 0.55), 0.87 * thrF * Math.pow(Math.min(1, rpmN), 1.4)) : 0;
       const s0 = this.tSh; this.tSh += (tg - s0) * (1 - Math.exp(-n / (sr * (tg > s0 ? 0.1 : 0.45) * z)));
       this.tR = (this.tR || 0) + (Math.min(1, Math.max(0, (this.tSh - s0) * sr / n / 0.9)) - (this.tR || 0)) * (1 - Math.exp(-n / (sr * 0.12)));   // (winding up: when you hear it most)
       this.tW = this.tW * 0.985 + (this.rnd() - 0.5) * 0.0022;
       const sh = this.tSh, top = 2300 / Math.pow(z, 0.8);
       tF = top * (0.14 + 0.86 * sh) * (1 + this.tW); tF2 = tF * (c.tn > 2.5 ? 0.57 : 1.017);
       // (the whistle sits back as it climbs - the ear's at its sharpest up there - and the air takes over)
-      const lv = 1.75 * c.engVol * tw * (interior > 0.5 ? 1.15 : 1) * (1 + 0.9 * this.tR);
-      tA = lv * (0.003 + 0.042 * Math.pow(sh, 1.6)) * (0.5 + 0.5 * load) * Math.min(1, 1500 / tF);
-      tN = lv * (0.004 + 0.11 * sh * sh * (0.25 + 0.75 * load));
+      const lv = 4 * c.engVol * tw * (interior > 0.5 ? 1.15 : 1) * (1 + 0.9 * this.tR);
+      tA = lv * (0.003 + 0.042 * Math.pow(sh, 1.6)) * (0.5 + 0.5 * ldT) * Math.min(1, 1500 / tF);
+      tN = lv * (0.004 + 0.11 * sh * sh * (0.25 + 0.75 * ldT));
       this.setBP(this.tBP, tF, 16); this.setBP(this.tBP2, tF2, 16); this.setBP(this.tHs, (500 + 1500 * sh) / Math.sqrt(z), 0.7); this.setBP(this.tBl, Math.min(7000, tF * 3.4), 2.5);
-      if (c.bov > 0.5 && (this.thrSlow || 0) - t.thr > 0.35 && boostN > 0.3 && c.run > 0.5 && !(this.bv > 0.05)) this.bv = boostN;
+      if (c.bov > 0.5 && (this.thrSlow || 0) - t.thr > 0.35 && chg > 0.3 && c.run > 0.5 && !(this.bv > 0.05)) this.bv = chg;
       if (this.bv > 1e-3) this.setBP(this.bvBP, (700 + 2300 * this.bv) / Math.sqrt(z), 0.8);
       if (this.flut > 1e-3 && this.flT) { const f = (900 + 900 * this.flut) / Math.sqrt(z); this.setBP(this.flT, f, 1.8); this.setBP(this.flT2, f * 2.1, 3); }
     }
@@ -7497,7 +7501,7 @@ class CarSynth {
     // centrifugal blower surge: shut the throttle at boost and the compressed air backs up through the impeller in
     // pulses - a fluttering chirp that dies away in a few tenths
     // (against a throttle trace lagging ~80 ms, so a pedal eased shut over a few frames counts as a lift too)
-    if (c.surge > 0.5 && (this.thrSlow || 0) - t.thr > 0.35 && boostN > 0.3 && c.run > 0.5 && !(this.flut > 0.05)) { this.flut = boostN; this.flPh = 0; }
+    if (c.surge > 0.5 && (this.thrSlow || 0) - t.thr > 0.35 && chg > 0.3 && c.run > 0.5 && !(this.flut > 0.05)) { this.flut = chg; this.flPh = 0; }
     this.thrSlow = (this.thrSlow || 0) + (t.thr - (this.thrSlow || 0)) * (1 - Math.exp(-n / (sr * 0.08)));
     const flDecay = Math.exp(-1 / (sr * (tb ? 0.24 * Math.sqrt(Math.max(0.5, c.tsz || 1)) : 0.28)));
     // (an electric motor: its whine rides the current - loud under power, quieter coasting, back up under regen - and
@@ -7681,11 +7685,11 @@ class CarSynth {
           if (!this.flT) { this.flT = this.bp(1500, 1.8); this.flT2 = this.bp(3100, 3); }
           this.flPh += (10 + 17 * this.flut) / sr; if (this.flPh >= 1) this.flPh -= 1;
           const p = this.flPh, am = (1 - Math.exp(-p * 45)) * Math.exp(-p * 5.5);
-          fl = (this.run(this.flT, w1) + 0.4 * this.run(this.flT2, w2)) * Math.sqrt(this.flut) * am * 1.0 * c.engVol * tw; k *= 1 - 0.6 * am;
+          fl = (this.run(this.flT, w1) + 0.4 * this.run(this.flT2, w2)) * Math.sqrt(this.flut) * am * 1.9 * c.engVol * tw; k *= 1 - 0.6 * am;
           this.flut *= flDecay; if (this.flut < 0.02) this.flut = 0;
         }
         // the blow-off valve: the charge dumped all at once, a hard rush that drops in pitch as it empties
-        if (this.bv > 1e-3) { this.bvA += (this.bv - this.bvA) * 0.004; fl += this.run(this.bvBP, w1) * this.bvA * 0.55 * c.engVol * tw; this.bv *= bvDecay; }
+        if (this.bv > 1e-3) { this.bvA += (this.bv - this.bvA) * 0.004; fl += this.run(this.bvBP, w1) * this.bvA * 1.05 * c.engVol * tw; this.bv *= bvDecay; }
         const o = ts * tA * k + (this.run(this.tHs, w2) + 0.3 * this.run(this.tBl, w1)) * tN * (1 + 3 * this.tJ) + fl;
         oL += o; oR += o * 0.94;
       } else if (this.flut > 1e-3) {
@@ -25739,6 +25743,156 @@ void main(){
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
+<script>/* src/ao.js */
+/* Hellcat Drive — ambient occlusion: the light from the sky and the surroundings can't get everywhere. Under a car, in its
+   wheel arches, along the seams, where a tree meets the grass, some of it is blocked, and it's darker there.
+   Done on the screen: a depth-only pass of what's near (half size, solid things only - no glass, no smoke), then for every
+   pixel a dozen looks around it at how much stands up in front of its surface, then a blur that keeps to its own surface.
+   The result goes into three.js's own lighting (its shader chunks), not over the finished picture: it takes away from the
+   light it should - the sky's and the reflections', a little of the sun's in the tightest corners - and glass, smoke, lamps
+   and the sky stay clean. */
+(function (root) {
+  'use strict';
+  const LAYER = 7, LAYER2 = 8, FAR = 160;       // (one-sided things, two-sided things)
+  // distance in 16 bits (as its log: 0.05 m .. 3 km), beside the occlusion in 8
+  const PACK = `
+vec2 aoPk(float z){ float l = clamp(log2(z * 20.0) / 16.0, 0.0, 1.0) * 255.0; return vec2(floor(l) / 255.0, fract(l)); }
+float aoUz(vec2 p){ return exp2((floor(p.x * 255.0 + 0.5) + p.y) / 255.0 * 16.0) / 20.0; }`;
+  const VS = 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+  function create(THREE, renderer, scene) {
+    // (three.js copies a material's uniforms when it compiles it. These copy as themselves: one set, shared by them all)
+    const same = (o) => { o.clone = () => o; return o; };
+    const opt = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: false };
+    const rtD = new THREE.WebGLRenderTarget(4, 4, Object.assign({}, opt, { depthBuffer: true }));
+    rtD.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+    const rtA = new THREE.WebGLRenderTarget(4, 4, opt), rtB = new THREE.WebGLRenderTarget(4, 4, opt);
+    rtB.texture.isRenderTargetTexture = false;          // (or the copying above drops it)
+    const uTex = same(rtB.texture), uAO = same(new THREE.Vector4(1, 1, 0, 0));      // half-size pixels per pixel x, y; strength (0: off)
+
+    const C = THREE.ShaderChunk, IF = '#if defined( STANDARD ) || defined( LAMBERT )\n';
+    C.aomap_pars_fragment += '\n' + IF + `uniform sampler2D tScrAO;
+uniform vec4 uScrAO;
+${PACK}
+float scrAO(float z) {
+  vec2 p = gl_FragCoord.xy * uScrAO.xy - 0.5, f = fract(p); ivec2 i = ivec2(floor(p)), m = textureSize(tScrAO, 0) - 1;
+  float s = 0.0, w = 0.0, tol = 0.02 + 0.02 * z + 2.5 * fwidth(z);
+  for (int k = 0; k < 4; k++) {
+    ivec2 o = ivec2(k & 1, k >> 1); vec4 t = texelFetch(tScrAO, clamp(i + o, ivec2(0), m), 0);
+    float q = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y) + 0.02;
+    q *= max(0.0, 1.0 - abs(aoUz(t.gb) - z) / tol); s += q * t.r; w += q;
+  }
+  return w > 0.004 ? s / w : 1.0;      // (nothing of its own there - a window, something past the pass's reach: open)
+}
+#endif`;
+    C.aomap_fragment += '\n' + IF + `  if (uScrAO.z > 0.0) {
+    float ao = mix(1.0, scrAO(vViewPosition.z), uScrAO.z);
+    reflectedLight.indirectDiffuse *= ao;
+    reflectedLight.directDiffuse *= mix(1.0, ao, 0.4);
+    #ifdef STANDARD
+      reflectedLight.indirectSpecular *= mix(1.0, ao, 0.85);
+      #ifdef USE_CLEARCOAT
+        clearcoatSpecularIndirect *= mix(1.0, ao, 0.7);
+      #endif
+    #endif
+  }
+#endif`;
+    for (const k of ['standard', 'physical', 'lambert']) { const u = THREE.ShaderLib[k].uniforms; u.tScrAO = { value: uTex }; u.uScrAO = { value: uAO }; }
+
+    const depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false }), depthMat2 = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false });
+    const quad = new THREE.Mesh(new THREE.BufferGeometry(), null), qs = new THREE.Scene(), qc = new THREE.Camera();
+    quad.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); quad.frustumCulled = false; qs.add(quad);
+    const pass = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
+    const aoMat = pass(`uniform highp sampler2D tD; uniform vec4 uP; uniform vec2 uNF; uniform float uScale;   // uP: size, tan of half the view across and up
+${PACK}
+float zAt(ivec2 p){ float d = texelFetch(tD, p, 0).r; return d >= 1.0 ? 1e4 : uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); }
+vec3 pos(vec2 p, float z){ return vec3((p / uP.xy * 2.0 - 1.0) * uP.zw * z, -z); }
+void main(){
+  ivec2 ip = ivec2(gl_FragCoord.xy), m = ivec2(uP.xy) - 1; vec2 fp = gl_FragCoord.xy; float z = zAt(ip);
+  if (z > 150.0) { gl_FragColor = vec4(1.0, aoPk(min(z, 3000.0)), 1.0); return; }
+  vec3 P = pos(fp, z);
+  // which way the surface faces: from its neighbours in depth, on whichever side is the same surface
+  float zl = zAt(max(ip - ivec2(1, 0), ivec2(0))), zr = zAt(min(ip + ivec2(1, 0), m)), zd = zAt(max(ip - ivec2(0, 1), ivec2(0))), zu = zAt(min(ip + ivec2(0, 1), m));
+  vec3 dx = abs(zl - z) < abs(zr - z) ? P - pos(fp - vec2(1, 0), zl) : pos(fp + vec2(1, 0), zr) - P;
+  vec3 dy = abs(zd - z) < abs(zu - z) ? P - pos(fp - vec2(0, 1), zd) : pos(fp + vec2(0, 1), zu) - P;
+  vec3 N = normalize(cross(dx, dy));
+  float R = 0.85 + 0.022 * z, pr = min(R * uScale / z, uP.y * 0.22), sum = 0.0;
+  if (pr < 1.5) { gl_FragColor = vec4(1.0, aoPk(z), 1.0); return; }
+  // twelve looks, spiralling out - most of them close in - turned by a different angle in each pixel of a 4 x 4 tile
+  ivec2 t = ip & 3; float j = (float((t.x * 5 + t.y * 7 + ((t.x ^ t.y) << 2)) & 15) + 0.5) / 16.0, a = j * 6.2832;
+  for (int k = 0; k < 12; k++) {
+    float r = (float(k) + 0.35 + 0.6 * fract(j * 7.0)) / 12.0; r = r * r * pr + 1.0; a += 2.3999632;
+    ivec2 q = ip + ivec2(round(vec2(cos(a), sin(a)) * r));
+    if (q.x < 0 || q.y < 0 || q.x > m.x || q.y > m.y) continue;
+    vec3 v = pos(vec2(q) + 0.5, zAt(q)) - P; float vv = dot(v, v), l = sqrt(vv) + 1e-4;
+    sum += max(0.0, (dot(v, N) - 0.003 - 0.0012 * z) / l - 0.06) * max(0.0, 1.0 - vv / (R * R));
+  }
+  float o = clamp(1.0 - 3.6 * sum / 12.0, 0.0, 1.0); o = pow(o, 1.4);
+  gl_FragColor = vec4(mix(o, 1.0, smoothstep(80.0, 150.0, z)), aoPk(z), 1.0);
+}`, { tD: { value: rtD.depthTexture }, uP: { value: new THREE.Vector4() }, uNF: { value: new THREE.Vector2() }, uScale: { value: 1 } });
+    // (the blur: the 4 x 4 tile's sixteen angles together, leaving out what's at another depth)
+    const blMat = pass(`uniform sampler2D tA;
+${PACK}
+void main(){
+  ivec2 ip = ivec2(gl_FragCoord.xy), m = textureSize(tA, 0) - 1; vec4 c = texelFetch(tA, ip, 0); float z = aoUz(c.gb), s = 0.0, w = 0.0;
+  // (how steeply the depth runs here, so a road seen edge-on is still one surface)
+  float gx = aoUz(texelFetch(tA, min(ip + ivec2(1, 0), m), 0).gb) - z, gX = z - aoUz(texelFetch(tA, max(ip - ivec2(1, 0), ivec2(0)), 0).gb), gy = aoUz(texelFetch(tA, min(ip + ivec2(0, 1), m), 0).gb) - z, gY = z - aoUz(texelFetch(tA, max(ip - ivec2(0, 1), ivec2(0)), 0).gb);
+  vec2 g = vec2(abs(gx) < abs(gX) ? gx : gX, abs(gy) < abs(gY) ? gy : gY);
+  for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) {
+    vec4 t = texelFetch(tA, clamp(ip + ivec2(x, y), ivec2(0), m), 0);
+    float q = max(0.0, 1.0 - abs(aoUz(t.gb) - z - dot(g, vec2(x, y))) / (0.02 + 0.012 * z)); s += q * t.r; w += q; }
+  gl_FragColor = vec4(w > 0.0 ? s / w : c.r, c.gb, 1.0);
+}`, { tA: { value: rtA.texture } });
+
+    // what goes in the depth pass: solid meshes, marked with a layer of their own (looked over every so often: cars come and go)
+    let n = 0;
+    const solid = (m) => !!m && !m.transparent && m.depthWrite !== false && m.visible !== false && m.colorWrite !== false && !m.isShaderMaterial && !m.wireframe;
+    // (one-sided things only from their own side: from the driver's seat the outer skin isn't there)
+    // (a body in one mesh with its glass: only the parts of it that are solid)
+    const none = new THREE.MeshBasicMaterial({ visible: false }), mixed = [];
+    const mark = () => { mixed.length = 0; scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const m = o.material, is = (k) => (x) => solid(x) && x.side === k, f = is(THREE.FrontSide), d = is(THREE.DoubleSide), arr = Array.isArray(m);
+      if (arr ? m.some(f) : f(m)) o.layers.enable(LAYER); else o.layers.disable(LAYER);
+      if (arr ? m.some(d) : d(m)) o.layers.enable(LAYER2); else o.layers.disable(LAYER2);
+      if (arr) mixed.push({ o, m: null, f: m.map((x) => (f(x) ? depthMat : none)), d: m.map((x) => (d(x) ? depthMat2 : none)) });
+    }); };
+
+    const size = new THREE.Vector2(), was = new THREE.Color();
+    return {
+      on: true, strength: 1, targets: { rtD, rtA, rtB }, uniform: uAO, mark,
+      // draw the scene for this camera with it (into the canvas)
+      render(camera) {
+        if (!this.on || !camera.isPerspectiveCamera) { uAO.z = 0; renderer.render(scene, camera); return; }
+        renderer.getDrawingBufferSize(size);
+        const w = Math.max(2, size.x >> 1), h = Math.max(2, size.y >> 1);
+        if (rtA.width !== w || rtA.height !== h) { rtD.setSize(w, h); rtA.setSize(w, h); rtB.setSize(w, h); }
+        if (n++ % 20 === 0) mark();
+        const mask = camera.layers.mask, far = camera.far, bg = scene.background, sh = renderer.shadowMap.autoUpdate, mu = scene.matrixWorldAutoUpdate, ca = renderer.getClearAlpha(); renderer.getClearColor(was);
+        uAO.z = 0;
+        camera.layers.set(LAYER); camera.far = FAR; camera.updateProjectionMatrix(); scene.background = null; scene.overrideMaterial = depthMat; renderer.shadowMap.autoUpdate = false;
+        for (const x of mixed) { x.m = x.o.material; x.o.material = x.f; }
+        renderer.setRenderTarget(rtD); renderer.render(scene, camera);
+        for (const x of mixed) x.o.material = x.d;
+        const ac = renderer.autoClear; renderer.autoClear = false; scene.matrixWorldAutoUpdate = false;
+        camera.layers.set(LAYER2); scene.overrideMaterial = depthMat2; renderer.render(scene, camera); renderer.autoClear = ac;
+        for (const x of mixed) x.o.material = x.m;
+        const e = camera.projectionMatrix.elements;
+        aoMat.uniforms.uP.value.set(w, h, 1 / e[0], 1 / e[5]); aoMat.uniforms.uNF.value.set(camera.near, FAR); aoMat.uniforms.uScale.value = h * 0.5 * e[5];
+        camera.layers.mask = mask; camera.far = far; camera.updateProjectionMatrix(); scene.background = bg; scene.overrideMaterial = null;
+        quad.material = aoMat; renderer.setRenderTarget(rtA); renderer.render(qs, qc);
+        quad.material = blMat; renderer.setRenderTarget(rtB); renderer.render(qs, qc);
+        renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = sh; renderer.setClearColor(was, ca);
+        uAO.set(w / size.x, h / size.y, this.strength, 0);
+        renderer.render(scene, camera);                 // (its matrices were worked out for the depth pass)
+        scene.matrixWorldAutoUpdate = mu; uAO.z = 0;      // (the mirrors and anything else drawn go without)
+      },
+    };
+  }
+  root.HCAO = { create };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
 <script>/* src/fx.js */
 /* Hellcat Drive — effects: burnout smoke & dust (instanced soft billboards), skid marks, exhaust flames. */
 (function (root) {
@@ -26559,7 +26713,7 @@ void main(){ float r = length(vP), age = vQ.x;
     car: 'hellcat', fuel: 'e85', tree: 'pro', rollout: true, pullerEng: 'hemi4', dragClass: 'tf', kartClass: 'tag', mowerClass: 'bp',
     miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
     trans: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
-    viewDist: 1700, treeDensity: 1, shadows: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
+    viewDist: 1700, treeDensity: 1, shadows: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
     map: 'country', rsMode: 'auto', airAssist: true, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
   let S;
@@ -26587,6 +26741,7 @@ void main(){ float r = length(vP), age = vQ.x;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(S.chaseFov, 1, 0.1, 6000);
+  const AO = window.HCAO.create(THREE, renderer, scene); AO.on = S.ao !== false;      // (before any material compiles: it goes into three.js's own lighting)
   function resize() {
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1) * S.resScale);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -26947,7 +27102,7 @@ void main(){ float r = length(vP), age = vQ.x;
       hint: 'Tour coach: shift up (E) for DRIVE - 18 t and 410 hp: 0-60 in ~36 s, governed at 75 mph. It takes the whole road to turn (a 7.7 m wheelbase - swing wide), and the air brakes need room. The tag axle behind the drive axle scrubs in tight turns.',
       info: 'A 45 ft motorcoach of the MCI J4500 kind: 13.84 m long, 2.59 m wide, 3.5 m tall · the white body with the black glass band, the front cap over the big two-piece windshield with the fleet number, rabbit-ear mirrors, the entry door, baggage bays, the D&F Travel brush-stroke swoosh · a steer axle, the drive axle on duals and a tag axle, all on polished aluminium wheels · 12 L inline-six turbo diesel at the back, 410 hp, 1,450 lb-ft · Allison 6-speed automatic, 3.58 gears · air suspension, air brakes with ABS · ~18 t loaded · 0-60 ~36 s, governed at 75 mph',
       trans: '6-speed auto (Allison)', tyres: '315/80R22.5',
-      snd: { nEng: 1, cyl: 6, fmul: 0.7, deep: 0.5, loud: 0.45, open: 0.2, whK: 0.19, whPure: 1, whine: 1.0, rpmRef: 2100, race: 0.1, rough: 0.2, turbo: 1, diesel: 0.75, tsz: 1.7 },
+      snd: { nEng: 1, cyl: 6, fmul: 0.7, deep: 0.5, loud: 0.45, open: 0.2, whK: 0.19, whPure: 1, whine: 0.7, rpmRef: 2100, race: 0.1, rough: 0.2, turbo: 1, diesel: 0.75, tsz: 1.7 },
       optKey: 'coachEng', optLabel: 'Engine', options: [
         ['stock', 'Stock 410 hp', 'The 12 L turbo diesel, 410 hp, 1,450 lb-ft · 6-speed auto · 0-60 ~36 s · governed at 75 mph'],
         ['tuned', 'X15 swap + tune', 'A 15 L swapped in and turned up, 605 hp, 2,050 lb-ft · the governor off · 0-60 ~27 s · ~95 mph'],
@@ -26956,10 +27111,10 @@ void main(){ float r = length(vP), age = vQ.x;
       eng: {
         tuned: { hint: 'Tour coach, X15 swap: shift up (E) for DRIVE - a 15 L in the back turned up to 605 hp and 2,050 lb-ft, the governor off: 0-60 in ~27 s and ~95 mph. Still 18 t: brake early, turn wide.',
           info: 'The coach with a 15 L inline-six swapped in and tuned - 605 hp, 2,050 lb-ft - taller 3.36 gears and the speed governor off · ~18.3 t · 0-60 ~27 s, ~95 mph', soot: 0.8,
-          snd: { nEng: 1, cyl: 6, fmul: 0.68, deep: 0.6, loud: 0.65, open: 0.35, whK: 0.19, whPure: 1, whine: 1.3, rpmRef: 2100, race: 0.25, rough: 0.2, turbo: 1, diesel: 0.65, tsz: 1.9 } },
+          snd: { nEng: 1, cyl: 6, fmul: 0.68, deep: 0.6, loud: 0.65, open: 0.35, whK: 0.19, whPure: 1, whine: 0.95, rpmRef: 2100, race: 0.25, rough: 0.2, turbo: 1, diesel: 0.65, tsz: 1.9 } },
         race: { hint: 'Race coach: shift up (E) for DRIVE - a built 15 L on compound turbos, 1,500 hp and 3,900 lb-ft through the Allison: 0-60 in ~13 s, ~135 mph, in 18 t of coach. It rolls coal off the line. Leave a LOT of room to stop.',
           info: 'The coach built to race: a 15 L inline-six on compound turbos (~80 psi), 1,500 hp, 3,900 lb-ft, revving to 2,800 · a built Allison, 3.08 gears, a locked rear diff, bigger brakes · ~18.5 t · 0-60 ~13 s, 1/4 mile ~20 s at 81 mph, ~135 mph', soot: 1.4,
-          snd: { nEng: 1, cyl: 6, fmul: 0.66, deep: 0.75, loud: 0.95, open: 0.6, whK: 0.19, whPure: 1, whine: 1.9, rpmRef: 2800, race: 0.7, rough: 0.25, turbo: 1, diesel: 0.55, surge: 1, tsz: 2.3, tn: 3 } },
+          snd: { nEng: 1, cyl: 6, fmul: 0.66, deep: 0.75, loud: 0.95, open: 0.6, whK: 0.19, whPure: 1, whine: 1.45, rpmRef: 2800, race: 0.7, rough: 0.25, turbo: 1, diesel: 0.55, surge: 1, tsz: 2.3, tn: 3 } },
       } },
     busderby: { btn: 'DERBY BUS', sub: 'A school bus stripped for the demolition derby · graffiti, the glass out, a cage · the DT466 diesel, a 454 big-block or a blown 572 · the cowcatcher on or off · its own arena', paint: 'Bus Yellow', tc: 3, cam: [1.75, 1.6], map: 'arena', noPkg: true, soot: 0.5,
       toggle: { key: 'busCow', label: 'Cowcatcher', on: 'Bolted on', off: 'Off', note: 'A welded V-plow of bars off the front bumper: 350 kg on the nose, and it reaches 0.8 m further - it takes the hits and shoves the junk aside' },
@@ -27833,6 +27988,8 @@ void main(){ float r = length(vP), age = vQ.x;
       add(row('View distance', '', slider(900, 2600, 100, S.viewDist, (v) => v + ' m', (v) => { S.viewDist = v; world.setQuality({ viewDist: v }); })));
       add(row('Tree density', 'Applies to newly loaded areas', slider(0.2, 1, 0.1, S.treeDensity, (v) => Math.round(v * 100) + '%', (v) => { S.treeDensity = v; world.setQuality({ treeDensity: v }); world.rebuildAll(); })));
       add(row('Shadows', '', seg([[true, 'On'], [false, 'Off']], S.shadows, (v) => { S.shadows = v; world.setQuality({ shadows: v }); })));
+      add(row('Ambient occlusion', 'Soft shade where things crowd out the light from around them: under the car, in the wheel arches and seams, at the foot of a tree. Off = faster',
+        seg([[true, 'On'], [false, 'Off']], S.ao !== false, (v) => { S.ao = v; AO.on = v; })));
       add(row('Surface detail', 'Bumps and grain in the ground, trees and rocks, and in the vehicles\' leather, rubber, plastic and metal. Off = faster',
         seg([[true, 'On'], [false, 'Off']], S.relief, (v) => { S.relief = v; world.setQuality({ relief: v }); })));
       add(row('Tyre smoke & dust', 'Small: just a few little puffs at the tyres - no big drift smoke or dirt clouds to block the view (the other players\' cars too)',
@@ -29798,7 +29955,7 @@ void main(){ float r = length(vP), age = vQ.x;
   // (back in the room you were in after a reload - a new car, the host's map)
   if (S.netRoom) onlineJoin(S.netRoom, true);
 
-  window.__hc = { veh, input, world, car, flames, camera, scene, renderer, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
+  window.__hc = { veh, input, world, car, flames, camera, scene, renderer, AO, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes, onlineHost, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
   Object.assign(window.__hc, { VEH, buildModel, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });
@@ -29869,7 +30026,7 @@ void main(){ float r = length(vP), age = vQ.x;
       renderer.shadowMap.autoUpdate = true;
       m.mesh.visible = true;
     }
-    renderer.render(scene, G.debugCam || camera);
+    AO.render(G.debugCam || camera);
     frames++; fpsT += dt;
     if (fpsT > 1) { G.fps = frames / fpsT; frames = 0; fpsT = 0; }
   }
