@@ -7781,7 +7781,7 @@
    inline triples (every 240 deg, the off-beat thrum) and inline fours (flat-plane crank, 4-into-1), all into one pipe;
    even-fire V6s (a bank each side, every 120 deg); a centrifugal blower's surge chirp on a lift (surge).
    Turbochargers (turbo): the shaft has its own speed - it winds up with the boost and coasts down after a lift. A breathy
-   whistle at the shaft's rate (a small turbo ~3 kHz flat out, a big one ~1.3 kHz: tsz), the rush of air over it, and on a
+   whistle at the shaft's rate (a small turbo ~3 kHz flat out, a big one ~1.3 kHz: tsz), the air it gulps in time with the cylinders, and on a
    lift a blow-off valve (bov) or the compressor surging (surge: the flutter); diesels (diesel): the
    injection knock, a hard tick through the block on every firing, loudest at idle and light load (the clatter).
    Electric motors (ev): no combustion at all - the motor's whine (its pole-pass frequency, rising with speed, louder under
@@ -8025,12 +8025,16 @@ class CarSynth {
       this.tR = (this.tR || 0) + (Math.min(1, Math.max(0, (this.tSh - s0) * sr / n / 0.9)) - (this.tR || 0)) * (1 - Math.exp(-n / (sr * 0.12)));   // (winding up: when you hear it most)
       this.tW = this.tW * 0.985 + (this.rnd() - 0.5) * 0.0022;
       const sh = this.tSh, top = 2300 / Math.pow(z, 0.8);
-      tF = top * (0.14 + 0.86 * sh) * (1 + this.tW); tF2 = tF * (c.tn > 2.5 ? 0.57 : 1.017);
+      // (at full boost the shaft still climbs with the revs, as there's more air to move: the note never just sits there)
+      tF = top * (0.14 + 0.86 * sh) * (0.8 + 0.2 * Math.min(1.1, rpmN)) * (1 + this.tW); tF2 = tF * (c.tn > 2.5 ? 0.57 : 1.017);
       // (the whistle sits back as it climbs - the ear's at its sharpest up there - and the air takes over)
-      const lv = 4 * c.engVol * tw * (interior > 0.5 ? 1.15 : 1) * (1 + 0.9 * this.tR);
-      tA = lv * (0.003 + 0.042 * Math.pow(sh, 1.6)) * (0.5 + 0.5 * ldT) * Math.min(1, 1500 / tF);
-      tN = lv * (0.004 + 0.11 * sh * sh * (0.25 + 0.75 * ldT));
-      this.setBP(this.tBP, tF, 16); this.setBP(this.tBP2, tF2, 16); this.setBP(this.tHs, (500 + 1500 * sh) / Math.sqrt(z), 0.7); this.setBP(this.tBl, Math.min(7000, tF * 3.4), 2.5);
+      const lv = 5.6 * c.engVol * tw * (interior > 0.5 ? 1.15 : 1) * (1 + 0.9 * this.tR);
+      tA = lv * (0.003 + 0.05 * Math.pow(sh, 1.6)) * (0.45 + 0.55 * ldT) * Math.min(1, 1500 / tF) * (0.8 + 0.5 * this.tR);
+      // (the air: a deep gulp in time with the cylinders filling, most of it while it's winding up. A wide steady rush of it
+      // is a hair dryer)
+      tN = lv * (0.002 + 0.05 * sh * sh * (0.2 + 0.8 * ldT)) * (0.5 + 1.1 * this.tR);
+      this.tPd = rpm / 120 * Math.max(1, Math.min(8, c.cyl === 2 && !(c.vt > 0) ? 2 : c.cyl || 6)) / sr;
+      this.setBP(this.tBP, tF, 22); this.setBP(this.tBP2, tF2, 22); this.setBP(this.tHs, (260 + 520 * sh) / Math.sqrt(z), 1.1); this.setBP(this.tBl, Math.min(5200, tF * 2), 5);
       if (c.bov > 0.5 && (this.thrSlow || 0) - t.thr > 0.35 && chg > 0.3 && c.run > 0.5 && !(this.bv > 0.05)) this.bv = chg;
       if (this.bv > 1e-3) this.setBP(this.bvBP, (700 + 2300 * this.bv) / Math.sqrt(z), 0.8);
       if (this.flut > 1e-3 && this.flT) { const f = (900 + 900 * this.flut) / Math.sqrt(z); this.setBP(this.flT, f, 1.8); this.setBP(this.flT2, f * 2.1, 3); }
@@ -8224,10 +8228,13 @@ class CarSynth {
       if (tb) {
         this.tPh += 6.283185307 * tF / sr; if (this.tPh > 6.283185307) this.tPh -= 6.283185307;
         this.tJ += 0.004 * (w2 - this.tJ);
-        let ts = Math.sin(this.tPh) + 0.12 * Math.sin(2 * this.tPh) + 1.9 * this.run(this.tBP, w1), fl = 0, k = 1 + 7 * this.tJ;
+        // (every cylinder's puff kicks the turbine round, and every one that fills takes a gulp through the compressor)
+        this.tPu = (this.tPu || 0) + this.tPd; if (this.tPu >= 1) this.tPu -= 1;
+        const gulp = 0.5 - 0.5 * Math.cos(6.283185307 * this.tPu), beat = 0.78 + 0.44 * gulp;
+        let ts = Math.sin(this.tPh) + 0.2 * Math.sin(2 * this.tPh + 0.5) + 0.05 * Math.sin(3 * this.tPh) + 1.3 * this.run(this.tBP, w1), fl = 0, k = (1 + 7 * this.tJ) * beat;
         if (c.tn > 1.5) {
           this.tPh2 += 6.283185307 * tF2 / sr; if (this.tPh2 > 6.283185307) this.tPh2 -= 6.283185307;
-          ts = 0.66 * (ts + (c.tn > 2.5 ? 0.75 : 1) * (Math.sin(this.tPh2) + 1.9 * this.run(this.tBP2, w2)));
+          ts = 0.66 * (ts + (c.tn > 2.5 ? 0.75 : 1) * (Math.sin(this.tPh2) + 1.3 * this.run(this.tBP2, w2)));
         }
         // surge: the air stalls and bursts back through the wheel, over and over - each time a sharp chuff, quick at first and
         // slowing as the pressure bleeds away
@@ -8235,12 +8242,12 @@ class CarSynth {
           if (!this.flT) { this.flT = this.bp(1500, 1.8); this.flT2 = this.bp(3100, 3); }
           this.flPh += (10 + 17 * this.flut) / sr; if (this.flPh >= 1) this.flPh -= 1;
           const p = this.flPh, am = (1 - Math.exp(-p * 45)) * Math.exp(-p * 5.5);
-          fl = (this.run(this.flT, w1) + 0.4 * this.run(this.flT2, w2)) * Math.sqrt(this.flut) * am * 1.9 * c.engVol * tw; k *= 1 - 0.6 * am;
+          fl = (this.run(this.flT, w1) + 0.4 * this.run(this.flT2, w2)) * Math.sqrt(this.flut) * am * 2.5 * c.engVol * tw; k *= 1 - 0.6 * am;
           this.flut *= flDecay; if (this.flut < 0.02) this.flut = 0;
         }
         // the blow-off valve: the charge dumped all at once, a hard rush that drops in pitch as it empties
-        if (this.bv > 1e-3) { this.bvA += (this.bv - this.bvA) * 0.004; fl += this.run(this.bvBP, w1) * this.bvA * 1.05 * c.engVol * tw; this.bv *= bvDecay; }
-        const o = ts * tA * k + (this.run(this.tHs, w2) + 0.3 * this.run(this.tBl, w1)) * tN * (1 + 3 * this.tJ) + fl;
+        if (this.bv > 1e-3) { this.bvA += (this.bv - this.bvA) * 0.004; fl += this.run(this.bvBP, w1) * this.bvA * 1.4 * c.engVol * tw; this.bv *= bvDecay; }
+        const o = ts * tA * k + (this.run(this.tHs, w2) * (0.15 + 1.7 * gulp * gulp) + 0.12 * this.run(this.tBl, w1)) * tN * (1 + 3 * this.tJ) + fl;
         oL += o; oR += o * 0.94;
       } else if (this.flut > 1e-3) {
         if (!this.flBP) { this.flBP = this.bp(1900, 2.2); this.flBP2 = this.bp(3400, 4); }
@@ -8510,12 +8517,13 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     /** Default bindings for a standard-mapped pad / X-input wheel. */
     defaultBindingFor(pad) {
       if (pad.mapping === 'standard') {
-        const b = (i) => [{ pad: pad.id, type: 'button', index: i }];
+        // (slot: a wheel and a controller can both call themselves "Xbox 360 Controller")
+        const slot = pad.index, b = (i) => [{ pad: pad.id, slot, type: 'button', index: i }];
         return {
           name: pad.id, auto: true,
-          steer: { pad: pad.id, type: 'axis', index: 0, min: -1, center: 0, max: 1 },
-          throttle: { pad: pad.id, type: 'button', index: 7, rest: 0, full: 1 },
-          brake: { pad: pad.id, type: 'button', index: 6, rest: 0, full: 1 },
+          steer: { pad: pad.id, slot, type: 'axis', index: 0, min: -1, center: 0, max: 1 },
+          throttle: { pad: pad.id, slot, type: 'button', index: 7, rest: 0, full: 1 },
+          brake: { pad: pad.id, slot, type: 'button', index: 6, rest: 0, full: 1 },
           clutch: null,
           buttons: {
             shiftUp: b(5), shiftDown: b(4), handbrake: b(0), rev: b(1), lineLock: b(2), camera: b(3),
@@ -8527,14 +8535,29 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       return null;
     }
 
-    /** Active binding profile: a wizard-made profile wins, else a default for the first standard pad. */
+    /** Which one was touched last (a button pressed, a stick, wheel or trigger really moved): with a wheel and a controller
+     *  both plugged in, that's the one that drives. */
+    _touched(pads) {
+      const R = this.padRef || (this.padRef = {});
+      for (const p of pads) {
+        const key = p.index + p.id, v = Array.from(p.axes).concat(p.buttons.map((b) => (typeof b === 'object' ? b.value : b))), r = R[key];
+        if (!r || r.length !== v.length) { R[key] = v; continue; }
+        for (let i = 0; i < v.length; i++) if (Math.abs(v[i] - r[i]) > 0.35) { R[key] = v; this.lastPad = p.index; break; }
+      }
+    }
+    /** Active binding profile: the last standard pad touched, or the wizard-made profile for the devices it was made with. */
     activeProfile() {
       const pads = this.pads();
       if (!pads.length) return null;
       if (this.bindings.custom) {
-        const ids = new Set(pads.map((p) => p.id));
-        if (this.bindings.custom.steer && ids.has(this.bindings.custom.steer.pad)) return this.bindings.custom;
+        const C = this.bindings.custom, ids = new Set(pads.map((p) => p.id));
+        if (C.steer && ids.has(C.steer.pad)) {
+          const own = new Set([C.steer, C.throttle, C.brake, C.clutch].concat(...Object.values(C.buttons || {})).filter(Boolean).map((x) => x.pad));
+          const l = pads.find((p) => p.index === this.lastPad), d = l && !own.has(l.id) && this.defaultBindingFor(l);
+          return d || C;
+        }
       }
+      { const l = pads.find((p) => p.index === this.lastPad), d = l && this.defaultBindingFor(l); if (d) return d; }
       for (const p of pads) { const d = this.defaultBindingFor(p); if (d) return d; }
       return null;
     }
@@ -8545,7 +8568,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 
     _readSrc(src, pads) {
       if (!src) return null;
-      const pad = pads.find((p) => p.id === src.pad) || null;
+      const pad = (src.slot !== undefined && pads.find((p) => p.index === src.slot && p.id === src.pad)) || pads.find((p) => p.id === src.pad) || null;
       if (!pad) return null;
       if (src.type === 'axis') return pad.axes[src.index] !== undefined ? pad.axes[src.index] : null;
       const b = pad.buttons[src.index];
@@ -8584,7 +8607,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     poll(dt, speed, vehicleYawHint) {
       const st = this.settings;
       const pads = this.pads();
-      this.padInfo = pads;
+      this.padInfo = pads; this._touched(pads);
       const prof = this.activeProfile();
       let padSteer = 0, padThr = 0, padBrk = 0, padClu = 0, padActive = false;
       const acts = {};
@@ -8738,7 +8761,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 
   /** o: { input, layers() (the ones showing, the top one first), back(), tab(d), primary(), canPress(el), used() } */
   function create(o) {
-    let cur = null, curKey = '', layer = null, goalX = null, kind = '', held = null, heldT = 0, armed = {}, mx = 0, my = 0;
+    let cur = null, curKey = '', layer = null, goalX = null, polled = null, clash = false, xMenu = false, kind = '', held = null, heldT = 0, armed = {}, mx = 0, my = 0;
     const prev = {}, memory = new WeakMap();
     const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
     const hint = el('<div id="navHint" class="hidden"></div>'); document.body.appendChild(hint);
@@ -8868,7 +8891,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const range = cur && cur.type === 'range';
       if (range) put('◄ ►', 'Change'); else put(K.a, 'Select');
       if (layer.id !== 'title' && layer.id !== 'raceRes') put(K.b, 'Back');
-      if (layer.id === 'menu') { put(K.t, 'Tabs'); const p = o.primaryLabel(); if (p) { const t = document.createElement('i'); t.textContent = p; put(K.x, t.innerHTML); } }
+      if (layer.id === 'menu') { put(K.t, 'Tabs'); const p = o.primaryLabel(); if (p && !xMenu) { const t = document.createElement('i'); t.textContent = p; put(K.x, t.innerHTML); } }
       if (board) put(K.x, 'Delete');
       if (range && cur.parentElement.querySelector('.rst:not(.off)')) put(K.y, 'Back to stock');
       hint.innerHTML = out.join('');
@@ -8882,20 +8905,27 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       else if (a === 'y') { const r = cur && cur.parentElement.querySelector('.rst:not(.off)'); if (r) { r.click(); check(); } }
     }
 
-    const STD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 };
+    const STD = { start: 9, a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 };
     const DIRS = ['up', 'down', 'left', 'right'];
     /** Every frame, menus up or not (so a button already down when one opens isn't a press) */
     function poll(dt) {
-      const live = !o.input.wizard && check(); let dir = null, any = false; const fire = [];
-      const prof = o.input.activeProfile();
+      const live = !o.input.wizard && check(); let dir = null, any = false, menu = false; const fire = [];
+      const prof = o.input.activeProfile(), C = prof && !prof.auto ? prof.buttons || {} : {};
+      // (a controller set up with the wheel setup: whichever button was made the menu's is only that in here, and the
+      // three-line one opens the menu too unless it was given something else to do)
+      const has = (l, p, i) => [].concat(l || []).some((s) => s && s.type === 'button' && s.pad === p.id && s.index === i);
+      clash = xMenu = false;
       for (const p of o.input.pads()) {
         const std = p.mapping === 'standard', was = prev[p.index] || {}, now = {}, down = (i) => { const b = p.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
-        for (const a in STD) if (std || STD[a] < 6) now[a] = down(STD[a]);
+        for (const a in STD) if (std || STD[a] < 6 || a === 'start') now[a] = down(STD[a]);
+        if (Object.keys(C).some((q) => q !== 'pause' && has(C[q], p, 9))) now.start = false;
+        const menuOn = Object.keys(STD).filter((a) => has(C.pause, p, STD[a]));
+        for (const a of menuOn) { if (a === 'a' || DIRS.includes(a)) clash = true; else if (a !== 'start') { now[a] = false; if (a === 'x') xMenu = true; } }
         // (a wheel that isn't laid out like an X-box pad: its D-pad is usually one axis, and its paddles are where the wheel setup found them)
         if (!std) {
+          if (prof && !prof.auto && prof.steer && prof.steer.pad === p.id) now.start = false;       // (the wheel setup says which of its buttons is the menu's)
           const h = p.axes[9]; if (h !== undefined && h >= -1.01 && h <= 1.01) { const k = Math.round((h + 1) * 3.5); now.up = k === 0 || k === 1 || k === 7; now.right = k === 2 || k === 3; now.down = k === 4 || k === 5; now.left = k === 6; }
           if (prof && !prof.auto && prof.buttons) for (const [a, n] of [['shiftUp', 'rb'], ['shiftDown', 'lb']]) { const s = [].concat(prof.buttons[a] || [])[0]; if (s && s.pad === p.id && s.type === 'button') now[n] = down(s.index); }
-          if (!prof) now.start = down(9);
         }
         const sx = std ? p.axes[0] || 0 : 0, sy = std ? p.axes[1] || 0 : 0, m = Math.max(Math.abs(sx), Math.abs(sy));
         // (a stick - or a wheel left turned - has to come back to the middle first)
@@ -8903,20 +8933,24 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         let d = DIRS.find((a) => now[a]) || null;
         if (!d && m > 0.6 && armed[p.index]) d = Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 'right' : 'left') : sy > 0 ? 'down' : 'up';
         if (d) dir = d;
-        for (const a in now) if (now[a] && !was[a]) { any = true; if (live && !DIRS.includes(a)) fire.push(a); }
+        for (const a in now) if (now[a] && !was[a]) { any = true; if (a === 'start') menu = true; else if (live && !DIRS.includes(a)) fire.push(a); }
         prev[p.index] = now;
         if (live && std && Math.abs(p.axes[3] || 0) > 0.25) { const b = layer.querySelector('[data-region="body"]'); if (b) b.scrollTop += p.axes[3] * 900 * dt; }
       }
       if (any) o.used();
+      // (the menu button: on any of them, menus up or not)
+      if (menu && !o.input.wizard) { use('pad'); o.menu(); check(); return; }
+      // (the press that brought this up was for that, not for anything in it)
+      const fresh = layer !== polled; polled = layer; if (fresh) { fire.length = 0; held = dir; heldT = 0; poll.n = 0; }
       if (!live) { held = null; return; }
       if (dir !== held) { held = dir; heldT = 0; if (dir) { if (!use('pad')) move(dir, 0); poll.n = 0; } }
       else if (dir) { heldT += dt; if (heldT > WAIT) { heldT -= REPEAT; move(dir, ++poll.n); } }
       for (const a of fire) {
-        if (a === 'start') { o.menu(); continue; }
         // (the title's Start engine is what A means there, whether it's been moved to yet or not)
-        const fresh = use('pad'); if (fresh && a === 'a' && layer.id !== 'title' && layer.id !== 'raceRes') continue;
+        const shows = use('pad'); if (shows && a === 'a' && layer.id !== 'title' && layer.id !== 'raceRes') continue;
         act(a);
       }
+      polled = top();
     }
 
     // ---- the keyboard does the same: arrows, Enter, Q / E for the tabs (Esc is the game's own menu key)
@@ -8940,7 +8974,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     root.addEventListener('pointerdown', () => use(''), true);
     pop.addEventListener('click', (e) => { if (e.target === pop) back(); });
 
-    return { poll, check, hints, get popOpen() { return !pop.classList.contains('hidden'); }, closePop: () => { popDone = null; closePop(); }, get cur() { return cur; }, get kind() { return kind; }, act, move };
+    return { get menuButtonBusy() { return clash && !!layer; }, poll, check, hints, get popOpen() { return !pop.classList.contains('hidden'); }, closePop: () => { popDone = null; closePop(); }, get cur() { return cur; }, get kind() { return kind; }, act, move };
   }
 
   root.HCMenuNav = { create };
@@ -29439,7 +29473,8 @@ void main(){ float r = length(vP), age = vQ.x;
   // ------------------------------------------------------------------ per-frame: controls
   function handleControls(dt) {
     const st = input.state, P = input.pressed, A = input.actions;
-    if (P.pause) { menuKey(); if (!G.started) return; }
+    // (made the same button as Select in the wheel setup: in a menu it selects)
+    if (P.pause && !(NAV.menuButtonBusy && !input.kb('pause'))) { menuKey(); if (!G.started) return; }
     if (G.menu || !G.started || input.wizard) return;
     if (P.camera) { cam.mode = (cam.mode + 1) % 3; S.camMode = cam.mode; saveS(); cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK) { cam.orbitYaw = 0; cam.orbitPitch = 0; } }
     if (P.shiftUp) veh.shiftUp();
@@ -31454,11 +31489,14 @@ void main(){ float r = length(vP), age = vQ.x;
 
   // ---- the controller, the wheel's buttons and the arrow keys in all of it (menunav.js)
   // (Esc / Start: shuts whatever's on top, or opens the menu)
+  let menuKeyT = -1e9;
   function menuKey() {
-    if (input.wizard) return;
+    // (the same press can come in twice, as a key of the car's controls and as a menu button)
+    if (input.wizard || performance.now() - menuKeyT < 120) return;
+    menuKeyT = performance.now();
     if (NAV.popOpen) { NAV.closePop(); return; }
     if (!$('moreCars').classList.contains('hidden')) { $('moreCars').classList.add('hidden'); return; }
-    if (G.menu) openMenu(false); else if (G.started) openMenu(true);
+    if (G.menu) openMenu(false); else if (G.started) openMenu($('raceRes').classList.contains('hidden')); else if (!goIn) openPlay();
   }
   const NAV = window.HCMenuNav.create({
     input, layers: () => ['moreCars', 'raceRes', 'menu', 'title'].map($).filter((x) => !x.classList.contains('hidden') && (x.id !== 'title' || !x.classList.contains('going'))),

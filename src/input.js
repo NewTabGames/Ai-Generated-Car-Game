@@ -88,12 +88,13 @@
     /** Default bindings for a standard-mapped pad / X-input wheel. */
     defaultBindingFor(pad) {
       if (pad.mapping === 'standard') {
-        const b = (i) => [{ pad: pad.id, type: 'button', index: i }];
+        // (slot: a wheel and a controller can both call themselves "Xbox 360 Controller")
+        const slot = pad.index, b = (i) => [{ pad: pad.id, slot, type: 'button', index: i }];
         return {
           name: pad.id, auto: true,
-          steer: { pad: pad.id, type: 'axis', index: 0, min: -1, center: 0, max: 1 },
-          throttle: { pad: pad.id, type: 'button', index: 7, rest: 0, full: 1 },
-          brake: { pad: pad.id, type: 'button', index: 6, rest: 0, full: 1 },
+          steer: { pad: pad.id, slot, type: 'axis', index: 0, min: -1, center: 0, max: 1 },
+          throttle: { pad: pad.id, slot, type: 'button', index: 7, rest: 0, full: 1 },
+          brake: { pad: pad.id, slot, type: 'button', index: 6, rest: 0, full: 1 },
           clutch: null,
           buttons: {
             shiftUp: b(5), shiftDown: b(4), handbrake: b(0), rev: b(1), lineLock: b(2), camera: b(3),
@@ -105,14 +106,29 @@
       return null;
     }
 
-    /** Active binding profile: a wizard-made profile wins, else a default for the first standard pad. */
+    /** Which one was touched last (a button pressed, a stick, wheel or trigger really moved): with a wheel and a controller
+     *  both plugged in, that's the one that drives. */
+    _touched(pads) {
+      const R = this.padRef || (this.padRef = {});
+      for (const p of pads) {
+        const key = p.index + p.id, v = Array.from(p.axes).concat(p.buttons.map((b) => (typeof b === 'object' ? b.value : b))), r = R[key];
+        if (!r || r.length !== v.length) { R[key] = v; continue; }
+        for (let i = 0; i < v.length; i++) if (Math.abs(v[i] - r[i]) > 0.35) { R[key] = v; this.lastPad = p.index; break; }
+      }
+    }
+    /** Active binding profile: the last standard pad touched, or the wizard-made profile for the devices it was made with. */
     activeProfile() {
       const pads = this.pads();
       if (!pads.length) return null;
       if (this.bindings.custom) {
-        const ids = new Set(pads.map((p) => p.id));
-        if (this.bindings.custom.steer && ids.has(this.bindings.custom.steer.pad)) return this.bindings.custom;
+        const C = this.bindings.custom, ids = new Set(pads.map((p) => p.id));
+        if (C.steer && ids.has(C.steer.pad)) {
+          const own = new Set([C.steer, C.throttle, C.brake, C.clutch].concat(...Object.values(C.buttons || {})).filter(Boolean).map((x) => x.pad));
+          const l = pads.find((p) => p.index === this.lastPad), d = l && !own.has(l.id) && this.defaultBindingFor(l);
+          return d || C;
+        }
       }
+      { const l = pads.find((p) => p.index === this.lastPad), d = l && this.defaultBindingFor(l); if (d) return d; }
       for (const p of pads) { const d = this.defaultBindingFor(p); if (d) return d; }
       return null;
     }
@@ -123,7 +139,7 @@
 
     _readSrc(src, pads) {
       if (!src) return null;
-      const pad = pads.find((p) => p.id === src.pad) || null;
+      const pad = (src.slot !== undefined && pads.find((p) => p.index === src.slot && p.id === src.pad)) || pads.find((p) => p.id === src.pad) || null;
       if (!pad) return null;
       if (src.type === 'axis') return pad.axes[src.index] !== undefined ? pad.axes[src.index] : null;
       const b = pad.buttons[src.index];
@@ -162,7 +178,7 @@
     poll(dt, speed, vehicleYawHint) {
       const st = this.settings;
       const pads = this.pads();
-      this.padInfo = pads;
+      this.padInfo = pads; this._touched(pads);
       const prof = this.activeProfile();
       let padSteer = 0, padThr = 0, padBrk = 0, padClu = 0, padActive = false;
       const acts = {};

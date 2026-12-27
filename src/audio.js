@@ -8,7 +8,7 @@
    inline triples (every 240 deg, the off-beat thrum) and inline fours (flat-plane crank, 4-into-1), all into one pipe;
    even-fire V6s (a bank each side, every 120 deg); a centrifugal blower's surge chirp on a lift (surge).
    Turbochargers (turbo): the shaft has its own speed - it winds up with the boost and coasts down after a lift. A breathy
-   whistle at the shaft's rate (a small turbo ~3 kHz flat out, a big one ~1.3 kHz: tsz), the rush of air over it, and on a
+   whistle at the shaft's rate (a small turbo ~3 kHz flat out, a big one ~1.3 kHz: tsz), the air it gulps in time with the cylinders, and on a
    lift a blow-off valve (bov) or the compressor surging (surge: the flutter); diesels (diesel): the
    injection knock, a hard tick through the block on every firing, loudest at idle and light load (the clatter).
    Electric motors (ev): no combustion at all - the motor's whine (its pole-pass frequency, rising with speed, louder under
@@ -252,12 +252,16 @@ class CarSynth {
       this.tR = (this.tR || 0) + (Math.min(1, Math.max(0, (this.tSh - s0) * sr / n / 0.9)) - (this.tR || 0)) * (1 - Math.exp(-n / (sr * 0.12)));   // (winding up: when you hear it most)
       this.tW = this.tW * 0.985 + (this.rnd() - 0.5) * 0.0022;
       const sh = this.tSh, top = 2300 / Math.pow(z, 0.8);
-      tF = top * (0.14 + 0.86 * sh) * (1 + this.tW); tF2 = tF * (c.tn > 2.5 ? 0.57 : 1.017);
+      // (at full boost the shaft still climbs with the revs, as there's more air to move: the note never just sits there)
+      tF = top * (0.14 + 0.86 * sh) * (0.8 + 0.2 * Math.min(1.1, rpmN)) * (1 + this.tW); tF2 = tF * (c.tn > 2.5 ? 0.57 : 1.017);
       // (the whistle sits back as it climbs - the ear's at its sharpest up there - and the air takes over)
-      const lv = 4 * c.engVol * tw * (interior > 0.5 ? 1.15 : 1) * (1 + 0.9 * this.tR);
-      tA = lv * (0.003 + 0.042 * Math.pow(sh, 1.6)) * (0.5 + 0.5 * ldT) * Math.min(1, 1500 / tF);
-      tN = lv * (0.004 + 0.11 * sh * sh * (0.25 + 0.75 * ldT));
-      this.setBP(this.tBP, tF, 16); this.setBP(this.tBP2, tF2, 16); this.setBP(this.tHs, (500 + 1500 * sh) / Math.sqrt(z), 0.7); this.setBP(this.tBl, Math.min(7000, tF * 3.4), 2.5);
+      const lv = 5.6 * c.engVol * tw * (interior > 0.5 ? 1.15 : 1) * (1 + 0.9 * this.tR);
+      tA = lv * (0.003 + 0.05 * Math.pow(sh, 1.6)) * (0.45 + 0.55 * ldT) * Math.min(1, 1500 / tF) * (0.8 + 0.5 * this.tR);
+      // (the air: a deep gulp in time with the cylinders filling, most of it while it's winding up. A wide steady rush of it
+      // is a hair dryer)
+      tN = lv * (0.002 + 0.05 * sh * sh * (0.2 + 0.8 * ldT)) * (0.5 + 1.1 * this.tR);
+      this.tPd = rpm / 120 * Math.max(1, Math.min(8, c.cyl === 2 && !(c.vt > 0) ? 2 : c.cyl || 6)) / sr;
+      this.setBP(this.tBP, tF, 22); this.setBP(this.tBP2, tF2, 22); this.setBP(this.tHs, (260 + 520 * sh) / Math.sqrt(z), 1.1); this.setBP(this.tBl, Math.min(5200, tF * 2), 5);
       if (c.bov > 0.5 && (this.thrSlow || 0) - t.thr > 0.35 && chg > 0.3 && c.run > 0.5 && !(this.bv > 0.05)) this.bv = chg;
       if (this.bv > 1e-3) this.setBP(this.bvBP, (700 + 2300 * this.bv) / Math.sqrt(z), 0.8);
       if (this.flut > 1e-3 && this.flT) { const f = (900 + 900 * this.flut) / Math.sqrt(z); this.setBP(this.flT, f, 1.8); this.setBP(this.flT2, f * 2.1, 3); }
@@ -451,10 +455,13 @@ class CarSynth {
       if (tb) {
         this.tPh += 6.283185307 * tF / sr; if (this.tPh > 6.283185307) this.tPh -= 6.283185307;
         this.tJ += 0.004 * (w2 - this.tJ);
-        let ts = Math.sin(this.tPh) + 0.12 * Math.sin(2 * this.tPh) + 1.9 * this.run(this.tBP, w1), fl = 0, k = 1 + 7 * this.tJ;
+        // (every cylinder's puff kicks the turbine round, and every one that fills takes a gulp through the compressor)
+        this.tPu = (this.tPu || 0) + this.tPd; if (this.tPu >= 1) this.tPu -= 1;
+        const gulp = 0.5 - 0.5 * Math.cos(6.283185307 * this.tPu), beat = 0.78 + 0.44 * gulp;
+        let ts = Math.sin(this.tPh) + 0.2 * Math.sin(2 * this.tPh + 0.5) + 0.05 * Math.sin(3 * this.tPh) + 1.3 * this.run(this.tBP, w1), fl = 0, k = (1 + 7 * this.tJ) * beat;
         if (c.tn > 1.5) {
           this.tPh2 += 6.283185307 * tF2 / sr; if (this.tPh2 > 6.283185307) this.tPh2 -= 6.283185307;
-          ts = 0.66 * (ts + (c.tn > 2.5 ? 0.75 : 1) * (Math.sin(this.tPh2) + 1.9 * this.run(this.tBP2, w2)));
+          ts = 0.66 * (ts + (c.tn > 2.5 ? 0.75 : 1) * (Math.sin(this.tPh2) + 1.3 * this.run(this.tBP2, w2)));
         }
         // surge: the air stalls and bursts back through the wheel, over and over - each time a sharp chuff, quick at first and
         // slowing as the pressure bleeds away
@@ -462,12 +469,12 @@ class CarSynth {
           if (!this.flT) { this.flT = this.bp(1500, 1.8); this.flT2 = this.bp(3100, 3); }
           this.flPh += (10 + 17 * this.flut) / sr; if (this.flPh >= 1) this.flPh -= 1;
           const p = this.flPh, am = (1 - Math.exp(-p * 45)) * Math.exp(-p * 5.5);
-          fl = (this.run(this.flT, w1) + 0.4 * this.run(this.flT2, w2)) * Math.sqrt(this.flut) * am * 1.9 * c.engVol * tw; k *= 1 - 0.6 * am;
+          fl = (this.run(this.flT, w1) + 0.4 * this.run(this.flT2, w2)) * Math.sqrt(this.flut) * am * 2.5 * c.engVol * tw; k *= 1 - 0.6 * am;
           this.flut *= flDecay; if (this.flut < 0.02) this.flut = 0;
         }
         // the blow-off valve: the charge dumped all at once, a hard rush that drops in pitch as it empties
-        if (this.bv > 1e-3) { this.bvA += (this.bv - this.bvA) * 0.004; fl += this.run(this.bvBP, w1) * this.bvA * 1.05 * c.engVol * tw; this.bv *= bvDecay; }
-        const o = ts * tA * k + (this.run(this.tHs, w2) + 0.3 * this.run(this.tBl, w1)) * tN * (1 + 3 * this.tJ) + fl;
+        if (this.bv > 1e-3) { this.bvA += (this.bv - this.bvA) * 0.004; fl += this.run(this.bvBP, w1) * this.bvA * 1.4 * c.engVol * tw; this.bv *= bvDecay; }
+        const o = ts * tA * k + (this.run(this.tHs, w2) * (0.15 + 1.7 * gulp * gulp) + 0.12 * this.run(this.tBl, w1)) * tN * (1 + 3 * this.tJ) + fl;
         oL += o; oR += o * 0.94;
       } else if (this.flut > 1e-3) {
         if (!this.flBP) { this.flBP = this.bp(1900, 2.2); this.flBP2 = this.bp(3400, 4); }

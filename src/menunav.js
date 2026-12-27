@@ -13,7 +13,7 @@
 
   /** o: { input, layers() (the ones showing, the top one first), back(), tab(d), primary(), canPress(el), used() } */
   function create(o) {
-    let cur = null, curKey = '', layer = null, goalX = null, kind = '', held = null, heldT = 0, armed = {}, mx = 0, my = 0;
+    let cur = null, curKey = '', layer = null, goalX = null, polled = null, clash = false, xMenu = false, kind = '', held = null, heldT = 0, armed = {}, mx = 0, my = 0;
     const prev = {}, memory = new WeakMap();
     const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
     const hint = el('<div id="navHint" class="hidden"></div>'); document.body.appendChild(hint);
@@ -143,7 +143,7 @@
       const range = cur && cur.type === 'range';
       if (range) put('◄ ►', 'Change'); else put(K.a, 'Select');
       if (layer.id !== 'title' && layer.id !== 'raceRes') put(K.b, 'Back');
-      if (layer.id === 'menu') { put(K.t, 'Tabs'); const p = o.primaryLabel(); if (p) { const t = document.createElement('i'); t.textContent = p; put(K.x, t.innerHTML); } }
+      if (layer.id === 'menu') { put(K.t, 'Tabs'); const p = o.primaryLabel(); if (p && !xMenu) { const t = document.createElement('i'); t.textContent = p; put(K.x, t.innerHTML); } }
       if (board) put(K.x, 'Delete');
       if (range && cur.parentElement.querySelector('.rst:not(.off)')) put(K.y, 'Back to stock');
       hint.innerHTML = out.join('');
@@ -157,20 +157,27 @@
       else if (a === 'y') { const r = cur && cur.parentElement.querySelector('.rst:not(.off)'); if (r) { r.click(); check(); } }
     }
 
-    const STD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 };
+    const STD = { start: 9, a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 };
     const DIRS = ['up', 'down', 'left', 'right'];
     /** Every frame, menus up or not (so a button already down when one opens isn't a press) */
     function poll(dt) {
-      const live = !o.input.wizard && check(); let dir = null, any = false; const fire = [];
-      const prof = o.input.activeProfile();
+      const live = !o.input.wizard && check(); let dir = null, any = false, menu = false; const fire = [];
+      const prof = o.input.activeProfile(), C = prof && !prof.auto ? prof.buttons || {} : {};
+      // (a controller set up with the wheel setup: whichever button was made the menu's is only that in here, and the
+      // three-line one opens the menu too unless it was given something else to do)
+      const has = (l, p, i) => [].concat(l || []).some((s) => s && s.type === 'button' && s.pad === p.id && s.index === i);
+      clash = xMenu = false;
       for (const p of o.input.pads()) {
         const std = p.mapping === 'standard', was = prev[p.index] || {}, now = {}, down = (i) => { const b = p.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
-        for (const a in STD) if (std || STD[a] < 6) now[a] = down(STD[a]);
+        for (const a in STD) if (std || STD[a] < 6 || a === 'start') now[a] = down(STD[a]);
+        if (Object.keys(C).some((q) => q !== 'pause' && has(C[q], p, 9))) now.start = false;
+        const menuOn = Object.keys(STD).filter((a) => has(C.pause, p, STD[a]));
+        for (const a of menuOn) { if (a === 'a' || DIRS.includes(a)) clash = true; else if (a !== 'start') { now[a] = false; if (a === 'x') xMenu = true; } }
         // (a wheel that isn't laid out like an X-box pad: its D-pad is usually one axis, and its paddles are where the wheel setup found them)
         if (!std) {
+          if (prof && !prof.auto && prof.steer && prof.steer.pad === p.id) now.start = false;       // (the wheel setup says which of its buttons is the menu's)
           const h = p.axes[9]; if (h !== undefined && h >= -1.01 && h <= 1.01) { const k = Math.round((h + 1) * 3.5); now.up = k === 0 || k === 1 || k === 7; now.right = k === 2 || k === 3; now.down = k === 4 || k === 5; now.left = k === 6; }
           if (prof && !prof.auto && prof.buttons) for (const [a, n] of [['shiftUp', 'rb'], ['shiftDown', 'lb']]) { const s = [].concat(prof.buttons[a] || [])[0]; if (s && s.pad === p.id && s.type === 'button') now[n] = down(s.index); }
-          if (!prof) now.start = down(9);
         }
         const sx = std ? p.axes[0] || 0 : 0, sy = std ? p.axes[1] || 0 : 0, m = Math.max(Math.abs(sx), Math.abs(sy));
         // (a stick - or a wheel left turned - has to come back to the middle first)
@@ -178,20 +185,24 @@
         let d = DIRS.find((a) => now[a]) || null;
         if (!d && m > 0.6 && armed[p.index]) d = Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 'right' : 'left') : sy > 0 ? 'down' : 'up';
         if (d) dir = d;
-        for (const a in now) if (now[a] && !was[a]) { any = true; if (live && !DIRS.includes(a)) fire.push(a); }
+        for (const a in now) if (now[a] && !was[a]) { any = true; if (a === 'start') menu = true; else if (live && !DIRS.includes(a)) fire.push(a); }
         prev[p.index] = now;
         if (live && std && Math.abs(p.axes[3] || 0) > 0.25) { const b = layer.querySelector('[data-region="body"]'); if (b) b.scrollTop += p.axes[3] * 900 * dt; }
       }
       if (any) o.used();
+      // (the menu button: on any of them, menus up or not)
+      if (menu && !o.input.wizard) { use('pad'); o.menu(); check(); return; }
+      // (the press that brought this up was for that, not for anything in it)
+      const fresh = layer !== polled; polled = layer; if (fresh) { fire.length = 0; held = dir; heldT = 0; poll.n = 0; }
       if (!live) { held = null; return; }
       if (dir !== held) { held = dir; heldT = 0; if (dir) { if (!use('pad')) move(dir, 0); poll.n = 0; } }
       else if (dir) { heldT += dt; if (heldT > WAIT) { heldT -= REPEAT; move(dir, ++poll.n); } }
       for (const a of fire) {
-        if (a === 'start') { o.menu(); continue; }
         // (the title's Start engine is what A means there, whether it's been moved to yet or not)
-        const fresh = use('pad'); if (fresh && a === 'a' && layer.id !== 'title' && layer.id !== 'raceRes') continue;
+        const shows = use('pad'); if (shows && a === 'a' && layer.id !== 'title' && layer.id !== 'raceRes') continue;
         act(a);
       }
+      polled = top();
     }
 
     // ---- the keyboard does the same: arrows, Enter, Q / E for the tabs (Esc is the game's own menu key)
@@ -215,7 +226,7 @@
     root.addEventListener('pointerdown', () => use(''), true);
     pop.addEventListener('click', (e) => { if (e.target === pop) back(); });
 
-    return { poll, check, hints, get popOpen() { return !pop.classList.contains('hidden'); }, closePop: () => { popDone = null; closePop(); }, get cur() { return cur; }, get kind() { return kind; }, act, move };
+    return { get menuButtonBusy() { return clash && !!layer; }, poll, check, hints, get popOpen() { return !pop.classList.contains('hidden'); }, closePop: () => { popDone = null; closePop(); }, get cur() { return cur; }, get kind() { return kind; }, act, move };
   }
 
   root.HCMenuNav = { create };

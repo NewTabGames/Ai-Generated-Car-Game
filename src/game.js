@@ -1549,7 +1549,8 @@
   // ------------------------------------------------------------------ per-frame: controls
   function handleControls(dt) {
     const st = input.state, P = input.pressed, A = input.actions;
-    if (P.pause) { menuKey(); if (!G.started) return; }
+    // (made the same button as Select in the wheel setup: in a menu it selects)
+    if (P.pause && !(NAV.menuButtonBusy && !input.kb('pause'))) { menuKey(); if (!G.started) return; }
     if (G.menu || !G.started || input.wizard) return;
     if (P.camera) { cam.mode = (cam.mode + 1) % 3; S.camMode = cam.mode; saveS(); cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK) { cam.orbitYaw = 0; cam.orbitPitch = 0; } }
     if (P.shiftUp) veh.shiftUp();
@@ -3564,11 +3565,14 @@
 
   // ---- the controller, the wheel's buttons and the arrow keys in all of it (menunav.js)
   // (Esc / Start: shuts whatever's on top, or opens the menu)
+  let menuKeyT = -1e9;
   function menuKey() {
-    if (input.wizard) return;
+    // (the same press can come in twice, as a key of the car's controls and as a menu button)
+    if (input.wizard || performance.now() - menuKeyT < 120) return;
+    menuKeyT = performance.now();
     if (NAV.popOpen) { NAV.closePop(); return; }
     if (!$('moreCars').classList.contains('hidden')) { $('moreCars').classList.add('hidden'); return; }
-    if (G.menu) openMenu(false); else if (G.started) openMenu(true);
+    if (G.menu) openMenu(false); else if (G.started) openMenu($('raceRes').classList.contains('hidden')); else if (!goIn) openPlay();
   }
   const NAV = window.HCMenuNav.create({
     input, layers: () => ['moreCars', 'raceRes', 'menu', 'title'].map($).filter((x) => !x.classList.contains('hidden') && (x.id !== 'title' || !x.classList.contains('going'))),
