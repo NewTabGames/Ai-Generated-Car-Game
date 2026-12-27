@@ -787,7 +787,7 @@
   { const say = hud.toast.bind(hud); hud.toast = (m, s) => { try { if (m && !inRoom() && !/room|online|joined|invite/i.test(m)) LOG.add('game', m); } catch (e) { /* still starting */ } say(m, s); }; }       // (online: other people's names and the room's code are nobody's business)
   canvas.addEventListener('webglcontextlost', () => LOG.add('crash', 'the graphics card dropped the game (context lost): out of memory, a driver restart, or the computer slept')); canvas.addEventListener('webglcontextrestored', () => LOG.add('game', 'graphics card back'));
   LOG.setup({ renderer,
-    state: () => { const E = CPU.auto && CPU.eye && CPU.eye.v ? CPU.eye : null, v = E ? E.v : veh; return MAP_NAMES[S.map] + ', ' + (!G.started ? 'title' : G.menu ? 'menu' : RACE.on ? 'racing ' + (ORACE && ORACE.on ? (veh.time - ORACE.t0).toFixed(1) + ' s' : '') : 'driving') + ', ' + (CPU.auto ? 'watching ' : '') + (E ? carLabel(E.prof.c, E.prof.o) : S.car) + ' ' + Math.round(Math.abs(v.forwardSpeed) * MPH) + ' mph at ' + Math.round(v.px) + ',' + Math.round(v.pz) + ', view ' + cam.mode + ', ' + CPU.list.length + ' CPUs'; },
+    state: () => { const E = CPU.auto && CPU.eye && CPU.eye.v ? CPU.eye : null, v = E ? E.v : veh; return MAP_NAMES[S.map] + ', ' + (!G.started ? 'title' : G.menu ? 'menu' : RACE.on ? 'racing ' + (ORACE && ORACE.on ? (veh.time - ORACE.t0).toFixed(1) + ' s' : '') : 'driving') + ', ' + (CPU.auto ? 'watching ' : '') + (E ? carLabel(E.prof.c, E.prof.o) : carLabel(S.car, optOf())) + ' ' + Math.round(Math.abs(v.forwardSpeed) * MPH) + ' mph at ' + Math.round(v.px) + ',' + Math.round(v.pz) + ', ' + ['chase', 'far chase', 'cockpit'][cam.mode] + ' view, ' + (CPU.list.length + (CPU.auto ? 1 : 0)) + ' CPUs'; },
     info: () => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return ['Graphics ' + (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)), 'Settings: resolution ' + Math.round(S.resScale * 100) + '%, view ' + S.viewDist + ' m, trees ' + S.treeDensity + ', shadows ' + (!S.shadows ? 'off' : S.softShadows === false ? 'sharp' : 'soft') + ', bloom ' + S.bloom + ', AO ' + S.ao + ', detail ' + S.relief + ', scattering ' + S.sss, 'Race: ' + (S.cpu === 'off' || !S.cpu ? 'no CPUs' : (S.cpuWatch ? 'watching, ' : '') + S.cpu + (S.cpus || []).map((e) => ' | ' + (e.l || '') + ' ' + (e.c || 'same')).join('')) + (S.map === 'offroad' ? '; course ' + JSON.stringify(S.offCfg || {}) : ''), 'Car: ' + S.car + ' ' + (optOf() || '') + ', ' + (veh.transType || '')]; } });
   const perf = new HUDM.PerfTimers(); perf.rollout = S.rollout;
 
@@ -1824,7 +1824,8 @@
     if (car.setRider) car.setRider(veh.forwardSpeed, veh);
     if (car.setEngine) car.setEngine(veh, dt);           // (moving engine parts: the couch's turbo)
     if (car.setJet) { car.setJetSize(jetSize()); car.setJet(veh.jetN || 0, veh.jetAB || 0, veh.thrEff || 0, dt); }
-    const wheelDeg = S.cockpitWheel === 'real' ? veh.steerAngle * sp.steerRatio : (input.source === 'wheel' ? input.raw.steer * S.wheelDeg / 2 * Math.PI / 180 : veh.steerAngle / sp.maxSteer * S.wheelDeg / 2 * Math.PI / 180);
+    // (somebody else driving it: their hands on the wheel, not yours)
+    const wheelDeg = S.cockpitWheel === 'real' || CPU.auto ? veh.steerAngle * sp.steerRatio : (input.source === 'wheel' ? input.raw.steer * S.wheelDeg / 2 * Math.PI / 180 : veh.steerAngle / sp.maxSteer * S.wheelDeg / 2 * Math.PI / 180);
     car.steerWheel.rotation.z = -wheelDeg;
     car.setChute(veh.chuteOut, veh.chuteInfl || 0, veh.chuteT || 0);
     const night = world.preset === 'night';
@@ -3029,7 +3030,7 @@
   }
   // (what "Surprise me" picks from: any car, bike, kart or mower there is, but nothing insane - the giants, the tracked, the
   // tiny, the jets and the machines built for one straight line. Those you can still pick for them yourself)
-  const INSANE = ['unicycle', 'sandcrawler', 'tank', 'coach', 'busderby', 'firetruck', 'puller', 'dragster', 'bluebird', 'silverbullet', 'potty', 'rc'];
+  const INSANE = ['unicycle', 'sandcrawler', 'tank', 'coach', 'busderby', 'firetruck', 'puller', 'dragster', 'bluebird', 'silverbullet', 'potty', 'rc', 'golf'];
   const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => !INSANE.includes(k) && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
   // another course, the same cars: which surprise each of them got, and its colour, kept over the reload ('New cars' picks again)
   let KEEP = null; try { KEEP = JSON.parse(sessionStorage.getItem('hc_cars') || 'null'); sessionStorage.removeItem('hc_cars'); } catch (e) { KEEP = null; }
@@ -3630,9 +3631,9 @@
   const offPub = () => (ORACE.fin ? -Math.round(ORACE.fin * 100) : ORACE.on ? Math.max(0, Math.round(ORACE.dist)) : 0);
   const offCmp = (a, b) => ((a.p < 0) !== (b.p < 0) ? (a.p < 0 ? -1 : 1) : b.p - a.p);
   function offStandings() {
-    const me = { n: CPU.auto ? CPU.auto.n : S.netName, p: offPub(), me: true }, list = [me];
+    const me = { n: CPU.auto ? CPU.auto.n : S.netName, c: S.car, p: offPub(), me: true }, list = [me];
     const E = watched(); let sel = me;
-    for (const g of ONLINE.ghosts.values()) { const L = g.snaps[g.snaps.length - 1], e = { n: g.prof.n, p: L && L.length > 31 ? L[31] : 0 }; if (E && g.cpu === E) { sel = e; me.me = false; e.me = true; } list.push(e); }
+    for (const g of ONLINE.ghosts.values()) { const L = g.snaps[g.snaps.length - 1], e = { n: g.prof.n, c: g.prof.c, p: L && L.length > 31 ? L[31] : 0 }; if (E && g.cpu === E) { sel = e; me.me = false; e.me = true; } list.push(e); }
     list.sort(offCmp);
     return { list, place: list.indexOf(sel) + 1, sel };
   }
@@ -3734,9 +3735,9 @@
     // (everybody, always: up to 20 of them. More than that wouldn't fit, so then it's the first three and the ones round the car
     // you're with - but always 20 lines, whoever that is)
     const rows = list.length > 20 ? clamp(place - 9, 4, list.length - 16) : 0, skip = (k) => rows && k > 2 && (k + 1 < rows || k + 1 > rows + 16);
-    $('nbList').className = list.length > 12 ? 'many' : '';
+    $('nbList').className = (multi ? 'cars' : '') + (list.length > 12 ? ' many' : '');
     const html = multi
-      ? list.map((e, k) => (skip(k) ? '' : `<div class="${e.me ? 'me' : ''}"><span>${k + 1}. ${esc(e.n)}</span><span>${e.p < 0 ? lapFmt(-e.p / 100) : 'Lap ' + Math.min(raceLaps(), Math.floor(Math.max(0, e.p) / L) + 1)}</span></div>`)).join('')
+      ? list.map((e, k) => (skip(k) ? '' : `<div class="${e.me ? 'me' : ''}"><span>${k + 1}. ${esc(e.n)}</span><span class="car">${esc(carLabel(e.c))}</span><span>${e.p < 0 ? lapFmt(-e.p / 100) : 'Lap ' + Math.min(raceLaps(), Math.floor(Math.max(0, e.p) / L) + 1)}</span></div>`)).join('')
       : inRoom() ? '<div><span>Waiting for friends…</span></div>'
         : ORACE.laps.map((x, k) => `<div class="${x === best ? 'me' : ''}"><span>Lap ${k + 1}</span><span>${lapFmt(x)}</span></div>`).slice(-5).join('')
           + (pb ? `<div><span>Personal best</span><span>${lapFmt(pb.t)}</span></div>` : '');

@@ -40,6 +40,12 @@
   #nbList div span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #nbList div.me { color: #fff; font-weight: 700; }
   .row.cpuSet { margin-left: 22px; padding-left: 14px; border-left: 2px solid var(--red); }
+  /* (a race: who, in what, and how far round) */
+  #netBoard:has(#nbList.cars) { max-width: 400px; }
+  #nbList.cars { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; }
+  #nbList.cars div { display: contents; }
+  #nbList.cars span { padding: 1px 0; white-space: nowrap; }
+  #nbList.cars .car { overflow: hidden; text-overflow: ellipsis; max-width: 170px; opacity: 0.8; }
   #nbList.many { font-size: 11px; }
   #nbList.many div { padding: 0; line-height: 1.32; }
   #resetCd { position: absolute; left: 18px; bottom: 218px; width: 190px; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 9px 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -361,6 +367,6 @@
 <script src="src/post.js?v=3bf566bbdf"></script>
 <script src="src/fx.js?v=cd79880deb"></script>
 <script src="src/hud.js?v=26485cdea2"></script>
-<script src="src/game.js?v=6639d2870e"></script>
+<script src="src/game.js?v=1cb555902c"></script>
 </body>
 </html>
