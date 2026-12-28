@@ -6534,7 +6534,7 @@
     function setTransmission() {}
     function setTires(front, rear) {
       for (const w of wheels) {
-        const t = w.front ? front : rear, on = t === 'ccKnob' || t === 'rallyKnob' || t === 'offroad' || t === 'rcSlick';
+        const t = w.front ? front : rear, on = t === 'ccKnob' || t === 'rallyKnob' || t === 'rallyKnobW' || t === 'offroad' || t === 'rcSlick';
         for (const m of w.stock) m.visible = !on; for (const m of w.pkg) m.visible = on;
       }
     }

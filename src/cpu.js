@@ -19,8 +19,8 @@
     baby: { name: 'Baby', corner: 0.83, brake: 0.55, gas: 0.86, cap: 0.92, line: 0, rt: [0.55, 1.2], red: 0.11, warm: 0, strip: 0.83, slips: 3.7, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 0.9, once: 0, sulk: 0.28 },
     easy: { name: 'Easy', want: 0.3, edge: 1.05, corner: 0.96, brake: 0.72, gas: 1, cap: 1.04, line: 0.55, rt: [0.21, 0.44], red: 0.02, warm: 0.6, strip: 0.99, slips: 0.9, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
     medium: { name: 'Medium', want: 0.6, foul: 0.4, edge: 1.2, corner: 1.02, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
-    hard: { name: 'Hard', less: 0.9, want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
-    impossible: { name: 'Impossible', less: 0.9, want: 1, foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    hard: { name: 'Hard', path: 0.6, gear: 0.6, less: 0.9, want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
+    impossible: { name: 'Impossible', path: 1, gear: 0.75, less: 0.9, want: 1, foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
     god: { name: 'God', foul: 1, drift: 0.35, edge: 2.2, hold: 2, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.4, rt: [0.05, 0.12], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
@@ -75,6 +75,7 @@
     (T.lines || (T.lines = {}))[key] = best;       // (kept, for the next race on it)
     return best;
   }
+  const curveOf = (c, r) => { for (let i = 1; i < c.length; i++) if (r <= c[i][0]) { const [a, b] = [c[i - 1], c[i]]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0] || 1); } return c[c.length - 1][1]; };
   // (roughly how long a lap along a line bending like that takes, with 5 m/s^2 of cornering, 4 of brakes, 3 of go)
   function lapOf(T, k) {
     const n = T.n, ds = T.L / n, v = new Float64Array(n); let t = 0;
@@ -108,6 +109,44 @@
     if (lim > 0.05) for (let it = 0; it < 2; it++) { for (let i = 0; i < n; i++) { let t = 0; for (let k = -w; k <= w; k++) t += o[(i + k + n) % n]; q[i] = t / (2 * w + 1); } o.set(q); }
     return { o, k: bendOf(T, o) };
   }
+  // The quickest way round for one car (Hard and up). The racing line above is the same for everybody; how best to take a corner
+  // depends on what's driven: with power to spare it's worth going in deep and getting it straight for the way out, a slow one
+  // keeps its speed up. So: how fast this car would go all the way round - what it corners, brakes and pulls at, shared out the way
+  // tyres share it - and then the line moved a little here and there, in and out, thousands of times, and every change kept
+  // that makes the lap quicker.  q: { lat (one figure a point), brk, p: power over mass, top, af: more grip with speed }
+  function madeLine(T, lim, q, key) {
+    key = 'made|' + key; if (T.lines && T.lines[key]) return T.lines[key];
+    const n = T.n, ds = T.L / n, w = Math.max(1, Math.round(5 / ds)), o = Float64Array.from(racingLine(T, lim, 1).o), k = bendOf(T, o), d = new Float64Array(n), v = new Float64Array(n), nv = new Float64Array(n), W = (i) => (i % n + n) % n;
+    const X = (i) => T.x[i] - T.tz[i] * o[i], Z = (i) => T.z[i] + T.tx[i] * o[i];
+    const len = (i) => { const j = i + 1 === n ? 0 : i + 1; return Math.hypot(X(j) - X(i), Z(j) - Z(i)); };
+    const bend = (i) => { const a = W(i - w), b = W(i + w), xi = X(i), zi = Z(i), xa = X(a), za = Z(a), xb = X(b), zb = Z(b), ax = xi - xa, az = zi - za, bx = xb - xi, bz = zb - zi; return 2 * (ax * bz - az * bx) / Math.max(1e-6, Math.sqrt((ax * ax + az * az) * (bx * bx + bz * bz) * ((ax + bx) ** 2 + (az + bz) ** 2))); };
+    const most = (i) => { const c = Math.abs(k[i]) - q.af * q.lat[i]; return c > 1e-5 ? Math.min(q.top, Math.sqrt(q.lat[i] / c)) : q.top; };
+    // (from point a to point b, m of them: the corners, then back along the braking, then forward along the going. V: read past the ends of it)
+    const run = (V, a, m, ends) => {
+      for (let j = 0; j < m; j++) { const i = W(a + j); V[i] = most(i); }
+      const left = (i, s) => { const u = Math.min(1, s * Math.abs(k[i]) / (q.lat[i] * (1 + q.af * s))); return Math.sqrt(1 - u * u); };
+      let s = ends ? v[W(a + m)] ** 2 : V[W(a + m - 1)] ** 2;
+      for (let j = m - 1; j >= 0; j--) { const i = W(a + j); s = Math.min(V[i] * V[i], s + 2 * q.brk * left(i, s) * d[i]); V[i] = Math.sqrt(s); }
+      let p = W(a - 1); s = ends ? v[p] ** 2 : V[W(a)] ** 2;
+      for (let j = 0; j < m; j++) { const i = W(a + j); s = Math.min(V[i] * V[i], s + 2 * Math.min(q.p / Math.max(6, Math.sqrt(s)), 0.9 * q.brk * left(i, s)) * d[p]); V[i] = Math.sqrt(s); p = i; }
+    };
+    const all = () => { for (let i = 0; i < n; i++) d[i] = len(i); run(nv, 0, 2 * n, false); v.set(nv); };
+    all(); let r = 5; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, so = new Float64Array(n), sk = new Float64Array(n), sd = new Float64Array(n), far = Math.round(170 / ds);
+    for (const [wide, by, many] of [[60, 1.2, 0.3], [35, 0.8, 0.45], [22, 0.5, 0.45], [45, 0.4, 0.3]]) {
+      for (let it = Math.round(many * T.L); it > 0; it--) {
+        const c = Math.floor(rnd() * n), h = Math.min(n >> 2, Math.max(2, Math.round(wide * (0.7 + 0.6 * rnd()) / ds))), a = (rnd() * 2 - 1) * by, m0 = c - h - w - 1, mm = 2 * (h + w + 1) + 1, A = c - h - far, B = Math.min(n - 2, 2 * (h + far));
+        for (let j = -h; j <= h; j++) { const i = W(c + j); so[i] = o[i]; o[i] = clamp(o[i] + a * (0.5 + 0.5 * Math.cos(Math.PI * j / h)), -lim, lim); }
+        for (let j = 0; j < mm; j++) { const i = W(m0 + j); sk[i] = k[i]; sd[i] = d[i]; k[i] = bend(i); d[i] = len(i); }
+        run(nv, A, B, true); let gain = 0; for (let j = 0; j < B; j++) { const i = W(A + j); gain += (j >= far - w - 1 && j <= far + 2 * h + w + 1 ? sd[i] || d[i] : d[i]) / v[i] - d[i] / nv[i]; }
+        // (not if it'd have to be going slower before or after than it is: that'd cost more further on)
+        if (gain > 1e-5 && nv[W(A)] > v[W(A)] - 0.02 && nv[W(A + B - 1)] > v[W(A + B - 1)] - 0.02) for (let j = 0; j < B; j++) { const i = W(A + j); v[i] = nv[i]; }
+        else { for (let j = -h; j <= h; j++) { const i = W(c + j); o[i] = so[i]; } for (let j = 0; j < mm; j++) { const i = W(m0 + j); k[i] = sk[i]; d[i] = sd[i]; } }
+      }
+      all();
+    }
+    let t = 0; for (let i = 0; i < n; i++) t += d[i] / v[i]; const L = { o, k: bendOf(T, o), t, v }; (T.lines || (T.lines = {}))[key] = L; return L;
+  }
+
   // what a car can really do on a surface, tried out on a flat pad of it: the hardest it corners (short of leaning right
   // over) and the hardest it stops, m/s^2. Kept, so the same car isn't tried twice
   const tried = new Map(), TIP = 0.72;
@@ -184,7 +223,18 @@
       if (this.T) this.survey();
       if (this.sf) for (const k of new Set(this.sf)) this.limits(k);         // (tried out now, not in the middle of a race)
       if (this.ways.length) { this.limits(2); this.limits(3); }
+      this.paved = !!this.T && this.T.biome === 'road';
+      if (this.lv.path && this.paved && !this.fills && this.o.Vehicle) this.ownLine();       // (only on asphalt: on dirt they slide wide of a line that fine, and it's no quicker)
       this.clear();
+    }
+    // the line for what it's driving (madeLine). path: how much of it it finds, 0 to 1
+    ownLine() {
+      const T = this.T, v = this.v, s = v.spec, lim = Math.max(0, T.W / 2 - this.hw - 0.8); if (lim < 0.4) return;
+      let hp = 0; if (s.torqueCurve) for (const [r] of s.torqueCurve) if (r <= (s.limiterRpm || 7000)) hp = Math.max(hp, curveOf(s.torqueCurve, r) * r); const p = clamp(s.jet ? 25 * s.jet.thrust * (s.torqueScale || 1) * v.edge / s.mass : hp * 1.3558 * 0.10472 * 0.8 * (s.torqueScale || 1) * v.edge / s.mass || 150, 20, 700);
+      const L = {}, near = (x, by) => Math.max(by, Math.round(x / by) * by); let brk = 0; for (const f of this.sf) { if (!L[f]) { const m = this.limits(f); L[f] = near(m.lat, 0.5); } } brk = near(this.limits(this.sf[0]).brk, 1);
+      const af = !this.o.Vehicle ? 0 : 0.8 * 0.5 * (s.rho || 1.2) * ((s.ClA || 0) + (s.wings || []).reduce((t, w) => t + w.ClA, 0)) / (s.mass * G), P = near(p, 20), room = near(lim, 0.1), a = Math.max(0, Math.round(af * 1e5) / 1e5);
+      const M = madeLine(T, Math.min(room, lim + 0.05), { lat: Float64Array.from(this.sf, (f) => L[f]), brk, p: P, top: clamp(Math.cbrt(2 * p * s.mass / 1.2 / Math.max(0.3, s.CdA || 0.8)), 20, 100), af: a }, [room, brk, P, a, JSON.stringify(L)].join('|')), h = this.lv.path, o0 = this.line.o;
+      const o = M.o.map((x, i) => o0[i] + (x - o0[i]) * h); this.line = this.line0 = h === 1 ? M : { o, k: bendOf(T, o) }; this.survey();
     }
     survey() {
       // (the ground all the way round: what it is at each point of its line, and how rough - whoops and lips, where the tyres
@@ -873,6 +923,7 @@
       // (acc: what flat out does to its speed, m/s2 - the ones with far more power than they weigh are there in a blink, and flat
       // out, then off it, then flat out again only rocks them back and forth: those squeeze it on, by how far there is to go)
       if (!air && spd > 2 && dt > 0) { if (this.thr > 0.3) this.acc += (clamp((spd - this.spd0) / dt / this.thr, 0, 30) - this.acc) * Math.min(1, dt * 3); } this.spd0 = spd;
+      v.keen = this.paved && !this.done ? lv.gear || 0 : 0;
       let thr = uni ? clamp(0.25 + e * 0.5, 0, gas) : this.go1 ? gas * clamp(0.15 + (e + 0.3) / (this.acc * 0.5), 0.15, 1) : 0.1, brk = e < -0.8 ? Math.min(uni ? 1 : 0.35 + 0.65 * lv.brake, (-e - 0.4) * 0.2) : 0;
       // (no traction control: it feels the driven tyres go and eases off)
       if ((v.spec.noTC || v.tcMode === 3) && this.sf[this.me.i] !== 4 && !(this.noTc > 0)) {

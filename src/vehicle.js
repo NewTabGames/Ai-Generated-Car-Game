@@ -572,6 +572,9 @@
     t.looseKy = (t.looseKy || [1, 1, 1, 1, 1, 1]).slice(0, 6).concat([ky]);
     t.crr = (t.crr || [1, 1, 1, 1, 1, 1]).slice(0, 6).concat([cr]);
   }
+  // (Group B's back tyres, gravel and mud: 58 % of the car and most of 530 hp are on them, so they're wider than the fronts, as
+  // the real ones were - on the same size all round it hung its tail out at every touch of the gas)
+  for (const [k, from, nm, w] of [['rallyGW', 'rallyG', '225/55R15 gravel rally', 0.225], ['rallyKnobW', 'rallyKnob', '235/60R15 rally mud tyre', 0.235]]) { const t = TIRES[k] = Object.assign({}, TIRES[from], { name: nm, width: w }); for (const q of ['muX', 'muY', 'loose']) t[q] *= 1.15; }
   // Drag wheels, for anything with wheels: slicks in the vehicle's own size, made from the tyre they replace ('street' gives
   // 'street~R' and 'street~F'). A soft compound and a fat footprint at the back: ~40 % more bite off the line (less on top of
   // a tyre that's a drag tyre already), ~10 % more round a corner at both ends, so it keeps the balance it had. They want
@@ -609,7 +612,7 @@
     if (car === 'buggy') return kind === 'knobby' ? { front: 'buggyKnobF', rear: 'buggyKnobR' } : { front: 'buggyRib', rear: 'buggyPaddle' };
     if (car === 'kart') return { front: 'kartKnobF', rear: 'kartKnobR' };
     if (car === 'mower') return { front: 'mowerBarF', rear: 'mowerBarR' };
-    if (car === 'rally') return { front: 'rallyKnob', rear: 'rallyKnob' };
+    if (car === 'rally') return { front: 'rallyKnob', rear: cls === 'gb' ? 'rallyKnobW' : 'rallyKnob' };
     if (car === 'tank') return { front: 'trackGrouser', rear: 'trackGrouser' };
     if (car === 'bike') return { front: 'ccKnob', rear: 'ccKnob' };
     if (car === 'atv') return kind === 'knobby' ? { front: 'atvKnobF', rear: 'atvKnobR' } : { front: 'atvRib', rear: 'atvPaddle' };
@@ -2204,9 +2207,9 @@
             // M-mode protections: downshift before lugging below 1100 rpm
             if (turbineRpm < 1000 && this.gear > 1 && this.shiftTimer <= 0) this._beginShift(this.gear - 1);
           } else if (this.shiftTimer <= 0 && this.shiftCooldown <= 0) {
-            const t = clamp(inp.throttle, 0, 1);
-            const kick = t > 0.97 && this.kickArm;
-            if (t > 0.97) this.kickArm = false;
+            const t = clamp(Math.max(inp.throttle, this.keen || 0), 0, 1);       // (keen: driven like a race car - it stays down in the gears off the gas and on the brakes, ready to go)
+            const kick = inp.throttle > 0.97 && this.kickArm;
+            if (inp.throttle > 0.97) this.kickArm = false;
             const shiftAt = s.shiftRpm || s.limiterRpm;
             // light-throttle shift points sit off the engine's idle: a race motor idling at 1,150 (Drag Pak) can't lug
             // along in top at 1,000 rpm like a street V8 - it was coasting in 3rd down to ~23 mph, dragged below idle
@@ -4240,7 +4243,8 @@
       autoRatios: [2.3, 1.7, 1.33, 1.1, 0.93], autoRev: 2.3, autoFinal: 4.89,
       launchRpm: 5500,
       dragClutch: { rpm0: 2800, rpm1: 5000, kc: 0, base: [[0, 1000]], muSlip: 0.15, slipRef: 150, rev: 500 },
-      awdFront: 0.45, fwd: false, lsdPreload: 160, lsdPreloadF: 100, centerPreload: 500, lsdRamp: 0.45,
+      // (the centre diff plated as tight as the Rally2's: loose, the handbrake locked the back wheels alone and spun it)
+      awdFront: 0.45, fwd: false, lsdPreload: 160, lsdPreloadF: 100, centerPreload: 2500, lsdRamp: 0.45, rearTire: 'rallyGW',
       CdA: 0.82, ClA: 0.45, bodyHalfW: 0.93, bodyFront: -1.95, bodyRear: 1.95,
     } },
   }, 'r4', 'Rally4');

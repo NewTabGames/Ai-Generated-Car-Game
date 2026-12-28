@@ -257,7 +257,7 @@
           let x = dx * ch - dz * shh, y = dx * shh + dz * ch;
           const d = Math.hypot(x, y), lim = c - 16;
           if (d > lim) { x *= lim / d; y *= lim / d; }
-          g.fillStyle = p.lead ? '#ffc02e' : '#3aa0ff'; g.strokeStyle = p.lead ? '#201500' : '#fff'; g.lineWidth = 3;
+          g.fillStyle = p.lead ? '#ffc02e' : p.ghost ? 'rgba(170,225,255,0.6)' : '#3aa0ff'; g.strokeStyle = p.lead ? '#201500' : '#fff'; g.lineWidth = 3;
           g.beginPath(); g.arc(c + x, c + y, (d > lim ? 8 : 11) + (p.lead ? 2 : 0), 0, 7); g.fill(); g.stroke();
         }
       }

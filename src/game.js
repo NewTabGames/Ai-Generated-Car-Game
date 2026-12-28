@@ -1891,7 +1891,8 @@
     scene.traverse((o) => { if (o.isMesh && !o.visible && o.material && o.material.isShaderMaterial) { o.visible = true; on.push(o); } });
     cam.mode = 2; cam.init = false; car.setInteriorVisible(true, true); updateCamera(1 / 60); scene.updateMatrixWorld();
     for (const m of car.mirrors) drawMirror(m);
-    warmGhosts(true);
+    ghostReady(); if (GH.car) { GH.car.root.visible = true; GH.car.root.position.copy(car.root.position); GH.car.root.traverse((o) => { o.frustumCulled = false; }); }
+    warmGhosts(true); if (GH.car) { GH.car.root.visible = false; GH.car.root.traverse((o) => { o.frustumCulled = true; }); }
     cam.mode = mode; cam.init = false; camera.near = near; camera.fov = fov; camera.updateProjectionMatrix(); car.setInteriorVisible(true, false); on.forEach((o) => { o.visible = false; });
   }
   // the others' cars drawn once, every part of them, wherever they are: what the graphics card has to make ready for a car it
@@ -2130,6 +2131,7 @@
     if (PULLER && veh.wheelieBarLoad > 500) chips.push({ html: 'ON THE BAR', cls: 'alert' });
     if (veh.chuteOut) chips.push({ html: DRAGSTER ? 'CHUTES' : 'CHUTE', cls: 'warn' });
     if (veh.nosActive) chips.push({ html: 'NITROUS', cls: 'alert' });
+    if (GH.play && GH.gap !== null) chips.push({ html: 'GHOST <b style="color:' + (GH.gap <= 0 ? '#6fe08a' : '#ff8a80') + '">' + (GH.gap <= 0 ? '-' : '+') + Math.abs(GH.gap).toFixed(2) + '</b>' });
     if (veh.draft < 0.93) chips.push({ html: 'SLIPSTREAM <b>-' + Math.round((1 - veh.draft) * 100) + '%</b> drag', cls: 'warn' });
     if (!veh.running && !veh.cranking) chips.push({ html: veh.stalled ? 'STALLED — press I' : 'ENGINE OFF — press I', cls: 'alert' });
     if (veh.inWater > 0.3) chips.push({ html: 'IN THE LAKE — Backspace to reset', cls: 'alert' });
@@ -2281,8 +2283,8 @@
   function trackLap() {
     const T = W.track, q = LAP.q || (LAP.q = {});
     W.trackQuery(veh.px, veh.pz, q);
-    if (q.i < 0 || q.d > T.W / 2 + 8) { LAP.prevS = null; return; }       // (off in the scenery)
-    const s = q.s, L = T.L;
+    if (q.i < 0 || q.d > T.W / 2 + 8) { LAP.prevS = null; LAP.s = null; return; }       // (off in the scenery)
+    const s = q.s, L = T.L; LAP.s = LAP.cp ? s : s > 0.8 * L ? s - L : s;
     if (s > 0.3 * L && s < 0.45 * L && !LAP.cp) LAP.cp = 1;
     if (s > 0.6 * L && s < 0.75 * L && LAP.cp === 1) LAP.cp = 2;
     if (LAP.prevS !== null && LAP.prevS > L - 40 && s < 40 && veh.vx * q.tx + veh.vz * q.tz > 0) {
@@ -2291,10 +2293,10 @@
         const t = now - LAP.t0; LAP.n++; LAP.last = t;
         S.lapBest = S.lapBest || {}; const B = S.lapBest[S.map] = S.lapBest[S.map] || {};
         const best = B[TKEY], pb = !best || t < best;
-        if (pb) { B[TKEY] = t; saveS(); }
-        hud.toast(`Lap ${LAP.n}: ${lapFmt(t)}${pb ? (best ? ' · NEW BEST' : '') : ' · best ' + lapFmt(best)}`, 3);
+        if (pb) { B[TKEY] = t; saveS(); } ghostEnd(t);
+        hud.toast(`Lap ${LAP.n}: ${lapFmt(t)}${pb ? (best ? ' · NEW BEST' : '') : ' · best ' + lapFmt(best)}${GH.msg ? ' · ' + GH.msg : ''}`, 3);
       } else if (!LAP.armed) hud.toast('Lap timing on - go!', 1.6);
-      LAP.armed = true; LAP.cp = 0; LAP.t0 = now;
+      LAP.armed = true; LAP.cp = 0; LAP.t0 = now; ghostStart('f');
     }
     LAP.prevS = s;
   }
@@ -2310,10 +2312,10 @@
         const t = now - LAP.t0; LAP.n++; LAP.last = t;
         S.mowBest = S.mowBest || {};
         const best = S.mowBest[TKEY], pb = !best || t < best;
-        if (pb) { S.mowBest[TKEY] = t; saveS(); }
-        hud.toast(`Lap ${LAP.n}: ${t.toFixed(2)} s${pb ? (best ? ' · NEW BEST' : '') : ' · best ' + best.toFixed(2)}`, 3);
+        if (pb) { S.mowBest[TKEY] = t; saveS(); } ghostEnd(t);
+        hud.toast(`Lap ${LAP.n}: ${t.toFixed(2)} s${pb ? (best ? ' · NEW BEST' : '') : ' · best ' + best.toFixed(2)}${GH.msg ? ' · ' + GH.msg : ''}`, 3);
       } else if (!LAP.armed) hud.toast('Lap timing on - go!', 1.6);
-      LAP.armed = true; LAP.far = false; LAP.t0 = now;
+      LAP.armed = true; LAP.far = false; LAP.t0 = now; ghostStart('f');
     }
     LAP.prevZ = z;
   }
@@ -3105,7 +3107,7 @@
   function autoOff() {
     if (!CPU.auto) return;
     if (seatTyres && !SEAT) { seatTyres = null; applyVehicleSettings(); }
-    eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = veh.edgeR = 1; veh.low = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
+    eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = veh.edgeR = 1; veh.low = veh.keen = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
     if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); car.setTransmission(S.trans); }
   }
   function cpuGone() {
@@ -3769,10 +3771,10 @@
   const offSeed = () => 1 + Math.floor(Math.random() * 2147483000);
   function offReset() {
     Object.assign(ORACE, { on: false, t0: 0, dist: 0, debt: 0, prevS: null, lap: 0, lapT0: 0, laps: [], fin: 0, finT: 0, wrongT: 0, place: 0, out: 0, outT: 0, shown: false, eRound: 0, eSeq: 0, bad: new Set() });
-    $('raceRes').classList.add('hidden');
+    $('raceRes').classList.add('hidden'); ghostStop();
     if (world.stakes) world.stakes.reset();          // (the stakes knocked down last time, back up)
   }
-  function offGo() { offReset(); ORACE.on = true; ORACE.t0 = veh.time; ORACE.lapT0 = veh.time; }
+  function offGo() { offReset(); ORACE.on = true; ORACE.t0 = veh.time; ORACE.lapT0 = veh.time; ghostStart('s'); }
   // (what goes out with the car: metres covered racing, minus the finishing time in hundredths once finished)
   const offPub = () => (ORACE.fin ? -Math.round(ORACE.fin * 100) : ORACE.on ? Math.max(0, Math.round(ORACE.dist)) : 0);
   const offCmp = (a, b) => (a.out || b.out ? (a.out && b.out ? b.out - a.out : a.out ? 1 : -1) : (a.p < 0) !== (b.p < 0) ? (a.p < 0 ? -1 : 1) : b.p - a.p);
@@ -3796,9 +3798,9 @@
       }
       ORACE.wrongT = veh.vx * RACE.tx + veh.vz * RACE.tz < -2 ? ORACE.wrongT + dt : 0;
       while (!ORACE.fin && ORACE.dist >= (ORACE.lap + 1) * L) {
-        const t = veh.time - ORACE.lapT0; ORACE.laps.push(t); ORACE.lap++; ORACE.lapT0 = veh.time;
+        const t = veh.time - ORACE.lapT0; ORACE.laps.push(t); ORACE.lap++; ORACE.lapT0 = veh.time; ghostEnd(t); if (ORACE.lap < raceLaps()) ghostStart('f');
         if (ORACE.lap >= raceLaps()) offFinish();
-        else { const b = Math.min(...ORACE.laps); hud.toast(`Lap ${ORACE.lap}: ${lapFmt(t)}${ORACE.lap > 1 && t <= b ? ' · fastest yet' : ''} - lap ${ORACE.lap + 1} of ${raceLaps()}`, 3); }
+        else { const b = Math.min(...ORACE.laps); hud.toast(`Lap ${ORACE.lap}: ${lapFmt(t)}${ORACE.lap > 1 && t <= b ? ' · fastest yet' : ''}${GH.msg ? ' · ' + GH.msg : ''} - lap ${ORACE.lap + 1} of ${raceLaps()}`, 3); }
       }
     }
     RACE.pts = offPub();
@@ -3823,7 +3825,7 @@
     const d = prev ? ORACE.fin - prev.t : 0;
     $('raceRes').querySelector('h2').innerHTML = CPU.g ? cpuVerdict()[0] : UNIMODE ? 'UNICYCLE <span>RACE</span>' : S.map === 'road' ? 'ROAD <span>RACE</span>' : 'OFFROAD <span>RACE</span>';
     raceBox(`${CPU.g ? `<div class="rrSub ${cpuVerdict()[2] ? 'pb' : ''}">${cpuVerdict()[1]}</div>` : ''}${CPU.list.length > 1 ? cpuTable() : ''}<div class="rrTime">${lapFmt(ORACE.fin)}</div>
-      ${elimOn() ? '' : `<div class="rrSub ${isPB ? 'pb' : ''}">${isPB ? (prev ? 'New personal best · was ' + lapFmt(prev.t) : 'Your first time round this course') : 'Personal best ' + lapFmt(prev.t) + ' · ' + (d >= 0 ? '+' : '') + d.toFixed(2)}</div>`}
+      ${elimOn() ? '' : `<div class="rrSub ${isPB ? 'pb' : ''}">${isPB ? (prev ? 'New personal best · was ' + lapFmt(prev.t) : 'Your first time round this course') : 'Personal best ' + lapFmt(prev.t) + ' · ' + (d >= 0 ? '+' : '') + d.toFixed(2)}</div>`}${GH.msg ? `<div class="rrSub">${raceLaps() > 1 ? 'Last lap: ' : ''}${GH.msg}</div>` : ''}
       <div class="rrLaps">${ORACE.laps.map((t, k) => `<div class="${t === best ? 'best' : ''}"><span>Lap ${k + 1}</span><span>${lapFmt(t)}</span></div>`).join('')}</div>
       <div class="rrMeta">${esc(courseText())} × ${raceLaps()} · ${esc(carLabel(S.car, optOf()))}${OFFMODE ? `<br>Course code <b>${OFF_CODE}</b> - share it to race the same course` : ''}</div>`, raceNext());
   }
@@ -3889,6 +3891,43 @@
         : ORACE.laps.map((x, k) => `<div class="${x === best ? 'me' : ''}"><span>Lap ${k + 1}</span><span>${lapFmt(x)}</span></div>`).slice(-5).join('')
           + (pb ? `<div><span>Personal best</span><span>${lapFmt(pb.t)}</span></div>` : '');
     if (html !== RACE.boardHtml) { RACE.boardHtml = html; $('nbList').innerHTML = html; }
+  }
+
+  // ---- your ghost (ghost.js): your best lap of the course, driven again beside you by a see-through car, when you've got it to
+  // yourself. Two of them for every course: the lap from the grid and one with a run at it, so it's always like for like. Your laps
+  // against the CPUs count as well. In this car if you've been round in it; if not, your quickest in anything
+  const GH = { box: new window.HCGhost.Store(localStorage), rec: null, play: null, kind: '', t0: 0, car: null, key: '', shown: false, gap: null, o: {}, spin: 0 };
+  const ghostCourse = () => (OFFMODE ? GM.code(Object.assign({}, GM.cfg(), { laps: 1 })) : S.map), ghostOn = () => S.ghost !== false && !inRoom() && !cpuOn();
+  const ghostKey = (e) => [e.c, e.o, e.tf, e.tr].join('|'), ghostMe = () => ({ c: S.car, o: optOf() || '', p: S.paint, tf: tireF(), tr: tireR() });
+  function ghostStop() { GH.rec = GH.play = null; GH.shown = false; GH.gap = null; if (GH.car) GH.car.root.visible = false; }
+  function ghostStart(kind) {
+    ghostStop(); if (CPU.auto || inRoom()) return;
+    GH.rec = new window.HCGhost.Rec(); GH.kind = kind; GH.t0 = veh.time; const e = ghostOn() && GH.box.best(ghostCourse(), kind, TKEY); if (!e) return;
+    try { ghostBody(e); GH.play = new window.HCGhost.Play(e); GH.lap = e.t; } catch (x) { console.warn('ghost', x); GH.play = null; }
+  }
+  // (the see-through car: made of your own when it's the same one. While it's loading, so it's there when the lap starts)
+  function ghostBody(e) {
+    const k = ghostKey(e); if (GH.car && GH.key === k) return; if (GH.car) { scene.remove(GH.car.root); GH.car.dispose(); GH.car = null; }
+    let m = car, made = null; if (k !== ghostKey(ghostMe()) || cam.mode === 2 && G.loadDone) { const def = defOf(e.c, e.o), gv = new VEH.Vehicle({ C: W.C, ground: W.ground, collidersNear() {} }, Object.assign({}, def.spec)); gv.setTires(TIRE_OK(e.tf) || gv.spec.frontTire, TIRE_OK(e.tr) || gv.spec.rearTire); m = made = buildModel(e.c, def, gv.spec, e.p); m.setTires(TIRE_OK(e.tf) || gv.spec.frontTire, TIRE_OK(e.tr) || gv.spec.rearTire); }
+    if (m.setInteriorVisible) m.setInteriorVisible(true, false); GH.car = window.HCGhost.body(THREE, m); GH.key = k; GH.wr = [0, 1, 2, 3].map((i) => (veh.wheels[i] || veh.wheels[0]).radius); scene.add(GH.car.root); if (made) disposeTree(made.root);
+  }
+  function ghostReady() { if (!ghostOn() || !COURSE) return; try { ghostBody(GH.box.best(ghostCourse(), OFFMODE ? 's' : 'f', TKEY) || ghostMe()); } catch (x) { console.warn('ghost', x); } }
+  const ghostDist = () => (lapRace() ? ORACE.dist - ORACE.lap * CRS_T.L : MOWTRACK ? null : LAP.s);
+  function ghostTick() {
+    if (!GH.rec || G.paused) return; const t = veh.time - GH.t0, d = ghostDist();
+    GH.rec.add(t, car.root.position, car.root.quaternion, car.wheels[0] ? car.wheels[0].corner.rotation.y : 0, d === null || d === undefined ? 0 : d);
+    if (t > 900) { ghostStop(); return; }         // (wandered off: that's no lap)
+    if (!GH.play || !GH.car) return; const o = GH.o, r = GH.car.root; GH.shown = GH.play.at(t, o); r.visible = GH.shown; { const at = d === null || d === undefined ? null : GH.play.when(d); GH.gap = at === null ? null : t - at; }        // (it's home already: the gap still counts)
+    if (!GH.shown) return;
+    r.position.set(o.x, o.y, o.z); r.quaternion.set(o.qx, o.qy, o.qz, o.qw); const near = Math.hypot(o.x - car.root.position.x, o.z - car.root.position.z);
+    GH.car.fade(clamp((near - 2) / 6, cam.mode === 2 ? 0 : 0.12, 1)); r.visible = near > 2 || cam.mode !== 2;           // (nearly gone where it's on top of you)
+    const dt = Math.max(0, t - (GH.lt || 0)); GH.lt = t; GH.spin += o.v * Math.min(dt, 0.1);
+    GH.car.wheels.forEach((w, i) => { if (!w) return; if (i < 2) w.corner.rotation.y = o.steer; const q = (GH.spin / GH.wr[i]) % (Math.PI * 2); w.spin.rotation.x = w.left ? q : -q; });
+  }
+  function ghostEnd(t) {
+    const R = GH.rec, kind = GH.kind; GH.msg = ''; if (!R || CPU.auto) return; const own = GH.box.own(ghostCourse(), kind, TKEY), ran = !!GH.play, by = GH.lap - t; ghostStop(); if (ran) GH.msg = by >= 0 ? `${by.toFixed(2)} s ahead of your ghost` : `${(-by).toFixed(2)} s behind your ghost`;
+    if ((own && own.t <= t) || R.n < 30) return;
+    const e = Object.assign(window.HCGhost.pack(R), ghostMe(), { t: Math.round(t * 1000) / 1000, d: Date.now() }); GH.box.put(ghostCourse(), kind, TKEY, e); setTimeout(() => GH.box.save(), 600);
   }
 
   // ---- Game modes: Offroad Racing's settings - the Modes tab, and the title's Game modes. Changes are a draft till you
@@ -4302,6 +4341,7 @@
       add(row('Course code', (now ? (P.cfg ? 'Picked: ' : 'Loaded: ') + '<b class="modecode">' + now + '</b>' + (pb && !P.cfg ? ' · your best ' + lapFmt(pb.t) : '') + ' · ' : '') + 'type a friend\'s to race the very same course', w));
     } else if (P.who === 'cpu' && !/drag/.test(k)) { if (!koRace) add(row('Laps', '', seg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], P.laps, (v) => { P.laps = v; }))); }
     else if (P.who === 'friends' && ['rally', 'rallywind', 'mowtrack', 'mowwind'].includes(k)) add(el('<div class="note">Everyone waits on the grid until the host starts the race. Points for ground covered on the road, with a streak for staying on it; hitting a bale costs ' + HAY_PTS + '.</div>'));
+    if (P.who === 'solo' && (gm || ['rally', 'rallywind', 'mowtrack', 'mowwind'].includes(k))) { const has = k === S.map && GH.box.best(ghostCourse(), 'f', TKEY) || (k === S.map && OFFMODE && GH.box.best(ghostCourse(), 's', TKEY)); add(row('Ghost car', 'Race your own best lap: a see-through car drives it again beside you' + (has ? ' · yours here ' + lapFmt(has.t) + (has.c === S.car ? '' : ' in the ' + carLabel(has.c, has.o)) : k === S.map && COURSE ? ' · none here yet: drive a lap' : ''), seg([[true, 'On'], [false, 'Off']], S.ghost !== false, (v) => { S.ghost = v; if (!v) { const r = GH.rec; ghostStop(); GH.rec = r; } }))); }
     if (/drag/.test(k)) add(row('Christmas tree', 'Pro: all ambers, green 0.4 s later · Sportsman: ambers 0.5 s apart', seg([['pro', 'Pro .400'], ['sportsman', 'Sportsman .500']], S.tree, (v) => { S.tree = v; })));
     if (box.children.length) put(box);
   }
@@ -4391,7 +4431,7 @@
       if (v) { audio.event('impact', clamp(v / 60, 0.08, 0.3)); input.rumble(0.25, 0.15, 60); }
       world.stakes.update(dt);
     }
-    LOG.lap('car model'); onlineTick(dt); LOG.lap('other cars');
+    ghostTick(); LOG.lap('car model'); onlineTick(dt); if (GH.shown && !hud.mmPlayers) hud.mmPlayers = [{ x: GH.o.x, z: GH.o.z, ghost: true }]; LOG.lap('other cars');
     if (G.started) updateCamera(dt); else attractCamera(G.time);
     ghostCull(); LOG.lap('camera');
     worldT -= dt;
