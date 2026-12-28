@@ -130,6 +130,24 @@ BMX on one wheel: a new BMX-style track is generated for every race - its own wi
 - **The race:** eight to a row behind the gate; it drops at GO. The board shows your time, lap and laps; Backspace puts you back on the track. **Air assist** (on by default) keeps the unicycle level in the air for the landing - turn it off to fly it yourself. Results and personal bests work as for Offroad Racing.
 - **Track codes** (e.g. `UNI-JSS2M1SW-39U` - the unicycle, size, length, laps, jumps, rhythm, berms, turns and seed) are on the results and in the Play tab; the Play tab takes any kind of code.
 
+### Championship
+
+Esc → Play → Against the CPU → **Championship**: a season of 2 to 12 races against the same CPUs, with points for each. Drive it, or just watch.
+
+- **Completely random:** *Randomize everything* picks how many races, where, what kind, the points and everyone's car.
+- **Or your own:** each race's course (street or prepped road course, forest, desert, mountain, dunes, mud bog, the rally stages, the mower tracks), race or elimination, laps, length and corners - or *Surprise me* for any of it. No course comes up twice till they've all been used.
+- **Points:** Classic (25-18-15-12-10-8-6-4-2-1), Everyone scores, or Top 3 only. Level on points: more wins, then more second places, and so on.
+- **The CPUs' cars:** the same all season, or a new one for every race. They keep their color either way.
+- After each race: the results, the table, and **Next**. It's saved, so you can leave it, race something else and carry on another day.
+
+### Elimination
+
+Esc → Play → Against the CPU → **Elimination**, on any course: whoever's last at the end of each lap is out and off the course, till one car's left.
+
+- **Knocked out each lap:** 1, 2, 3 or 5. **Warm-up:** none, 1 or 2 laps before the first one goes. The number of laps follows from how many cars there are.
+- The board shows who's about to go in red. A CPU in danger tries harder.
+- Knocked out yourself? Stay and **watch the rest**, or start again. There are no personal bests in these: they're as long as they take.
+
 ### Race the CPU
 
 An opponent to race offline: on the rally stages, the mower tracks, a generated road course, offroad course or BMX track, or side by side down either drag strip.
@@ -138,6 +156,8 @@ An opponent to race offline: on the rally stages, the mower tracks, a generated 
 - **Settings** on a CPU's row: everything the Car and Tune tabs have - version, color, tyres, the presets, engine, drivetrain, traction control, handling and gravity - for that one CPU only. A CPU you add has the last one's level and car, but none of its settings.
 - **The Sandcrawler** fills the road and holds the middle of it: the others drive under it, between its tracks (monster trucks and coaches fit too).
 - **They play dirty:** from Medium up, on you and on each other: whoever's in reach may be blocked, or spun out with a PIT manoeuvre - a 40% chance each time for Medium, 65% for Hard, 80% for Impossible, and God always tries. They race each other for the win too: with somebody just ahead they find a bit more, brake later and dive up the inside, and near the flag they go flat out.
+- **Slipstream:** right behind another car there's up to about 40% less drag (more behind a big one), fading to nothing some 65 m back - yours too, with a SLIPSTREAM chip on the HUD. The CPUs tuck in behind on the straights and pull out once they've got a run.
+- **Passing:** every CPU has good and bad spells through the race, the ones behind a few more good ones. With somebody on its bumper for long it brakes too early or runs wide, and side by side into a corner the one on the outside gives way.
 - **Jumps:** four-wheel drives, bikes and long-travel trucks take them flat out, heavy rear-drive cars harder than they used to. In the air they keep the car level and point the front wheels where they want to go, so it pulls straight as it lands.
 - **They drive like people:** each has habits of its own (how late it brakes, how much it trusts a corner, its line) and good and bad moments. Hard and up drift through corners, with a bit more grip and power while they're sideways.
 - **One reset every 30 s**, for them and for you. On its roof is free, and so is being stranded: thrown miles off the course, or past its edge for 8 s with no way back. If the one you're watching gets a free one, it says so. A CPU that gets no further round for 6.5 s takes its reset, and one hung up on its belly takes it after about a second.
@@ -245,6 +265,7 @@ Supports standard controllers (Xbox, PlayStation) and PC racing wheels (PXN, Log
 │   ├── input.js            # Keyboard, gamepad, and steering wheel input handling
 │   ├── batch.js            # Merges the other cars' fixed parts into far fewer draw calls
 │   ├── cpu.js              # The CPU drivers: racing line, driving, mistakes, the drag strip
+│   ├── cup.js              # Championship and elimination: the season's courses, points, who's out and when
 │   ├── logger.js           # The game log (F8): errors, stutters and what caused them, frame rate
 │   ├── jetfire.js          # The jet engines' flames (a ray-marched plume with shock diamonds)
 │   ├── hollow.js           # Hollow metal (exhaust tips, pipes) drawn inside as well, dark and sooty
@@ -304,6 +325,9 @@ node test/sandcrawler-test.js       # the Sandcrawler: loads, 0-30 km/h and top 
 node test/cpu-race-test.js          # whole CPU races: each problem car's lap, a field of the same car staying together, past the Sandcrawler, God in the pack, going round the others and winning
 node test/pops-test.js
 node test/offroad-course-test.js    # Offroad Racing: every terrain / length / corners - generation time, length, grades, jumps, surfaces, codes
+node test/cup-test.js               # Championship and elimination: who goes out and when, points, ties, the season's courses
+node test/cpu-knockout-test.js      # whole elimination races with and without a God; the Couch Car and Blue Bird round road courses (PART=k/n)
+node test/slipstream-test.js        # the slipstream: how much drag is left, where, and what it's worth
 node test/road-course-test.js       # Road Course: every length / corners / hills - generation time, length, tightest corner, the start straight, grades, surfaces, codes
 node test/offroad-drive-test.js     # Offroad Racing: a driver bot takes the trophy truck round a lap of each terrain (CARS, BIOMES, LEN, SEED)
 node test/unirace-track-test.js     # Unicycle Racing: every size / length / turns / jumps / berms - the gate level, the start hill, no steps in the surface, the mounds clear of the track beside them, the stands, codes

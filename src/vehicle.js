@@ -1511,7 +1511,8 @@
         const vd = s.dfV && vFwd > s.dfV ? s.dfV : vFwd, df = 0.5 * s.rho * s.ClA * vd * vd * (s.dfV ? Math.max(0, upY) : 1);
         Fx -= upX * df; Fy -= upY * df; Fz -= upZ * df;
       }
-      const q = 0.5 * s.rho * s.CdA * speed;
+      // (draft: the share of the drag it still has, tucked in behind somebody - slipstream())
+      const thin = this.draft || 1, q = 0.5 * s.rho * s.CdA * thin * speed;
       Fx -= q * vx; Fy -= q * vy; Fz -= q * vz;
       // wings (dragsters): downforce and drag where the wing really is. The big rear wing sits behind the rear axle and
       // high up, so it loads the rear tyres by more than its own downforce and lifts the nose; the nose wing holds it down
@@ -1519,7 +1520,7 @@
         for (let k = 0; k < s.wings.length; k++) {
           const wg = s.wings[k], ly = wg.y + (s.cgDrop || 0), lz = wg.z;
           const rx = m01 * ly + m02 * lz, ry = m11 * ly + m12 * lz, rz = m21 * ly + m22 * lz;
-          const df = vFwd > 0 ? 0.5 * s.rho * wg.ClA * vFwd * vFwd : 0, qd = 0.5 * s.rho * wg.CdA * (s.dragScale || 1) * speed;
+          const df = vFwd > 0 ? 0.5 * s.rho * wg.ClA * vFwd * vFwd : 0, qd = 0.5 * s.rho * wg.CdA * (s.dragScale || 1) * thin * speed;
           const fx = -upX * df - qd * vx, fy = -upY * df - qd * vy, fz = -upZ * df - qd * vz;
           Fx += fx; Fy += fy; Fz += fz;
           Tx += ry * fz - rz * fy; Ty += rz * fx - rx * fz; Tz += rx * fy - ry * fx;
@@ -4588,6 +4589,26 @@
     s.lsdPreload = b.lsdPreload * Math.max(1, Math.sqrt(tr));
     return s;
   }
+  // The slipstream: a car punches a hole in the air and drags it along behind it, so right behind one there's a lot less
+  // drag - a good 40% less on its bumper, half of that some 15 m back, next to nothing past 60. The hole's as wide as the
+  // car, a bit wider the further back; a big one leaves a big one, a kart hardly any. Two in a row: a bit less again.
+  // v: the car, cars: the others, { x, z, vx, vz, hw, hl, cda }. What's left of its drag, 1: all of it
+  const cdaOf = (s) => (s.CdA || 0.9) + (s.wings || []).reduce((t, w) => t + w.CdA, 0) * (s.dragScale || 1);
+  function slipstream(v, cars, k) {
+    const s = v.spec, spd = Math.hypot(v.vx, v.vz); if (spd < 12 || !(k > 0)) return 1;
+    const hl = (s.bodyRear - s.bodyFront) / 2 || s.wheelbase * 0.75, mine = cdaOf(s); let left = 1;
+    for (const q of cars) {
+      const dx = q.x - v.px, dz = q.z - v.pz; if (dx * dx + dz * dz > 80 * 80) continue;
+      const vq = Math.hypot(q.vx, q.vz); if (!(vq > 10)) continue;
+      const ux = q.vx / vq, uz = q.vz / vq, gap = dx * ux + dz * uz - q.hl - hl; if (gap < -1 || gap > 65 || v.vx * ux + v.vz * uz < 0.85 * spd) continue;
+      const big = clamp(Math.sqrt((q.cda || 0.9) / mine), 0.3, 1.5), half = (q.hw || 0.95) + 0.04 * Math.max(0, gap), off = Math.abs(dx * uz - dz * ux);
+      const side = clamp((half * 1.5 - off) / half, 0, 1); if (!side) continue;
+      left *= 1 - Math.min(0.6, 0.44 * k * big * side * Math.exp(-Math.max(0, gap) / (20 * big)));
+    }
+    return Math.max(0.35, left);
+  }
+  Vehicle.slipstream = slipstream; Vehicle.cdaOf = cdaOf;
+
   const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, DRAG_BASE, DRAG_OK };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HCVehicle = API;

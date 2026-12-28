@@ -1815,6 +1815,7 @@
   // ------------------------------------------------------------------ per-frame: car visuals
   G.me = veh;
   function updateCarVisual(dt) {
+    { const g = !!(CPU.auto && CPU.auto.gone); if (g !== !!G.carGone) { G.carGone = g; car.root.visible = !g; } }        // (knocked out: off the course)
     car.root.position.set(veh.px, veh.py, veh.pz);
     car.root.quaternion.set(veh.qx, veh.qy, veh.qz, veh.qw);
     // a grip tune drops the CG inside the body: draw the body (and wheels) where they really are around it
@@ -2038,7 +2039,7 @@
     const dv = watched() ? camera.position.distanceTo(car.root.position) : 0, near1 = dv > 7 ? 7 / (7 + 1.2 * (dv - 7)) : 1;
     audio.update({
       rpm: veh.rpm(), load: veh.running ? clamp(veh.thrEff * veh.tcCut * veh.escCut * (veh.shiftCut || 1), 0, 1) : 0, thr: veh.input.throttle,
-      cut: veh.fuelCut ? 1 : 0, boost: veh.boost, run: veh.running ? 1 : 0, crank: veh.cranking ? 1 : 0,
+      cut: veh.fuelCut ? 1 : 0, boost: G.carGone ? 0 : veh.boost, run: veh.running && !G.carGone ? 1 : 0, crank: veh.cranking ? 1 : 0,
       squeal, sqPitch: pitch, spin, speed, surf: rw.contact ? rw.surface : 0, interior: cam.mode === 2 && !watched() ? 1 : 0,
       horn: G.horn ? 1 : 0, vol: S.vol, engVol: near1 * S.engVol, fxVol: near1 * S.fxVol, rough: ENG_SND.rough || 0, whine: (BIG ? ENG_SND.whine : DRAGPAK ? 1.7 : DEMON ? 1.45 : 1) * tune.whine,
       rpmRef: (BIG ? ENG_SND.rpmRef : DRAGPAK ? 8800 : 6200) * clamp(sp.limiterRpm / STOCK.limiterRpm, 0.7, 2), hum: (OFFROAD() && !BIG) || ENG_SND.rc ? 1 : 0,
@@ -2129,6 +2130,7 @@
     if (PULLER && veh.wheelieBarLoad > 500) chips.push({ html: 'ON THE BAR', cls: 'alert' });
     if (veh.chuteOut) chips.push({ html: DRAGSTER ? 'CHUTES' : 'CHUTE', cls: 'warn' });
     if (veh.nosActive) chips.push({ html: 'NITROUS', cls: 'alert' });
+    if (veh.draft < 0.93) chips.push({ html: 'SLIPSTREAM <b>-' + Math.round((1 - veh.draft) * 100) + '%</b> drag', cls: 'warn' });
     if (!veh.running && !veh.cranking) chips.push({ html: veh.stalled ? 'STALLED — press I' : 'ENGINE OFF — press I', cls: 'alert' });
     if (veh.inWater > 0.3) chips.push({ html: 'IN THE LAKE — Backspace to reset', cls: 'alert' });
     if (!S.abs && !sp.noABS) chips.push({ html: 'ABS OFF', cls: 'warn' });
@@ -2783,13 +2785,14 @@
     }
     ONLINE.boxes.length = 0;
     hud.mmPlayers = null; hud.mmLead = false;
-    if (!ONLINE.ghosts.size) return;
-    const now = netNow() - NET_DELAY, night = world.preset === 'night', dots = [];
+    if (!ONLINE.ghosts.size) { if (!CPU.auto) veh.draft = 1; return; }
+    const now = netNow() - NET_DELAY, night = world.preset === 'night', dots = [], winds = [];
     const cp = camera.position;
     for (const g of ONLINE.ghosts.values()) {
       // (the CPU's car runs right here: drawn just as it is, and it stops when the game's paused)
       const sn = g.snaps, dt = g.cpu && G.paused ? 0 : dt0;
       if (g.cpu) { sn.length = 0; if (g.cpu.v) sn.push(cpuPose(g.cpu, now)); }
+      if (g.cpu && g.cpu.gone) { sn.length = 0; g.st = null; }
       g.here = sn.length > 0; if (!g.here) { g.model.root.visible = false; g.tag.visible = false; continue; }
       while (sn.length > 2 && sn[1][0] <= now) sn.shift();
       let A = sn[0], B = sn.length > 1 ? sn[1] : null, u = 0, ext = 0;
@@ -2842,7 +2845,7 @@
         ONLINE.boxes.push({ x: x - fx / fln * zc, z: z - fz / fln * zc, hx: gv.spec.bodyHalfW, hz: (gv.spec.bodyRear - gv.spec.bodyFront) / 2, c: fz / fln, s: fx / fln,
           vx: soft ? veh.vx : L(8), vz: soft ? veh.vz : L(10), m: gv.spec.mass, ghost: true, uid: g.uid, zc, solid: gv.spec.solid, clear: gv.spec.clear, h: gv.spec.cgHeight + gv.spec.bodyTop });
       }
-      dots.push({ x, z, r: g.cpu || null });
+      dots.push({ x, z, r: g.cpu || null }); if (!CPU.auto) { const w = g.wind || (g.wind = {}); w.x = x; w.z = z; w.vx = A[8]; w.vz = A[10]; w.hw = gv.spec.bodyHalfW; w.hl = (gv.spec.bodyRear - gv.spec.bodyFront) / 2; w.cda = g.cda || (g.cda = VEH.Vehicle.cdaOf(gv.spec)); winds.push(w); }
       // its tyre smoke
       if (N.length > 33 && G.started) {
         // (dust a long way off: fewer puffs, and none too far away to see - or ten cars' worth of it leaves none for the ones in front of you)
@@ -2869,8 +2872,10 @@
       if (m.sootTips && m.sootTips.length && G.started && dt > 0 && g.dist < 160) { if (g.soot0 === undefined) g.soot0 = sootOf(g.prof.c, g.prof.o); m.root.updateMatrixWorld(); soot(dt, g.sootA || (g.sootA = {}), m, !!(fl & 8), g.soot0, clamp(L(22), 0, 1), g.cpu ? g.cpu.v.spool || 0 : clamp(L(24) / (gv.spec.boostMax || 1), 0, 1), L(21) / gv.spec.redlineRpm, A[8], A[9], A[10], 1); }
       g.st = { rpm: L(21), load: L(22), thr: L(23), boost: L(24), fl, ab: L(29), sq: N.length > 33 ? clamp(Math.max(N[33], N[40], N[47], N[54]) / 120, 0, 1) : 0 };
     }
+    // (your own slipstream; the driver of a car you're watching sees to its)
+    if (!CPU.auto && !G.paused) { const w = UNIMODE ? 1 : VEH.Vehicle.slipstream(veh, winds, 1); veh.draft = (veh.draft || 1) + (w - (veh.draft || 1)) * Math.min(1, dt0 * 4); }
     // (watching another car: the arrow's that one, so CPU 1 - in your car - is a dot like the rest. The leader's on top)
-    { const E = watched(); let L = dots; if (E) { L = dots.filter((p) => p.r !== E); L.push({ x: veh.px, z: veh.pz, r: CPU.auto }); }
+    { const E = watched(); let L = dots; if (E) { L = dots.filter((p) => p.r !== E); if (!CPU.auto.gone) L.push({ x: veh.px, z: veh.pz, r: CPU.auto }); }
       const first = cpuFirst(), at = first && L.findIndex((p) => p.r === first); if (first && at >= 0) { const p = L.splice(at, 1)[0]; p.lead = true; L.push(p); }
       hud.mmLead = !!first && first === (E || CPU.auto || CPU.me); hud.mmPlayers = L; }
     // their engines: the nearest few get a voice of their own, placed where the car is
@@ -2922,6 +2927,46 @@
   // ---- the CPU opponent (cpu.js drives it): offline, on the race courses - laps, from the same grid and countdown as you -
   // and the drag strips, in the other lane on the same tree. It's a whole second car on the full physics, drawn and heard
   // like another player's, and solid like one
+  // ---- the elimination race (the sums are cup.js's): racing the CPUs on a course, whoever's last each lap is out, till there's one left
+  const CUP = window.HCCup, elimOn = () => (S.raceKind === 'elim' && COURSE && cpuOn() ? CUP.elimNorm(S.elim) : null);
+  const starters = () => (CPU.built ? CPU.list.length + 1 : cpuField().length + (watching() ? 0 : 1));
+  const elimText = (E) => (E.out > 1 ? 'the last ' + E.out + ' are' : 'last place is') + ' out every lap' + (E.warm ? ', from lap ' + (E.warm + 1) + ' on' : '');
+  // (off the course: hidden, silent, and nothing the others can see or hit)
+  function takeOff(R) { R.gone = true; R.box = null; Object.assign(R.rv, { x: 1e7, z: 1e7, vx: 0, vz: 0 }); }
+  function elimTick() {
+    const E = elimOn(); if (!E || !ORACE.on) return;
+    const L = CPU.list, now = veh.time, C = [{ R: null, dist: ORACE.dist, fin: ORACE.fin, out: ORACE.out }].concat(L.map((R) => ({ R, dist: R.d.dist, fin: R.fin, out: R.out }))), nm = (c) => (c.R ? c.R.n : CPU.auto ? CPU.auto.n : 'You');
+    const go = CUP.elimCheck(C, ORACE.eRound, CRS_T.L, E.out, E.warm);
+    if (go) {
+      ORACE.eRound++;
+      for (const i of go) {
+        const c = C[i]; c.out = ++ORACE.eSeq; LOG.add('cpu', nm(c) + ' knocked out, P' + (C.length - c.out + 1));
+        if (c.R) { c.R.out = c.out; c.R.outT = now; c.R.d.done = true; c.R.d.parkN = 0; } else { ORACE.out = c.out; ORACE.outT = now; if (CPU.auto && CPU.auto.d) { CPU.auto.d.done = true; CPU.auto.d.parkN = 0; } }
+      }
+      const left = C.length - ORACE.eSeq, me = go.some((i) => !C[i].R) && !CPU.auto;
+      if (left > 1 || me) hud.toast(me ? 'You were last: you\'re out!' : go.map((i) => nm(C[i])).join(', ') + (go.length > 1 ? ' are' : ' is') + ' out · ' + left + ' left', 3);
+      if (audio.ready) raceBeep(false);
+    }
+    // (who'd go if the lap ended now: they know it, and try all the harder in the second half of it)
+    const bad = new Set(CUP.elimDanger(C, E.out).map((i) => C[i].R)), hot = ORACE.eRound > 0 || !E.warm || Math.max(...C.map((c) => c.dist)) > E.warm * CRS_T.L; ORACE.bad = hot ? bad : new Set();
+    for (const c of C) { const d = c.R ? c.R.d : CPU.auto && CPU.auto.d; if (d) d.peril = hot && bad.has(c.R) && c.dist > (E.warm + ORACE.eRound + 0.4) * CRS_T.L; }
+    // (a moment to see them go, then they're off the course)
+    for (const R of L) if (R.out && !R.gone && now - R.outT > 2.5) takeOff(R);
+    if (ORACE.out && CPU.auto && !CPU.auto.gone && now - ORACE.outT > 2.5) CPU.auto.gone = true;
+    if (ORACE.out && !CPU.auto && !ORACE.shown && now - ORACE.outT > 1.6) { ORACE.shown = true; champDone(); elimResults(); }
+  }
+  // out of it, driving yourself: how you did - and you can stay and see who wins
+  function elimResults() {
+    const O = cpuOrder(), p = O.findIndex((e) => e.me), left = O.filter((e) => !e.out).length;
+    $('raceRes').querySelector('h2').innerHTML = 'KNOCKED <span>OUT</span>';
+    raceBox(`<div class="rrTime">P${p + 1}</div><div class="rrSub">of ${O.length}${left > 1 ? ' · ' + left + ' still racing' : ' · ' + esc(O[0].n) + ' won'}</div>${cpuTable()}`, [...(left > 1 ? [['watch', 'Watch the rest']] : []), ...raceNext()]);
+  }
+  // (the rest of it, from outside: the way it is when you're only watching, with nobody in your car and it off the course)
+  function watchRest() {
+    CPU.auto = { auto: true, you: true, gone: true, v: veh, same: true, strip: stripNew(), n: 'You', lvl: '', def: CARDEF, tc: S.tcMode, d: null };
+    Object.assign(CPU.me, { x: 1e7, z: 1e7, vx: 0, vz: 0 }); input.stopRumble(); input.still = true; G.paused = G.menu; CPU.eyeT = 9; watchOn(0);
+    hud.hint('Watching the rest: bumpers, paddles or E / Q for the next car · C for the view · Reset to start again', 5);
+  }
   const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'road', 'uni'];
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
     medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has 20% more grip and power than yours',
@@ -2990,7 +3035,7 @@
   const pads45 = {};
   function bumpers() { let d = 0; for (const p of input.pads()) { const b = [4, 5].map((i) => !!(p.mapping === 'standard' && p.buttons[i] && p.buttons[i].pressed)), w = pads45[p.index] || [false, false]; if (b[0] && !w[0]) d = -1; if (b[1] && !w[1]) d = 1; pads45[p.index] = b; } return d; }
   // (home already: there's nothing more of its race to see)
-  const eyeDone = (R) => COURSE && ORACE.on && !!(R ? R.fin : ORACE.fin);
+  const eyeDone = (R) => COURSE && ORACE.on && !!(R ? R.fin || R.out : ORACE.fin || ORACE.out);
   function watchNext(dir) {
     const L = [null].concat(CPU.list.slice().sort((a, b) => a.num - b.num)), was = CPU.eye; let i = L.indexOf(was), now = was;
     for (let k = 0; k < L.length; k++) { i = (i + dir + L.length) % L.length; if (!eyeDone(L[i])) { now = L[i]; break; } }
@@ -3006,7 +3051,7 @@
   // who's in front, in a race with CPUs: the driver in your car (or you: CPU.me), or one of the others
   function cpuFirst() {
     if (!COURSE || !CPU.built || !ORACE.on || CPU.over) return null;
-    const me = CPU.auto || CPU.me, key = (R) => (R === me ? (ORACE.fin ? 1e9 - ORACE.fin : ORACE.dist) : R.fin ? 1e9 - R.fin : R.d ? R.d.dist : -1e9);
+    const me = CPU.auto || CPU.me, key = (R) => (R === me ? (ORACE.out ? -1e9 : ORACE.fin ? 1e9 - ORACE.fin : ORACE.dist) : R.out ? -1e9 : R.fin ? 1e9 - R.fin : R.d ? R.d.dist : -1e9);
     let b = me; for (const R of CPU.list) if (key(R) > key(b)) b = R; return b;
   }
   function watchCar(now) {
@@ -3111,7 +3156,7 @@
       const same = id === 'same', m = MORE_CARS.find((x) => x.id === id), opt = same ? optOf() : mine ? SEAT.opt : m && m.options ? (id === e.c && e.o) || (e.c === 'random' && cpuBest(id)) || m.options[0][0] : '';
       if (same) id = S.car;
       const n = CPU.list.length, R = { uid: 'cpu' + (n ? n + 1 : ''), k: n, num: k, lvl: e.l, n: name(k), same, w: same || mine ? 1 : e.w || 1, ent: same || mine ? {} : e, h: same || mine ? undefined : e.h, def: same ? CARDEF : defOf(id, opt), tc: same ? S.tcMode : m && m.tc !== undefined ? m.tc : 1,
-        g: null, v: null, d: null, going: false, wait: 0, fin: 0, smk: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]), strip: stripNew(), rv: {}, box: null, others: [] };
+        g: null, v: null, d: null, going: false, wait: 0, fin: 0, out: 0, gone: false, smk: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]), strip: stripNew(), rv: {}, box: null, others: [] };
       R.prof = Object.assign({ n: R.n, c: id, o: opt, p: e.p ? e.p : old && old.c === id && CAR.PAINTS[old.p] !== undefined ? old.p : !same && !n && m && m.paint && m.paint !== S.paint ? m.paint : fresh() }, same ? { tf: tireF(), tr: tireR(), js: netProfile().js, cd: netProfile().cd } : ((t) => ({ tf: t.front, tr: t.rear, js: R.def.spec.jet ? clamp(Math.sqrt(R.w), 0.75, 1.8) * (R.def.spec.jet.size || 1) : 1 }))(cpuTyrePick(mine ? {} : e, id, R.def)));
       CPU.list.push(R);
     });
@@ -3187,14 +3232,14 @@
     const spots = COURSE ? cpuGrid(CPU.list.map((R) => (R.same ? sp : R.def.spec))) : null;
     CPU.list.forEach((R, k) => {
       const v = R.v = R.g.gv = cpuVehicle(R), d = R.d = cpuDriver(R, v);
-      R.rv.on = 0; R.going = false; R.fin = 0; R.wait = d.reaction(Math.random()); R.g.ev = null; R.box = null;
+      R.rv.on = 0; R.going = false; R.fin = R.out = 0; R.gone = false; R.wait = d.reaction(Math.random()); R.g.ev = null; R.box = null;
       if (COURSE) { const p = spots[k]; d.place(p.x, p.z, p.tx, p.tz); }
       else { stripReady(R, veh.px >= 0 && !CPU.auto ? -1 : CPU.auto ? -1 : 1); d.place(R.strip.side * W.DRAG.LANE, v.spec.cgToFront + 0.1, 0, -1); d.warmTyres(); }
       for (let i = 0; i < 40; i++) COURSE ? d.hold(1 / 60, 0) : d.stage(1 / 60, false);
     });
     const A = CPU.auto;
     if (A) {
-      A.d = null; veh.tcMode = cpuTc(A);
+      A.d = null; A.gone = false; veh.tcMode = cpuTc(A);
       if (!COURSE) { stripReady(A, 1); putCar({ x: W.DRAG.LANE, y: 0, z: sp.cgToFront + 0.1, tx: 0, tz: -1 }); }
       A.d = cpuDriver(A, veh, (x, y, z, tx, tz) => { putCar({ x, y, z, tx, tz }); veh.selectDrive(); }); A.going = false; A.wait = A.d.reaction(Math.random());
       if (!COURSE) A.d.warmTyres();
@@ -3204,8 +3249,9 @@
   }
   // (where it is, for the others to see and to bump into)
   function cpuBox(R) {
+    if (R.gone) return;
     const v = R.v, s = v.spec, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), l = Math.hypot(fx, fz) || 1, zc = (s.bodyFront + s.bodyRear) / 2, hl = (s.bodyRear - s.bodyFront) / 2, b = R.box || (R.box = { ghost: true, uid: R.uid });
-    R.rv.prey = true; R.rv.drv = R.d; R.rv.god = R.lvl === 'god'; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl; R.rv.fx = fx / l; R.rv.fz = fz / l; R.rv.solid = s.solid; R.rv.clear = s.clear;
+    R.rv.prey = true; R.rv.drv = R.d; R.rv.god = R.lvl === 'god'; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl; R.rv.cda = R.cda || (R.cda = VEH.Vehicle.cdaOf(s)); R.rv.fx = fx / l; R.rv.fz = fz / l; R.rv.solid = s.solid; R.rv.clear = s.clear;
     b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0; b.zc = zc; b.solid = s.solid; b.clear = s.clear; b.h = s.cgHeight + s.bodyTop;
   }
   function stripReady(R, side) {
@@ -3244,7 +3290,7 @@
     // (its share of any bump your car worked out with it this step)
     for (const b of ONLINE.boxes) if (b.jx || b.jz) { const g = ONLINE.ghosts.get(b.uid), R = g && g.cpu; if (R) { R.v.pushAt(-b.jx, -b.jz, b.cx, b.cz); R.v.events.impact = 0; } }
     if (COURSE) { cpuCourse(dt); watchOn(dt); } else for (const R of CPU.list) cpuStrip(R, dt);
-    for (const R of CPU.list) cpuSmoke(R);
+    for (const R of CPU.list) if (!R.gone) cpuSmoke(R);
   }
   const cpuLeft = () => (RACE.on && RACE.go ? (RACE.go - raceNow()) / 1000 : null);
   // who a God has to beat: whoever's furthest on of everybody who isn't one - you, or the driver in your car, or another of
@@ -3252,32 +3298,33 @@
   function cpuPrey(R) {
     const end = CRS_T.L * raceLaps(), A = CPU.auto, me = A && A.d ? A.d.dist : ORACE.dist, my = R.d.dist, at = [];
     if (!ORACE.on) return null;
-    if (R !== A && !ORACE.fin && !(A && A.lvl === 'god')) at.push([me, Math.hypot(veh.vx, veh.vz)]);
-    for (const q of CPU.list) if (q !== R && q.lvl !== 'god' && !q.fin) at.push([q.d.dist, Math.hypot(q.v.vx, q.v.vz)]);
-    if (!at.length) return null; at.sort((a, b) => b[0] - a[0]); return { gap: at[0][0] - my, v: at[0][1], left: Math.max(1, end - at[0][0]), gaps: at.map((q) => q[0] - my), vs: at.map((q) => q[1]), ds: (A && A !== R && A.lvl !== 'god' && !ORACE.fin ? [A.d] : []).concat(CPU.list.filter((q) => q !== R && q.lvl !== 'god' && !q.fin).map((q) => q.d)) };
+    if (R !== A && !ORACE.fin && !ORACE.out && !(A && A.lvl === 'god')) at.push([me, Math.hypot(veh.vx, veh.vz)]);
+    for (const q of CPU.list) if (q !== R && q.lvl !== 'god' && !q.fin && !q.out) at.push([q.d.dist, Math.hypot(q.v.vx, q.v.vz)]);
+    if (!at.length) return null; at.sort((a, b) => b[0] - a[0]); const E = elimOn(); return { ko: E ? E.out : 0, cut: E ? (E.warm + ORACE.eRound + 1) * CRS_T.L - my : 0, gap: at[0][0] - my, v: at[0][1], left: Math.max(1, end - at[0][0]), gaps: at.map((q) => q[0] - my), vs: at.map((q) => q[1]), ds: (A && A.d && A !== R && A.lvl !== 'god' && !ORACE.fin && !ORACE.out ? [A.d] : []).concat(CPU.list.filter((q) => q !== R && q.lvl !== 'god' && !q.fin && !q.out).map((q) => q.d)) };
   }
   function cpuCourse(dt) {
     const held = !RACE.on || raceHolding(), me = CPU.me, end = CRS_T.L * raceLaps(), L = CPU.list;
-    me.drv = CPU.auto ? CPU.auto.d : null; me.x = veh.px; me.z = veh.pz; me.vx = veh.vx; me.vz = veh.vz; me.hw = sp.bodyHalfW; me.hl = (sp.bodyRear - sp.bodyFront) / 2; if (sp.solid) { const a = carAxes(), l = Math.hypot(a.fx, a.fz) || 1; me.fx = a.fx / l; me.fz = a.fz / l; me.solid = sp.solid; me.clear = sp.clear; }
-    if (!held) { const A = CPU.auto, ds = L.filter((q) => q.lvl !== 'god' && !q.fin && q.going).map((q) => q.d); if (A && A.d && A.lvl !== 'god' && !ORACE.fin) ds.push(A.d); CPU.bunch(ds, A || ORACE.fin ? -Infinity : ORACE.dist); }
+    me.drv = CPU.auto ? CPU.auto.d : null; const off = !!CPU.auto && !!CPU.auto.gone; me.x = off ? 1e7 : veh.px; me.z = off ? 1e7 : veh.pz; me.vx = veh.vx; me.vz = veh.vz; me.cda = me.cdaOf === sp ? me.cda : VEH.Vehicle.cdaOf(me.cdaOf = sp); me.hw = sp.bodyHalfW; me.hl = (sp.bodyRear - sp.bodyFront) / 2; if (sp.solid) { const a = carAxes(), l = Math.hypot(a.fx, a.fz) || 1; me.fx = a.fx / l; me.fz = a.fz / l; me.solid = sp.solid; me.clear = sp.clear; }
+    if (!held) { const A = CPU.auto, ds = L.filter((q) => q.lvl !== 'god' && !q.fin && !q.out && q.going).map((q) => q.d); if (A && A.d && A.lvl !== 'god' && !ORACE.fin && !ORACE.out) ds.push(A.d); CPU.bunch(ds, A || ORACE.fin ? -Infinity : ORACE.dist); }
     for (const R of L) {
-      const d = R.d;
+      const d = R.d; if (R.gone) continue;
       if (held) { R.going = false; d.grid(dt, cpuLeft()); continue; }
       if (!R.going) { R.wait -= dt; if (R.wait > 0) { d.grid(dt, 0); continue; } R.going = true; d.go(); }
-      if (R.lvl === 'god') d.hunt(dt, R.fin ? null : cpuPrey(R));
+      if (R.lvl === 'god') d.hunt(dt, R.fin || R.out ? null : cpuPrey(R));
       { const left = d.resetLeft(), why = d.race(dt, R.others); if (why) { LOG.add('cpu', R.n + ' (' + R.prof.c + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); if (R === CPU.eye) freeReset(R.n, why, left); } }
       for (let k = R.k + 1; k < L.length; k++) { const q = L[k], b = q.box; if (b && (b.jx || b.jz)) { q.v.pushAt(-b.jx, -b.jz, b.cx, b.cz); q.v.events.impact = 0; b.jx = b.jz = 0; } }
       cpuBox(R);
-      if (!R.fin && ORACE.on && d.dist >= end) {
+      if (!R.fin && !R.out && ORACE.on && d.dist >= end) {
         R.fin = veh.time - ORACE.t0; d.done = true; d.parkN = L.filter((q) => q.fin).length - 1 + (ORACE.fin ? 1 : 0);
         const p = L.filter((q) => q.fin).length + (ORACE.fin ? 1 : 0);
         if (!ORACE.fin && p < 4) hud.toast(L.length > 1 || CPU.auto ? R.n + ' finished ' + (p === 1 ? 'first' : p === 2 ? 'second' : 'third') + ': ' + lapFmt(R.fin) : 'The CPU has finished: ' + lapFmt(R.fin), 3);
       }
     }
+    elimTick();
     // (watching: it's over when they're all home - or four minutes after the first of them, if one never makes it)
     if (CPU.auto && ORACE.on && !CPU.over) {
-      const F = L.map((R) => R.fin).concat(ORACE.fin), done = F.filter(Boolean);
-      if (done.length === F.length || (done.length && veh.time - ORACE.t0 > Math.min(...done) + 240)) { CPU.over = true; cpuResults(); }
+      const F = L.map((R) => R.fin).concat(ORACE.fin), done = F.filter(Boolean), outs = L.filter((R) => R.out).length + (ORACE.out ? 1 : 0); CPU.winT = done.length + outs === F.length ? CPU.winT + dt : 0;
+      if (CPU.winT > (outs ? 2.2 : 0) || (done.length && veh.time - ORACE.t0 > Math.min(...done) + 240)) { CPU.over = true; champDone(); cpuResults(); }
     }
   }
   // a corner board knocked down: snapping its posts takes a bit of the car's speed - some 6% of a car's, less of a heavy
@@ -3286,13 +3333,13 @@
   function boardHit(v, x, z, hx, hz, kick) { const m = v.spec.mass, c = kick || [0.14, 110], k = m * Math.min(c[0], c[1] / (m + c[1])); v.pushAt(-hx * k, -hz * k, v.px + (x - v.px) * 0.35, v.pz + (z - v.pz) * 0.35); }
   // the driver in your car, when you're only watching: it works the same controls you would
   function autoDrive(dt) {
-    const A = CPU.auto, d = A && A.d; if (!d || G.paused) return;
+    const A = CPU.auto, d = A && A.d; if (!d || A.gone || G.paused) return;
     veh.input.nos = false; veh.input.lineLock = false; veh.input.clutch = 0; veh.input.flipAssist = false; veh.useClutchPedal = false;
     if (!COURSE) { cpuStrip(A, dt); return; }
     if (!RACE.on || raceHolding()) { A.going = false; d.grid(dt, cpuLeft()); return; }
     if (!A.going) { A.wait -= dt; if (A.wait > 0) { d.grid(dt, 0); return; } A.going = true; d.go(); }
     if (ORACE.fin && !d.done) { d.done = true; d.parkN = CPU.list.filter((q) => q.fin).length; }
-    if (A.lvl === 'god') d.hunt(dt, ORACE.fin ? null : cpuPrey(A));
+    if (A.lvl === 'god') d.hunt(dt, ORACE.fin || ORACE.out ? null : cpuPrey(A));
     { const left = d.resetLeft(), why = d.race(dt, A.others); if (why) { LOG.add('cpu', 'CPU 1 (' + S.car + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); if (!CPU.eye) freeReset(A.n, why, left); } }
     if (SEAT) veh.input.nos = tune.nos > 0 && veh.input.throttle > 0.9;
   }
@@ -3338,30 +3385,71 @@
   }
   // everybody in order: those home by their time, the rest by how far they've got
   function cpuOrder() {
-    const L = CPU.list.map((R) => ({ n: R.n, c: carLabel(R.prof.c, R.prof.o), fin: R.fin, d: R.d.dist })).concat({ n: CPU.auto ? CPU.auto.n : 'You', c: carLabel(S.car, optOf()), fin: ORACE.fin, d: ORACE.dist, me: true });
-    return L.sort((a, b) => (!a.fin !== !b.fin ? (a.fin ? -1 : 1) : a.fin ? a.fin - b.fin : b.d - a.d));
+    return CPU.list.map((R) => ({ id: String(R.num), n: R.n, c: carLabel(R.prof.c, R.prof.o), fin: R.fin, out: R.out, dist: R.d.dist })).concat({ id: CPU.auto && !CPU.auto.you ? '0' : 'me', n: CPU.auto ? CPU.auto.n : 'You', c: carLabel(S.car, optOf()), fin: ORACE.fin, out: ORACE.out, dist: ORACE.dist, me: true }).sort(CUP.order);
   }
   // (the one you're watching put back before its 30 s were up: why it was let)
   function freeReset(n, why, left) { if (left > 0 && (why === 'over' || why === 'off')) hud.toast(n + (why === 'over' ? ' rolled over' : ' was stranded off the course') + ' · free reset', 2.5); }
   function cpuTable() {
     const L = cpuOrder(), end = CRS_T.L * raceLaps();
-    return `<div class="rrLaps cars" style="max-height:34vh;overflow:auto">${L.map((e, k) => `<div class="${e.me ? 'best' : ''}"><span>${k + 1}. ${esc(e.n)}</span><span class="car">${esc(e.c)}</span><span>${e.fin ? (k ? '+' + (e.fin - L[0].fin).toFixed(2) + ' s' : lapFmt(e.fin)) : dist(end - e.d) + ' to go'}</span></div>`).join('')}</div>`;
+    return `<div class="rrLaps cars" style="max-height:${champLive() ? 24 : 34}vh;overflow:auto">${L.map((e, k) => `<div class="${e.me ? 'best' : ''}"><span>${k + 1}. ${esc(e.n)}</span><span class="car">${esc(e.c)}</span><span>${e.out ? 'Out on lap ' + Math.min(raceLaps(), Math.max(1, Math.floor(e.dist / CRS_T.L + 0.02) + 1)) : e.fin ? (k ? '+' + (e.fin - L[0].fin).toFixed(2) + ' s' : lapFmt(e.fin)) : elimOn() ? 'Still in it' : dist(end - e.dist) + ' to go'}</span></div>`).join('')}</div>`;
   }
   // [heading, line, did you win] at the end of a race in laps
   function cpuVerdict() {
     const O = cpuOrder(), p = O.findIndex((e) => e.me), n = O.length - 1, L = O[p ? 0 : 1].n.toUpperCase();
+    if (elimOn() && !p) return ['LAST ONE <span>STANDING</span>', 'You outlasted ' + (n > 1 ? 'all ' + n + ' of them' : L), true];
     if (p) return n > 1 ? ['P' + (p + 1) + ' <span>OF ' + (n + 1) + '</span>', L + ' won, ' + (ORACE.fin - O[0].fin).toFixed(2) + ' s ahead of you', false] : ['YOU <span>LOST</span>', L + ' won by ' + (ORACE.fin - O[0].fin).toFixed(2) + ' s', false];
-    return ['YOU <span>WON</span>', 'You beat ' + (n > 1 ? 'all ' + n + ' of them, ' + L + ' by ' : L + ' by ') + dist(CRS_T.L * raceLaps() - O[1].d), true];
+    return ['YOU <span>WON</span>', 'You beat ' + (n > 1 ? 'all ' + n + ' of them, ' + L + ' by ' : L + ' by ') + dist(CRS_T.L * raceLaps() - O[1].dist), true];
   }
   // (a race you watched)
   function cpuResults() {
     const O = cpuOrder();
     $('raceRes').querySelector('h2').innerHTML = 'RACE <span>OVER</span>';
-    $('rrBody').innerHTML = `<div class="rrSub pb">${esc(O[0].n)} won · ${esc(O[0].c)}</div><div class="rrTime">${lapFmt(O[0].fin)}</div>${cpuTable()}<div class="rrMeta">${esc(courseText())} × ${raceLaps()}</div>
-      <div class="rrBtns"><button class="btn small" data-a="again">Race again</button><button class="btn small ghost" data-a="set">Change settings</button><button class="btn small ghost" data-a="roam">Free roam</button></div>`;
+    raceBox(`<div class="rrSub pb">${esc(O[0].n)} won · ${esc(O[0].c)}</div><div class="rrTime">${lapFmt(O[0].fin)}</div>${cpuTable()}<div class="rrMeta">${esc(courseText())} × ${raceLaps()}</div>`, raceNext());
+  }
+  // (the box at the end of a race: what's in it, the season's table under it if this was part of one, and what next)
+  function raceBox(html, btns) {
+    $('rrBody').innerHTML = html + champHtml() + `<div class="rrBtns">${btns.map(([a, t], i) => `<button class="btn small${i ? ' ghost' : ''}" data-a="${a}">${esc(t)}</button>`).join('')}</div>`;
     for (const b of $('rrBody').querySelectorAll('button')) b.addEventListener('click', () => offAction(b.dataset.a));
     $('raceRes').classList.remove('hidden'); G.paused = true;
     if (audio.ready) { raceBeep(true); audio.master.gain.setTargetAtTime(0.35, audio.ctx.currentTime, 0.2); }
+  }
+  const raceNext = () => { const C = champLive() ? S.champ : null, over = C && C.done.length >= C.races.length;
+    return C ? [over ? ['champnew', 'New championship'] : ['next', 'Next: ' + champRace(C.done.length)], ['season', over ? 'The whole season' : 'Championship'], ['roam', 'Free roam']]
+      : [['again', 'Race again'], ...(OFFMODE ? [['new', 'New course']] : []), ['set', 'Change settings'], ['roam', 'Free roam']]; };
+  // ---- the championship: a season of races against the same CPUs, points for each. S.champ: { races (cup.js: schedule), done: each race's
+  // finishing order, by who they are - 'me' or the CPU's number - at: the one being raced, field: the CPUs, who: their names and cars, live: racing it now }
+  const champ = () => (S.champ && Array.isArray(S.champ.races) && S.champ.races.length && Array.isArray(S.champ.done) ? S.champ : null);
+  const champRace = (k) => { const r = champ().races[k]; return 'race ' + (k + 1) + ' of ' + champ().races.length + ', ' + CUP.COURSES[r.c][0]; };
+  // (is this one of its races: the track it's on is the one it should be, whichever way you got here)
+  function champLive() { const C = champ(), r = C && C.live && cpuOn() && C.races[C.at]; return !!r && r.map === S.map && (!r.cfg || (!!GM && GM.code(GM.cfg()) === GM.code(GM.norm(r.cfg)))); }
+  // the flag's out: this race's places go into the season (again, better or worse, if it was run again)
+  function champDone() {
+    if (!champLive()) return; const C = S.champ, O = cpuOrder(); C.done[C.at] = O.map((e) => e.id); C.who = C.who || {}; for (const e of O) C.who[e.id] = [e.n, e.c]; saveS();
+  }
+  function champTable(max) {
+    const C = champ(), T = C ? CUP.standings(C.done, C.pts) : [], w = (C && C.who) || {}; if (!T.length) return '';
+    const mine = C.watch ? '' : 'me';
+    return `<div class="rrLaps cars" style="max-height:${max || 24}vh;overflow:auto">${T.map((e, k) => `<div class="${e.id === mine ? 'best' : ''}"><span>${k + 1}. ${esc((w[e.id] || ['CPU'])[0])}</span><span class="car">${esc(C.cars === 'new' && e.id !== 'me' ? '' : (w[e.id] || ['', ''])[1])}</span><span>${e.pts} pts${e.last ? ' (+' + e.last + ')' : ''}</span></div>`).join('')}</div>`;
+  }
+  function champHtml() {
+    if (!champLive()) return ''; const C = S.champ, n = C.done.length, T = CUP.standings(C.done, C.pts), over = n >= C.races.length, first = T[0] && (C.who[T[0].id] || ['CPU'])[0]; if (!n) return '';
+    const line = over ? (first === 'You' ? 'You are the champion!' : first + ' is the champion') : CUP.clinched(C.done, C.pts, C.races.length) ? (first === 'You' ? 'You\'ve' : first + ' has') + ' won the title with ' + (C.races.length - n) + ' to go' : 'Championship · ' + n + ' of ' + C.races.length + ' races done';
+    return `<div class="rrSub${over ? ' pb' : ''}" style="margin-top:14px">${esc(line)}</div>` + champTable(24);
+  }
+  // on to a race of it (k: which)
+  function champGo(k) {
+    const C = champ(); if (!C || !C.races[k]) return; const r = C.races[k]; C.at = k; C.live = true;
+    if (C.cars === 'new' && C.dealt !== k && k > 0) { const D = cpuDeal(r.map, C.field.length, C.field.map((e) => e.c).concat(S.seat ? S.seat.own.car : S.car)); C.field.forEach((e, i) => { const p = e.p; for (const q in e) if (q !== 'l') delete e[q]; e.c = D[i]; if (p) e.p = p; const o = cpuBest(D[i]); if (o) e.o = o; }); C.dealt = k; }
+    PLAN = null; const P = plan(); Object.assign(P, { who: 'cpu', kind: 'champ', map: r.map, mapSet: true, watch: !!C.watch, laps: r.laps, ko: CUP.elimNorm(C.ko), cpus: C.field.map((e) => Object.assign({}, e)) });
+    if (r.cfg) { P.cfg = GMODES[r.map].norm(r.cfg); draftBox(r.map).d = Object.assign({}, P.cfg); }
+    saveS(); planGo();
+  }
+  // a new season, from how it's been set up
+  function champNew() {
+    const P = plan(), q = CUP.setupNorm(S.champSet), T = Object.keys(CAR.PAINTS), field = dealt(P.cpus.map(cpuEnt)), used = new Set(field.map((e) => e.p).concat(S.paint));
+    // (a color each for the whole of it, so you know them again)
+    field.forEach((e, k) => { if (e.p || (P.watch && !k && e.c === 'same')) return; const L = T.filter((t) => !used.has(t)), l = L.length ? L : T; e.p = l[Math.floor(Math.random() * l.length)]; used.add(e.p); });
+    S.champ = { races: CUP.schedule(q), done: [], at: 0, live: true, pts: q.pts, cars: q.cars, ko: q.ko, watch: P.watch, field, who: {} }; champGo(0);
   }
   // (its tyre smoke and dust: what effects() works out for your car, without the skid marks)
   function cpuSmoke(R) {
@@ -3514,7 +3602,7 @@
     if (!on) { RACE.on = false; RACE.i = -1; RACE.prevS = null; RACE.walls.length = 0; return; }
     RACE.on = true;
     RACE.flashT -= dt;
-    if (raceHold()) return;
+    if (raceHold() || G.carGone) return;
     const was = RACE.i >= 0 ? [RACE.i, RACE.px, RACE.pz, RACE.tx, RACE.tz, RACE.s] : null;
     raceTrack(veh.px, veh.pz);
     // out past the walls (joined from off in the scenery, or somehow over them): back on the course - where it was on it
@@ -3627,7 +3715,7 @@
         big = inRoom() ? 'ON THE GRID' : '';
         sub = host ? 'Start the race when everyone\'s here (or Esc → Play) - you can rev meanwhile' : inRoom() ? 'Waiting for the host to start the race - you can rev meanwhile' : '';
         btn = host;
-      } else if (left > 3000) { big = 'GET READY'; sub = lapRace() ? courseText() + ' · ' + raceLaps() + (raceLaps() > 1 ? ' laps' : ' lap') + (cpuOn() ? ' · ' + cpuText() : '') : 'The race starts in a moment'; }
+      } else if (left > 3000) { big = 'GET READY'; sub = lapRace() ? (champLive() ? 'Championship, race ' + (S.champ.at + 1) + ' of ' + S.champ.races.length + ' · ' : '') + courseText() + ' · ' + (elimOn() ? 'elimination: ' + elimText(elimOn()) : raceLaps() + (raceLaps() > 1 ? ' laps' : ' lap')) + (cpuOn() ? ' · ' + cpuText() : '') : 'The race starts in a moment'; }
       else if (left > 0) big = String(Math.ceil(left / 1000));
       else if (RACE.goT > 0) big = 'GO!';
     }
@@ -3670,33 +3758,33 @@
   // covered the course's length again since the last. Alone it's you against the clock, a personal best per course and
   // car; in a room it's everyone in the host's car, placed by laps and ground covered, then by finishing time
   const OFF_LAPS = OFFMODE ? GM.cfg().laps : 0, OFF_CODE = OFFMODE ? GM.code(GM.cfg()) : '';
-  const ORACE = { on: false, t0: 0, dist: 0, debt: 0, prevS: null, lap: 0, lapT0: 0, laps: [], fin: 0, finT: 0, wrongT: 0, place: 0, goAt: null };
+  const ORACE = { on: false, t0: 0, dist: 0, debt: 0, prevS: null, lap: 0, lapT0: 0, laps: [], fin: 0, finT: 0, wrongT: 0, place: 0, goAt: null, out: 0, outT: 0, shown: false, eRound: 0, eSeq: 0, bad: new Set() };
   const offKey = () => (OFFMODE ? OFF_CODE : S.map + 'x' + raceLaps()) + '|' + TKEY;
   // (racing the CPU on one of the other courses: as many laps as you've picked)
-  const raceLaps = () => (OFFMODE ? OFF_LAPS : clamp(S.cpuLaps | 0 || 2, 1, 10));
+  const raceLaps = () => { const E = elimOn(); return E ? CUP.elimLaps(starters(), E.out, E.warm) : OFFMODE ? OFF_LAPS : clamp(S.cpuLaps | 0 || 2, 1, 10); };
   const courseText = () => (OFFMODE ? W.track.B.name + (S.map === 'road' ? (W.track.prep ? ' (prepped)' : ' (street)') : '') : MAP_NAMES[S.map]) + ' · ' + dist(CRS_T.L);
   const offCfgNow = () => (S.map === 'offroad' ? W.offroad : W.offNormalize(S.offCfg || null));
   // (a mode's track as it stands - the one loaded, or the settings it'll be generated from - and its code)
   const modeCode = (map) => (GMODES[map] ? GMODES[map].code(map === S.map ? GMODES[map].cfg() : GMODES[map].norm(S[GMODES[map].key] || null)) : null);
   const offSeed = () => 1 + Math.floor(Math.random() * 2147483000);
   function offReset() {
-    Object.assign(ORACE, { on: false, t0: 0, dist: 0, debt: 0, prevS: null, lap: 0, lapT0: 0, laps: [], fin: 0, finT: 0, wrongT: 0, place: 0 });
+    Object.assign(ORACE, { on: false, t0: 0, dist: 0, debt: 0, prevS: null, lap: 0, lapT0: 0, laps: [], fin: 0, finT: 0, wrongT: 0, place: 0, out: 0, outT: 0, shown: false, eRound: 0, eSeq: 0, bad: new Set() });
     $('raceRes').classList.add('hidden');
     if (world.stakes) world.stakes.reset();          // (the stakes knocked down last time, back up)
   }
   function offGo() { offReset(); ORACE.on = true; ORACE.t0 = veh.time; ORACE.lapT0 = veh.time; }
   // (what goes out with the car: metres covered racing, minus the finishing time in hundredths once finished)
   const offPub = () => (ORACE.fin ? -Math.round(ORACE.fin * 100) : ORACE.on ? Math.max(0, Math.round(ORACE.dist)) : 0);
-  const offCmp = (a, b) => ((a.p < 0) !== (b.p < 0) ? (a.p < 0 ? -1 : 1) : b.p - a.p);
+  const offCmp = (a, b) => (a.out || b.out ? (a.out && b.out ? b.out - a.out : a.out ? 1 : -1) : (a.p < 0) !== (b.p < 0) ? (a.p < 0 ? -1 : 1) : b.p - a.p);
   function offStandings() {
-    const me = { n: CPU.auto ? CPU.auto.n : S.netName, c: S.car, p: offPub(), me: true }, list = [me];
+    const me = { n: CPU.auto ? CPU.auto.n : S.netName, c: S.car, p: offPub(), me: true, out: ORACE.out, R: null }, list = [me];
     const E = watched(); let sel = me;
-    for (const g of ONLINE.ghosts.values()) { const L = g.snaps[g.snaps.length - 1], e = { n: g.prof.n, c: g.prof.c, p: L && L.length > 31 ? L[31] : 0 }; if (E && g.cpu === E) { sel = e; me.me = false; e.me = true; } list.push(e); }
+    for (const g of ONLINE.ghosts.values()) { const L = g.snaps[g.snaps.length - 1], e = { n: g.prof.n, c: g.prof.c, p: L && L.length > 31 ? L[31] : 0, out: g.cpu ? g.cpu.out : 0, R: g.cpu || null }; if (E && g.cpu === E) { sel = e; me.me = false; e.me = true; } list.push(e); }
     list.sort(offCmp);
     return { list, place: list.indexOf(sel) + 1, sel };
   }
   function offProgress(dt) {
-    if (ORACE.on && !ORACE.fin) {
+    if (ORACE.on && !ORACE.fin && !ORACE.out) {
       const L = CRS_T.L;
       if (ORACE.prevS === null) { ORACE.dist = RACE.s > L / 2 ? RACE.s - L : RACE.s; ORACE.prevS = RACE.s; }
       else {
@@ -3718,7 +3806,8 @@
   function offFinish() {
     ORACE.fin = veh.time - ORACE.t0;
     if (CPU.auto) return;            // (not your lap: no record, and the results come up when they're all home)
-    const best = Math.min(...ORACE.laps), key = offKey();
+    const best = Math.min(...ORACE.laps), key = offKey(); champDone();
+    if (elimOn()) { RACE.pts = offPub(); offResults(false, null, best); return; }          // (as long as it takes: no time to beat)
     S.offPB = S.offPB || {};
     const prev = S.offPB[key] ? Object.assign({}, S.offPB[key]) : null, isPB = !prev || ORACE.fin < prev.t;
     S.offPB[key] = { t: isPB ? ORACE.fin : prev.t, lap: prev ? Math.min(prev.lap, best) : best, d: Date.now() };
@@ -3733,20 +3822,18 @@
   function offResults(isPB, prev, best) {
     const d = prev ? ORACE.fin - prev.t : 0;
     $('raceRes').querySelector('h2').innerHTML = CPU.g ? cpuVerdict()[0] : UNIMODE ? 'UNICYCLE <span>RACE</span>' : S.map === 'road' ? 'ROAD <span>RACE</span>' : 'OFFROAD <span>RACE</span>';
-    $('rrBody').innerHTML = `${CPU.g ? `<div class="rrSub ${cpuVerdict()[2] ? 'pb' : ''}">${cpuVerdict()[1]}</div>` : ''}${CPU.list.length > 1 ? cpuTable() : ''}<div class="rrTime">${lapFmt(ORACE.fin)}</div>
-      <div class="rrSub ${isPB ? 'pb' : ''}">${isPB ? (prev ? 'New personal best · was ' + lapFmt(prev.t) : 'Your first time round this course') : 'Personal best ' + lapFmt(prev.t) + ' · ' + (d >= 0 ? '+' : '') + d.toFixed(2)}</div>
+    raceBox(`${CPU.g ? `<div class="rrSub ${cpuVerdict()[2] ? 'pb' : ''}">${cpuVerdict()[1]}</div>` : ''}${CPU.list.length > 1 ? cpuTable() : ''}<div class="rrTime">${lapFmt(ORACE.fin)}</div>
+      ${elimOn() ? '' : `<div class="rrSub ${isPB ? 'pb' : ''}">${isPB ? (prev ? 'New personal best · was ' + lapFmt(prev.t) : 'Your first time round this course') : 'Personal best ' + lapFmt(prev.t) + ' · ' + (d >= 0 ? '+' : '') + d.toFixed(2)}</div>`}
       <div class="rrLaps">${ORACE.laps.map((t, k) => `<div class="${t === best ? 'best' : ''}"><span>Lap ${k + 1}</span><span>${lapFmt(t)}</span></div>`).join('')}</div>
-      <div class="rrMeta">${esc(courseText())} × ${raceLaps()} · ${esc(carLabel(S.car, optOf()))}${OFFMODE ? `<br>Course code <b>${OFF_CODE}</b> - share it to race the same course` : ''}</div>
-      <div class="rrBtns"><button class="btn small" data-a="again">Race again</button>${OFFMODE ? '<button class="btn small" data-a="new">New course</button>' : ''}<button class="btn small ghost" data-a="set">Change settings</button><button class="btn small ghost" data-a="roam">Free roam</button></div>`;
-    for (const b of $('rrBody').querySelectorAll('button')) b.addEventListener('click', () => offAction(b.dataset.a));
-    $('raceRes').classList.remove('hidden');
-    G.paused = true;
-    if (audio.ready) { raceBeep(true); audio.master.gain.setTargetAtTime(0.35, audio.ctx.currentTime, 0.2); }
+      <div class="rrMeta">${esc(courseText())} × ${raceLaps()} · ${esc(carLabel(S.car, optOf()))}${OFFMODE ? `<br>Course code <b>${OFF_CODE}</b> - share it to race the same course` : ''}</div>`, raceNext());
   }
   function offAction(a) {
     $('raceRes').classList.add('hidden');
     if (audio.ready) audio.master.gain.setTargetAtTime(1, audio.ctx.currentTime, 0.1);
     if (a === 'again') offRestart();
+    else if (a === 'watch') watchRest();
+    else if (a === 'next') champGo(S.champ.done.length);
+    else if (a === 'season' || a === 'champnew') { if (a === 'champnew') delete S.champ; S.raceTab = 'champ'; saveS(); curTab = 'Play'; PLAN = null; openMenu(true); }
     else if (a === 'new') offApply(Object.assign({}, GM.cfg(), { seed: offSeed() }), S.map);
     else if (a === 'set') { curTab = 'Play'; PLAN = null; openMenu(true); }
     else if (a === 'roam') { if (OFFMODE) offLeave(); else { cpuSet('off'); PLAN = null; G.paused = G.menu; } }
@@ -3754,6 +3841,7 @@
   // back on the grid, the clock reset, the countdown again (racing alone - a room's host starts it for everyone)
   function offRestart() {
     if (inRoom()) { if (ONLINE.net.isHost) ONLINE.net.startRace(); else hud.toast('The host starts the races', 2); return; }
+    if (CPU.auto && CPU.auto.you) autoOff();          // (you'd been knocked out and stayed to watch: back in your car)
     offReset(); putCar(gridSpot(0));
     RACE.i = -1; RACE.prevS = null; RACE.hold = null; RACE.go = 0; RACE.resetT = -1e9;
     G.paused = G.menu || !G.started;
@@ -3787,6 +3875,7 @@
     let msg, cls = '';
     if (ORACE.on && !ORACE.fin && ORACE.wrongT > 1) { msg = 'Wrong way!'; cls = 'hay'; }
     else if (RACE.flashT > 0) { msg = RACE.flash; cls = 'hay'; }
+    else if (multi && elimOn() && ORACE.on) { const E = elimOn(), n = list.filter((e) => !e.out).length, bad = !sel.out && n > 1 && ORACE.bad.has(sel.R), who = watched() || CPU.auto; msg = sel.out ? 'Knocked out' : n < 2 ? 'Last one standing' : bad ? (who ? 'Last: about to go out!' : 'You\'re last: pass somebody before the line!') : n + ' left · ' + (E.out > 1 ? 'the last ' + E.out + ' go' : 'last place goes') + ' at the end of the lap'; if (bad) cls = 'hay'; }
     else if (multi) msg = lapFmt(t) + (last ? ' · last lap ' + lapFmt(last) : '');
     else msg = last ? 'Last ' + lapFmt(last) + ' · best ' + lapFmt(best) : pb ? 'Your best here ' + lapFmt(pb.t) : courseText();
     st.textContent = msg; st.className = cls;
@@ -3795,7 +3884,7 @@
     const rows = list.length > 20 ? clamp(place - 9, 4, list.length - 16) : 0, skip = (k) => rows && k > 2 && (k + 1 < rows || k + 1 > rows + 16);
     $('nbList').className = (multi ? 'cars' : '') + (list.length > 12 ? ' many' : '');
     const html = multi
-      ? list.map((e, k) => (skip(k) ? '' : `<div class="${e.me ? 'me' : ''}"><span>${k + 1}. ${esc(e.n)}</span><span class="car">${esc(carLabel(e.c))}</span><span>${e.p < 0 ? lapFmt(-e.p / 100) : 'Lap ' + Math.min(raceLaps(), Math.floor(Math.max(0, e.p) / L) + 1)}</span></div>`)).join('')
+      ? list.map((e, k) => (skip(k) ? '' : `<div class="${e.me ? 'me' : ''}${e.out ? ' out' : elimOn() && ORACE.bad.has(e.R) ? ' last' : ''}"><span>${k + 1}. ${esc(e.n)}</span><span class="car">${esc(carLabel(e.c))}</span><span>${e.out ? 'Out' : e.p < 0 ? lapFmt(-e.p / 100) : 'Lap ' + Math.min(raceLaps(), Math.floor(Math.max(0, e.p) / L) + 1)}</span></div>`)).join('')
       : inRoom() ? '<div><span>Waiting for friends…</span></div>'
         : ORACE.laps.map((x, k) => `<div class="${x === best ? 'me' : ''}"><span>Lap ${k + 1}</span><span>${lapFmt(x)}</span></div>`).slice(-5).join('')
           + (pb ? `<div><span>Personal best</span><span>${lapFmt(pb.t)}</span></div>` : '');
@@ -3830,7 +3919,8 @@
   function randomize() { const P = plan(), D = cpuDeal(P.map, P.cpus.length, P.cpus.map((e) => e.c).concat(S.car)); P.cpus.forEach((e, k) => { for (const q in e) if (q !== 'l' && q !== 'p') delete e[q]; e.c = D[k]; const o = cpuBest(D[k]); if (o) e.o = o; }); S.cpuRnd = true; }
   function plan() {
     if (!PLAN) PLAN = { who: inRoom() ? 'friends' : cpuOn() ? 'cpu' : 'solo', map: S.map, mapSet: false, car: null, fuel: null, tog: null, cfg: null,
-      cpus: dealt(cpuField()), watch: !!S.cpuWatch, laps: raceLapsSet(), join: '' };
+      cpus: dealt(cpuField()), watch: !!S.cpuWatch, laps: raceLapsSet(), join: '',
+      kind: S.raceTab === 'champ' || champLive() ? 'champ' : S.raceKind === 'elim' ? 'elim' : 'laps', ko: CUP.elimNorm(S.elim) };
     return PLAN;
   }
   const raceLapsSet = () => clamp(S.cpuLaps | 0 || 2, 1, 10);
@@ -3879,7 +3969,9 @@
   const planLevel = () => { const P = plan(); return !inRoom() && P.who === 'cpu' && CPU_MAPS.includes(P.map) ? P.cpus[0].l : 'off'; };
   // (what needs the game loaded again, and what only needs the race set up again)
   function planLoads() { const P = plan(); return !guestHere() && (P.map !== S.map || seatWant() !== seatNow() || seatSet() !== ((SEAT && SEAT.set) || '') || !!courseDiff(P.map) || (!!P.car && P.map !== 'uni') || !!P.fuel || !!P.tog); }
-  const planRace = () => { const P = plan(); return planLevel() !== (cpuLevel() || 'off') || (planLevel() !== 'off' && (JSON.stringify(P.cpus.map(cpuEnt)) !== JSON.stringify(cpuField()) || P.watch !== !!S.cpuWatch || P.laps !== raceLapsSet())); };
+  // (what kind of race the plan's for: the one picked, or what the season's next one is)
+  const planElim = () => { const P = plan(), C = champ(); return P.kind === 'champ' ? !!C && !!C.races[C.at] && C.races[C.at].kind === 'elim' : P.kind === 'elim' && !/drag/.test(P.map); };
+  const planRace = () => { const P = plan(); return planLevel() !== (cpuLevel() || 'off') || (planLevel() !== 'off' && (JSON.stringify(P.cpus.map(cpuEnt)) !== JSON.stringify(cpuField()) || P.watch !== !!S.cpuWatch || P.laps !== raceLapsSet() || planElim() !== (S.raceKind === 'elim') || (planElim() && JSON.stringify(P.ko) !== JSON.stringify(CUP.elimNorm(S.elim))))); };
   function planUndo() {
     PLAN = null;
     if (GM) { const D = Object.assign({}, GM.cfg()); draftBox(S.map).d = D; S[GM.draft] = Object.assign({}, D); saveS(); }
@@ -3911,7 +4003,7 @@
     let cfg = null;
     if (gm) { const D = draftOf(P.map); cfg = P.cfg ? Object.assign({}, P.cfg, { laps: D.laps }) : fresh || d === 'new' ? Object.assign({}, D, { seed: offSeed() }) : d === 'laps' ? Object.assign({}, gm.cfg(), { laps: D.laps }) : null; if (cfg) cfg = gm.norm(cfg); }
     const loads = planLoads() || !!cfg || (P.watch && level !== 'off' && G.started && seatWant() === 'random'), race = planRace();      // (watching, CPU 1 a surprise: a new race is a new surprise, and its car takes a load)
-    S.cpus = P.cpus.map(cpuEnt); S.cpuWatch = P.watch; S.cpuCar = P.cpus[0].c; S.cpuLaps = P.laps; if (P.who === 'cpu') S.cpuLast = P.cpus[0].l;
+    S.cpus = P.cpus.map(cpuEnt); S.cpuWatch = P.watch; S.cpuCar = P.cpus[0].c; S.cpuLaps = P.laps; if (P.who === 'cpu') { S.cpuLast = P.cpus[0].l; S.raceKind = planElim() ? 'elim' : 'laps'; S.elim = Object.assign({}, P.ko); S.raceTab = P.kind; if (P.kind !== 'champ' && champ()) S.champ.live = false; }
     if (hosting) { S.cpu = 'off'; if (CPU.built) cpuGone(); saveS(); onlineHost(P.map, gm && cfg ? gm.code(cfg) : null, loads ? () => planCommit(cfg) : null).then(() => { if (!loads) PLAN = null; renderOnlineIfOpen(); }); return; }
     if (!loads) {
       const host = inRoom(); PLAN = null; saveS();
@@ -3930,7 +4022,7 @@
       ONLINE.reloading = true; const cs = carSetup(); delete cs.tune;
       ONLINE.net.setRoom ? ONLINE.net.setRoom(S.map, gm ? gm.code(S[gm.key]) : null, cs) : ONLINE.net.setMap(S.map, gm ? gm.code(S[gm.key]) : null);
     }
-    PLAN = null; hud.toast('Loading ' + what + '…', 3); $('goBtn').textContent = 'Loading…';
+    PLAN = null; hud.toast('Loading ' + what + '…', 3); if ($('goBtn')) $('goBtn').textContent = 'Loading…';
     reloadInto(inRoom() ? 400 : 60);
   }
   // a race with the CPUs under way, not over yet
@@ -3944,6 +4036,7 @@
     const fresh = gm && !loads ? [[P.map === 'uni' ? 'New track' : 'New course', () => planGo(true), 'A race on a new one']] : [];
     if (inRoom()) return [[loads ? 'Load for everyone' : COURSE ? 'Start race' : G.started ? 'Resume' : 'Drive', () => (loads || COURSE ? planGo() : enterGame())], ...fresh];
     if (P.who === 'friends') return [['Host this game', () => planGo()]];
+    if (P.who === 'cpu' && P.kind === 'champ') return champButtons();
     const same = !loads && !planRace() && !(gm && courseDiff(P.map));
     if (same && (cpu ? raceOn() : G.started && (!gm || (ORACE.on && !ORACE.fin)))) {
       const again = cpu && !COURSE ? () => planGo() : cpu ? () => { PLAN = null; enterGame(); offRestart(); } : gm ? () => planGo() : null;
@@ -3951,11 +4044,20 @@
     }
     return [[cpu || gm ? (raceOn() ? 'Start new race' : 'Start race') : 'Drive', () => planGo()], ...fresh];
   }
+  const planElimLaps = () => { const P = plan(); return CUP.elimLaps(P.cpus.length + (P.watch ? 0 : 1), P.ko.out, P.ko.warm); };
+  // (the season's: on with the race you're in, or the next one)
+  function champButtons() {
+    const C = champ(), next = C ? C.done.length : 0; if (!C) return [['Start championship', champNew], ['Randomize everything', () => { S.champSet = CUP.setupRandom(); randomize(); renderMenu(); }, 'How many races, where, what kind and which cars: all left to chance']];
+    if (next >= C.races.length) return [['New championship', () => { delete S.champ; saveS(); PLAN = null; renderMenu(); }]];
+    if (champLive() && raceOn() && !C.done[C.at]) return [['Resume', enterGame], ['Restart race', () => { PLAN = null; enterGame(); offRestart(); }]];
+    return [[(next ? 'Next: ' : 'Start: ') + champRace(next), () => champGo(next)]];
+  }
   // (what's under the car and the map: whether it's what you're in, and the way back if not)
   function planState() {
     const P = plan(), loads = planLoads(), diff = loads || planRace(), gm = GMODES[P.map];
     if (guestHere()) return ['The host picks the car and the map', false];
     if (inRoom()) return [loads ? 'Not loaded yet: everyone comes with you' : 'Loaded', loads];
+    if (P.who === 'cpu' && P.kind === 'champ') { const C = champ(); return [!C ? 'Ready to start' : champLive() && raceOn() ? 'Race paused' : C.done.length >= C.races.length ? 'Season over' : 'Saved: carry on whenever you like', false]; }
     if (diff) return [G.started ? (loads ? 'Changed: not loaded yet' : 'Changed: starts with a new race' + (gm ? ' on the same ' + (P.map === 'uni' ? 'track' : 'course') : '')) : 'Ready to load', G.started];
     return [raceOn() ? 'Race paused' : 'Loaded', false];
   }
@@ -3964,6 +4066,8 @@
     bar.innerHTML = ''; const sw = seatWant(), bits = ['<b>' + esc(sw === 'same' ? plannedLabel() : 'CPU 1: ' + (sw !== 'random' ? carLabel(sw) : seatNow() === sw ? carLabel(S.car, optOf()) : 'a surprise car')) + '</b>', esc(MAP_NAMES[P.map])];
     if (lv !== 'off') bits.push(fieldText(plan().cpus, plan().watch));
     if (gm && !guestHere()) bits.push(draftOf(P.map).laps + (draftOf(P.map).laps > 1 ? ' laps' : ' lap')); else if (lv !== 'off' && !/drag/.test(P.map)) bits.push(P.laps + (P.laps > 1 ? ' laps' : ' lap'));
+    if (lv !== 'off' && P.kind === 'elim' && !/drag/.test(P.map)) { bits.pop(); bits.push('elimination, ' + planElimLaps() + (planElimLaps() > 1 ? ' laps' : ' lap')); }
+    if (lv !== 'off' && P.kind === 'champ') { const C = champ(); bits.length = 1; bits.push(C ? 'Championship · ' + (C.done.length >= C.races.length ? 'finished' : 'race ' + ((champLive() && !C.done[C.at] ? C.at : C.done.length) + 1) + ' of ' + C.races.length) : 'Championship · ' + CUP.setupNorm(S.champSet).races.length + ' races', fieldText(C ? C.field : P.cpus, C ? C.watch : P.watch)); }
     bar.appendChild(el(`<div class="pbTxt">${bits.join(' · ')}<small></small></div>`));
     { const [t, undo] = planState(), m = bar.querySelector('small'); m.textContent = t; if (undo) { const u = el('<button class="lnk">Undo</button>'); u.addEventListener('click', () => { planUndo(); renderMenu(); }); m.append(' · ', u); } }
     planButtons().forEach(([t, f, tip], i) => { const b = el(`<button class="btn small${i ? ' ghost' : ''}"${i ? '' : ' id="goBtn"'}></button>`); b.textContent = t; if (tip) b.title = tip; b.addEventListener('click', f); bar.appendChild(b); });
@@ -4017,10 +4121,15 @@
       if (P.who === 'cpu') {
         const Q = P.cpus, many = Q.length > 1, one = Q.every((e) => e.l === Q[0].l), LV = Object.entries(CPUM.LEVELS).map(([k, l]) => [k, l.name]);
         const pick = (opts, v, f) => { const x = el('<select class="txt"></select>'); for (const [k, t] of opts) { const o = document.createElement('option'); o.value = k; o.textContent = t; o.selected = k === v; x.appendChild(o); } x.addEventListener('change', () => { f(x.value); renderMenu(); }); return x; };
-        const CARS = [['same', 'The same as mine'], ...['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => k !== 'unicycle').map((k) => [k, carLabel(k)])];
+        const CARS = [['same', 'The same as mine'], ...['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => k !== 'unicycle').map((k) => [k, carLabel(k)]).sort((a, b) => a[1].localeCompare(b[1], 'en', { sensitivity: 'base', numeric: true }))];         // (A to Z)
         // (a CPU's settings are its own: the next one has its level and its car, as that comes, and another car starts from stock too)
         const another = (e) => ({ l: e.l, c: e.c }), bare = (e) => { for (const q of ['o', 't', 'w', 'g', 'u', 'h', 'f']) delete e[q]; }, setCar = (e, c) => { S.cpuRnd = false; if (c !== e.c) { bare(e); e.c = c; } };
         const dice = (x) => { const w = el('<div class="btns"></div>'), b = el('<button class="btn small">Randomize</button>'); b.addEventListener('click', () => { randomize(); renderMenu(); }); w.appendChild(x); w.appendChild(b); return w; };
+        const season = P.kind === 'champ' && champ();
+        sect('What kind of race');
+        { const w = el('<div class="cards who"></div>'); for (const [k, t, d] of [['laps', 'Race', 'First across the line wins'], ['elim', 'Elimination', 'Whoever\'s last each lap is out, till one car is left'], ['champ', 'Championship', season ? (season.done.length >= season.races.length ? 'Finished: see how it ended' : 'In progress: ' + season.done.length + ' of ' + season.races.length + ' races done') : 'A season of races on different courses, with points']]) { const b = el(`<button class="card ${P.kind === k ? 'on' : ''}" data-k="${k}"><b>${t}</b><span>${d}</span></button>`); b.addEventListener('click', () => { P.kind = k; if (k !== 'laps' && /drag/.test(P.map)) P.map = 'road'; renderMenu(); }); w.appendChild(b); } add(w); }
+        if (P.kind === 'elim') renderKo(add, P.ko, planElimLaps() + (planElimLaps() > 1 ? ' laps with ' : ' lap with ') + (P.cpus.length + (P.watch ? 0 : 1)) + ' cars');
+        if (season) { renderSeason(add, season); return; }
         sect(many ? 'The CPUs · ' + Q.length : 'The CPU');
         add(row('You', P.watch ? 'Just watching, from CPU 1 to start with: every camera works on that one. The bumpers, paddles or E / Q switch to the others. Reset starts it again' : 'In the race, in your own car', seg([['race', 'Race them'], ['watch', 'Just watch']], P.watch ? 'watch' : 'race', (v) => { P.watch = v === 'watch'; if (P.watch && P.cpus.length < 2) P.cpus.push(another(P.cpus[0])); })));
         add(row(many ? 'Everyone\'s level' : 'Level', one ? CPU_TXT[Q[0].l] : 'A mix: set each one below, or pick a level for all of them', seg(many ? LV.concat([['mix', 'Mixed']]) : LV, one ? Q[0].l : 'mix', (v) => { P.cpus.forEach((e, k) => { e.l = v === 'mix' ? LV[LV.length - 1 - k % LV.length][0] : v; }); })));
@@ -4089,8 +4198,9 @@
           if (CPU_OPEN === e && P.map !== 'uni') own(e, k);
         });
       }
-      for (const [title, ids] of MAP_GROUPS) {
-        const l = P.who === 'cpu' ? ids.filter((k) => CPU_MAPS.includes(k)) : ids; if (!l.length) continue;
+      if (P.who === 'cpu' && P.kind === 'champ') renderChamp(add);
+      else for (const [title, ids] of MAP_GROUPS) {
+        const l = P.who === 'cpu' ? ids.filter((k) => CPU_MAPS.includes(k) && !(P.kind === 'elim' && /drag/.test(k))) : ids; if (!l.length) continue;
         sect(title); const w = el('<div class="cards maps"></div>');
         for (const k of l) {
           const b = el(`<button class="card ${P.map === k ? 'on' : ''}" data-k="${k}"><b>${MAP_NAMES[k]}${S.map === k ? '<em>HERE</em>' : ''}</b><span>${MAP_TXT[k]}</span></button>`);
@@ -4111,14 +4221,53 @@
       for (const g of ONLINE.ghosts.values()) { const L = g.snaps[g.snaps.length - 1]; line(g.prof.n, carLabel(g.prof.c, g.prof.o), L && L.length > 31 ? L[31] : 0); }
     }
   }
+  // how an elimination race goes. ko: { out, warm }, note: how long that makes it
+  function renderKo(add, ko, note) {
+    const box = el('<div class="setup"></div>');
+    box.appendChild(row('Knocked out each lap', 'The last ones over the line' + (note ? ' · ' + note : ''), seg([[1, '1'], [2, '2'], [3, '3'], [5, '5']], ko.out, (v) => { ko.out = v; })));
+    box.appendChild(row('Before the first one goes', 'A lap or two for everybody to sort themselves out', seg([[0, 'No warm-up'], [1, '1 lap'], [2, '2 laps']], ko.warm, (v) => { ko.warm = v; })));
+    add(box);
+  }
+  // a new championship: every race the way you want it, or any of it left to chance
+  function renderChamp(add) {
+    const q = S.champSet = CUP.setupNorm(S.champSet), any = 'Surprise me';
+    const pick = (opts, v, f) => { const x = el('<select class="txt"></select>'); for (const [k, t] of opts) { const o = document.createElement('option'); o.value = k; o.textContent = t; o.selected = String(k) === String(v); x.appendChild(o); } x.addEventListener('change', () => { f(x.value); saveS(); renderMenu(); }); return x; };
+    add(el('<div class="sect">The championship</div>'));
+    add(row('Races', '', slider(CUP.LEAST, CUP.MOST, 1, q.races.length, (v) => String(v), (v) => { while (q.races.length > v) q.races.pop(); while (q.races.length < v) q.races.push(CUP.raceNorm()); saveS(); clearTimeout(champT); champT = setTimeout(() => { if (G.menu && curTab === 'Play') renderMenu(); }, 350); })));
+    add(row('Points', CUP.POINTS[q.pts][1], seg(Object.entries(CUP.POINTS).map(([k, t]) => [k, t[0]]), q.pts, (v) => { q.pts = v; })));
+    add(row('The CPUs\' cars', q.cars === 'new' ? 'Everybody gets a different car for each race' : 'Everybody keeps their car all season', seg([['same', 'Same all season'], ['new', 'New every race']], q.cars, (v) => { q.cars = v; })));
+    add(row('Elimination races', 'For the races where you haven\'t picked the kind', seg([['none', 'None'], ['some', 'Some'], ['all', 'All']], q.elim, (v) => { q.elim = v; })));
+    if (q.elim !== 'none' || q.races.some((r) => r.kind === 'elim')) renderKo(add, q.ko, '');
+    { const w = el('<div class="btns"></div>'), b = el('<button class="btn small">Randomize everything</button>'), c = el('<button class="btn small ghost">All races to Surprise me</button>'); b.addEventListener('click', () => { S.champSet = CUP.setupRandom(); randomize(); saveS(); renderMenu(); }); c.addEventListener('click', () => { q.races = q.races.map(() => CUP.raceNorm()); saveS(); renderMenu(); }); w.appendChild(b); if (q.races.some((r) => JSON.stringify(r) !== JSON.stringify(CUP.raceNorm()))) w.appendChild(c);
+      add(row('Leave it to chance', 'How many races, where, what kind and which cars', w)); }
+    q.races.forEach((r, k) => {
+      const w = el('<div class="btns wrap"></div>'), ko = r.kind === 'elim' || (!r.kind && q.elim === 'all');
+      w.appendChild(pick([['', any], ...Object.entries(CUP.COURSES).map(([c, t]) => [c, t[0]])], r.c, (v) => { r.c = v; }));
+      w.appendChild(pick([['', q.elim === 'none' ? 'Race' : q.elim === 'all' ? 'Elimination' : 'Either kind'], ...(q.elim === 'none' ? [] : [['laps', 'Race']]), ...(q.elim === 'all' ? [] : [['elim', 'Elimination']])], r.kind, (v) => { r.kind = v; }));
+      if (!ko) w.appendChild(pick([[0, 'Any laps'], ...CUP.LAPS.map((n) => [n, n + (n > 1 ? ' laps' : ' lap')])], r.laps, (v) => { r.laps = +v; }));
+      if (!r.c || CUP.isMade(r.c)) { w.appendChild(pick([['', 'Any length'], ['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], r.len, (v) => { r.len = v; })); w.appendChild(pick([['', 'Any corners'], ['flowing', 'Flowing'], ['mixed', 'Mixed'], ['technical', 'Technical']], r.twist, (v) => { r.twist = v; })); }
+      add(row('Race ' + (k + 1), '', w));
+    });
+  }
+  let champT = 0;
+  // the one you're in the middle of: the table, and the races
+  function renderSeason(add, C) {
+    const over = C.done.length >= C.races.length, w = C.who || {};
+    add(el(`<div class="sect">${over ? 'How it ended' : 'The table'}</div>`));
+    add(C.done.length ? el('<div class="season">' + champTable(60) + '</div>') : el('<div class="note">No races done yet.</div>'));
+    add(el('<div class="sect">The races</div>'));
+    C.races.forEach((r, k) => { const d = C.done[k], laps = r.kind === 'elim' ? 'elimination' : r.laps + (r.laps > 1 ? ' laps' : ' lap'), won = d && (w[d[0]] || ['CPU'])[0];
+      add(row((k + 1) + '. ' + CUP.COURSES[r.c][0], [laps, r.cfg ? r.cfg.len + ', ' + r.cfg.twist : ''].filter(Boolean).join(' · '), el(`<b>${d ? esc(won === 'You' ? 'You won' : won + ' won') : k === C.done.length ? 'Next' : ''}</b>`))); });
+    if (!over) { const b = el('<button class="btn small ghost">End it here</button>'); b.addEventListener('click', () => { if (b.dataset.sure) { delete S.champ; S.raceTab = 'champ'; saveS(); PLAN = null; renderMenu(); } else { b.dataset.sure = 1; b.textContent = 'Sure? The season is lost'; } }); add(row('Set up another one', 'This one stops here', b)); }
+  }
   // the picked map's own settings
   function renderSetup(put, P) {
-    const box = el('<div class="setup"></div>'), add = (n) => box.appendChild(n), k = P.map, gm = GMODES[k], uni = k === 'uni';
+    const box = el('<div class="setup"></div>'), add = (n) => box.appendChild(n), k = P.map, gm = GMODES[k], uni = k === 'uni', koRace = P.who === 'cpu' && P.kind === 'elim';
     if (gm) {
       const D = draftOf(k), set = (q) => (v) => { D[q] = v; if (q !== 'laps') P.cfg = null; S[gm.draft] = Object.assign({}, D); }, sg = (opts, q) => seg(opts, D[q], set(q));
       if (uni) {
         add(row('Everyone rides', 'Pedal ~14 mph · Improved ~35 mph · Jet ~85 mph', seg([['pedal', 'Pedal'], ['improved', 'Improved pedal'], ['jet', 'Jet']], D.ver, (v) => { if (v === 'jet' && D.ver !== 'jet') D.size = 'super'; set('ver')(v); })));   // (the jet's too quick for a BMX-size track: onto Supercross - it can go back)
-        add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5']], 'laps')));
+        if (!koRace) add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5']], 'laps')));
         add(row('Size', 'Supercross is ~1.8 × as big, for the faster unicycles', sg([['bmx', 'BMX'], ['super', 'Supercross']], 'size')));
         add(row('Length', '', sg([['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], 'len')));
         add(row('Turns', '', sg([['flowing', 'Flowing'], ['windy', 'Windy'], ['tight', 'Tight']], 'turns')));
@@ -4127,7 +4276,7 @@
         add(row('Berms', 'Banked turns carry you round faster', sg([['flat', 'Flat'], ['banked', 'Banked'], ['steep', 'Steep']], 'bank')));
       } else if (k === 'road') {
         add(row('Surface', D.surf === 'prep' ? 'Sprayed and rubbered in like a drag strip, all the way round: about 10% more grip on road tires, a lot more on drag tires (the CPUs put them on)' : 'Plain street asphalt', sg([['street', 'Street'], ['prep', 'Prepped']], 'surf')));
-        add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], 'laps')));
+        if (!koRace) add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], 'laps')));
         add(row('Length', 'One lap', sg([['short', 'Short · ' + dist(2000)], ['medium', 'Medium · ' + dist(3500)], ['long', 'Long · ' + dist(5500)]], 'len')));
         add(row('Corners', 'Flowing: long straights and fast bends · Technical: lots of slow, tight ones', sg([['flowing', 'Flowing'], ['mixed', 'Mixed'], ['technical', 'Technical']], 'twist')));
         add(row('Hills', '', sg([['flat', 'Flat'], ['rolling', 'Rolling'], ['hilly', 'Hilly']], 'hills')));
@@ -4135,7 +4284,7 @@
         add(row('Good cars for it', 'Or give anything a go', seg(['viper', 'gtr', 'hellcat', 'kart'].map((id) => [id, carLabel(id)]), plannedCar().id, (id) => { P.mapSet = true; stageCar(id); })));
       } else {
         add(row('Land', BIOME_TXT[D.biome], sg(W.OFF_OPTS.biome.map(([q]) => [q, W.OFF_BIOMES[q].name]), 'biome')));
-        add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], 'laps')));
+        if (!koRace) add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], 'laps')));
         add(row('Length', 'One lap', sg([['short', 'Short · ' + dist(2000)], ['medium', 'Medium · ' + dist(3500)], ['long', 'Long · ' + dist(5500)]], 'len')));
         add(row('Corners', '', sg([['flowing', 'Flowing'], ['mixed', 'Mixed'], ['technical', 'Technical']], 'twist')));
         add(row('Width', '', sg([['narrow', 'Narrow'], ['normal', 'Normal'], ['wide', 'Wide']], 'width')));
@@ -4151,7 +4300,7 @@
       const w = el('<div class="btns"></div>'); w.appendChild(code); w.appendChild(use);
       const pb = S.map === k && S.offPB && S.offPB[offKey()], now = P.cfg ? gm.code(P.cfg) : S.map === k ? OFF_CODE : '';
       add(row('Course code', (now ? (P.cfg ? 'Picked: ' : 'Loaded: ') + '<b class="modecode">' + now + '</b>' + (pb && !P.cfg ? ' · your best ' + lapFmt(pb.t) : '') + ' · ' : '') + 'type a friend\'s to race the very same course', w));
-    } else if (P.who === 'cpu' && !/drag/.test(k)) add(row('Laps', '', seg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], P.laps, (v) => { P.laps = v; })));
+    } else if (P.who === 'cpu' && !/drag/.test(k)) { if (!koRace) add(row('Laps', '', seg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], P.laps, (v) => { P.laps = v; }))); }
     else if (P.who === 'friends' && ['rally', 'rallywind', 'mowtrack', 'mowwind'].includes(k)) add(el('<div class="note">Everyone waits on the grid until the host starts the race. Points for ground covered on the road, with a streak for staying on it; hitting a bale costs ' + HAY_PTS + '.</div>'));
     if (/drag/.test(k)) add(row('Christmas tree', 'Pro: all ambers, green 0.4 s later · Sportsman: ambers 0.5 s apart', seg([['pro', 'Pro .400'], ['sportsman', 'Sportsman .500']], S.tree, (v) => { S.tree = v; })));
     if (box.children.length) put(box);
@@ -4224,21 +4373,21 @@
     handleControls(dt);
     NAV.poll(dt); LOG.lap('controls and menu');
     if (!G.paused) {
-      veh.step(dt); LOG.lap('your car');
-      processEvents();
+      if (CPU.auto && CPU.auto.gone) veh.time += dt; else veh.step(dt);
+      LOG.lap('your car'); processEvents();
       dragUpdate(dt);
       arenaUpdate(dt);
       if (!CPU.auto) lapUpdate();
       raceUpdate(dt);
       LOG.lap('race'); cpuTick(dt); LOG.lap('CPU drivers');
       flipHint(dt);
-      effects(dt); LOG.lap('smoke and marks');
+      if (!(CPU.auto && CPU.auto.gone)) effects(dt); LOG.lap('smoke and marks');
       rumble(dt);
     }
     updateCarVisual(dt);
     // (an offroad course's marker stakes: knocked down by the car - and by the others', in onlineTick)
     if (world.stakes && !G.paused) {
-      const v = world.stakes.strike(car.root, car.wheels, veh.wheels, sp, veh.vx, veh.vz, veh.wy, (sx, sz, hx, hz, kick) => boardHit(veh, sx, sz, hx, hz, kick));
+      const v = G.carGone ? 0 : world.stakes.strike(car.root, car.wheels, veh.wheels, sp, veh.vx, veh.vz, veh.wy, (sx, sz, hx, hz, kick) => boardHit(veh, sx, sz, hx, hz, kick));
       if (v) { audio.event('impact', clamp(v / 60, 0.08, 0.3)); input.rumble(0.25, 0.15, 60); }
       world.stakes.update(dt);
     }

@@ -25,7 +25,7 @@
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
   const BUMPY = 0.25;       // (m of jump in 2 m that's as much as a long-travel truck wants at those speeds)
-  const RESET_S = 30, SLIDE = 0.6, LOOSE = 0.7, KICK = 0.5, SEND = 0.6, WANT = 0.5, RIM = 12;       // (RIM: how much faster than the road, m/s, it lets its wheels go in the mud)       // (sideways on purpose: so much more grip, and the back's share of it - it hangs out and stays there. KICK: that share while the handbrake's breaking it loose)
+  const RESET_S = 30, SLIDE = 0.6, LOOSE = 0.7, KICK = 0.5, SEND = 0.6, WANT = 0.5, PRESS = 1.6, GIVE = 0.1, FORM = 0.2, RIM = 12;       // (RIM: how much faster than the road, m/s, it lets its wheels go in the mud)       // (sideways on purpose: so much more grip, and the back's share of it - it hangs out and stays there. KICK: that share while the handbrake's breaking it loose)
   const ROUGH = { dunes: 28, forest: 31, desert: 40, mud: 24, mountain: 29 };
 
   // the place on a course nearest a point, followed along the line from where it was last (it never jumps to another bit
@@ -138,8 +138,9 @@
   // bit easier (but not with you up there: then it's you it's racing), and the ones a long way down push that bit harder.
   // ds: the drivers still racing (no Gods: they've their own plans), front: how far you've come (-Infinity: you're not in it)
   function bunch(ds, front) {
-    if (ds.length < 2) { for (const d of ds) { d.lope = 1; if (d.more) { d.more = 0; d.juice(); } } return; }
+    if (ds.length < 2) { for (const d of ds) { d.lope = 1; d.rank = 0; if (d.more) { d.more = 0; d.juice(); } } return; }
     ds.sort((a, b) => b.dist - a.dist); const lead = ds[0].dist, pack = ds[Math.max(1, Math.floor(ds.length * 0.4))].dist;
+    ds.forEach((d, i) => { d.rank = 2 * i / (ds.length - 1) - 1; });
     for (const d of ds) {
       d.lope = d.dist > front + 5 ? 1 - 0.13 * clamp((d.dist - pack - 20) / 80, 0, 1) : 1;
       const m = 0.8 * clamp((lead - d.dist - 25) / 120, 0, 1); if (Math.abs(m - d.more) > 0.02 || (!m && d.more)) { d.more = m; d.juice(); }
@@ -162,7 +163,7 @@
       this.more = 0; this.moreG = 1; this.g = {};
       this.acc = 6; this.spd0 = 0; this.lite = 1; this.bk = 1; this.hands = !!o.put;       // (driving somebody else's car - yours, when you'd rather watch: it only works the controls, and whoever's car it is runs it and puts it back on the road)
       this.hw = s.bodyHalfW || s.trackF / 2 + 0.15; this.hl = (s.bodyRear - s.bodyFront) / 2 || s.wheelbase * 0.75;
-      this.can = {}; this.nose = s.cgHeight / s.wheelbase > 0.33 && !s.bike;
+      this.can = {}; this.nose = s.cgHeight / s.wheelbase > 0.28 && !s.bike;
       // (a sandcrawler fills the road and more: there's no going round anybody in it, nor getting out of their way. It keeps to the
       // middle and lets them find their own way past - low ones drive under it, between its tracks. top: how tall it is, against that)
       this.fills = !!this.T && !o.uni && this.hw > this.T.W / 2 - 0.6; this.long = this.hl > 7; this.top = s.cgHeight + s.bodyTop;
@@ -251,7 +252,7 @@
     juice() {
       const v = this.v, d = this.dr && this.dr.on ? 1 : 0, q = this.soft || 0, Q = this.straight ? 1 : 1.3;
       // (soft: God holding back - its car no better than a good driver's)
-      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * (this.more + WANT * this.att)) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * (this.more + WANT * this.att)); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : this.rwd;
+      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * (this.more + WANT * this.att) + FORM * (this.form || 0)) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * (this.more + WANT * this.att) + FORM * (this.form || 0)); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : this.rwd;
       v.low = this.T && !this.straight ? 1 - Math.min(1, this.most * (d ? 0.8 : 1) / v.edgeG) : 0;             // (corners are where it's won: the extra grip mustn't tip it over)
     }
     // God won't be beaten: gap - how far ahead of it you are, m (- behind). The longer you're ahead, the more its car has; once
@@ -266,6 +267,7 @@
     // they've still to go; gaps, vs: the same for every one of them, furthest on first }. It always wins, but you wouldn't know it:
     // most of the race it sits third or fourth, right behind whoever that puts it behind, in a car no better than the others'
     // - and it spins, gets stuck and waits for its reset like the others. Then it's second, and it takes the lead near the end.
+    // (an elimination race, ko: how many go out each lap - it keeps clear of the last places, and once there are hardly any left it leads)
     // err: how much further back it is than it means to be. Too far back, its car gets better (chase); and only in the run to
     // the line, or with so much to make up that it'd never get there - it may be sitting in a golf cart - it's helped along
     // (fly, 0 to 1: miracle)
@@ -303,11 +305,13 @@
       const P = this.plan || (this.plan = { H: 14 + 14 * this.rnd(), side: this.rnd() < 0.5 ? -1 : 1, vs: 0, a: 3 + (this.rnd() < 0.5 ? 1 : 0), at: 0.35 + 0.3 * this.rnd() });
       this.goal = goal; if (!goal) { this.fly = 0; this.soft = 0; this.easy = false; return; }
       const all = this.o.total || goal.left, left = goal.left, s1 = clamp(0.3 * all, 300, 1100), s2 = 0.42 * s1, lead = goal.gap, L = goal.gaps || [lead], n = L.length;
-      P.go = lead > 60 && left < (P.go ? 2.4 : 2) * lead; const wait = left > s2 && !P.go, last = left < s2;
+      P.go = lead > 60 && left < (P.go ? 2.4 : 2) * lead; const ko = goal.ko || 0, wait = left > s2 && !P.go && !(ko && n - ko < 2), last = left < s2;
       // (the place it's after: 3rd or 4th - one of them, then the other - then 2nd. Only so far behind the leader, though)
-      const pl = left < 1.35 * s1 ? 2 : (all - left) / Math.max(1, all - 1.35 * s1) < P.at ? P.a : 7 - P.a, k = Math.min(pl, n + 1) - 2, far = Math.min(clamp(0.05 * all, 45, 110), 0.16 * left);
+      const pl = left < 1.35 * s1 ? 2 : (all - left) / Math.max(1, all - 1.35 * s1) < P.at ? P.a : 7 - P.a, k = Math.min(pl, n + 1, ko ? Math.max(2, n - ko) : 99) - 2, far = Math.min(clamp(0.05 * all, 45, 110), 0.16 * left);
       let err, vr = goal.v; if (wait) { err = L[k] - (n < 2 ? P.H * Math.min(1, left / s1) : this.hl + 7); if (goal.vs) vr = goal.vs[k]; if (lead - far > err) { err = lead - far; vr = goal.v; } } else err = lead + (last ? 20 : 14);
-      if (P.k !== k) { P.k = k; } P.vs += (vr - P.vs) * Math.min(1, dt / 1.2); goal.err = err; goal.wait = wait; goal.last = last;
+      // (about to be one of those who go: cut - m to the line it'd go at. Then it's done sitting back till somebody else is)
+      const low = ko && n >= ko ? L[n - ko] : -1e9, save = wait && goal.cut > 0 && low > -18 && (goal.cut < 700 || low > 25), risk = ko && goal.cut > 0 && low > -18; if (save) { err = low + 22; if (goal.vs) vr = goal.vs[n - ko]; goal.v = vr; }
+      if (P.k !== k) { P.k = k; } P.vs += (vr - P.vs) * Math.min(1, dt / 1.2); goal.err = err; goal.wait = wait && !save; goal.last = last; goal.to = risk ? Math.min(left, goal.cut) : left;
       // (and nobody beats it to the line: that close to home, whoever would be there first finds their car's got no more in it
       // than gets them there just after)
       // (but it goes on at the pace they had till then: it isn't to slow down along with them)
@@ -316,9 +320,11 @@
         const sp = Math.max(15, Math.hypot(this.v.vx, this.v.vz)), end = goal.ds.reduce((m, d) => Math.max(m, d.dist), -1e9) + left, eta = (end - this.dist) / sp + 0.35;
         for (const d of goal.ds) if (!d.done) d.cede = Math.max(6, Math.min((end - d.dist) / eta, d.dist > this.dist - 8 ? 0.85 * sp : 1e3));
       }
-      this.soft += clamp((wait ? 1 : 0) - this.soft, -dt, dt); this.easy = wait && err < 0;
-      this.chase(dt, err, last ? 8 : 0, last ? 3 : wait ? 0.7 : 1.5); if (wait) this.more = Math.min(this.more, lead > 3 * far ? 4 : 1.5);
-      const t = wait ? 0 : last ? (err > (left < 120 ? -7 : 0) ? clamp((err + 7) / 25, 0.15, 1) : 0) : clamp((err - 14) / 25, 0, 1); this.fly = wait ? 0 : this.fly + clamp(t - this.fly, -dt * 0.5, dt * 0.7);
+      // (that close to the line it'd go out at, the one it has to beat finds no more either)
+      if (risk && goal.cut < 260 && goal.ds) { const sp = Math.max(12, Math.hypot(this.v.vx, this.v.vz)); goal.ds.filter((d) => !d.done).sort((a, b) => a.dist - b.dist).slice(0, ko).forEach((d) => { if (d.dist > this.dist - 14) d.cede = Math.max(6, 0.82 * sp); }); }
+      this.soft += clamp((wait && !save ? 1 : 0) - this.soft, -dt, dt); this.easy = wait && !save && err < 0;
+      this.chase(dt, err, last ? 8 : 0, last ? 3 : wait && !save ? 0.7 : 1.5); if (wait && !save) this.more = Math.min(this.more, lead > 3 * far ? 4 : 1.5);
+      const t = save ? clamp(err / 30, 0.2, 1) : wait ? 0 : last ? (err > (left < 120 ? -7 : 0) ? clamp((err + 7) / 25, 0.15, 1) : 0) : clamp((err - 14) / 25, 0, 1); this.fly = wait && !save ? 0 : this.fly + clamp(t - this.fly, -dt * 0.5, dt * 0.7);
       // (and no quicker than it takes: further up than it means to be, it eases off till they've come by)
       this.cap = (vt) => Math.min(vt, Math.max(last ? (err > -4 ? 1 : 0.85) * vt : Math.max(5, (0.35 + 0.25 * clamp((-err - 20) / 60, 0, 1)) * vt), P.vs + 0.3 * err + (last ? 5 : 2)));
     }
@@ -335,7 +341,7 @@
       const ux = 2 * (v.qx * v.qy - v.qz * v.qw), uz = 2 * (v.qy * v.qz + v.qx * v.qw);
       v.wx += -uz * 30 * f * dt - v.wx * Math.min(1, 6 * f * dt); v.wz += ux * 30 * f * dt - v.wz * Math.min(1, 6 * f * dt);
       if (on < 2) { v.vy -= (10 + 20 * f) * dt; if (!go.last) return; }             // (it doesn't fly: down again, quick)
-      const need = Math.max(18, go.v) + clamp((go.err + 12) / Math.max(2, go.wait ? 5 : 0.5 * go.left / Math.max(8, go.v)), 3, go.wait ? 12 : 30), lat = 14 + (go.wait ? 20 : 45) * f, w4 = Math.max(1, Math.round(8 / ds)); let vg = Math.min(105, need, this.gapCap);
+      const need = Math.max(18, go.v) + clamp((go.err + 12) / Math.max(2, go.wait ? 5 : 0.5 * go.to / Math.max(8, go.v)), 3, go.wait ? 12 : 30), lat = 14 + (go.wait ? 20 : 45) * f, w4 = Math.max(1, Math.round(8 / ds)); let vg = Math.min(105, need, this.gapCap);
       for (let a = 0; a < 12 + spd * 2.2; a += Math.max(ds, 3)) {
         const i = Math.floor((((me.s + a) % T.L) + T.L) % T.L / ds) % n, kv = (hc[(i + n - w4) % n] - 2 * hc[i] + hc[(i + w4) % n]) / Math.pow(w4 * ds, 2);
         let vc = Math.sqrt(lat / Math.max(1e-4, Math.abs(K[i]))); if (kv < -1e-4) vc = Math.min(vc, Math.sqrt(G / -kv)); vg = Math.min(vg, Math.sqrt(vc * vc + 2 * 25 * a));
@@ -369,6 +375,10 @@
     human(dt) {
       const m = this.me1; this.mood += -this.mood * dt / 5 + (this.rnd() * 2 - 1) * Math.sqrt(dt) * 0.75; this.mood = clamp(this.mood, -1, 1);
       this.pace = Math.min(1.012, 1 + m.k * (0.025 * m.corner + 0.035 * this.mood)); this.late = clamp(1 + m.k * (0.07 * m.brake + 0.06 * this.mood), 0.8, 1.12);
+      // (and spells: half a lap where everything comes right, the next one not at all. Whoever's been left behind is likelier to
+      // find something, whoever's out in front to let it slip - so the order's never settled. rank: -1 in front, 1 last)
+      if (!this.lv.want || this.o.uni) return; this.spT = (this.spT || 0) - dt; if (this.spT <= 0) { this.spT = 9 + 13 * this.rnd(); this.spell = clamp(this.rnd() * 2 - 1 + 0.5 * (this.rank || 0), -1, 1); }
+      this.form = (this.form || 0) + clamp(this.spell - (this.form || 0), -dt * 0.4, dt * 0.4);
     }
     nextSlip() { return this.lv.slips ? 60 / this.lv.slips * (0.4 + 1.2 * this.rnd()) : 1e9; }
     // put down on its wheels somewhere, the engine running and in gear
@@ -527,7 +537,8 @@
       this.ignoreT -= dt;
       // the others round it (one, or a whole field of them): it stays clear of whoever's alongside, and picks a side to pass
       // the nearest one ahead on
-      let ahead = 1e9, lo = -1e9, hi = 1e9, near = null, prey = null, duck = null; const cars = this.cars = !rival ? [] : Array.isArray(rival) ? rival : [rival];
+      let ahead = 1e9, tail = 1e9, lo = -1e9, hi = 1e9, near = null, prey = null, duck = null, side1 = null; const cars = this.cars = !rival ? [] : Array.isArray(rival) ? rival : [rival];
+      { const V = this.o.Vehicle, w = V && V.slipstream && !uni ? V.slipstream(v, cars, this.o.draft === undefined ? 1 : this.o.draft) : 1; v.draft = (v.draft || 1) + (w - (v.draft || 1)) * Math.min(1, dt * 4); }       // (out of the wind behind somebody)
       if (this.ignoreT <= 0 || (this.fly > 0 && !this.done)) for (const q of cars) {
         if (this.fills && !(this.fly > 0)) break;
         const dx = q.x - v.px, dz = q.z - v.pz; let r = this.rivs.get(q);
@@ -536,7 +547,7 @@
         if (r.i >= 0 && Math.hypot(T.x[r.i] - q.x, T.z[r.i] - q.z) > T.W + 25) r.i = -1;
         track(T, r, q.x, q.z);
         let gap = r.s - me.s; if (gap > T.L / 2) gap -= T.L; else if (gap < -T.L / 2) gap += T.L;
-        if (gap > 0 && gap < ahead) ahead = gap;
+        if (gap > 0 && gap < ahead) ahead = gap; else if (gap < 0 && gap > -40 && q.vx * r.tx + q.vz * r.tz > 8) tail = Math.min(tail, -gap - this.hl - q.hl);
         const len = this.hl + q.hl, need = this.hw + q.hw + 0.45 - 0.2 * (lv.foul || 0), vr = q.vx * r.tx + q.vz * r.tz;
         if (q.prey && lv.foul && !this.easy && !(q.god && lv.foul === 1) && !(this.fly > 0.3) && Math.abs(r.sd) < T.W / 2 + q.hw + 1 && gap > -52 && gap < 28 && (this.foul ? this.foul.q === q : !prey || Math.abs(gap) * (q.me ? 0.6 : 1) < Math.abs(prey.gap) * (prey.q.me ? 0.6 : 1))) prey = { q, sd: r.sd, gap, len, need, vr };       // (whoever's nearest - and you sooner than another of them)
         if (Math.abs(r.sd) > T.W / 2 + q.hw + (this.ways.length || q.hw > 2.5 ? 5 : 1) || gap < -len * 0.8 || gap > len + 5 + spd * 1.1 || (spd <= vr - 1 && gap >= len + 2)) continue;
@@ -544,12 +555,14 @@
         if (q.solid && q.hw > 3) { const u = this.under(q, me, la, gap, len, spd); if (u) { if (gap > -q.hl) { lt = u.lt; lo = -1e9; hi = 1e9; near = null; duck = u; } if (u.vt < vt) vt = u.vt; continue; } }
         // (behind it and not clear of it yet: no faster than leaves it room)
         if (Math.abs(me.sd - r.sd) <= need * 0.85 && gap > len * 0.6) vt = Math.min(vt, Math.max(0, vr) + Math.max(0, gap - len - 1 + 0.9 * (lv.foul || 0)) * (0.9 + 0.5 * (lv.foul || 0)));
-        if (gap < len * 1.1 && Math.abs(me.sd - r.sd) > need * 0.6) { if (me.sd < r.sd) hi = Math.min(hi, r.sd - need); else lo = Math.max(lo, r.sd + need); }
-        else if (!near || gap < near.gap) near = { gap, len, need, sd: r.sd };
+        if (gap < len * 1.1 && Math.abs(me.sd - r.sd) > need * 0.6) { if (!side1 || Math.abs(gap) < Math.abs(side1.gap)) side1 = { gap, len, sd: r.sd }; if (me.sd < r.sd) hi = Math.min(hi, r.sd - need); else lo = Math.max(lo, r.sd + need); }
+        else if (!near || gap < near.gap) near = { gap, len, need, sd: r.sd, q, vr };
       }
       // (somebody to beat: it's after them, the more so the nearer they are, until it's by)
-      { const w = this.done || this.easy || !lv.want ? 0 : lv.want * Math.max(sprint ? 0.8 : 0, clamp((75 - ahead) / 45, 0, 1)); this.att += clamp(w - this.att, -dt * 0.7, dt * 0.8); }
-      if (near) {
+      { const w = this.done || this.easy || !lv.want ? 0 : lv.want * Math.max(sprint || this.peril ? 0.8 : 0, clamp((75 - ahead) / 45, 0, 1)); this.att += clamp(w - this.att, -dt * 0.7, dt * 0.8); }
+      const tow = near && this.tow(dt, near, me, spd, uni, lo > -1e8 || hi < 1e8);
+      if (tow) { lt = clamp(near.sd, -room, room); this.side = 0; this.boxedT = 0; this.huge = 0; }
+      else if (near) {
         // (something that fills the road: round it on the grass)
         this.huge = near.need > T.W * 0.42 ? near.need - T.W * 0.42 + 2 : 0; const ed = T.W / 2 + 0.6 + this.huge;
         const L = near.sd - near.need, R = near.sd + near.need, okL = L > -ed && L >= lo && this.verge(L), okR = R < ed && R <= hi && this.verge(R);             // (passing on its left, on its right)
@@ -559,6 +572,15 @@
         if (near.gap > 0 && spd < 1.5 && this.t > 3) { this.boxedT += dt; if (this.boxedT > (this.sf && this.sf[me.i] === 4 ? 0.5 : 1.5)) { this.boxedT = 0; this.ignoreT = 4; } } else this.boxedT = 0;
       } else { this.side = 0; this.boxedT = 0; this.huge = 0; }
       if (duck) { lt = duck.lt; this.side = 0; this.huge = 0; }
+      // (somebody on its bumper, corner after corner: sooner or later it brakes too early or runs a bit wide, and there's the
+      // gap. The better the driver, the longer it holds out)
+      { const P = this.press || (this.press = { t: 0, on: 0, at: 6 + 8 * this.rnd() }); P.on -= dt;
+        if (uni || !lv.want || this.done || this.fly > 0 || sprint || this.escT > 0) P.on = 0;
+        else if (tail < 9 && spd > 12) { P.t += dt * PRESS / (0.6 + lv.want); if (P.t > P.at) { P.t = 0; P.at = 6 + 8 * this.rnd(); P.on = 1.3 + 0.9 * this.rnd(); this.slips1 = (this.slips1 || 0) + 1; } } else P.t = Math.max(0, P.t - dt * 0.5);
+        if (P.on > 0 && lo < -1e8 && hi > 1e8) { vt *= 0.9; lt += (Math.sign(this.line.o[me.i] || 1)) * -0.9; } }
+      // (side by side into a corner: whoever's on the inside has it. The one on the outside gives it up, brakes that bit sooner and
+      // tucks in behind; the one inside holds on for longer)
+      if (side1 && !uni && lv.want && !this.done && !(this.fly > 0) && spd > 14) { const c = this.inside(me, spd), o = Math.sign(side1.sd - me.sd); if (c && c === o && side1.gap > -0.55 * side1.len) vt *= 1 - GIVE; else if (c && c === -o && side1.gap < 0.8 * side1.len) vt *= 1.04; }
       const dirty = duck ? null : this.sabotage(dt, prey, me, spd, uni);
       if (dirty) { lt = dirty.lt; vt = Math.min(vt, dirty.vt); if (dirty.sharp) la *= 0.4; }
       const beside = lo > -1e8 || hi < 1e8; if (beside) lt = lo > hi ? me.sd : clamp(lt, lo, hi);
@@ -650,10 +672,10 @@
     }
     // Drifting (Hard and up): into a proper corner it flicks the back out - the handbrake, if turning in isn't enough - and
     // holds it there on the gas, steering into the slide, till the road straightens. More angle on loose ground than on
-    // tarmac; nothing tall, and it doesn't start one with somebody beside it. Returns what to do with the pedals, or null
+    // tarmac; nothing tall, nothing that can't turn its front wheels far enough to catch it (a land-speed car: 9 degrees), and it doesn't start one with somebody beside it. Returns what to do with the pedals, or null
     drift(dt, me, spd, air, busy, close, vt) {
       const v = this.v, s = v.spec, T = this.T, n = T.n, K = this.line.k; this.drT -= dt;
-      if (!this.lv.drift || this.o.uni || s.tracks || s.steerAScale || s.hover || v.wheels.length !== 4 || this.stand < 1.25 || s.wheelbase < 1.6) return null;
+      if (!this.lv.drift || this.o.uni || s.tracks || s.steerAScale || s.hover || v.wheels.length !== 4 || (s.maxSteer || 0.5) < 0.3 || this.stand < 1.25 || s.wheelbase < 1.6) return null;
       const at = (a) => K[Math.floor((((me.s + a) % T.L) + T.L) % T.L / T.L * n) % n], loose = this.sf[me.i] !== 0;
       if (!this.dr) {
         if (busy || close || air || this.drT > 0 || this.more > 0.2 || spd < 9 || this.done || this.sf[me.i] === 4 || Math.abs(me.sd) > T.W / 2 - 0.4) return null;
@@ -677,6 +699,20 @@
         let ws = 0; for (const w of v.wheels) if (w.contact) ws = Math.max(ws, Math.abs(w.omega * w.radius)); this.thr *= clamp(1 - (ws - spd * 1.25 - 2) * 0.12, 0.25, 1);       // (spinning them up only burns tyres)
         v.input.throttle = this.thr; v.input.brake = e < -2.5 ? Math.min(0.5, (-e - 2.5) * 0.12) : 0; v.input.handbrake = !D.on && D.t < 0.12 ? 1 : 0; if (v.input.handbrake) v.input.throttle = 0.3;
       };
+    }
+    // The slipstream: coming up on somebody on a straight, it doesn't pull out from way back, it tucks in behind them, out of
+    // the wind, till it has a run on them - then out, and past. No run, or the straight's nearly done: out for a dive at the
+    // brakes. true: stay in behind
+    tow(dt, near, me, spd, uni, beside) {
+      const R = this.run || (this.run = { q: null, t: 0, in: 0 }), c = spd - near.vr, d = near.gap - near.len; if (R.t > 0) R.t -= dt;
+      if (uni || !this.lv.want || this.done || this.easy || this.fills || this.fly > 0 || beside || this.escT > 0 || near.vr < 20 || near.need > 3.2 || d < 0 || d > 60) return false;
+      if (R.q === near.q && R.t > 0) return false;           // (out already, on its way by)
+      const T = this.T, K = this.line.k; let str = 0; for (; str < 260; str += 10) if (Math.abs(K[pointAt(T, me.s + str, this.p).i]) > 1 / 170) break;
+      if (str < 50) return false;
+      R.in = R.q === near.q ? R.in + dt : 0; R.q = near.q;
+      const pull = 2.5 + 1.1 * Math.max(0, c), last = str < 60 + spd * 1.3 || c > 4;
+      if ((d < pull && (c > 1 || R.in > 2.5)) || (last && d < 18)) { R.t = 5; R.in = 0; return false; }
+      return true;
     }
     // (which side the next bend's inside is on, for a dive up it: -1 left, 1 right, 0 no bend worth it)
     inside(me, spd) {

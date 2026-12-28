@@ -195,6 +195,8 @@
   .rrLaps div.best { color: #fff; font-weight: 700; }
   #raceRes .panel:has(.rrLaps.cars) { width: min(680px, 94vw); }
   .rrLaps.cars { max-width: 600px; }
+  .season .rrLaps.cars { max-width: none; } .btns.wrap { flex-wrap: wrap; justify-content: flex-end; }
+  #nbList div.last span { color: #ff6a5e; } #nbList div.out span { opacity: 0.45; }
   .rrLaps.cars div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; }
   .rrLaps.cars .car { overflow-wrap: anywhere; opacity: 0.8; }
   .rrMeta { color: var(--dim); font-size: 12px; line-height: 1.6; margin-bottom: 14px; }
@@ -343,9 +345,10 @@
 <script src="src/logger.js?v=c9d8035d81"></script>
 <script src="src/net.js?v=61591c9549"></script>
 <script src="src/worldgen.js?v=52fbbea5fe"></script>
-<script src="src/vehicle.js?v=e291be4f9a"></script>
+<script src="src/vehicle.js?v=b3c5c69810"></script>
 <script src="src/batch.js?v=60f866f10a"></script>
-<script src="src/cpu.js?v=888540ff9b"></script>
+<script src="src/cpu.js?v=e890eca8e2"></script>
+<script src="src/cup.js?v=c1dfb8f271"></script>
 <script src="src/audio.js?v=d8c35e7370"></script>
 <script src="src/input.js?v=426db91611"></script>
 <script src="src/menunav.js?v=6e3a54a9b5"></script>
@@ -372,6 +375,6 @@
 <script src="src/post.js?v=4aa900bd66"></script>
 <script src="src/fx.js?v=0bafe49f0b"></script>
 <script src="src/hud.js?v=d50b62697a"></script>
-<script src="src/game.js?v=99900e191d"></script>
+<script src="src/game.js?v=25817f5893"></script>
 </body>
 </html>
