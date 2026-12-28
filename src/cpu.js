@@ -19,8 +19,8 @@
     baby: { name: 'Baby', corner: 0.83, brake: 0.55, gas: 0.86, cap: 0.92, line: 0, rt: [0.55, 1.2], red: 0.11, warm: 0, strip: 0.83, slips: 3.7, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 0.9, once: 0, sulk: 0.28 },
     easy: { name: 'Easy', want: 0.3, edge: 1.05, corner: 0.96, brake: 0.72, gas: 1, cap: 1.04, line: 0.55, rt: [0.21, 0.44], red: 0.02, warm: 0.6, strip: 0.99, slips: 0.9, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
     medium: { name: 'Medium', want: 0.6, foul: 0.4, edge: 1.2, corner: 1.02, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
-    hard: { name: 'Hard', path: 0.6, gear: 0.6, less: 0.9, want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
-    impossible: { name: 'Impossible', path: 1, gear: 0.75, less: 0.9, want: 1, foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    hard: { name: 'Hard', path: 0.6, gear: 0.6, less: 0.8667, want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
+    impossible: { name: 'Impossible', path: 1, gear: 0.75, less: 0.8216, want: 1, foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
     god: { name: 'God', foul: 1, drift: 0.35, edge: 2.2, hold: 2, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.4, rt: [0.05, 0.12], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
@@ -361,8 +361,9 @@
       // (the place it's after: 3rd or 4th - one of them, then the other - then 2nd. Only so far behind the leader, though)
       const pl = left < 1.35 * s1 ? 2 : (all - left) / Math.max(1, all - 1.35 * s1) < P.at ? P.a : 7 - P.a, k = Math.min(pl, n + 1, ko ? Math.max(2, n - ko) : 99) - 2, far = Math.min(clamp(0.05 * all, 45, 110), 0.16 * left);
       let err, vr = goal.v; if (wait) { err = L[k] - (n < 2 ? P.H * Math.min(1, left / s1) : this.hl + 7); if (goal.vs) vr = goal.vs[k]; if (lead - far > err) { err = lead - far; vr = goal.v; } } else err = lead + (last ? 20 : 14);
-      // (about to be one of those who go: cut - m to the line it'd go at. Then it's done sitting back till somebody else is)
-      const low = ko && n >= ko ? L[n - ko] : -1e9, save = wait && goal.cut > 0 && low > -18 && (goal.cut < 700 || low > 25), risk = ko && goal.cut > 0 && low > -18; if (save) { err = low + 22; if (goal.vs) vr = goal.vs[n - ko]; goal.v = vr; }
+      // (about to be one of those who go: cut - m to the line it'd go at. Then it's done sitting back till somebody else is - and well
+      // clear of it, room, the more so the further there is to go: in a slow car it was caught again from way back while it coasted)
+      const low = ko && n >= ko ? L[n - ko] : -1e9, room = goal.cut < 700 ? clamp(0.35 * goal.cut, 18, 160) : 18, save = wait && goal.cut > 0 && low > -room && (goal.cut < 700 || low > 25), risk = ko && goal.cut > 0 && low > -room; if (save) { err = low + room + 4; if (goal.vs) vr = goal.vs[n - ko]; goal.v = vr; }
       if (P.k !== k) { P.k = k; } P.vs += (vr - P.vs) * Math.min(1, dt / 1.2); goal.err = err; goal.wait = wait && !save; goal.last = last; goal.to = risk ? Math.min(left, goal.cut) : left;
       // (and nobody beats it to the line: that close to home, whoever would be there first finds their car's got no more in it
       // than gets them there just after)
