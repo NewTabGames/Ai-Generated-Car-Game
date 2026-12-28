@@ -473,7 +473,10 @@
       this.mistakes(dt, spd);
       if (this.rev) return this.backUp(dt, spd);
       this.human(dt); const slow = uni ? 1 : this.pace, late = uni ? 1 : this.late * (1 + (s.brakeTorqueF ? 0.1 : 0) * this.att);       // (back brakes only - a tractor, a dragster: braking any later just spins it round)
-      const m0 = this.limits(this.sf[me.i]), here = m0.lat * lv.corner * this.trust * this.moreG;
+      // (downforce: wings push the tyres into the road, harder the faster it goes - that much more grip per (m/s)^2, a bit less
+      // than in proportion. What limits() tried out was at a speed where there's hardly any)
+      const fast = s.dfV || 90, aero = uni || !this.o.Vehicle ? 0 : 0.8 * 0.5 * (s.rho || 1.2) * ((s.ClA || 0) + (s.wings || []).reduce((t, w) => t + w.ClA, 0)) / (s.mass * G), push = 1 + aero * Math.min(spd, fast) ** 2;
+      const m0 = this.limits(this.sf[me.i]), here = m0.lat * lv.corner * this.trust * this.moreG * push;
       const aB = Math.max(0.5, m0.brk * this.moreG * lv.brake * late * 0.85); this.lat = m0.lat; let room2 = 0;       // (room2: what the brakes can take off its speed squared on the way there)
       // how fast it can go here: the corners coming (and the time to slow for them), then the brows and the rough
       // (toLine: m to the flag. Near it there's nothing left to save the car for: flat out, and what's on the far side of the
@@ -492,8 +495,8 @@
         else if (hc) { const gr = (hc[(p.i + 3) % T.n] - hc[p.i]) / (3 * T.L / T.n); if (gr < 0) ac *= Math.max(0.4, 1 + 2 * gr); }
         // (over a crest it's lighter, and holds the road less; and what the tyres spend on cornering the brakes can't have)
         const w4 = Math.max(1, Math.round(8 / (T.L / n0))), kv = uni ? 0 : (hc[(p.i + n0 - w4) % n0] - 2 * hc[p.i] + hc[(p.i + w4) % n0]) / Math.pow(w4 * T.L / n0, 2) / (uni ? 1 : Math.pow(1 + send * this.land[p.i], 2));
-        const u = Math.min(1, spd * spd / (R * Math.max(0.5, ac))); if (a > 1.5 + spd * 0.12) room2 += 2 * step * Math.max(0.4, m.brk * this.moreG * (uni ? Math.min(0.62, lv.brake) : lv.brake * late) * 0.88 * Math.sqrt(1 - 0.85 * u * u));
-        let vc = Math.sqrt(ac * R / (1 + (kv < 0 ? -kv * ac * R / G : 0))); if (this.whoop[p.i]) vc = Math.min(vc, this.bumpV); if (a > toLine) vc *= 1.35;
+        const u = Math.min(1, spd * spd / (R * Math.max(0.5, ac * push))); if (a > 1.5 + spd * 0.12) room2 += 2 * step * Math.max(0.4, m.brk * this.moreG * (uni ? Math.min(0.62, lv.brake) : lv.brake * late) * (1 + 0.6 * (push - 1)) * 0.88 * Math.sqrt(1 - 0.85 * u * u));
+        let vc = Math.sqrt(ac * R / Math.max(0.45, 1 + (kv < 0 ? -kv * ac * R / G : 0) - aero * Math.min(ac * R, fast * fast))); if (this.whoop[p.i]) vc = Math.min(vc, this.bumpV); if (a > toLine) vc *= 1.35;
         vt = Math.min(vt, Math.sqrt(vc * vc + room2));
       }
       if (this.o.biome) {
@@ -697,6 +700,9 @@
         // right behind, or a tap on one it's fighting for the place)
         const you = p.q.me, block = p.gap < -p.len * 0.7 && p.gap > (you ? -45 : -13) && p.vr > spd - (you ? 9 : 1) && p.vr > 7, pit = !uni && p.gap > -p.len * 0.3 && p.gap < (you ? 20 : 11) && p.vr > 8 && spd > 8 && (you || p.vr > spd - 3);
         if (!block && !pit) return null;
+        // (and not one that's at it already: two of them side by side, each dropping back to get at the other's tail, braked each
+        // other down to a crawl)
+        if (p.q.drv && p.q.drv.foul) return null;
         this.foulT = (6.5 - 4.5 * lv.foul) * (0.7 + 0.6 * this.rnd()) * (you ? 1 : 1.5);
         if ((p.q.on || 0) >= (p.q.me ? 2 : 1) || this.rnd() >= lv.foul) return null;
         let side = me.sd < p.sd ? -1 : 1; if (Math.abs(p.sd + side * p.need) > T.W / 2 + 0.4) side = -side;

@@ -22,7 +22,9 @@ function setup(map, o) {
 }
 function car(id, o) {
   const def = defOf(id, o), v = new V.Vehicle({ C: W.C, ground: W.ground, collidersNear: W.collidersNear }, JSON.parse(JSON.stringify(def.spec)));
-  v.setTires(v.spec.frontTire, v.spec.rearTire); v.tcMode = 1; return { v, def };
+  // (prepped road: on drag wheels, the way the game puts them on)
+  const f = v.spec.frontTire || 'street', r = v.spec.rearTire || 'street', D = cur === 'roadprep' && V.DRAG_OK(id) ? V.DRAG_PKG(f, r) : { front: f, rear: r };
+  v.setTires(D.front, D.rear); if (cur === 'roadprep') v.applySpec(); v.tcMode = 1; return { v, def };
 }
 function lap(id, o, map, level) {
   setup(map, o); rs = 1 + (+process.env.RND || 12345);
