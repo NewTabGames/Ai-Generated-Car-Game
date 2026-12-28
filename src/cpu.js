@@ -1,7 +1,7 @@
 /* Hellcat Drive — the computer driver. It drives a real car: the same Vehicle, tyres and ground as yours, worked only through
    the steering, gas, brake and handbrake. Nothing pushes it along and it doesn't speed up or slow down to suit you; the
    levels differ in how much of the grip they dare use, how hard they press the pedals, how quick they are off the line and
-   what they get wrong. (One exception: God's car has a little more grip and power than the same car in your hands.)
+   what they get wrong. (One exception: from Easy up its car has more grip and power than the same car in your hands: LEVELS, edge.)
    Driver.race follows a course (its centre line: { n, L, W, x, z, s, tx, tz, R }): it looks ahead for the corners, slows in
    time for them, keeps off the other car and goes round it where there's room. Driver.strip runs a drag strip lane.
    UMD: window.HCCpu in the browser, require() in node (test/cpu-driver-test.js). */
@@ -14,13 +14,13 @@
   // And what it gets wrong - slips: mistakes a minute, of kinds [swerving off the road, braking too late, stopping to reverse,
   // giving up and starting again from the middle of the road] in those proportions; off: how far past the road's edge a
   // swerve takes it, m; wob: how much it wanders about; once: the reverses it's sure to do in a race; sulk: how often a hit
-  // makes it give up and reset. foul: how likely it is, each time you're in reach, to have a go at you - getting in your way, or a PIT manoeuvre. edge: that much more grip and power than yours (from Hard up). hold: the most grip its car can have, times yours, and bite: how much of its edge goes into that. exit: how much of the gas it dares use while still turning. want: how badly it wants to win - what it finds extra, and how much later it brakes, with somebody just ahead to beat (God has its own plans). From Hard up it only reverses or resets when there's no other way to get going again
+  // makes it give up and reset. foul: how likely it is, each time you're in reach, to have a go at you - getting in your way, or a PIT manoeuvre. edge: that much more grip and power than yours (from Hard up). hold: the most grip its car can have, times yours, and bite: how much of its edge goes into that. less: both of them, the power and the grip, times this. exit: how much of the gas it dares use while still turning. want: how badly it wants to win - what it finds extra, and how much later it brakes, with somebody just ahead to beat (God has its own plans). From Hard up it only reverses or resets when there's no other way to get going again
   const LEVELS = {
     baby: { name: 'Baby', corner: 0.83, brake: 0.55, gas: 0.86, cap: 0.92, line: 0, rt: [0.55, 1.2], red: 0.11, warm: 0, strip: 0.83, slips: 3.7, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 0.9, once: 0, sulk: 0.28 },
     easy: { name: 'Easy', want: 0.3, edge: 1.05, corner: 0.96, brake: 0.72, gas: 1, cap: 1.04, line: 0.55, rt: [0.21, 0.44], red: 0.02, warm: 0.6, strip: 0.99, slips: 0.9, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
     medium: { name: 'Medium', want: 0.6, foul: 0.4, edge: 1.2, corner: 1.02, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
-    hard: { name: 'Hard', want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
-    impossible: { name: 'Impossible', want: 1, foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    hard: { name: 'Hard', less: 0.9, want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
+    impossible: { name: 'Impossible', less: 0.9, want: 1, foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
     god: { name: 'God', foul: 1, drift: 0.35, edge: 2.2, hold: 2, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.4, rt: [0.05, 0.12], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
@@ -158,7 +158,9 @@
       this.g = {}; this.edge0 = v.edge = this.lv.edge || 1; v.edgeG = 1; this.v = v; const mu0 = this.grip(0);
       this.most = Math.max(1, 0.8 * this.stand / mu0); 
       // (and a better driver gets more out of it than that all the same, a tall or a heavy one too: low - what of it doesn't tip it)
-      this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1))))); this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
+      this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1)))));
+      if (this.lv.less) { this.edge0 = v.edge *= this.lv.less; this.edgeG0 = v.edgeG *= this.lv.less; }
+      this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
       this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards)
       this.more = 0; this.moreG = 1; this.g = {};
       this.acc = 6; this.spd0 = 0; this.lite = 1; this.bk = 1; this.hands = !!o.put;       // (driving somebody else's car - yours, when you'd rather watch: it only works the controls, and whoever's car it is runs it and puts it back on the road)

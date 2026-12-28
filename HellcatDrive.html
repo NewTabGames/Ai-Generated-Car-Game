@@ -2468,7 +2468,11 @@
 
   const _gri = {};
   /** Ground query matching the LOD0 render mesh triangulation. */
-  function ground(x, z, out) {
+  function ground(x, z, out) { return groundAt(x, z, out, false); }
+  // (only its height and its slope, not what it's made of - working that out is most of the work, and most of what asks doesn't
+  // want to know: the body's points, all round a tyre but where it's touching)
+  ground.shape = (x, z, out) => groundAt(x, z, out, true);
+  function groundAt(x, z, out, shape) {
     if (TRK && TRK.kind === 'uni') {
       // the BMX track: its surface worked out exactly (the grid's 2 m is too coarse for a roller), the slope from either
       // side; red clay (dirt) on the track and its mounds, grass in the field
@@ -2500,7 +2504,7 @@
       if (jh > 0) { h += jh; dx += _og.x; dz += _og.z; }
     }
     const il = 1 / Math.sqrt(dx * dx + 1 + dz * dz);
-    out.h = h; out.nx = -dx * il; out.ny = il; out.nz = -dz * il;
+    out.h = h; out.nx = -dx * il; out.ny = il; out.nz = -dz * il; if (shape) return out;
     if (MAP === 'tarmac') { out.roadD = 0; out.surface = PREP ? 5 : 0; return out; }   // All Road: it's all asphalt (prepped)
     if (MAP === 'mowtrack') { out.roadD = 1e4; out.surface = Math.abs(mowtD(x, z)) < MOWT.W / 2 ? 3 : 2; return out; }   // dirt oval, grass
     if (MAP === 'arena') { out.roadD = 1e4; out.surface = arenaSD(x, z) < 0 ? 3 : 0; return out; }   // clay floor, concrete outside
@@ -4148,7 +4152,7 @@
       // (wheelie control reads the nose-up pitch against the road, not the horizon: the slope under it along its heading)
       if (this.spec.wheelieCtl) {
         const g = this._wcG || (this._wcG = {}), { qx, qy, qz, qw } = this;
-        this.world.ground(this.px, this.pz, g);
+        (this.world.ground.shape || this.world.ground)(this.px, this.pz, g);
         const fx = -2 * (qx * qz + qy * qw), fz = -(1 - 2 * (qx * qx + qy * qy)), fl = Math.hypot(fx, fz) || 1;
         this.gndPitch = Math.atan(-(g.nx * fx + g.nz * fz) / (fl * Math.max(0.2, g.ny))) * 57.3;
       }
@@ -4169,7 +4173,7 @@
     }
 
     substep(h) {
-      const s = this.spec, inp = this.input, W = this.wheels, world = this.world;
+      const s = this.spec, inp = this.input, W = this.wheels, world = this.world, gnd = world.ground.shape || world.ground;
       this.time += h;
       // (a course's mud is thin and slick: 40 % less grip than the lake bed's muck the surface table gives - and 40 % less drag
       // with it, or a car on road tyres couldn't push itself through. A hovercraft's pads don't touch it)
@@ -4285,17 +4289,16 @@
         if (s.tyreEnvelope) this._envelope(w, hx, hy, hz, dirX, dirY, dirZ, m00, m10, m20, m02, m12, m22, g);
         else if (s.trackEnv) this._trackEnvelope(w, hx, hy, hz, dirX, dirY, dirZ, m00, m10, m20, m02, m12, m22, g);
         else {
-          world.ground(hx, hz, g);
-          if (s.hover) this._onWater(g);
+          if (s.hover) { world.ground(hx, hz, g); this._onWater(g); } else gnd(hx, hz, g);
           let nx = g.nx, ny = g.ny, nz = g.nz;
           let ndd = -(nx * dirX + ny * dirY + nz * dirZ);
-          let sl = 1e9;
+          let sl = 1e9, got = !!s.hover;       // (got: what the ground's made of, asked for where it touches)
           if (ndd > 0.2) {
             let hpN = (hy - g.h) * ny;
             sl = (hpN - (rho ? rEf(nx, ny, nz) : r)) / ndd;
             if (sl < w.sMax + 0.35) {
               const cx = hx + dirX * sl - nx * r, cz = hz + dirZ * sl - nz * r;
-              world.ground(cx, cz, g);
+              world.ground(cx, cz, g); got = true;
               if (s.hover) this._onWater(g);
               nx = g.nx; ny = g.ny; nz = g.nz;
               ndd = -(nx * dirX + ny * dirY + nz * dirZ);
@@ -4304,6 +4307,7 @@
             }
           }
           w.sRaw = sl;
+          if (!got) world.ground(hx, hz, g);
           w.nx = nx; w.ny = ny; w.nz = nz; w.surface = g.surface; w.ndd = ndd;
           // (where it touches, from the end of the strut: down the wheel's own plane to the crown, then down to the road)
           if (rho) {
@@ -4388,7 +4392,7 @@
           const cx0 = w.hx + dirX * w.s, cy0 = w.hy + dirY * w.s, cz0 = w.hz + dirZ * w.s;
           const lx = Math.sign(w.mx) * wb.halfW - w.mx, ly = wb.clr - w.radius, lz = wb.len;
           const bx = cx0 + m00 * lx + m01 * ly + m02 * lz, by = cy0 + m10 * lx + m11 * ly + m12 * lz, bz = cz0 + m20 * lx + m21 * ly + m22 * lz;
-          world.ground(bx, bz, g);
+          gnd(bx, bz, g);
           const pen = g.h + (wb.r || 0.058) - by;            // 4.5" bar wheels (a puller's weight bar: skid pads)
           if (pen > 0) {
             const rx = bx - px, ry = by - py, rz = bz - pz;
@@ -4411,7 +4415,7 @@
           // they were, a big grip tune had the casters holding the scooter's wheels off the road)
           const ly = ly0 + dr;
           const bx = px + m00 * lx + m01 * ly + m02 * lz, by = py + m10 * lx + m11 * ly + m12 * lz, bz = pz + m20 * lx + m21 * ly + m22 * lz;
-          world.ground(bx, bz, g);
+          gnd(bx, bz, g);
           const pen = g.h + o.r - by;
           if (pen > 0) {
             const rx = bx - px, rz = bz - pz, bvy = vy + (wz * rx - wx * rz);
@@ -4801,26 +4805,26 @@
       const aX = m00 * cs + m02 * sn, aY = m10 * cs + m12 * sn, aZ = m20 * cs + m22 * sn;   // axle
       const sE = w.sRaw < w.sMin ? w.sMin : w.sRaw > w.sMax ? w.sMax : w.sRaw;
       const cx0 = hx + dirX * sE, cz0 = hz + dirZ * sE;
-      let best = 1e9, bj = -1, bth = 0, bs = 0, gx = 0, gy = 1, gz = 0;
+      let best = 1e9, bj = -1, bth = 0, bx = 0, bz = 0, gx = 0, gy = 1, gz = 0; const gnd = world.ground.shape || world.ground;       // (what it's standing on: only asked for where it's touching)
       // (each point's clearance is measured along the ground's own normal there and turned into strut travel, like the
       // single ray does - measured straight up, a steep face read several times too much compression and flung the truck)
       const cy0 = hy + dirY * sE;
       for (let j = 0; j < E.n; j++) {                     // round the tread
         const k1 = E.sin[j] * r, k2 = E.cos[j] * r;
         const ox = k1 * fX + k2 * dirX, oy = k1 * fY + k2 * dirY, oz = k1 * fZ + k2 * dirZ;
-        world.ground(cx0 + ox, cz0 + oz, g);
+        gnd(cx0 + ox, cz0 + oz, g);
         const nd = -(dirX * g.nx + dirY * g.ny + dirZ * g.nz);
         const sl = S[j] = sE + (cy0 + oy - g.h) * g.ny / (nd > 0.2 ? nd : 0.2);
-        if (sl < best) { best = sl; bj = j; bth = E.th[j]; bs = g.surface; gx = g.nx; gy = g.ny; gz = g.nz; }
+        if (sl < best) { best = sl; bj = j; bth = E.th[j]; bx = cx0 + ox; bz = cz0 + oz; gx = g.nx; gy = g.ny; gz = g.nz; }
       }
       const lw = (w.tire.width || 0.3) * 0.42, rs = r - 0.06;
       for (let side = -1; side <= 1; side += 2) for (let j = E.mid - 1; j <= E.mid + 1; j++) {    // both shoulders
         const k1 = E.sin[j] * rs, k2 = E.cos[j] * rs, l = side * lw;
         const ox = k1 * fX + k2 * dirX + l * aX, oy = k1 * fY + k2 * dirY + l * aY, oz = k1 * fZ + k2 * dirZ + l * aZ;
-        world.ground(cx0 + ox, cz0 + oz, g);
+        gnd(cx0 + ox, cz0 + oz, g);
         const nd = -(dirX * g.nx + dirY * g.ny + dirZ * g.nz);
         const sl = sE + (cy0 + oy - g.h) * g.ny / (nd > 0.2 ? nd : 0.2);
-        if (sl < best - 0.004) { best = sl; bj = -1; bth = E.th[j]; bs = g.surface; gx = g.nx; gy = g.ny; gz = g.nz; }
+        if (sl < best - 0.004) { best = sl; bj = -1; bth = E.th[j]; bx = cx0 + ox; bz = cz0 + oz; gx = g.nx; gy = g.ny; gz = g.nz; }
       }
       // round the tread: a parabola through the lowest sample and its neighbours finds the true contact angle, so the
       // normal turns smoothly as the tyre rolls over a crest or into a dip
@@ -4834,7 +4838,7 @@
       nx += la * aX; ny += la * aY; nz += la * aZ;
       const nl = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
       w.nx = nx * nl; w.ny = ny * nl; w.nz = nz * nl;
-      w.sRaw = best; w.surface = bs;
+      w.sRaw = best; w.surface = world.ground(bx, bz, g).surface;
       w.ndd = Math.max(0.35, -(w.nx * dirX + w.ny * dirY + w.nz * dirZ));
     }
 
@@ -4854,13 +4858,13 @@
       const aX = m00 * cs + m02 * sn, aY = m10 * cs + m12 * sn, aZ = m20 * cs + m22 * sn;   // across it
       const sE = w.sRaw < w.sMin ? w.sMin : w.sRaw > w.sMax ? w.sMax : w.sRaw;
       const cx0 = hx + dirX * sE, cy0 = hy + dirY * sE, cz0 = hz + dirZ * sE;
-      let best = 1e9, bj = 0, bs = 0, gx = 0, gy = 1, gz = 0;
+      let best = 1e9, bj = 0, bx = 0, bz = 0, gx = 0, gy = 1, gz = 0; const gnd = world.ground.shape || world.ground;
       for (let j = 0; j < T.n; j++) {
         const al = T.k[j] * hl + T.sin[j] * r, dn = T.cos[j] * r;
-        world.ground(cx0 + al * fX + dn * dirX, cz0 + al * fZ + dn * dirZ, g);
+        const qx = cx0 + al * fX + dn * dirX, qz = cz0 + al * fZ + dn * dirZ; gnd(qx, qz, g);
         const nd = -(dirX * g.nx + dirY * g.ny + dirZ * g.nz);
         const sl = S[j] = sE + (cy0 + al * fY + dn * dirY - g.h) * g.ny / (nd > 0.2 ? nd : 0.2);
-        if (sl < best) { best = sl; bj = j; bs = g.surface; gx = g.nx; gy = g.ny; gz = g.nz; }
+        if (sl < best) { best = sl; bj = j; bx = qx; bz = qz; gx = g.nx; gy = g.ny; gz = g.nz; }
       }
       // (where it bears: the points within a few cm of the deepest, weighted - all of the flat run on level ground)
       let sw = 0, sa = 0;
@@ -4871,7 +4875,7 @@
       nx += la * aX; ny += la * aY; nz += la * aZ;
       const nl = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
       w.nx = nx * nl; w.ny = ny * nl; w.nz = nz * nl;
-      w.sRaw = best; w.surface = bs;
+      w.sRaw = best; w.surface = world.ground(bx, bz, g).surface;
       w.ndd = Math.max(0.35, -(w.nx * dirX + w.ny * dirY + w.nz * dirZ));
       w.tox = bA * fX; w.toy = bA * fY; w.toz = bA * fZ;
     }
@@ -5624,7 +5628,7 @@
       })());
     }
     _bodyGround(m00, m01, m02, m10, m11, m12, m20, m21, m22, apply) {
-      const s = this.spec, g = this._g, P = this.bodyPoints();
+      const s = this.spec, g = this._g, P = this.bodyPoints(), gnd = this.world.ground.shape || this.world.ground;
       const bK = s.bodyK || 240000, bC = s.bodyC || 16000;
       let nC = 0;
       // (where the body is bearing on the ground and how hard - the arena's junk cars are crushed by it too)
@@ -5634,7 +5638,7 @@
         const lx = P[i][0], ly = P[i][1], lz = P[i][2];
         const rx = m00 * lx + m01 * ly + m02 * lz, ry = m10 * lx + m11 * ly + m12 * lz, rz = m20 * lx + m21 * ly + m22 * lz;
         const wx_ = this.px + rx, wy_ = this.py + ry, wz_ = this.pz + rz;
-        this.world.ground(wx_, wz_, g);
+        gnd(wx_, wz_, g);
         const pen = (g.h - wy_) * g.ny;
         if (pen <= 0) continue;
         nC++;
@@ -7879,7 +7883,7 @@
 /* Hellcat Drive — the computer driver. It drives a real car: the same Vehicle, tyres and ground as yours, worked only through
    the steering, gas, brake and handbrake. Nothing pushes it along and it doesn't speed up or slow down to suit you; the
    levels differ in how much of the grip they dare use, how hard they press the pedals, how quick they are off the line and
-   what they get wrong. (One exception: God's car has a little more grip and power than the same car in your hands.)
+   what they get wrong. (One exception: from Easy up its car has more grip and power than the same car in your hands: LEVELS, edge.)
    Driver.race follows a course (its centre line: { n, L, W, x, z, s, tx, tz, R }): it looks ahead for the corners, slows in
    time for them, keeps off the other car and goes round it where there's room. Driver.strip runs a drag strip lane.
    UMD: window.HCCpu in the browser, require() in node (test/cpu-driver-test.js). */
@@ -7892,13 +7896,13 @@
   // And what it gets wrong - slips: mistakes a minute, of kinds [swerving off the road, braking too late, stopping to reverse,
   // giving up and starting again from the middle of the road] in those proportions; off: how far past the road's edge a
   // swerve takes it, m; wob: how much it wanders about; once: the reverses it's sure to do in a race; sulk: how often a hit
-  // makes it give up and reset. foul: how likely it is, each time you're in reach, to have a go at you - getting in your way, or a PIT manoeuvre. edge: that much more grip and power than yours (from Hard up). hold: the most grip its car can have, times yours, and bite: how much of its edge goes into that. exit: how much of the gas it dares use while still turning. want: how badly it wants to win - what it finds extra, and how much later it brakes, with somebody just ahead to beat (God has its own plans). From Hard up it only reverses or resets when there's no other way to get going again
+  // makes it give up and reset. foul: how likely it is, each time you're in reach, to have a go at you - getting in your way, or a PIT manoeuvre. edge: that much more grip and power than yours (from Hard up). hold: the most grip its car can have, times yours, and bite: how much of its edge goes into that. less: both of them, the power and the grip, times this. exit: how much of the gas it dares use while still turning. want: how badly it wants to win - what it finds extra, and how much later it brakes, with somebody just ahead to beat (God has its own plans). From Hard up it only reverses or resets when there's no other way to get going again
   const LEVELS = {
     baby: { name: 'Baby', corner: 0.83, brake: 0.55, gas: 0.86, cap: 0.92, line: 0, rt: [0.55, 1.2], red: 0.11, warm: 0, strip: 0.83, slips: 3.7, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 0.9, once: 0, sulk: 0.28 },
     easy: { name: 'Easy', want: 0.3, edge: 1.05, corner: 0.96, brake: 0.72, gas: 1, cap: 1.04, line: 0.55, rt: [0.21, 0.44], red: 0.02, warm: 0.6, strip: 0.99, slips: 0.9, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
     medium: { name: 'Medium', want: 0.6, foul: 0.4, edge: 1.2, corner: 1.02, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
-    hard: { name: 'Hard', want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
-    impossible: { name: 'Impossible', want: 1, foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    hard: { name: 'Hard', less: 0.9, want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
+    impossible: { name: 'Impossible', less: 0.9, want: 1, foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
     god: { name: 'God', foul: 1, drift: 0.35, edge: 2.2, hold: 2, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.4, rt: [0.05, 0.12], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
@@ -8036,7 +8040,9 @@
       this.g = {}; this.edge0 = v.edge = this.lv.edge || 1; v.edgeG = 1; this.v = v; const mu0 = this.grip(0);
       this.most = Math.max(1, 0.8 * this.stand / mu0); 
       // (and a better driver gets more out of it than that all the same, a tall or a heavy one too: low - what of it doesn't tip it)
-      this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1))))); this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
+      this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1)))));
+      if (this.lv.less) { this.edge0 = v.edge *= this.lv.less; this.edgeG0 = v.edgeG *= this.lv.less; }
+      this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
       this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards)
       this.more = 0; this.moreG = 1; this.g = {};
       this.acc = 6; this.spd0 = 0; this.lite = 1; this.bk = 1; this.hands = !!o.put;       // (driving somebody else's car - yours, when you'd rather watch: it only works the controls, and whoever's car it is runs it and puts it back on the road)
@@ -32527,8 +32533,8 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'road', 'uni'];
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
-    medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has 20% more grip and power than yours',
-    impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 35% more grip and power than yours', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. Its car starts with up to 60% more grip and power than yours, and gets more for as long as you\'re ahead. You won\'t beat it' };
+    medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has up to 35% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind',
+    impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 67% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. It plays along for most of the race, then its car has twice the grip and power of yours, and more for as long as you\'re ahead. You won\'t beat it' };
   const CPU_MAX = 60, stripNew = () => ({ st: 'wait', side: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 }), NOSTRIP = stripNew();
   // (list: the computer's cars. auto: the driver in yours, when you're only watching. g, v, d, fin, strip: the first one's)
   const CPU = { bunch: window.HCCpu.bunch, list: [], auto: null, eye: null, built: false, begun: false, over: false, winT: 0, me: {},

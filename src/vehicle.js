@@ -1075,7 +1075,7 @@
       // (wheelie control reads the nose-up pitch against the road, not the horizon: the slope under it along its heading)
       if (this.spec.wheelieCtl) {
         const g = this._wcG || (this._wcG = {}), { qx, qy, qz, qw } = this;
-        this.world.ground(this.px, this.pz, g);
+        (this.world.ground.shape || this.world.ground)(this.px, this.pz, g);
         const fx = -2 * (qx * qz + qy * qw), fz = -(1 - 2 * (qx * qx + qy * qy)), fl = Math.hypot(fx, fz) || 1;
         this.gndPitch = Math.atan(-(g.nx * fx + g.nz * fz) / (fl * Math.max(0.2, g.ny))) * 57.3;
       }
@@ -1096,7 +1096,7 @@
     }
 
     substep(h) {
-      const s = this.spec, inp = this.input, W = this.wheels, world = this.world;
+      const s = this.spec, inp = this.input, W = this.wheels, world = this.world, gnd = world.ground.shape || world.ground;
       this.time += h;
       // (a course's mud is thin and slick: 40 % less grip than the lake bed's muck the surface table gives - and 40 % less drag
       // with it, or a car on road tyres couldn't push itself through. A hovercraft's pads don't touch it)
@@ -1212,17 +1212,16 @@
         if (s.tyreEnvelope) this._envelope(w, hx, hy, hz, dirX, dirY, dirZ, m00, m10, m20, m02, m12, m22, g);
         else if (s.trackEnv) this._trackEnvelope(w, hx, hy, hz, dirX, dirY, dirZ, m00, m10, m20, m02, m12, m22, g);
         else {
-          world.ground(hx, hz, g);
-          if (s.hover) this._onWater(g);
+          if (s.hover) { world.ground(hx, hz, g); this._onWater(g); } else gnd(hx, hz, g);
           let nx = g.nx, ny = g.ny, nz = g.nz;
           let ndd = -(nx * dirX + ny * dirY + nz * dirZ);
-          let sl = 1e9;
+          let sl = 1e9, got = !!s.hover;       // (got: what the ground's made of, asked for where it touches)
           if (ndd > 0.2) {
             let hpN = (hy - g.h) * ny;
             sl = (hpN - (rho ? rEf(nx, ny, nz) : r)) / ndd;
             if (sl < w.sMax + 0.35) {
               const cx = hx + dirX * sl - nx * r, cz = hz + dirZ * sl - nz * r;
-              world.ground(cx, cz, g);
+              world.ground(cx, cz, g); got = true;
               if (s.hover) this._onWater(g);
               nx = g.nx; ny = g.ny; nz = g.nz;
               ndd = -(nx * dirX + ny * dirY + nz * dirZ);
@@ -1231,6 +1230,7 @@
             }
           }
           w.sRaw = sl;
+          if (!got) world.ground(hx, hz, g);
           w.nx = nx; w.ny = ny; w.nz = nz; w.surface = g.surface; w.ndd = ndd;
           // (where it touches, from the end of the strut: down the wheel's own plane to the crown, then down to the road)
           if (rho) {
@@ -1315,7 +1315,7 @@
           const cx0 = w.hx + dirX * w.s, cy0 = w.hy + dirY * w.s, cz0 = w.hz + dirZ * w.s;
           const lx = Math.sign(w.mx) * wb.halfW - w.mx, ly = wb.clr - w.radius, lz = wb.len;
           const bx = cx0 + m00 * lx + m01 * ly + m02 * lz, by = cy0 + m10 * lx + m11 * ly + m12 * lz, bz = cz0 + m20 * lx + m21 * ly + m22 * lz;
-          world.ground(bx, bz, g);
+          gnd(bx, bz, g);
           const pen = g.h + (wb.r || 0.058) - by;            // 4.5" bar wheels (a puller's weight bar: skid pads)
           if (pen > 0) {
             const rx = bx - px, ry = by - py, rz = bz - pz;
@@ -1338,7 +1338,7 @@
           // they were, a big grip tune had the casters holding the scooter's wheels off the road)
           const ly = ly0 + dr;
           const bx = px + m00 * lx + m01 * ly + m02 * lz, by = py + m10 * lx + m11 * ly + m12 * lz, bz = pz + m20 * lx + m21 * ly + m22 * lz;
-          world.ground(bx, bz, g);
+          gnd(bx, bz, g);
           const pen = g.h + o.r - by;
           if (pen > 0) {
             const rx = bx - px, rz = bz - pz, bvy = vy + (wz * rx - wx * rz);
@@ -1728,26 +1728,26 @@
       const aX = m00 * cs + m02 * sn, aY = m10 * cs + m12 * sn, aZ = m20 * cs + m22 * sn;   // axle
       const sE = w.sRaw < w.sMin ? w.sMin : w.sRaw > w.sMax ? w.sMax : w.sRaw;
       const cx0 = hx + dirX * sE, cz0 = hz + dirZ * sE;
-      let best = 1e9, bj = -1, bth = 0, bs = 0, gx = 0, gy = 1, gz = 0;
+      let best = 1e9, bj = -1, bth = 0, bx = 0, bz = 0, gx = 0, gy = 1, gz = 0; const gnd = world.ground.shape || world.ground;       // (what it's standing on: only asked for where it's touching)
       // (each point's clearance is measured along the ground's own normal there and turned into strut travel, like the
       // single ray does - measured straight up, a steep face read several times too much compression and flung the truck)
       const cy0 = hy + dirY * sE;
       for (let j = 0; j < E.n; j++) {                     // round the tread
         const k1 = E.sin[j] * r, k2 = E.cos[j] * r;
         const ox = k1 * fX + k2 * dirX, oy = k1 * fY + k2 * dirY, oz = k1 * fZ + k2 * dirZ;
-        world.ground(cx0 + ox, cz0 + oz, g);
+        gnd(cx0 + ox, cz0 + oz, g);
         const nd = -(dirX * g.nx + dirY * g.ny + dirZ * g.nz);
         const sl = S[j] = sE + (cy0 + oy - g.h) * g.ny / (nd > 0.2 ? nd : 0.2);
-        if (sl < best) { best = sl; bj = j; bth = E.th[j]; bs = g.surface; gx = g.nx; gy = g.ny; gz = g.nz; }
+        if (sl < best) { best = sl; bj = j; bth = E.th[j]; bx = cx0 + ox; bz = cz0 + oz; gx = g.nx; gy = g.ny; gz = g.nz; }
       }
       const lw = (w.tire.width || 0.3) * 0.42, rs = r - 0.06;
       for (let side = -1; side <= 1; side += 2) for (let j = E.mid - 1; j <= E.mid + 1; j++) {    // both shoulders
         const k1 = E.sin[j] * rs, k2 = E.cos[j] * rs, l = side * lw;
         const ox = k1 * fX + k2 * dirX + l * aX, oy = k1 * fY + k2 * dirY + l * aY, oz = k1 * fZ + k2 * dirZ + l * aZ;
-        world.ground(cx0 + ox, cz0 + oz, g);
+        gnd(cx0 + ox, cz0 + oz, g);
         const nd = -(dirX * g.nx + dirY * g.ny + dirZ * g.nz);
         const sl = sE + (cy0 + oy - g.h) * g.ny / (nd > 0.2 ? nd : 0.2);
-        if (sl < best - 0.004) { best = sl; bj = -1; bth = E.th[j]; bs = g.surface; gx = g.nx; gy = g.ny; gz = g.nz; }
+        if (sl < best - 0.004) { best = sl; bj = -1; bth = E.th[j]; bx = cx0 + ox; bz = cz0 + oz; gx = g.nx; gy = g.ny; gz = g.nz; }
       }
       // round the tread: a parabola through the lowest sample and its neighbours finds the true contact angle, so the
       // normal turns smoothly as the tyre rolls over a crest or into a dip
@@ -1761,7 +1761,7 @@
       nx += la * aX; ny += la * aY; nz += la * aZ;
       const nl = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
       w.nx = nx * nl; w.ny = ny * nl; w.nz = nz * nl;
-      w.sRaw = best; w.surface = bs;
+      w.sRaw = best; w.surface = world.ground(bx, bz, g).surface;
       w.ndd = Math.max(0.35, -(w.nx * dirX + w.ny * dirY + w.nz * dirZ));
     }
 
@@ -1781,13 +1781,13 @@
       const aX = m00 * cs + m02 * sn, aY = m10 * cs + m12 * sn, aZ = m20 * cs + m22 * sn;   // across it
       const sE = w.sRaw < w.sMin ? w.sMin : w.sRaw > w.sMax ? w.sMax : w.sRaw;
       const cx0 = hx + dirX * sE, cy0 = hy + dirY * sE, cz0 = hz + dirZ * sE;
-      let best = 1e9, bj = 0, bs = 0, gx = 0, gy = 1, gz = 0;
+      let best = 1e9, bj = 0, bx = 0, bz = 0, gx = 0, gy = 1, gz = 0; const gnd = world.ground.shape || world.ground;
       for (let j = 0; j < T.n; j++) {
         const al = T.k[j] * hl + T.sin[j] * r, dn = T.cos[j] * r;
-        world.ground(cx0 + al * fX + dn * dirX, cz0 + al * fZ + dn * dirZ, g);
+        const qx = cx0 + al * fX + dn * dirX, qz = cz0 + al * fZ + dn * dirZ; gnd(qx, qz, g);
         const nd = -(dirX * g.nx + dirY * g.ny + dirZ * g.nz);
         const sl = S[j] = sE + (cy0 + al * fY + dn * dirY - g.h) * g.ny / (nd > 0.2 ? nd : 0.2);
-        if (sl < best) { best = sl; bj = j; bs = g.surface; gx = g.nx; gy = g.ny; gz = g.nz; }
+        if (sl < best) { best = sl; bj = j; bx = qx; bz = qz; gx = g.nx; gy = g.ny; gz = g.nz; }
       }
       // (where it bears: the points within a few cm of the deepest, weighted - all of the flat run on level ground)
       let sw = 0, sa = 0;
@@ -1798,7 +1798,7 @@
       nx += la * aX; ny += la * aY; nz += la * aZ;
       const nl = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
       w.nx = nx * nl; w.ny = ny * nl; w.nz = nz * nl;
-      w.sRaw = best; w.surface = bs;
+      w.sRaw = best; w.surface = world.ground(bx, bz, g).surface;
       w.ndd = Math.max(0.35, -(w.nx * dirX + w.ny * dirY + w.nz * dirZ));
       w.tox = bA * fX; w.toy = bA * fY; w.toz = bA * fZ;
     }
@@ -2551,7 +2551,7 @@
       })());
     }
     _bodyGround(m00, m01, m02, m10, m11, m12, m20, m21, m22, apply) {
-      const s = this.spec, g = this._g, P = this.bodyPoints();
+      const s = this.spec, g = this._g, P = this.bodyPoints(), gnd = this.world.ground.shape || this.world.ground;
       const bK = s.bodyK || 240000, bC = s.bodyC || 16000;
       let nC = 0;
       // (where the body is bearing on the ground and how hard - the arena's junk cars are crushed by it too)
@@ -2561,7 +2561,7 @@
         const lx = P[i][0], ly = P[i][1], lz = P[i][2];
         const rx = m00 * lx + m01 * ly + m02 * lz, ry = m10 * lx + m11 * ly + m12 * lz, rz = m20 * lx + m21 * ly + m22 * lz;
         const wx_ = this.px + rx, wy_ = this.py + ry, wz_ = this.pz + rz;
-        this.world.ground(wx_, wz_, g);
+        gnd(wx_, wz_, g);
         const pen = (g.h - wy_) * g.ny;
         if (pen <= 0) continue;
         nC++;

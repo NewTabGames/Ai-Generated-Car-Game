@@ -1827,7 +1827,11 @@
 
   const _gri = {};
   /** Ground query matching the LOD0 render mesh triangulation. */
-  function ground(x, z, out) {
+  function ground(x, z, out) { return groundAt(x, z, out, false); }
+  // (only its height and its slope, not what it's made of - working that out is most of the work, and most of what asks doesn't
+  // want to know: the body's points, all round a tyre but where it's touching)
+  ground.shape = (x, z, out) => groundAt(x, z, out, true);
+  function groundAt(x, z, out, shape) {
     if (TRK && TRK.kind === 'uni') {
       // the BMX track: its surface worked out exactly (the grid's 2 m is too coarse for a roller), the slope from either
       // side; red clay (dirt) on the track and its mounds, grass in the field
@@ -1859,7 +1863,7 @@
       if (jh > 0) { h += jh; dx += _og.x; dz += _og.z; }
     }
     const il = 1 / Math.sqrt(dx * dx + 1 + dz * dz);
-    out.h = h; out.nx = -dx * il; out.ny = il; out.nz = -dz * il;
+    out.h = h; out.nx = -dx * il; out.ny = il; out.nz = -dz * il; if (shape) return out;
     if (MAP === 'tarmac') { out.roadD = 0; out.surface = PREP ? 5 : 0; return out; }   // All Road: it's all asphalt (prepped)
     if (MAP === 'mowtrack') { out.roadD = 1e4; out.surface = Math.abs(mowtD(x, z)) < MOWT.W / 2 ? 3 : 2; return out; }   // dirt oval, grass
     if (MAP === 'arena') { out.roadD = 1e4; out.surface = arenaSD(x, z) < 0 ? 3 : 0; return out; }   // clay floor, concrete outside
