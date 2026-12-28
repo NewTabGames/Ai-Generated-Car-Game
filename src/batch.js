@@ -95,13 +95,14 @@
   }
   // (hollow metal - hollow.js - is only drawn on its inside too for the eye: its shadow's the same as ever)
   const sideOf = (m) => (m.userData.hollow ? 0 : m.side);
-  function make(THREE, model, exercise) {
+  // opt (your own car): { lite: false - it's never far off; apart: a Set of parts to leave as they are, found out the hard way }
+  function make(THREE, model, exercise, opt) {
     const root = model.root, anchors = new Set([root]), M4 = THREE.Matrix4;
     for (const w of model.wheels || []) if (w) { if (w.corner) anchors.add(w.corner); if (w.spin) anchors.add(w.spin); }
     const anchorOf = (o) => { let p = o.parent; while (p && !anchors.has(p)) p = p.parent; return p; };
     const plain = (o) => {
       const g = o.geometry, m = o.material;
-      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || anchors.has(o) || o.children.length || !g || !m || Array.isArray(m) || m.transparent || o.renderOrder || !o.layers.isEnabled(0) || o.customDepthMaterial) return false;
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || anchors.has(o) || o.children.length || !g || !m || Array.isArray(m) || m.transparent || (opt && opt.apart && opt.apart.has(o)) || o.renderOrder || !o.layers.isEnabled(0) || o.customDepthMaterial) return false;
       if (o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || g.isInstancedBufferGeometry || Object.keys(g.morphAttributes || {}).length || g.drawRange.start || g.drawRange.count !== Infinity) return false;
       for (const k in g.attributes) if (g.attributes[k].isInterleavedBufferAttribute || k === 'tangent') return false;
       return !!g.attributes.position && !!g.attributes.normal;
@@ -120,12 +121,12 @@
       if (!g.boundingSphere) g.computeBoundingSphere();
       (sets.get(key) || sets.set(key, []).get(key)).push({ o: e.o, a: e.a, m: base[i].m, r: g.boundingSphere.radius * base[i].m.getMaxScaleOnAxis() });
     });
-    const out = { meshes: [], hid: [], moves: moves.size, shade: [] }, casts = new Map();
+    const out = { meshes: [], hid: [], moves: moves.size, shade: [] }, casts = new Map(), fixed = [];
     // (the plain ones, for a little way off: by where they're fixed. In place of the merged ones below and of the odd ones out)
     const lite = new Map(), odd = []; out.lite = []; out.near = [];
     for (const S of sets.values()) {
       const mt = S[0].o.material, one = S.length < 2; if (one && shadeable(mt)) odd.push(S[0]);
-      if (!plainMat(THREE, mt)) continue; const k = S[0].a.uuid + '|' + mt.side + '|' + mt.envMapIntensity, G = lite.get(k) || lite.set(k, { a: S[0].a, side: mt.side, env: mt.envMapIntensity, sets: new Set(), L: [] }).get(k);
+      if ((opt && opt.lite === false) || !plainMat(THREE, mt)) continue; const k = S[0].a.uuid + '|' + mt.side + '|' + mt.envMapIntensity, G = lite.get(k) || lite.set(k, { a: S[0].a, side: mt.side, env: mt.envMapIntensity, sets: new Set(), L: [] }).get(k);
       G.sets.add(S); G.L.push(...S); S.lite = G;
     }
     for (const G of lite.values()) { if (G.sets.size < 2) { for (const S of G.sets) S.lite = null; continue; } const m = liteMesh(THREE, G.L, G.side, G.env); G.a.add(m); out.lite.push(m); for (const S of G.sets) if (S.length < 2) out.near.push(S[0].o); }
@@ -154,7 +155,7 @@
       const mesh = new THREE.Mesh(geo, S[0].o.material); mesh.castShadow = S[0].o.castShadow; mesh.receiveShadow = S[0].o.receiveShadow; mesh.matrixAutoUpdate = false; mesh.userData.batch = { far, all: ni, cast: mesh.castShadow, near: !!S.lite };
       S[0].a.add(mesh); out.meshes.push(mesh);
       const mt = mesh.material; if (shadeable(mt)) { const k = S[0].a.uuid + sideOf(mt) + mesh.castShadow; (casts.get(k) || casts.set(k, { a: S[0].a, side: sideOf(mt), cast: mesh.castShadow, L: [] }).get(k)).L.push(mesh); }
-      for (const e of S) { e.o.layers.set(OFF); e.o.matrixWorldAutoUpdate = false; out.hid.push(e.o); }
+      for (const e of S) { e.o.layers.set(OFF); e.o.matrixWorldAutoUpdate = false; out.hid.push(e.o); fixed.push({ o: e.o, a: e.a, m: e.m, mat: e.o.material }); }
     }
     // (an odd one out that's fixed as well throws its shadow with the rest)
     out.odd = []; for (const e of odd) { const o = e.o, C = casts.get(e.a.uuid + sideOf(o.material) + o.castShadow); if (C) { (C.odd = C.odd || []).push(e); out.odd.push({ o, c: o.castShadow }); } }
@@ -165,6 +166,11 @@
     for (const e of out.odd) { e.o.castShadow = false; e.o.userData.shaded = true; }
     // the rest of it, for a car a long way off: the small bits left over
     out.loose = []; const gone = new Set(out.hid), sc = new THREE.Vector3(); root.traverse((o) => { if (!o.isMesh || gone.has(o) || o.userData.batch || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.getWorldScale(sc); out.loose.push({ o, r: o.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z), c: o.castShadow }); });
+    // (the merged parts are taken off their parents' lists of children too, though they still know whose they are: three.js goes
+    // through everything on those lists some four times a frame, and with a field of cars most of it was these)
+    const kids = new Map(), un = new Set(out.hid);
+    const away = () => { for (const o of out.hid) if (!kids.has(o.parent)) kids.set(o.parent, o.parent.children); for (const [p, L] of kids) p.children = L.filter((c) => !un.has(c)); }; away();
+    const back = () => { for (const [p, L] of kids) { const now = p.children, had = new Set(L), is = new Set(now); p.children = L.filter((c) => is.has(c) || (un.has(c) && c.parent === p)).concat(now.filter((c) => !had.has(c))); } kids.clear(); };
     out.level = -1;
     const oddOnes = new Set(out.odd.map((e) => e.o)), nearOnes = new Set(out.near);
     // 0: all of it; 1: the plain parts in one, the bits that move throw no shadow; 2: no shadow at all; 3: none of the small parts either
@@ -175,8 +181,25 @@
       for (const m of out.shade) m.castShadow = n < 2 && m.userData.batch.cast;
       for (const e of out.loose) { if (!oddOnes.has(e.o)) { e.o.castShadow = e.c && !n && e.r > 0.14; e.o.userData.shaded = n > 0 && e.r < 0.3; } e.o.layers.set((n > 2 && e.r < 0.16) || (n && nearOnes.has(e.o)) ? OFF : 0); }
     };
+    // its parts by themselves again for a while, or merged again (your own car: from the driver's seat, in the menu). true: changed
+    let using = true;
+    out.use = (on) => {
+      if (on === using) return false; using = on; if (on) away(); else back();
+      for (const o of out.hid) { o.layers.set(on ? OFF : 0); o.matrixWorldAutoUpdate = !on; } for (const m of out.meshes) m.visible = on; for (const m of out.shade) { m.visible = on; m.castShadow = on && m.userData.batch.cast; }
+      for (const e of out.odd) { e.o.castShadow = e.c && !on; e.o.userData.shaded = on; } return true;
+    };
+    // is everything that's been merged still where it was, and as it was? The next n parts of them at a time. The one that isn't, or null
+    let at = 0; const c4 = new M4();
+    out.check = (n) => {
+      for (n = Math.min(n, fixed.length); n > 0 && using; n--) {
+        const e = fixed[at = (at + 1) % fixed.length], o = e.o; o.updateMatrix(); c4.copy(o.matrix); let see = o.visible, p = o.parent;
+        for (; p && p !== e.a; p = p.parent) { c4.premultiply(p.matrix); see = see && p.visible; } for (; p && p !== root; p = p.parent) see = see && p.visible;
+        if (!p || !see || o.material !== e.mat || c4.elements.some((x, i) => Math.abs(x - e.m.elements[i]) > 2e-3)) return o;
+      }
+      return null;
+    };
     // back to how it was (new paint can mean new materials)
-    out.undo = () => { out.detail(0); for (const e of out.odd) { e.o.castShadow = e.c; e.o.userData.shaded = false; } for (const m of out.meshes.concat(out.shade, out.lite)) { m.parent.remove(m); m.geometry.dispose(); } for (const o of out.hid) { o.layers.set(0); o.matrixWorldAutoUpdate = true; } out.meshes = []; out.shade = []; out.lite = []; out.hid = []; };
+    out.undo = () => { back(); if (!opt) out.detail(0); for (const e of out.odd) { e.o.castShadow = e.c; e.o.userData.shaded = false; } for (const m of out.meshes.concat(out.shade, out.lite)) { m.parent.remove(m); m.geometry.dispose(); } for (const o of out.hid) { o.layers.set(0); o.matrixWorldAutoUpdate = true; } out.meshes = []; out.shade = []; out.lite = []; out.hid = []; };
     return out;
   }
   const api = { make, own, hook };

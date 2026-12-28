@@ -781,7 +781,7 @@
   const car = buildModel(S.car, CARDEF, sp, S.paint);
   scene.add(car.root);
   car.setTires(tireF(), tireR()); car.setTransmission(veh.transType);
-  if (car.setTurbo) { onTune = () => car.setTurbo(tune.turboSize || 1); onTune(); }
+  if (car.setTurbo) { car.setTurbo(tune.turboSize || 1); onTune = () => { ownDrop(); car.setTurbo(tune.turboSize || 1); }; }
 
   const smoke = new FX.Particles(THREE, scene, 2800);
   smoke.setCamera(camera);
@@ -864,8 +864,8 @@
   }
   function applyVehicleSettings() {
     veh.tcMode = S.tcMode; veh.absOn = S.abs;
-    if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); car.setTransmission(S.trans); }
-    veh.setTires(tireF(), tireR()); car.setTires(tireF(), tireR());
+    if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); ownDrop(); car.setTransmission(S.trans); }
+    ownDrop(); veh.setTires(tireF(), tireR()); car.setTires(tireF(), tireR());
     perf.rollout = S.rollout;
     car.setPaint(S.paint);
     hud.units = S.units;
@@ -1367,7 +1367,7 @@
       const sw = el('<div class="swatches"></div>');
       for (const [name, hex] of Object.entries(CAR.PAINTS)) {
         const b = el(`<div class="sw ${name === S.paint ? 'on' : ''}" title="${name}" style="background:#${hex.toString(16).padStart(6, '0')}"></div>`);
-        b.addEventListener('click', () => { S.paint = name; car.setPaint(name); saveS(); renderMenu(); netProfileSync(); });
+        b.addEventListener('click', () => { S.paint = name; ownDrop(); car.setPaint(name); saveS(); renderMenu(); netProfileSync(); });
         sw.appendChild(b);
       }
       add(row('Paint', S.paint, sw));
@@ -1893,7 +1893,7 @@
     for (const m of car.mirrors) drawMirror(m);
     ghostReady(); if (GH.car) { GH.car.root.visible = true; GH.car.root.position.copy(car.root.position); GH.car.root.traverse((o) => { o.frustumCulled = false; }); }
     warmGhosts(true); if (GH.car) { GH.car.root.visible = false; GH.car.root.traverse((o) => { o.frustumCulled = true; }); }
-    cam.mode = mode; cam.init = false; camera.near = near; camera.fov = fov; camera.updateProjectionMatrix(); car.setInteriorVisible(true, false); on.forEach((o) => { o.visible = false; });
+    cam.mode = mode; cam.init = false; camera.near = near; camera.fov = fov; camera.updateProjectionMatrix(); car.setInteriorVisible(true, false); on.forEach((o) => { o.visible = false; }); ownMerge();
   }
   // the others' cars drawn once, every part of them, wherever they are: what the graphics card has to make ready for a car it
   // does the first time that car's drawn, and that stopped the race for a quarter of a second as one came into view
@@ -2652,18 +2652,25 @@
   // ---- drawing the others cheaply: their fixed parts merged (batch.js), found out by working everything that can move
   function ghostBatch(g) {
     if (g.bat) { g.bat.undo(); g.bat = null; }
-    const m = g.model, W4 = (m.wheels || []).filter(Boolean), pos = W4.map((w) => w.corner.position.clone()), sw = m.steerWheel && m.steerWheel.rotation.z, vis = m.root.visible;
+    const m = g.model, vis = m.root.visible, ex = exercise(m);
+    m.root.visible = true;
+    try { g.bat = HCBatch.make(THREE, m, ex); } catch (e) { console.warn('batching', e); g.bat = null; }
+    m.root.visible = vis;
+  }
+  // (everything on a car that can move or light up, moved and lit)
+  function exercise(m) {
+    const W4 = (m.wheels || []).filter(Boolean), pos = W4.map((w) => w.corner.position.clone()), sw = m.steerWheel && m.steerWheel.rotation.z;
     const turn = (a, q) => () => { W4.forEach((w, i) => { if (i < 2) w.corner.rotation.y = a; w.spin.rotation.x = q; }); if (m.afterWheels) m.afterWheels(); };          // (handlebars, and the arms on them, follow the front wheels)
     const lights = (b, r, h, n) => () => m.setLights({ brake: b, reverse: r, headlights: h, night: n });
     const wheels = (d) => () => { W4.forEach((w, i) => { w.corner.position.y = pos[i].y + d * (i % 2 ? 1 : -0.6); }); if (m.afterWheels) m.afterWheels(); };
     const ex = [lights(false, false, false, false), lights(true, false, false, false), lights(false, true, false, false), lights(false, false, true, false), lights(true, true, true, true), lights(false, false, false, false),
-      () => { if (m.steerWheel) m.steerWheel.rotation.z = sw + 1; }, () => { if (m.steerWheel) m.steerWheel.rotation.z = sw; }, wheels(0.06), wheels(-0.05), wheels(0), turn(0.35, 1), turn(-0.3, 2), turn(0, 0)];
+      () => { if (m.steerWheel) m.steerWheel.rotation.z = sw + 1; }, () => { if (m.steerWheel) m.steerWheel.rotation.z = sw; }, wheels(0.06), wheels(-0.05), wheels(0.22), wheels(-0.2), wheels(0),          // (a long way up and down too: the top of a shock hardly turns)
+      () => { W4.forEach((w, i) => { if (i > 1) w.corner.rotation.y = 0.3; }); if (m.afterWheels) m.afterWheels(); }, () => { W4.forEach((w, i) => { if (i > 1) w.corner.rotation.y = 0; }); if (m.afterWheels) m.afterWheels(); },
+      turn(0.35, 1), turn(-0.3, 2), turn(0, 0)];
     if (m.setRider) ex.push(() => m.setRider(25), () => m.setRider(8), () => m.setRider(0));
     if (m.setJet) ex.push(() => m.setJet(1, 1, 1, 0.1), () => m.setJet(0.4, 0, 0.5, 0.1), () => m.setJet(0, 0, 0, 0.1));
     if (m.setChute) ex.push(() => m.setChute(true, 1, 1), () => m.setChute(false, 0, 1));
-    m.root.visible = true;
-    try { g.bat = HCBatch.make(THREE, m, ex); } catch (e) { console.warn('batching', e); g.bat = null; }
-    m.root.visible = vis;
+    return ex;
   }
   // which of them are drawn, and how much of them, now the camera's where it'll be this frame. One that's out of sight
   // is still there - it drives, it's solid, you hear it - it's only not drawn: far enough off that its shadow isn't in the
@@ -2672,8 +2679,31 @@
   // your own car's shadow and depth, from its fixed parts in one (batch.js): half of all there was to draw in a race. Not from the
   // driver's seat, where what's in the way of the camera is hidden
   let ownB = null, ownN = 0;
+  // And drawn from them too, like the others' cars: it was 230 things to draw, for some 40 materials. Something merged that turns out to
+  // move is by itself from then on (a few of them looked at every frame); should that keep happening, it's drawn as it is
+  let ownM = null, ownBad = 0; const ownApart = new Set();
+  function ownDrop() { if (ownM) { ownM.undo(); ownM = null; AO.mark(); } }
+  function ownExercise(m, v) {
+    const ex = exercise(m), like = (o) => Object.assign(Object.create(v), o);
+    if (m.setRider) for (const riderD of [0.3, -0.3, 0]) ex.push(() => { for (let i = 0; i < 30; i++) m.setRider(12, like({ riderD })); });         // (hanging off the inside of a turn)
+    if (m.setEngine) for (const k of [0.3, 1]) ex.push(() => m.setEngine(like({ spool: k, boost: 10 * k, eOmega: 300 * k }), 0.1));
+    return ex;
+  }
+  function ownMerge() {
+    ownDrop(); if (ownBad > 3 || TANK) return; const w = [0, 1, 2, 3].map((i) => { const q = car.wheels[i]; return q && [q.corner.position.clone(), q.corner.rotation.y, q.spin.rotation.x]; }), ex = ownExercise(car, veh);
+    try { ownM = HCBatch.make(THREE, car, ex, { lite: false, apart: ownApart }); } catch (e) { console.warn('batching your car', e); ownM = null; ownBad = 9; }
+    w.forEach((q, i) => { if (q) { const c = car.wheels[i]; c.corner.position.copy(q[0]); c.corner.rotation.y = q[1]; c.spin.rotation.x = q[2]; } }); if (car.afterWheels) car.afterWheels(); AO.mark();
+  }
   function ownBatch() {
     const use = G.started && cam.mode !== 2 && !G.debugCam && !G.menu; ownN++;
+    if (ownBad <= 3 && !TANK) {
+      if (!ownM && use) ownMerge();
+      if (ownM) {
+        if (ownM.use(use)) AO.mark(); const odd = use && ownM.check(10);
+        if (odd) { ownApart.add(odd); ownBad++; LOG.add('game', 'part of your car moved that was taken for fixed: ' + (odd.name || (odd.material && odd.material.name) || odd.type) + '. Drawn by itself from now on'); ownMerge(); }
+        return;
+      }
+    }
     if (ownB && ownB.root !== car.root) { ownB = null; }
     if (!ownB) { if (!use) return; ownB = HCBatch.own(THREE, car); ownB.root = car.root; ownN = 0; }
     if (!ownB.built) { if (use && ownN % 8 === 0) { ownB.learn(); if (ownN >= 72) { ownB.build(); AO.mark(); } } return; }
@@ -2706,7 +2736,7 @@
     const g = ONLINE.ghosts.get(uid);
     if (!g) return;
     if (cam.seatG === g) cam.seatG = null;
-    ONLINE.ghosts.delete(uid);
+    ONLINE.ghosts.delete(uid); if (g.bat) { g.bat.undo(); g.bat = null; }          // (all its parts back, so they're all cleared away)
     scene.remove(g.model.root); disposeTree(g.model.root);
     if (g.tag) { scene.remove(g.tag); g.tag.material.map.dispose(); g.tag.material.dispose(); }
     if (g.voice) g.voice.remove();
@@ -3108,7 +3138,7 @@
     if (!CPU.auto) return;
     if (seatTyres && !SEAT) { seatTyres = null; applyVehicleSettings(); }
     eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = veh.edgeR = 1; veh.low = veh.keen = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
-    if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); car.setTransmission(S.trans); }
+    if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); ownDrop(); car.setTransmission(S.trans); }
   }
   function cpuGone() {
     for (const R of CPU.list) ghostRemove(R.uid, false);
@@ -4395,7 +4425,7 @@
   if (cpuOn()) cpuBuild();        // (while it's loading, so its paint and all are ready before the first frame)
   window.__hc = { CPU, hud, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
-  Object.assign(window.__hc, { VEH, buildModel, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
+  Object.assign(window.__hc, { VEH, buildModel, ownExercise, ownParts: () => ownM, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });
   function loop(now) {
     requestAnimationFrame(loop);
@@ -4403,8 +4433,11 @@
   }
   // manual stepping hook (automated testing while the tab is hidden)
   window.__hc.frame = (ms) => { const n = Math.max(1, Math.round((ms || 16.7) / 16.7)); for (let i = 0; i < n; i++) frame(last + 16.7); };
+  // (ms from one frame to the next, about the quickest it's been going; and how long the work in one takes, without the land)
+  const pace = { every: 16.7, work: 8 };
   function frame(now) {
-    LOG.begin();
+    LOG.begin(); const at0 = performance.now();
+    if (now > last) { const gap = Math.min(20, now - last); pace.every += (gap - pace.every) * (gap < pace.every ? 0.1 : 0.01); }
     const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     G.time += dt;
     // (the keyboard countersteer help is for a car's slides: a bike balances itself)
@@ -4436,7 +4469,10 @@
     ghostCull(); LOG.lap('camera');
     worldT -= dt;
     if (worldT <= 0) { world.update(camera.position); worldT = 0.2; }
-    const left = world.processJobs(G.loadDone ? Math.min(5, 2 + 0.06 * (G.jobsLeft || 0)) : 26); G.jobsLeft = left;       // (land being made ready ahead: a little a frame, more when there's a lot to do)
+    // (land being made ready ahead: a little a frame, more when there's a lot to do - but out of the time the frame has to spare,
+    // so it isn't what makes one late: only a sliver when there's none, a bit more of one the further behind it is)
+    const at1 = performance.now(), most = Math.min(5, 2 + 0.06 * (G.jobsLeft || 0));
+    const left = world.processJobs(G.loadDone ? clamp(pace.every * 0.85 - pace.work, Math.min(most, 0.5 + 0.02 * (G.jobsLeft || 0)), most) : 26); G.jobsLeft = left; const jobs = performance.now() - at1;
     if (!G.loadDone) {
       const ready = world.readyAround(veh.px, veh.pz, 420);
       const total = Math.max(1, world.chunks.size);
@@ -4473,6 +4509,7 @@
       for (const m of car.mirrors) POST.mirror(m.rt, m.mesh.material);
       POST.compile(camera).then(() => { G.gpu = 2; }, () => { G.gpu = 2; });
     }
+    if (G.loadDone) pace.work += (Math.min(30, performance.now() - at0 - jobs) - pace.work) * 0.1;
     frames++; fpsT += dt;
     if (fpsT > 1) { G.fps = frames / fpsT; frames = 0; fpsT = 0; }
     if (!G.loadDone) LOG.still(); LOG.end(now);

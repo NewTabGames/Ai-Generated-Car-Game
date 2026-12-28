@@ -46,11 +46,13 @@
     for (const k of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'compressedTexImage2D', 'generateMipmap']) wrap(k, (t) => { F.tx++; F.tt += t; });
     wrap('linkProgram', (t) => { F.sh++; F.st += t; }); for (const k of ['compileShader', 'getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getUniformLocation', 'getActiveUniform']) wrap(k, (t) => { F.st += t; });
     for (const k of ['readPixels', 'finish', 'clientWaitSync', 'checkFramebufferStatus', 'getError']) wrap(k, (t) => { F.wt += t; });
-    const rb = r.renderBufferDirect; r.renderBufferDirect = function (c, s, g, m, o, q) { const t = now(), a = F.st, b = F.ut + F.tt; rb.call(r, c, s, g, m, o, q); const e = now() - t; if (e > F.sm) { F.sm = e; F.so = o; F.mat = m; F.s1 = F.st - a; F.u1 = F.ut + F.tt - b; } };
+    // (one straight after another, so the end of one is the start of the next: half as many looks at the clock)
+    const rn = r.render; r.render = function (s, c) { drawn = 0; rn.call(r, s, c); drawn = 0; };
+    const rb = r.renderBufferDirect; r.renderBufferDirect = function (c, s, g, m, o, q) { const t = drawn || now(), a = F.st, b = F.ut + F.tt; rb.call(r, c, s, g, m, o, q); drawn = now(); const e = drawn - t; if (e > F.sm) { F.sm = e; F.so = o; F.mat = m; F.s1 = F.st - a; F.u1 = F.ut + F.tt - b; } };
     // (how long the card itself worked on each frame: it says so a few frames later)
     try { const x = gl.getExtension('EXT_disjoint_timer_query_webgl2'); if (x) timer = { gl, x, free: [], wait: [], on: null }; } catch (e) { timer = null; }
   }
-  let timer = null; const cardT = []; let cardS = 0, cardN = 0;
+  let timer = null, drawn = 0; const cardT = []; let cardS = 0, cardN = 0;
   function cardBegin() {
     const T = timer; if (!T || T.on) return; const { gl, x } = T;
     if (T.wait.length && gl.getParameter(x.GPU_DISJOINT_EXT)) { T.free.push(...T.wait.map((w) => w.q)); T.wait.length = 0; }         // (interrupted: those times mean nothing)
