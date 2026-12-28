@@ -328,12 +328,12 @@
         const sM = T.s[m], nC = Math.abs(T.R[m]) < 20 ? 4 : 3;
         for (let b = 0; b < nC; b++) {
           trackPoint(sM - 14 + b * 9, p);
-          const off = hw + 2.4, x = p.x - p.tz * out * off, z = p.z + p.tx * out * off;
+          const off = hw + (T.biome === 'road' ? 11.3 : 2.4), x = p.x - p.tz * out * off, z = p.z + p.tx * out * off;
           if (trackQuery(x, z, q).d < off - 0.5) continue;
           // (the board faces the traffic coming at it; its arrow points the way the road goes)
           chevrons.push({ x, z, rot: Math.atan2(-p.tx, -p.tz), dir: -out });
         }
-        if (Math.abs(T.R[m]) < 18) for (let s = sM - 16; s <= sM + 16; s += 1.3) bale(s, out, hw + 1.5);
+        if (Math.abs(T.R[m]) < 18 && T.biome !== 'road') for (let s = sM - 16; s <= sM + 16; s += 1.3) bale(s, out, hw + 1.5);
       }
     }
     trackPoint(0, p);
@@ -341,11 +341,12 @@
     const arch = { x: p.x, z: p.z, tx: p.tx, tz: p.tz, legs: [[p.x - p.tz * aw, p.z + p.tx * aw], [p.x + p.tz * aw, p.z - p.tx * aw]], w: 2 * aw };
     // (the mower course's bleachers: back from the outside of the start straight)
     const stands = T.kind === 'mow' ? { x: 10, z0: -38, z1: 8, d: 9 }
-      : T.kind === 'uni' ? (T.uStands ? { x: T.uStands.side > 0 ? hw + 3 : -(hw + 9), z0: T.uStands.z0, z1: T.uStands.z1, d: 6, side: T.uStands.side } : null) : null;   // (the BMX track's: along the start straight, on its clear side)
+      : T.kind === 'uni' ? (T.uStands ? { x: T.uStands.side > 0 ? hw + 3 : -(hw + 9), z0: T.uStands.z0, z1: T.uStands.z1, d: 6, side: T.uStands.side } : null)
+        : T.biome === 'road' && T.uStands ? { x: T.uStands.x, z0: T.uStands.z0, z1: T.uStands.z1, d: 9, side: T.uStands.side } : null;   // (the BMX track's: along the start straight, on its clear side)
     // an offroad course: marker stakes down both edges every ~16 m (tall whip flags across the dunes, every ~20 m,
     // side to side), and a JUMP sign 45 m before each jump, on the right
     const stakes = [], signs = [];
-    if (T.kind === 'offroad') {
+    if (T.kind === 'offroad' && T.biome !== 'road') {
       const dun = T.biome === 'dunes', step = dun ? 20 : 16, off = hw + (dun ? 1.8 : 1.1);
       for (let k = 0, s = 20; s < T.L - 12; s += step, k++) {
         for (const side of dun ? [k & 1 ? 1 : -1] : [-1, 1]) {
@@ -430,12 +431,90 @@
   }
   let OFF = offNormalize(null);
   function setOffroad(c) { OFF = offNormalize(c); }
+  // Road Course: a paved circuit from a seed, the same way - straights joined by proper corners (a polygon with its corners
+  // rounded off, each easing into its bend), kerbs, gravel traps on the outside - on street asphalt or prepped like a strip
+  const ROAD_OPTS = {
+    surf: [['street', 'S'], ['prep', 'P']],
+    len: [['short', 'S'], ['medium', 'M'], ['long', 'L']],
+    laps: [[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, 'X']],
+    twist: [['flowing', 'F'], ['mixed', 'M'], ['technical', 'T']],
+    width: [['narrow', 'N'], ['normal', 'R'], ['wide', 'W']],
+    hills: [['flat', 'F'], ['rolling', 'R'], ['hilly', 'H']],
+  };
+  const ROAD_DEFAULT = { surf: 'street', len: 'medium', laps: 3, twist: 'mixed', width: 'normal', hills: 'rolling', seed: 20262 };
+  const ROAD_B = { name: 'Road Course', W: 11, sm: 22, grade: 0.05, verge: 18, round: 22, flat: 2.5 }, ROAD_TRAP = 9;
+  function roadNormalize(c) {
+    const o = Object.assign({}, ROAD_DEFAULT);
+    if (c) for (const k of Object.keys(ROAD_OPTS)) if (ROAD_OPTS[k].some((p) => p[0] === c[k])) o[k] = c[k];
+    o.seed = c && Number.isFinite(+c.seed) ? Math.abs(Math.floor(+c.seed)) % 2147483647 : ROAD_DEFAULT.seed;
+    return o;
+  }
+  function roadCode(c) { c = roadNormalize(c); return 'ROD-' + Object.keys(ROAD_OPTS).map((k) => ROAD_OPTS[k].find((p) => p[0] === c[k])[1]).join('') + '-' + c.seed.toString(36).toUpperCase(); }
+  function roadParse(code) {
+    const m = /^ROD-([SP])([SML])([1235X])([FMT])([NRW])([FRH])-([0-9A-Z]{1,7})$/.exec(String(code || '').trim().toUpperCase());
+    if (!m) return null;
+    const c = { seed: parseInt(m[7], 36) }; Object.keys(ROAD_OPTS).forEach((k, i) => { c[k] = ROAD_OPTS[k].find((p) => p[1] === m[i + 1])[0]; });
+    return roadNormalize(c);
+  }
+  let ROADC = roadNormalize(null);
+  function setRoad(c) { ROADC = roadNormalize(c); }
+  // (its line, a point every 2 m, or null if this try won't do: too tight, too close to itself, or no straight to start on)
+  function roadLayout(rnd, tw, Ltar, sep, Rmin) {
+    const N = [7, 9, 12][tw] + (Ltar < 2500 ? 0 : Ltar < 4500 ? 2 : 5) + Math.floor(rnd() * 3), A = [0.3, 0.42, 0.5][tw]; let V = [];
+    for (let i = 0; i < N; i++) { const a = (i + (rnd() - 0.5) * 0.7) / N * Math.PI * 2, r = 1 + A * (rnd() * 2 - 1); V.push([Math.cos(a) * r * 1.15, Math.sin(a) * r]); }
+    // (a chicane or two: a pair of corners knocked across one of the longer sides)
+    const side = (k) => Math.hypot(V[(k + 1) % V.length][0] - V[k][0], V[(k + 1) % V.length][1] - V[k][1]);
+    for (let c = 0; c < [0, 1, 2][tw]; c++) {
+      let k = 0; for (let i = 1; i < V.length; i++) if (side(i) > side(k)) k = i;
+      if (rnd() < 0.35) continue;
+      const a = V[k], b = V[(k + 1) % V.length], dx = b[0] - a[0], dz = b[1] - a[1], f = 0.55 + 0.15 * rnd(), g = f + 0.13, o = (rnd() < 0.5 ? -1 : 1) * (0.1 + 0.08 * rnd());
+      V.splice(k + 1, 0, [a[0] + dx * f, a[1] + dz * f], [a[0] + dx * g - dz * o, a[1] + dz * g + dx * o]);
+    }
+    const n = V.length, per = loopLen(V), sc = Ltar * 1.06 / per; V = V.map(([x, z]) => [x * sc, z * sc]);
+    const D = [], L = [], th = [], r = [], [ra, rb] = [[60, 170], [28, 130], [19, 80]][tw];
+    for (let k = 0; k < n; k++) { const a = V[k], b = V[(k + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); L.push(l); D.push([(b[0] - a[0]) / l, (b[1] - a[1]) / l]); }
+    for (let k = 0; k < n; k++) {
+      const p = D[(k + n - 1) % n], q = D[k], t = Math.atan2(Math.abs(p[0] * q[1] - p[1] * q[0]), p[0] * q[0] + p[1] * q[1]); if (t > 2.5) return null;
+      th.push(t); const w = ra + (rb - ra) * Math.pow(rnd(), 1.6), room = 0.42 * Math.min(L[k], L[(k + n - 1) % n]) / Math.max(0.05, Math.tan(t / 2)); r.push(Math.min(t < 0.45 ? w * 2.5 : w, room)); if (r[k] < Rmin * 1.1 && t > 0.1) return null;
+    }
+    const P = [];
+    for (let k = 0; k < n; k++) {
+      const p = D[(k + n - 1) % n], q = D[k], s = p[0] * q[1] - p[1] * q[0] >= 0 ? 1 : -1, t = r[k] * Math.tan(th[k] / 2), ax = V[k][0] - p[0] * t, az = V[k][1] - p[1] * t, cx = ax - p[1] * r[k] * s, cz = az + p[0] * r[k] * s, a0 = Math.atan2(az - cz, ax - cx), m = Math.max(2, Math.ceil(th[k] * r[k]));
+      for (let i = 0; i <= m; i++) P.push([cx + r[k] * Math.cos(a0 + s * th[k] * i / m), cz + r[k] * Math.sin(a0 + s * th[k] * i / m)]);
+    }
+    // (into the bends gently, not all at once; then to the length asked for)
+    let Q = resampleLoop(P, 2); const ease = [7, 5, 3][tw];
+    for (let it = 0; it < 2; it++) { const m = Q.length, X = offAvg(Q.map((p) => p[0]), m, ease), Z = offAvg(Q.map((p) => p[1]), m, ease); Q = Q.map((p, i) => [X[i], Z[i]]); }
+    const k = Ltar / loopLen(Q); Q = resampleLoop(Q.map(([x, z]) => [x * k, z * k]), 2);
+    const R = loopRadii(Q, 4), m = Q.length; let run = 0, best = 0;
+    for (let i = 0; i < 2 * m; i++) { const q = Math.abs(R[i % m]); if (q < Rmin) return null; run = q > 400 ? run + 1 : 0; best = Math.max(best, run); }
+    return best * 2 < 170 || loopTooClose(Q, sep, Math.max(120, 3 * sep)) ? null : Q;
+  }
+  // (kerbs both sides through the bends and just past them; a gravel trap round the outside of the tighter ones, + on the right)
+  function roadsides(T) {
+    const n = T.n, kerb = new Float64Array(n), trap = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      if (Math.abs(T.R[i]) < 190) for (let j = -5; j <= 8; j++) kerb[(i + j + n) % n] = 1;
+      if (Math.abs(T.R[i]) < 95) for (let j = -6; j <= 16; j++) trap[(i + j + n) % n] += Math.sign(T.R[i]) * 95 / Math.abs(T.R[i]);
+    }
+    for (let i = 0; i < n; i++) trap[i] = i < 25 || i > n - 60 ? 0 : clampTo(trap[i], 1);
+    T.kerb = Float32Array.from(offAvg(kerb, n, 2)); T.trap = Float32Array.from(offAvg(trap, n, 6));
+    // (a grandstand beside the grid, on whichever side's clear)
+    const hw = T.W / 2, z0 = -8, z1 = 46; T.uStands = null;
+    for (const side of [1, -1]) { const x0 = side > 0 ? hw + 9 : -(hw + 18), x1 = x0 + 9; let ok = true; for (let k = 0; k < n && ok; k += 2) { const cx = Math.max(x0, Math.min(x1, T.x[k])), cz = Math.max(z0, Math.min(z1, T.z[k])); if (Math.hypot(T.x[k] - cx, T.z[k] - cz) < hw + 6) ok = false; } if (ok) { T.uStands = { side, z0, z1, x: x0 }; break; } }
+  }
+  const clampTo = (x, a) => (x > a ? a : x < -a ? -a : x);
   // (the terrain's own ground: sampled somewhere of its own in the noise for each seed - the noise turned and moved with
   // the course, so the ground under it is the same wherever its start ends up)
-  let OFFX = 0, OFFZ = 0, OFFC = 1, OFFS = 0, OFFB = 'forest', OFFCX = 0, OFFCZ = 0, OFFRM = 1e4;
+  let OFFX = 0, OFFZ = 0, OFFC = 1, OFFS = 0, OFFB = 'forest', OFFCX = 0, OFFCZ = 0, OFFRM = 1e4, OFFH = 1;
   function offNatural(x, z) {
     const X = x * OFFC + z * OFFS + OFFX, Z = -x * OFFS + z * OFFC + OFFZ;
     if (OFFB === 'dunes') return duneHeight(X, Z);
+    if (OFFB === 'road') {
+      // (a road course's land: as hilly as was asked for, and wooded hills well back from it)
+      const A = [0.1, 0.55, 1.2][OFFH], far = smooth(OFFRM + 90, OFFRM + 700, Math.hypot(x - OFFCX, z - OFFCZ));
+      return A * (nLow1(X * 0.0011, Z * 0.0011) * 22 + nLow2(X * 0.0032 + 4.1, Z * 0.0032 - 8.3) * 6) + (0.15 + 0.4 * A) * nDet(X * 0.025, Z * 0.025) + (far > 0 ? far * (nHill(X * 0.0022, Z * 0.0022) + 0.6) * 26 : 0);
+    }
     if (OFFB === 'desert') {
       let h = nLow1(X * 0.0007, Z * 0.0007) * 12 + nLow2(X * 0.0028 + 4.1, Z * 0.0028 - 8.3) * 3.2 + nHill(X * 0.009, Z * 0.009) * 0.9 + nDet(X * 0.03, Z * 0.03) * 0.35;
       // (mesas and buttes - flat tops, steep sides - only well out past the course)
@@ -527,13 +606,15 @@
   }
   let T0dig = 0;
   function offGenerate(cfg) {
-    const B = OFF_BIOMES[cfg.biome], rnd = mulberry32((cfg.seed ^ 0x2545f491) + 7919 * (OFF_OPTS.biome.findIndex((p) => p[0] === cfg.biome) + 1));
+    const road = cfg.biome === 'road'; if (road) OFFH = ['flat', 'rolling', 'hilly'].indexOf(cfg.hills);
+    const B = road ? Object.assign({}, ROAD_B, { grade: [0.015, 0.05, 0.085][OFFH] }) : OFF_BIOMES[cfg.biome], rnd = mulberry32((cfg.seed ^ 0x2545f491) + 7919 * (OFF_OPTS.biome.findIndex((p) => p[0] === cfg.biome) + 1));
     const Ltar = OFF_LEN[cfg.len], tw = ['flowing', 'mixed', 'technical'].indexOf(cfg.twist);
     const Wd = B.W * { narrow: 0.75, normal: 1, wide: 1.35 }[cfg.width], hw = Wd / 2;
-    const sep = 2 * (hw + B.verge) + 8, Rmin = [28, 17, 11][tw];
+    const sep = 2 * (hw + B.verge) + 8, Rmin = (road ? [45, 24, 16] : [28, 17, 11])[tw];
     OFFB = cfg.biome; OFFC = 1; OFFS = 0; OFFCX = 0; OFFCZ = 0; OFFRM = 1e4;
     let Q = null;
-    for (let attempt = 0; attempt < 80 && !Q; attempt++) {
+    if (road) for (let attempt = 0; attempt < 1500 && !Q; attempt++) Q = roadLayout(rnd, tw, Ltar, sep, Rmin);
+    else for (let attempt = 0; attempt < 80 && !Q; attempt++) {
       // the control points: round the centre, the radius wandering; the twistier settings add kinks between them
       const N = [8, 11, 14][tw] + Math.floor(rnd() * 4), A = [0.26, 0.36, 0.44][tw], P = [];
       for (let i = 0; i < N; i++) {
@@ -562,7 +643,7 @@
     // digging and filling); the dunes, the desert's swells and the bog as they come
     const n = Q.length, R = loopRadii(Q, 4), dsQ = loopLen(Q) / n, qx = Q.map((p) => p[0]), qz = Q.map((p) => p[1]);
     let bestN = null;
-    for (let t = 0; t < (cfg.biome === 'mountain' ? 6 : cfg.biome === 'forest' ? 3 : 1); t++) {
+    for (let t = 0; t < (cfg.biome === 'mountain' ? 6 : cfg.biome === 'forest' || road ? 3 : 1); t++) {
       OFFX = (rnd() - 0.5) * 40000; OFFZ = (rnd() - 0.5) * 40000;
       const { hb, h } = offBase(qx, qz, n, dsQ, B);
       let cost = 0; for (let k = 0; k < n; k++) cost += Math.abs(hb[k] - h[k]);
@@ -577,7 +658,9 @@
       for (let j = -20; j <= 20; j++) mn = Math.min(mn, Math.abs(R[(k + j + n) % n]));
       for (let j = -36; j <= 10; j++) gr = Math.max(gr, Math.abs(hq[(k + j + 1 + n) % n] - hq[(k + j + n) % n]) / dsQ);
       // (a straight first - no tighter than ~90 m either side - then near level, then the straighter)
-      const sc = (mn >= 90 ? 1000 : mn * 10) - 2000 * Math.max(0, gr - 0.04) + Math.min(mn, 400) / 4;
+      let sc = (mn >= 90 ? 1000 : mn * 10) - 2000 * Math.max(0, gr - 0.04) + Math.min(mn, 400) / 4;
+      // (a road course: on its longest straight, with the grid well clear of the bend behind it)
+      if (road) { let f = 0, b = 0; while (f < 150 && Math.abs(R[(k + f) % n]) > 400) f++; while (b < 150 && Math.abs(R[(k - b + n) % n]) > 400) b++; sc = 10 * Math.min(f + b, 150) + 4 * Math.min(b, 65) + 6 * Math.min(f, 30) - 3000 * Math.max(0, gr - 0.03); }
       if (sc > best) { best = sc; k0 = k; }
     }
     const a = Q[(k0 - 2 + n) % n], b = Q[(k0 + 2) % n], tl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -587,13 +670,14 @@
     for (let j = 0; j < n; j++) { const p = Q[(k0 + j) % n], dx = p[0] - o[0], dz = p[1] - o[1]; pts.push([dx * c - dz * s, dx * s + dz * c]); }
     pts[0] = [0, 0];
     const T = buildTrack({ W: Wd, kind: 'offroad', steep: 0, pts });
-    T.biome = cfg.biome; T.B = B; T.cfg = cfg; T.code = offCode(cfg);
+    T.biome = cfg.biome; T.B = B; T.cfg = cfg; T.code = road ? roadCode(cfg) : offCode(cfg);
+    if (road) { T.prep = cfg.surf === 'prep'; roadsides(T); }
     // (how far the course reaches from its middle: the desert's mesas stay out past it)
     OFFCX = T.cx; OFFCZ = T.cz; OFFRM = 0;
     for (let k = 0; k < T.n; k++) OFFRM = Math.max(OFFRM, Math.hypot(T.x[k] - T.cx, T.z[k] - T.cz));
     offProfile(T, rnd);
     T.dig = T0dig;
-    T.off = [OFFB, OFFX, OFFZ, OFFCX, OFFCZ, OFFRM, OFFC, OFFS];
+    T.off = [OFFB, OFFX, OFFZ, OFFCX, OFFCZ, OFFRM, OFFC, OFFS, OFFH];
     return T;
   }
   // the course's ground along its centre line: the land's own, smoothed and grade-limited, then the features built in
@@ -1714,7 +1798,8 @@
     const nat = offNatural(x, z), q = trackQuery(x, z, _ttq);
     if (q.i < 0) return nat;
     const T = TRK, hw = T.W / 2, d = q.d, hc = offProfileAt(q.s);
-    let y = d <= hw + 0.5 ? hc : hc + (nat - hc) * smooth(hw + 0.5, hw + T.B.verge, d);
+    const fl = hw + (T.B.flat || 0.5); let y = d <= fl ? hc : hc + (nat - hc) * smooth(fl, hw + T.B.verge, d);
+    if (T.biome === 'road') return y;
     const R = T.R[q.i];
     if (Math.abs(R) < 45 && q.sd * R > 0) {          // (the outside: right of the line on a left-hander)
       const b = 0.95 * Math.min(1, (45 - Math.abs(R)) / 25);
@@ -1786,6 +1871,11 @@
       // rises; the mountain's gravel, grass off it but gravel and scree on the steep bits
       const q = trackQuery(x, z, _gtq, true), d = q.d, hw = TRK.W / 2, b = TRK.biome, zn = q.i >= 0 ? TRK.zone[q.i] : 0, nz = nDet(x * 0.05 + 40, z * 0.05);
       out.roadD = d;
+      if (b === 'road') {
+        // (the asphalt and its kerbs - prepped or not - the gravel traps, mown grass)
+        const tr = q.i >= 0 ? TRK.trap[q.i] : 0;
+        out.surface = d < hw + 1 ? (TRK.prep ? 5 : 0) : tr * q.sd > 0 && d < hw + 1.6 + ROAD_TRAP * Math.abs(tr) ? 1 : 2; return out;
+      }
       if (d < hw + 0.4) out.surface = b === 'dunes' ? 6 : b === 'forest' ? (zn === 1 ? 4 : 3) : b === 'desert' ? (zn === 2 ? 6 : 3) : b === 'mud' ? (zn === 3 ? 3 : 4) : 1;
       else if (b === 'dunes') out.surface = 6;
       else if (b === 'desert') out.surface = d < hw + 2.5 ? 1 : nz > 0.35 ? 6 : nz < -0.4 ? 1 : 3;
@@ -1826,6 +1916,7 @@
       const b = TRK.biome;
       if (b === 'dunes' || b === 'desert') return 0;
       const X = x * OFFC + z * OFFS + OFFX, Z = -x * OFFS + z * OFFC + OFFZ, f = nForest(X * 0.0016, Z * 0.0016) * 0.75 + nForest2(X * 0.0062, Z * 0.0062) * 0.35;
+      if (b === 'road') return (0.06 + 0.8 * smooth(-0.1, 0.4, f)) * smooth(TRK.W / 2 + 20, TRK.W / 2 + 38, trackQuery(x, z, _ftq).d);
       const base = b === 'forest' ? 0.6 + 0.4 * smooth(-0.3, 0.3, f) : b === 'mountain' ? 0.2 + 0.55 * smooth(-0.2, 0.4, f) : 0.06 + 0.3 * smooth(0, 0.5, f);
       return base * smooth(TRK.W / 2 + 3, TRK.W / 2 + 9, trackQuery(x, z, _ftq).d);
     }
@@ -1867,6 +1958,7 @@
       for (const b of TP.bales) if (inC(b.x, b.z)) circles.push({ x: b.x, z: b.z, r: 0.6 });
       for (const c of TP.chevrons) if (inC(c.x, c.z)) chevrons.push(c);       // (not solid: they get knocked down)
       for (const [lx, lz] of TP.arch.legs) if (inC(lx, lz)) circles.push({ x: lx, z: lz, r: 0.22 });
+      if (TP.stands) { const ST = TP.stands, sx = ST.x + ST.d / 2, sz = (ST.z0 + ST.z1) / 2; if (inC(sx, sz)) boxes.push({ x: sx, z: sz, hx: ST.d / 2, hz: (ST.z1 - ST.z0) / 2, c: 1, s: 0 }); }
       for (const sg of TP.signs) if (inC(sg.x, sg.z)) signs.push(sg);       // (nor are the signs, anywhere)
       if (bm !== 'dunes' && bm !== 'desert') {
         const cell = 7, nc = CH / cell | 0;
@@ -1888,14 +1980,14 @@
         }
       }
       // (rocks, cacti, bushes: their chances per 11 m cell)
-      const PR = { dunes: [0, 0, 0.025], forest: [0.05, 0, 0.33], desert: [0.07, 0.035, 0.2], mud: [0.015, 0, 0.38], mountain: [0.2, 0, 0.12] }[bm];
+      const PR = { dunes: [0, 0, 0.025], forest: [0.05, 0, 0.33], desert: [0.07, 0.035, 0.2], mud: [0.015, 0, 0.38], mountain: [0.2, 0, 0.12], road: [0.008, 0, 0.09] }[bm];
       const bcell = 11, nb = CH / bcell | 0;
       for (let a = 0; a < nb; a++) for (let b = 0; b < nb; b++) {
         const gx = cx * nb + a, gz = cz * nb + b;
         const x = (a + hash01(gx, gz, 21)) * bcell + x0, z = (b + hash01(gx, gz, 22)) * bcell + z0, r = hash01(gx, gz, 23);
         if (r >= PR[0] + PR[1] + PR[2]) continue;
         const d = trackQuery(x, z, tq).d;
-        if (d < hw + 1.5) continue;
+        if (d < hw + (bm === 'road' ? 19 : 1.5)) continue;
         const y = terrainHeight(x, z);
         if (r < PR[0]) {
           if (d < hw + 4) continue;
@@ -2308,10 +2400,11 @@
   function setMap(m) {
     PREP = m === 'prepcountry' || m === 'preptarmac';
     if (PREP) m = m === 'preptarmac' ? 'tarmac' : 'country';
-    MAP = m === 'straight' || m === 'drag' || m === 'dirtdrag' || m === 'tarmac' || m === 'arena' || m === 'mowtrack' || m === 'ramps' || m === 'dunes' || m === 'offroad' || m === 'uni' || TRACK_DEFS[m] ? m : 'country';
+    MAP = m === 'straight' || m === 'drag' || m === 'dirtdrag' || m === 'tarmac' || m === 'arena' || m === 'mowtrack' || m === 'ramps' || m === 'dunes' || m === 'offroad' || m === 'road' || m === 'uni' || TRACK_DEFS[m] ? m : 'country';
     TRK = TRACK_DEFS[MAP] ? (trackCache[MAP] = trackCache[MAP] || buildTrack(TRACK_DEFS[MAP])) : null;
     // (an offroad race: its course from the settings - generated once per course code - and where it sits in the noise)
     if (MAP === 'offroad') { const k = 'off:' + offCode(OFF); TRK = trackCache[k] = trackCache[k] || offGenerate(OFF); [OFFB, OFFX, OFFZ, OFFCX, OFFCZ, OFFRM, OFFC, OFFS] = TRK.off; }
+    if (MAP === 'road') { const k = 'road:' + roadCode(ROADC); TRK = trackCache[k] = trackCache[k] || offGenerate(Object.assign({ biome: 'road', jumps: 'none', whoops: 'none' }, ROADC)); [OFFB, OFFX, OFFZ, OFFCX, OFFCZ, OFFRM, OFFC, OFFS, OFFH] = TRK.off; }
     // (a unicycle race: its BMX track from the settings)
     if (MAP === 'uni') { const k = 'uni:' + uniCode(UNI); TRK = trackCache[k] = trackCache[k] || uniGenerate(UNI); }
     C.MUD_K = MAP === 'offroad' ? 0.6 : 1;         // (the mud on an offroad course: its grip and drag against the surface table's)
@@ -2321,7 +2414,7 @@
   }
   const W = {
     setMap, get map() { return MAP; }, get prep() { return PREP; }, get track() { return TRK; },
-    setOffroad, get offroad() { return OFF; }, setUni, get uni() { return UNI; }, uniCode, uniParse, uniNormalize, UNI_OPTS, uniHeight, offCode, offParse, offNormalize, OFF_BIOMES, OFF_OPTS, OFF_LEN, offNatural,
+    setOffroad, get offroad() { return OFF; }, setUni, get uni() { return UNI; }, setRoad, get road() { return ROADC; }, roadCode, roadParse, roadNormalize, ROAD_OPTS, uniCode, uniParse, uniNormalize, UNI_OPTS, uniHeight, offCode, offParse, offNormalize, OFF_BIOMES, OFF_OPTS, OFF_LEN, offNatural,
     // (the maps with lakes: the open country - none by the tracks, in the stadium, the desert or on the flat maps)
     get hasWater() { return MAP !== 'tarmac' && MAP !== 'arena' && MAP !== 'ramps' && MAP !== 'dunes' && !TRK; }, trackQuery, trackPoint, trackProps, trackSpawn, TRACK_DEFS, DRAG_MARKS, RAMPS_SPAWN, jumpsInChunk, jumpHeight, DRAG, TARMAC, MOWT, mowtD, mowtrackBales, DUNES,
     ARENA, ARENA_OBS, ARENA_CARS, CAR_L, CAR_W, arenaHeight, arenaSD, arenaCrush, arenaResetCars, arenaWalls, arenaCarHeight: (c, x, z) => carHeight(c, x, z, null),

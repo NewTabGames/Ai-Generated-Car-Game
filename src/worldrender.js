@@ -64,7 +64,7 @@ float lampLight(float lat, float al){
     // the tracks (rally stages, the windy mower course, an offroad race's course): the distance from the centre line, baked
     // once into a texture from worldgen's own line (0.1 m steps to 25.5 m) - the shader paints the road, its edges and
     // verges from it - and in its second channel the zone of the course there (an offroad course's mud holes, washes...)
-    const TRK = W.track, trkBox = new THREE.Vector4(0, 0, 1, 1);
+    const TRK = W.track, ROAD = !!TRK && TRK.biome === 'road', trkBox = new THREE.Vector4(0, 0, 1, 1);
     let trkTex = null;
     if (TRK) {
       const M = 26, res = TRK.kind === 'mow' ? 0.5 : 1, bx0 = TRK.box[0] - M, bz0 = TRK.box[1] - M;
@@ -84,9 +84,21 @@ float lampLight(float lat, float al){
           }
         }
       }
+      if (ROAD) {
+        // (a road course has painted lines and kerbs, so it needs finer than 0.1 m: metres from the line; the gravel
+        // trap there, on its own side of the road only; the kerb there, 0 to 1; and where along the kerb's red and white it is)
+        const f16 = new Uint16Array(w * h * 4), hf = THREE.DataUtils.toHalfFloat, q = {}, z0 = hf(0), far = hf(25.5);
+        for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) {
+          const k = b * w + a, o = k * 4; if (df[k] >= 25.4) { f16[o] = far; f16[o + 1] = f16[o + 2] = f16[o + 3] = z0; continue; }
+          W.trackQuery(bx0 + (a + 0.5) * res, bz0 + (b + 0.5) * res, q); const i = Math.max(0, q.i);
+          f16[o] = hf(q.d); f16[o + 1] = hf(Math.max(0, TRK.trap[i] * Math.sign(q.sd))); f16[o + 2] = hf(TRK.kerb[i]); f16[o + 3] = hf(Math.sin(q.s * Math.PI / 2));
+        }
+        trkTex = new THREE.DataTexture(f16, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+      } else {
       const u8 = new Uint8Array(w * h * 2);
       for (let k = 0; k < w * h; k++) { u8[k * 2] = Math.round(Math.min(25.5, df[k]) * 10); u8[k * 2 + 1] = zf[k]; }
       trkTex = new THREE.DataTexture(u8, w, h, THREE.RGFormat, THREE.UnsignedByteType);
+      }
       trkTex.unpackAlignment = 1; trkTex.magFilter = THREE.LinearFilter; trkTex.minFilter = THREE.LinearMipmapLinearFilter; trkTex.generateMipmaps = true;
       trkTex.needsUpdate = true;
       trkBox.set(bx0, bz0, 1 / (w * res), 1 / (h * res));
@@ -95,7 +107,7 @@ float lampLight(float lat, float al){
     const NM = root.HCNormalMap.get(THREE);                  // (normal maps for what's built: walls, roofs, stands, bales, ramps)
     const uRelief = { value: q.relief === false ? 0 : 1 };
     const terrUniforms = { uRelief, uRNS: { value: rns }, uREW: { value: rew }, uWater: { value: TRK || DUNEMAP ? -1e4 : C.WATER_LEVEL },   // (no lakes by the tracks, none in the desert)
-      uMap: { value: DUNEMAP ? 8 : TRK ? (TRK.kind === 'uni' ? 10 : TRK.kind === 'offroad' ? 9 : TRK.kind === 'mow' ? 7 : 6) : W.map === 'drag' || W.map === 'dirtdrag' ? 2 : W.map === 'tarmac' ? 3 : W.map === 'arena' || W.map === 'ramps' ? 4 : W.map === 'mowtrack' ? 5 : 0 }, uLamp: { value: 0 }, uDirt: { value: W.map === 'dirtdrag' ? 1 : 0 }, uPrep: { value: W.prep ? 1 : 0 }, uRamps: { value: W.map === 'ramps' ? 1 : 0 },
+      uMap: { value: DUNEMAP ? 8 : ROAD ? 11 : TRK ? (TRK.kind === 'uni' ? 10 : TRK.kind === 'offroad' ? 9 : TRK.kind === 'mow' ? 7 : 6) : W.map === 'drag' || W.map === 'dirtdrag' ? 2 : W.map === 'tarmac' ? 3 : W.map === 'arena' || W.map === 'ramps' ? 4 : W.map === 'mowtrack' ? 5 : 0 }, uLamp: { value: 0 }, uDirt: { value: W.map === 'dirtdrag' ? 1 : 0 }, uPrep: { value: W.prep || (ROAD && TRK.prep) ? 1 : 0 }, uRamps: { value: W.map === 'ramps' ? 1 : 0 },
       uTrk: { value: trkTex }, uTrkBox: { value: trkBox }, uTrkW: { value: TRK ? TRK.W / 2 : 0 },
       uBiome: { value: TRK && TRK.kind === 'offroad' ? ['dunes', 'forest', 'desert', 'mud', 'mountain'].indexOf(TRK.biome) : 0 } };
     const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); terrainMat.defines.HC_LIT = '';      // (post: the lamps' pools on the ground are light on it, not a glow of its own)
@@ -150,7 +162,39 @@ float lampLight(float lat, float al){
     float d = min(dNS, dEW), sdr = isNS ? sdNS : sdEW, dOther = isNS ? dEW : dNS;
     float along = isNS ? vWPos.z : vWPos.x;
     float aa = max(fwidth(d), 0.003);
-    if (uMap > 9.5) {
+    if (uMap > 10.5) {
+      // ---- a road course: mown grass in stripes along it, gravel traps, the asphalt with its white edge lines, red and white
+      // kerbs through the bends and the dark line everyone's rubber lays (prepped: sprayed black and shiny, wall to wall)
+      vec2 tuv = (P - uTrkBox.xy) * uTrkBox.zw;
+      vec4 tt = tuv.x > 0.0 && tuv.x < 1.0 && tuv.y > 0.0 && tuv.y < 1.0 ? texture2D(uTrk, tuv) : vec4(25.5, 0.0, 0.0, 0.0);
+      float td = tt.r, w1 = max(fwidth(td), 0.004); if (w1 > 4.0) w1 = 4.0;
+      float m1 = vnoise(P * 0.35), m2 = vnoise(P * 2.2), m3 = vnoise(P * 9.0), hw = uTrkW;
+      float near = 1.0 - smoothstep(17.0, 23.0, td), band = smoothstep(-0.12, 0.12, sin((td - hw) * 1.0472) );
+      vec3 mown = mix(vec3(0.15, 0.255, 0.066), vec3(0.185, 0.3, 0.085), m1) * (0.9 + 0.1 * m2 + 0.08 * m3) * mix(0.93, 1.06, band);
+      col = mix(col, mown, near);
+      float tw = 9.0 * tt.g;
+      float gvE = hw + 1.6 + tw + (vnoise(P * 0.8) - 0.5) * 0.8;
+      float trap = smoothstep(0.3, 1.2, tw) * (1.0 - smoothstep(gvE - 0.2, gvE + 0.25, td));
+      vec3 gv = mix(vec3(0.4, 0.35, 0.27), vec3(0.47, 0.42, 0.335), m1) * (0.82 + 0.14 * m2 + 0.12 * m3);
+      gv *= 1.0 - 0.1 * smoothstep(0.35, 0.65, abs(fract(td * 1.4 + 0.15 * m2) - 0.5) * 2.0) * (1.0 - smoothstep(20.0, 70.0, dist));
+      col = mix(col, gv, trap);
+      float asph = 1.0 - smoothstep(hw + 1.0 - w1, hw + 1.0 + w1, td);
+      float an = vnoise(P * 1.7) * 0.5 + vnoise(P * 11.0) * 0.5;
+      vec3 ac = mix(vec3(0.085, 0.085, 0.089), vec3(0.078, 0.078, 0.082), m1) * (0.84 + 0.3 * an);
+      float lane = exp(-pow((td - 0.95) / 0.75, 2.0)) * (0.7 + 0.3 * vnoise(P * 0.4));
+      ac *= 1.0 - 0.24 * lane;
+      ac = mix(ac, vec3(0.05), step(0.83, vnoise(P * 0.09 + 5.0)) * 0.22);
+      float rub = 0.0;
+      if (uPrep > 0.5) { rub = clamp(0.35 + 0.6 * lane + 0.25 * (vnoise(P * 0.6) - 0.5), 0.0, 0.95) * (1.0 - smoothstep(hw - 0.5, hw + 0.1, td)); ac = mix(ac * 0.8, vec3(0.015, 0.015, 0.017), rub); }
+      col = mix(col, ac, asph); rough = mix(mix(1.0, 0.97, trap), 0.88 - 0.16 * rub, asph);
+      float wear = 0.78 + 0.22 * vnoise(P * 2.3);
+      float ln = smoothstep(hw - 0.31 - w1, hw - 0.31 + w1, td) * (1.0 - smoothstep(hw - 0.16 - w1, hw - 0.16 + w1, td)) * min(1.0, 0.15 / w1 + 0.15);
+      col = mix(col, vec3(0.84, 0.84, 0.81) * wear, ln);
+      float fw = max(fwidth(tt.a), 0.02), rw = smoothstep(-fw, fw, tt.a), kb = step(0.5, tt.b) * smoothstep(hw - 0.02 - w1, hw - 0.02 + w1, td) * asph;
+      rw = mix(rw, 0.5, smoothstep(0.7, 1.6, fw));
+      col = mix(col, mix(vec3(0.5, 0.025, 0.02), vec3(0.8, 0.79, 0.76), rw) * (0.86 + 0.14 * vnoise(P * 3.1)), kb);
+      rough = mix(rough, 0.7, max(kb, ln));
+    } else if (uMap > 9.5) {
       // ---- the BMX track's venue: a mown field (light and dark stripes) round red clay mounds - the start hill's sides,
       // the backs of the berms, the jumps' wings - the track itself its own mesh on top
       vec2 tuv = (P - uTrkBox.xy) * uTrkBox.zw;
@@ -1624,7 +1668,7 @@ void main(){
       const ay = gh(A.x, A.z), rotA = Math.atan2(-A.tx, -A.tz), UNIT = TRK.kind === 'uni';
       if (UNIT) uniVenue(tg, dark);
       if (!UNIT) for (const [lx, lz] of A.legs) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 5.4, 12), dark); leg.position.set(lx, gh(lx, lz) + 2.2, lz); leg.castShadow = true; tg.add(leg); }
-      const name = W.map === 'rally' ? 'RALLY STAGE' : W.map === 'rallywind' ? 'WINDY RALLY STAGE' : W.map === 'offroad' ? 'OFFROAD RACE · ' + TRK.B.name.toUpperCase() : 'WINDY MOWER TRACK';
+      const name = W.map === 'rally' ? 'RALLY STAGE' : W.map === 'rallywind' ? 'WINDY RALLY STAGE' : W.map === 'offroad' ? 'OFFROAD RACE · ' + TRK.B.name.toUpperCase() : ROAD ? 'ROAD COURSE' : 'WINDY MOWER TRACK';
       const banC = document.createElement('canvas'); banC.width = 1024; banC.height = 96;
       { const g = banC.getContext('2d'); for (let k = 0; k < 64; k++) for (let r = 0; r < 2; r++) { g.fillStyle = (k + r) % 2 ? '#111' : '#f4f4f0'; g.fillRect(k * 16, r * 16, 16, 16); g.fillRect(k * 16, 64 + r * 16, 16, 16); }
         g.fillStyle = '#f4f4f0'; g.fillRect(0, 32, 1024, 32); g.fillStyle = '#111'; g.font = 'italic 900 30px Impact, "Arial Black", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1640,7 +1684,17 @@ void main(){
       const chkT = new THREE.CanvasTexture(chkC); chkT.colorSpace = THREE.SRGBColorSpace;
       const line = new THREE.Mesh(new THREE.PlaneGeometry(TRK.W + 0.2, 0.5), new THREE.MeshStandardMaterial({ map: chkT, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       line.rotation.set(-Math.PI / 2, 0, rotA, 'YXZ'); line.position.set(A.x, ay + 0.03, A.z); line.receiveShadow = true; if (!UNIT) tg.add(line);
+      if (ROAD) {
+        // (the grid's boxes painted on the road: two by two, a line across each front and a bit down its sides)
+        const gp = [], gi = [], q = {}, quad = (x, z, tx, tz, a0, a1, b0, b1) => { const o = gp.length / 3; for (const [a, b] of [[a0, b0], [a1, b0], [a0, b1], [a1, b1]]) { const X = x - tz * a - tx * b, Z = z + tx * a - tz * b; gp.push(X, gh(X, Z) + 0.018, Z); } gi.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); };
+        for (let k = 0; k < 16; k++) { W.trackPoint(-10 - 10 * (k >> 1), q); const lat = (k & 1 ? 1 : -1) * Math.min(2, TRK.W / 2 - 1.3), x = q.x - q.tz * lat, z = q.z + q.tx * lat; quad(x, z, q.tx, q.tz, -1.25, 1.25, -2.9, -2.76); quad(x, z, q.tx, q.tz, -1.25, -1.11, -2.76, -1.2); quad(x, z, q.tx, q.tz, 1.11, 1.25, -2.76, -1.2); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); g.setIndex(gi); g.computeVertexNormals(); { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0); }
+        const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xdedcd4, roughness: 0.75, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; tg.add(m);
+      }
       if (TP.stands) {
+        // (on a road course the ground isn't dead level: the stands stood up on the highest of it, on a plinth)
+        const tg0 = tg; let sy = 0; if (ROAD) { const q = TP.stands; sy = Math.max(...[q.x, q.x + q.d].flatMap((x) => [q.z0, q.z1, (q.z0 + q.z1) / 2].map((z) => gh(x, z)))); }
+        { const tg = new THREE.Group(); tg.position.y = sy; tg0.add(tg);
         // bleachers back from the outside of the start straight, climbing away from it, a crowd on every row
         const ST = TP.stands, concrete = NM.apply(new THREE.MeshStandardMaterial({ color: 0x8e8c87, roughness: 0.95 }), 'concrete');
         const crowdC = document.createElement('canvas'); crowdC.width = 256; crowdC.height = 64;
@@ -1658,7 +1712,8 @@ void main(){
         }
         const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, len), dark); rail.position.set(ux(-0.2), 1.0, (ST.z0 + ST.z1) / 2); tg.add(rail);
         for (let k = 0; k <= 8; k++) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.0, 0.06), dark); post.position.set(ux(-0.2), 0.5, ST.z0 + k * len / 8); tg.add(post); }
-      }
+        if (ROAD) { const pl = new THREE.Mesh(new THREE.BoxGeometry(ST.d + 0.8, 3, len + 0.4), concrete); pl.position.set(ST.x + ST.d / 2, -1.49, (ST.z0 + ST.z1) / 2); pl.receiveShadow = true; tg.add(pl); }
+      } }
     }
     sets.push(signSet);
     stakes = { sets, list: sets[0].list, reset() { for (const k of sets) k.reset(); }, update(dt) { for (const k of sets) k.update(dt); },

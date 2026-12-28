@@ -93,7 +93,7 @@ Rolled over? Every vehicle flips back GTA-style: when it's on its roof or side a
 
 ## 🏁 Game Modes
 
-**Maps & races** on the title screen (or Esc → Play): **Offroad Racing**, **Unicycle Racing** and **Race the CPU**.
+**Maps & races** on the title screen (or Esc → Play): **Road Course**, **Offroad Racing**, **Unicycle Racing** and **Race the CPU**.
 
 ### Offroad Racing
 
@@ -111,6 +111,15 @@ A new offroad course is generated for every race - laid out from a random seed a
 - **The race:** the countdown runs by itself (and starts over if you open the menu before GO). Marker stakes line both edges (flags across the dunes), and invisible walls 12 m out stop shortcuts. The board (top right) shows your time, the lap and your last and best laps; Backspace puts you back on the course whenever you like. At the flag you get your time, every lap and your **personal best** for that course in that car - then race it again, take a new course, change the settings or go back to free roam.
 - **Course codes:** every course has one (e.g. `FOR-M3MR11-XRD30Q` - the terrain, length, laps, corners, width, jumps, whoops and seed). It's on the results and in the Play tab; type a friend's in to race the very same course.
 
+### Road Course
+
+A paved circuit, a new one for every race: real straights joined by proper corners, white edge lines, red and white curbs, gravel traps round the outside of the tighter bends, mown grass, and a grandstand beside the painted grid.
+
+- **Surface** - **Street** asphalt, or **Prepped**: sprayed and rubbered in like a drag strip all the way round, for about 10% more grip on road tires and a lot more on drag tires.
+- **Length** (short ~1.2 mi / medium ~2.2 mi / long ~3.4 mi a lap), **laps** (1 / 2 / 3 / 5 / 10), **corners** (flowing - long straights and fast bends / mixed / technical - lots of slow, tight ones), **hills** (flat / rolling / hilly) and **width**.
+- **How it's built:** a polygon with its corners rounded into arcs, eased in and out, a chicane or two across the longer sides, drawn again until it's no tighter than the setting allows and clear of itself; it starts on its longest straight.
+- Races, results, personal bests, the CPUs, online rooms and **course codes** (e.g. `ROD-PM3MRR-1A2B3C` - the surface, length, laps, corners, width, hills and seed) work as for Offroad Racing.
+
 ### Unicycle Racing
 
 BMX on one wheel: a new BMX-style track is generated for every race - its own winding layout every time, red clay over a mown field, a start hill with a gate, berms, rollers, rhythm sections, doubles, tabletops and step-ups - and everyone races it on unicycles.
@@ -119,11 +128,11 @@ BMX on one wheel: a new BMX-style track is generated for every race - its own wi
 - **Size** - **BMX** (a tight track for pedal power, a 3.6 m start hill) or **Supercross** (everything ~1.8 × as big - the one for the jet; picking the jet picks it). **Length** (a lap of ~360 / ~460 / ~650 m on BMX, ~1.8 × that on Supercross), **laps** (1 / 2 / 3 / 5), **turns** (Flowing - fewer, wider turns and longer straights, so more jumps · Windy - hairpins, S-bends and bends in the straights · Tight - one turn after another), **jumps** (small / medium / big doubles, tabletops and step-ups), **rhythm sections** (none / some / lots - runs of little rollers) and **berms** (flat, banked or steep).
 - **How it's built:** a random shape is grown cell by cell on an uneven grid - out in arms more than filling in, never with a hole - and the track runs round its edge, so it winds back and forth but never crosses itself, and the bits of it side by side are always a cell apart. The corners are knocked off true, the longer straights get bends and S's put in them, and every corner is rounded into an arc (a hairpin where two meet, a few metres straight between turns that go opposite ways). The underside of the first row of cells is the start straight: the gate on the start hill's level top, the face down into it, the grandstands on whichever side is clear. The tighter turns get berms - the bigger the turn, the higher the bank - and the jumps go only where it runs straight (rollers on the gentlest bends too). If two bits of track come close enough for one's mound to reach onto the other, that layout's thrown away and another drawn. The berms are bowls - ride up the bank and it carries you round faster than a flat turn would (the steering lets you turn as tight as the bank holds you). The track's surface is exact (not the terrain's 2 m grid), so the lips and landings are as sharp as they're drawn.
 - **The race:** eight to a row behind the gate; it drops at GO. The board shows your time, lap and laps; Backspace puts you back on the track. **Air assist** (on by default) keeps the unicycle level in the air for the landing - turn it off to fly it yourself. Results and personal bests work as for Offroad Racing.
-- **Track codes** (e.g. `UNI-JSS2M1SW-39U` - the unicycle, size, length, laps, jumps, rhythm, berms, turns and seed) are on the results and in the Play tab; the Play tab takes either kind of code.
+- **Track codes** (e.g. `UNI-JSS2M1SW-39U` - the unicycle, size, length, laps, jumps, rhythm, berms, turns and seed) are on the results and in the Play tab; the Play tab takes any kind of code.
 
 ### Race the CPU
 
-An opponent to race offline: on the rally stages, the mower tracks, a generated offroad course or BMX track, or side by side down either drag strip.
+An opponent to race offline: on the rally stages, the mower tracks, a generated road course, offroad course or BMX track, or side by side down either drag strip.
 
 - **Levels:** **Baby** (can barely drive: hits things, resets and reverses all the time), **Easy**, **Medium** (gets it wrong and reverses about once a race), **Hard** (up to 50% more power and up to 65% more grip than your car has), **Impossible** (up to 85% and 90% more) and **God** (always wins, whatever it's driving, but it doesn't run away with it: it sits third or fourth for most of the race, in a car no better than the others' and waiting for its resets like them, then second, and only takes the lead near the end. If its car isn't up to it, it's helped along - in the run to the line only, unless it has so much to make up that it would never get there - and even then it goes round the others, never through them). Tall cars get less of the grip, or they'd only roll over. They all rev on the grid and, Baby aside, leave on the launch control. A driver that keeps running wide or spinning takes a bit less out of its car from then on, and dares more again as it holds its line. In a big field the one in front eases off a little when it's well clear, and those a long way back push harder, so it stays a race.
 - **Settings** on a CPU's row: everything the Car and Tune tabs have - version, color, tyres, the presets, engine, drivetrain, traction control, handling and gravity - for that one CPU only. A CPU you add has the last one's level and car, but none of its settings.
@@ -295,6 +304,7 @@ node test/sandcrawler-test.js       # the Sandcrawler: loads, 0-30 km/h and top 
 node test/cpu-race-test.js          # whole CPU races: each problem car's lap, a field of the same car staying together, past the Sandcrawler, God in the pack, going round the others and winning
 node test/pops-test.js
 node test/offroad-course-test.js    # Offroad Racing: every terrain / length / corners - generation time, length, grades, jumps, surfaces, codes
+node test/road-course-test.js       # Road Course: every length / corners / hills - generation time, length, tightest corner, the start straight, grades, surfaces, codes
 node test/offroad-drive-test.js     # Offroad Racing: a driver bot takes the trophy truck round a lap of each terrain (CARS, BIOMES, LEN, SEED)
 node test/unirace-track-test.js     # Unicycle Racing: every size / length / turns / jumps / berms - the gate level, the start hill, no steps in the surface, the mounds clear of the track beside them, the stands, codes
 node test/unirace-ride-test.js      # Unicycle Racing: a rider bot laps each unicycle on flat / banked / steep berms (VERS, TURNS, SIZE, LEN, BANK, SEED)

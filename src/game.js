@@ -30,11 +30,12 @@
   if (!S.rsCrab) { if (S.rsMode === 'auto') S.rsMode = 'crab'; S.rsCrab = true; }       // (the monster trucks start in crab now: once, for those still on the old default)
   if (S.ver !== DEFAULTS.ver) { S.tcMode = DEFAULTS.tcMode; S.ver = DEFAULTS.ver; }
   const saveS = () => { try { localStorage.setItem('hc_settings', JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
-  // (the game modes' generated race tracks - Offroad Racing's courses and Unicycle Racing's BMX tracks: where their
+  // (the game modes' generated race tracks - Offroad Racing's courses, the Road Course's circuits and Unicycle Racing's BMX tracks: where their
   // settings are kept, their course codes)
   const GMODES = {
     offroad: { key: 'offCfg', draft: 'offDraft', set: W.setOffroad, cfg: () => W.offroad, code: W.offCode, parse: W.offParse, norm: W.offNormalize, name: 'Offroad Race', what: 'offroad course' },
     uni: { key: 'uniCfg', draft: 'uniDraft', set: W.setUni, cfg: () => W.uni, code: W.uniCode, parse: W.uniParse, norm: W.uniNormalize, name: 'Unicycle Racing', what: 'BMX track' },
+    road: { key: 'roadCfg', draft: 'roadDraft', set: W.setRoad, cfg: () => W.road, code: W.roadCode, parse: W.roadParse, norm: W.roadNormalize, name: 'Road Course', what: 'road course' },
   };
   // (Unicycle Racing: everyone on a unicycle - the version the race was set up with - your own vehicle kept for after;
   // anywhere else, it comes back)
@@ -565,7 +566,7 @@
   const TRKMAP = !!W.track, MOWCOURSE = MOWTRACK || S.map === 'mowwind';
   // (online, the two rally stages and the two mower tracks are race courses - points, walls, the 30 s reset: the course's
   // centre line, points every ~2 m - the track's own, or the Mower Track's oval)
-  const COURSE_MAPS = ['rallywind', 'rally', 'mowwind', 'mowtrack', 'offroad', 'uni'], COURSE = COURSE_MAPS.includes(S.map);
+  const COURSE_MAPS = ['rallywind', 'rally', 'mowwind', 'mowtrack', 'offroad', 'road', 'uni'], COURSE = COURSE_MAPS.includes(S.map);
   const CRS_T = COURSE ? W.track || CPUM.ovalLine(W.MOWT) : null;
   function coursePoint(s, o) {
     const T = CRS_T, L = T.L;
@@ -594,6 +595,9 @@
     const T = W.track, U = W.uni;
     TRACK_HINT.uni = 'Unicycle Racing: a ' + dist(T.L) + ' BMX track, ' + U.laps + (U.laps > 1 ? ' laps' : ' lap') + ' - down the start hill when the gate drops, over the rollers, doubles and tabletops, round the berms'
       + (U.bank === 'flat' ? '' : ' (lean into them high up the bowl - the bank carries you round faster)') + '. The countdown starts by itself; Backspace puts you back on the track. Esc → Play for a new track.';
+  } else if (S.map === 'road') {
+    const T = W.track, O = W.road;
+    TRACK_HINT.road = 'Road Course: ' + dist(T.L) + ' of ' + (T.prep ? 'prepped, sticky asphalt' : 'street asphalt') + ', ' + O.laps + (O.laps > 1 ? ' laps' : ' lap') + ' - curbs through the corners, gravel traps on the outside. The countdown starts by itself; Backspace puts you back on the track. Esc → Play for a new course.';
   } else if (OFFMODE) {
     const T = W.track, O = W.offroad, J = T.feats.filter((f) => f.kind === 'jump').length;
     TRACK_HINT.offroad = 'Offroad Race · ' + T.B.name + ': ' + dist(T.L) + ', ' + O.laps + (O.laps > 1 ? ' laps' : ' lap') + ' - follow the marker stakes' + (O.biome === 'dunes' ? ' (the orange flags)' : '')
@@ -943,7 +947,7 @@
   // ------------------------------------------------------------------ menu
   const TABS = ['Play', 'Car', 'Tune', 'Controls', 'Display', 'Audio', 'Help'];
   const MAP_NAMES = { country: 'Countryside', tarmac: 'All Road', prepcountry: 'Prepped Countryside', preptarmac: 'Prepped All Road', straight: 'Straightaway', drag: 'Drag Strip',
-    dirtdrag: 'Dirt Drag', arena: 'Monster Arena', ramps: 'All Ramps', mowtrack: 'Mower Track', mowwind: 'Windy Mower Track', rally: 'Rally Stage', rallywind: 'Windy Rally Stage', dunes: 'Sand Dunes', offroad: 'Offroad Race', uni: 'Unicycle Racing' };
+    dirtdrag: 'Dirt Drag', arena: 'Monster Arena', ramps: 'All Ramps', mowtrack: 'Mower Track', mowwind: 'Windy Mower Track', rally: 'Rally Stage', rallywind: 'Windy Rally Stage', dunes: 'Sand Dunes', offroad: 'Offroad Race', road: 'Road Course', uni: 'Unicycle Racing' };
   let curTab = 'Play', shownTab = '', tuneSec = '', carCat = 'all';
   function openMenu(v) {
     if (v !== G.menu) LOG.add('game', v ? 'menu opened' : 'menu closed'); LOG.still(); G.menu = v;
@@ -2918,7 +2922,7 @@
   // ---- the CPU opponent (cpu.js drives it): offline, on the race courses - laps, from the same grid and countdown as you -
   // and the drag strips, in the other lane on the same tree. It's a whole second car on the full physics, drawn and heard
   // like another player's, and solid like one
-  const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'uni'];
+  const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'road', 'uni'];
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
     medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has 20% more grip and power than yours',
     impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 35% more grip and power than yours', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. Its car starts with up to 60% more grip and power than yours, and gets more for as long as you\'re ahead. You won\'t beat it' };
@@ -3122,7 +3126,7 @@
   // a car for it to drive - yours, with your tune, or one as it comes. Solid to the others: whichever comes first in the
   // list works a bump out, and hands the other its share
   // the tyres for a car it's picked itself: every set that vehicle can have is tried out on the ground this course is made of
-  // (mud-terrains or knobblies in the forest, paddles in the dunes, its road tyres on tarmac), drag wheels on the strip
+  // (mud-terrains or knobblies in the forest, paddles in the dunes; what it came on, on tarmac), drag wheels on the strip
   const tyreKept = {};
   function cpuTyres(id, def) {
     const s0 = def.spec, stock = { front: s0.frontTire || VEH.SPEC.frontTire || 'street', rear: s0.rearTire || VEH.SPEC.rearTire || 'street' }, noPkg = def.cc && def.cc.noPkg;
@@ -3132,7 +3136,7 @@
     const key = id + JSON.stringify(mix) + stock.front + stock.rear; if (tyreKept[key]) return tyreKept[key];
     // (paddles are for sand: anywhere else it's knobbies, or what it came on)
     let sum = 0; for (const q in mix) sum += mix[q]; const sandy = (mix[6] || 0) > 0.4 * sum;
-    const sets = [stock]; if (!noPkg) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
+    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock]; if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
     let best = stock, top = -1, all = 0; for (const q in mix) all += mix[q];
     for (const p of sets) {
       if (!TIRE_OK(p.front) || !TIRE_OK(p.rear)) continue;
@@ -3665,7 +3669,7 @@
   const offKey = () => (OFFMODE ? OFF_CODE : S.map + 'x' + raceLaps()) + '|' + TKEY;
   // (racing the CPU on one of the other courses: as many laps as you've picked)
   const raceLaps = () => (OFFMODE ? OFF_LAPS : clamp(S.cpuLaps | 0 || 2, 1, 10));
-  const courseText = () => (OFFMODE ? W.track.B.name : MAP_NAMES[S.map]) + ' · ' + dist(CRS_T.L);
+  const courseText = () => (OFFMODE ? W.track.B.name + (S.map === 'road' ? (W.track.prep ? ' (prepped)' : ' (street)') : '') : MAP_NAMES[S.map]) + ' · ' + dist(CRS_T.L);
   const offCfgNow = () => (S.map === 'offroad' ? W.offroad : W.offNormalize(S.offCfg || null));
   // (a mode's track as it stands - the one loaded, or the settings it'll be generated from - and its code)
   const modeCode = (map) => (GMODES[map] ? GMODES[map].code(map === S.map ? GMODES[map].cfg() : GMODES[map].norm(S[GMODES[map].key] || null)) : null);
@@ -3723,7 +3727,7 @@
   // (racing alone, at the flag: the time, every lap, the personal best - and what next)
   function offResults(isPB, prev, best) {
     const d = prev ? ORACE.fin - prev.t : 0;
-    $('raceRes').querySelector('h2').innerHTML = CPU.g ? cpuVerdict()[0] : UNIMODE ? 'UNICYCLE <span>RACE</span>' : 'OFFROAD <span>RACE</span>';
+    $('raceRes').querySelector('h2').innerHTML = CPU.g ? cpuVerdict()[0] : UNIMODE ? 'UNICYCLE <span>RACE</span>' : S.map === 'road' ? 'ROAD <span>RACE</span>' : 'OFFROAD <span>RACE</span>';
     $('rrBody').innerHTML = `${CPU.g ? `<div class="rrSub ${cpuVerdict()[2] ? 'pb' : ''}">${cpuVerdict()[1]}</div>` : ''}${CPU.list.length > 1 ? cpuTable() : ''}<div class="rrTime">${lapFmt(ORACE.fin)}</div>
       <div class="rrSub ${isPB ? 'pb' : ''}">${isPB ? (prev ? 'New personal best · was ' + lapFmt(prev.t) : 'Your first time round this course') : 'Personal best ' + lapFmt(prev.t) + ' · ' + (d >= 0 ? '+' : '') + d.toFixed(2)}</div>
       <div class="rrLaps">${ORACE.laps.map((t, k) => `<div class="${t === best ? 'best' : ''}"><span>Lap ${k + 1}</span><span>${lapFmt(t)}</span></div>`).join('')}</div>
@@ -3797,8 +3801,9 @@
   // generate a course from them
   const MODE_D = { d: W.offNormalize(S.offDraft || S.offCfg || null) };
   const UNI_D = { d: W.uniNormalize(S.uniDraft || S.uniCfg || null) };
+  const ROAD_D = { d: W.roadNormalize(S.roadDraft || S.roadCfg || null) };
   // (a course code typed in: either kind - it takes you to its mode)
-  const parseAnyCode = (t) => { const c = W.offParse(t); if (c) return [c, 'offroad']; const u = W.uniParse(t); return u ? [u, 'uni'] : null; };
+  const parseAnyCode = (t) => { const c = W.offParse(t); if (c) return [c, 'offroad']; const u = W.uniParse(t); if (u) return [u, 'uni']; const r = W.roadParse(t); return r ? [r, 'road'] : null; };
   const BIOME_TXT = {
     dunes: 'Sand from horizon to horizon, the course flagged over the dunes - up the long faces and off the brinks. Paddles, big tyres and four-wheel drive',
     forest: 'A dirt trail through the woods over rolling hills, berms round the corners, mud holes in the dips',
@@ -3858,7 +3863,7 @@
     more.classList.toggle('on', !!m); more.innerHTML = m ? `<b>${m.btn || m.name}</b><span>${MORE_CARS.length} more vehicles…</span>` : `<b>MORE CARS</b><span>${MORE_CARS.length} more vehicles…</span>`;
     $('carPick').classList.toggle('hidden', curTab !== 'Car');
   }
-  const draftOf = (map) => (map === 'uni' ? UNI_D : MODE_D).d;
+  const draftBox = (map) => (map === 'uni' ? UNI_D : map === 'road' ? ROAD_D : MODE_D), draftOf = (map) => draftBox(map).d;
   // the course's settings against the one that's loaded: '' the same, 'laps' only the laps, 'new' another course
   function courseDiff(map) {
     if (!GMODES[map]) return '';
@@ -3872,7 +3877,7 @@
   const planRace = () => { const P = plan(); return planLevel() !== (cpuLevel() || 'off') || (planLevel() !== 'off' && (JSON.stringify(P.cpus.map(cpuEnt)) !== JSON.stringify(cpuField()) || P.watch !== !!S.cpuWatch || P.laps !== raceLapsSet())); };
   function planUndo() {
     PLAN = null;
-    if (GM) { const D = Object.assign({}, GM.cfg()); if (UNIMODE) { UNI_D.d = D; S.uniDraft = Object.assign({}, D); } else { MODE_D.d = D; S.offDraft = Object.assign({}, D); } saveS(); }
+    if (GM) { const D = Object.assign({}, GM.cfg()); draftBox(S.map).d = D; S[GM.draft] = Object.assign({}, D); saveS(); }
   }
   // the picks go into the settings, ready for the reload
   function planCommit(cfg, sameCars) {
@@ -3971,9 +3976,9 @@
   }
 
   // ---- the Play tab: who with, where, and how that place is set up
-  const MAP_GROUPS = [['Free driving', ['country', 'tarmac', 'straight', 'prepcountry', 'preptarmac', 'dunes']], ['Race courses', ['rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'uni']], ['Drag strips', ['drag', 'dirtdrag']], ['Stunts', ['arena', 'ramps']]];
+  const MAP_GROUPS = [['Free driving', ['country', 'tarmac', 'straight', 'prepcountry', 'preptarmac', 'dunes']], ['Race courses', ['rally', 'rallywind', 'mowtrack', 'mowwind', 'road', 'offroad', 'uni']], ['Drag strips', ['drag', 'dirtdrag']], ['Stunts', ['arena', 'ramps']]];
   const MAP_TXT = { country: 'Endless roads and hills', tarmac: 'Pavement everywhere, drive anywhere', straight: 'One flat road that never ends', prepcountry: 'The countryside, its roads sticky like a drag strip', preptarmac: 'All pavement, all of it sticky',
-    dunes: 'Sand to the horizon', rally: dist(4000) + ' of fast gravel', rallywind: dist(2400) + ' of tight gravel and hairpins', mowtrack: 'A little dirt oval with straw bales', mowwind: 'A twisting field course between bales', offroad: 'A new course every race, set up your way',
+    dunes: 'Sand to the horizon', rally: dist(4000) + ' of fast gravel', rallywind: dist(2400) + ' of tight gravel and hairpins', mowtrack: 'A little dirt oval with straw bales', mowwind: 'A twisting field course between bales', offroad: 'A new course every race, set up your way', road: 'Paved: a new circuit every race, street or prepped',
     uni: 'A new BMX track every race, on unicycles', drag: 'The ¼ mile, with lights and time slips', dirtdrag: 'The strip in the dirt', arena: 'Jumps and cars to crush, scored', ramps: 'Nothing but jumps, scored' };
   function renderPlay(add) {
     const P = plan(), guest = guestHere(), sect = (t) => add(el(`<div class="sect">${t}</div>`));
@@ -4115,6 +4120,14 @@
         add(row('Jumps', '', sg([['small', 'Small'], ['medium', 'Medium'], ['big', 'Big']], 'jumps')));
         add(row('Rhythm sections', 'Runs of little rollers', sg([['none', 'None'], ['some', 'Some'], ['lots', 'Lots']], 'rhythm')));
         add(row('Berms', 'Banked turns carry you round faster', sg([['flat', 'Flat'], ['banked', 'Banked'], ['steep', 'Steep']], 'bank')));
+      } else if (k === 'road') {
+        add(row('Surface', D.surf === 'prep' ? 'Sprayed and rubbered in like a drag strip, all the way round: about 10% more grip on road tires, a lot more on drag tires' : 'Plain street asphalt', sg([['street', 'Street'], ['prep', 'Prepped']], 'surf')));
+        add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], 'laps')));
+        add(row('Length', 'One lap', sg([['short', 'Short · ' + dist(2000)], ['medium', 'Medium · ' + dist(3500)], ['long', 'Long · ' + dist(5500)]], 'len')));
+        add(row('Corners', 'Flowing: long straights and fast bends · Technical: lots of slow, tight ones', sg([['flowing', 'Flowing'], ['mixed', 'Mixed'], ['technical', 'Technical']], 'twist')));
+        add(row('Hills', '', sg([['flat', 'Flat'], ['rolling', 'Rolling'], ['hilly', 'Hilly']], 'hills')));
+        add(row('Width', '', sg([['narrow', 'Narrow'], ['normal', 'Normal'], ['wide', 'Wide']], 'width')));
+        add(row('Good cars for it', 'Or give anything a go', seg(['viper', 'gtr', 'hellcat', 'kart'].map((id) => [id, carLabel(id)]), plannedCar().id, (id) => { P.mapSet = true; stageCar(id); })));
       } else {
         add(row('Land', BIOME_TXT[D.biome], sg(W.OFF_OPTS.biome.map(([q]) => [q, W.OFF_BIOMES[q].name]), 'biome')));
         add(row('Laps', '', sg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], 'laps')));
@@ -4125,10 +4138,10 @@
         add(row('Whoops', 'Runs of rollers ~9 m apart', sg([['none', 'None'], ['some', 'Some'], ['lots', 'Lots']], 'whoops')));
         add(row('Good cars for it', 'Or give anything a go', seg(BIOME_CARS[D.biome].map((id) => [id, carLabel(id)]), plannedCar().id, (id) => { P.mapSet = true; stageCar(id); })));
       }
-      add(row('Air assist', 'Helps you land level off the jumps', seg([[true, 'On'], [false, 'Off']], S.airAssist !== false, (v) => { S.airAssist = v; })));
-      const code = el(`<input type="text" class="txt" maxlength="20" placeholder="${uni ? 'UNI-PBM3M1B-XXXX' : 'FOR-M3MR11-XXXX'}" data-osk="course" style="width:170px;text-transform:uppercase;letter-spacing:0.06em">`), use = el('<button class="btn small ghost">Use it</button>');
-      const go = () => { const c = parseAnyCode(code.value); if (!c) { hud.toast('That isn\'t a course code: they look like FOR-M3MR11-1A2B3C or UNI-PBM3M1B-1A2B3', 3); return; }
-        P.map = c[1]; P.mapSet = true; P.cfg = GMODES[c[1]].norm(c[0]); const nd = Object.assign({}, P.cfg); if (c[1] === 'uni') UNI_D.d = nd; else MODE_D.d = nd; hud.toast('Course ' + GMODES[c[1]].code(P.cfg) + ' picked', 2); code.blur(); renderMenu(); };
+      if (k !== 'road') add(row('Air assist', 'Helps you land level off the jumps', seg([[true, 'On'], [false, 'Off']], S.airAssist !== false, (v) => { S.airAssist = v; })));
+      const code = el(`<input type="text" class="txt" maxlength="20" placeholder="${uni ? 'UNI-PBM3M1B-XXXX' : k === 'road' ? 'ROD-SM3MRR-XXXX' : 'FOR-M3MR11-XXXX'}" data-osk="course" style="width:170px;text-transform:uppercase;letter-spacing:0.06em">`), use = el('<button class="btn small ghost">Use it</button>');
+      const go = () => { const c = parseAnyCode(code.value); if (!c) { hud.toast('That isn\'t a course code: they look like FOR-M3MR11-1A2B3C, ROD-SM3MRR-1A2B3C or UNI-PBM3M1B-1A2B3', 3); return; }
+        P.map = c[1]; P.mapSet = true; P.cfg = GMODES[c[1]].norm(c[0]); const nd = Object.assign({}, P.cfg); draftBox(c[1]).d = nd; hud.toast('Course ' + GMODES[c[1]].code(P.cfg) + ' picked', 2); code.blur(); renderMenu(); };
       use.addEventListener('click', go); code.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') go(); });
       const w = el('<div class="btns"></div>'); w.appendChild(code); w.appendChild(use);
       const pb = S.map === k && S.offPB && S.offPB[offKey()], now = P.cfg ? gm.code(P.cfg) : S.map === k ? OFF_CODE : '';
@@ -4164,7 +4177,7 @@
   // (the title: what's loaded)
   if (OFFMODE) {
     const pb = S.offPB && S.offPB[offKey()];
-    $('modeTitle').textContent = (UNIMODE ? 'Unicycle Racing · BMX track · ' + dist(W.track.L) : 'Offroad Race · ' + W.track.B.name + ' · ' + dist(W.track.L)) + ' × ' + OFF_LAPS + ' · course ' + OFF_CODE + (pb ? ' · your best ' + lapFmt(pb.t) : '') + ' - Start engine to race';
+    $('modeTitle').textContent = (UNIMODE ? 'Unicycle Racing · BMX track · ' + dist(W.track.L) : S.map === 'road' ? 'Road Course · ' + (W.track.prep ? 'prepped' : 'street') + ' · ' + dist(W.track.L) : 'Offroad Race · ' + W.track.B.name + ' · ' + dist(W.track.L)) + ' × ' + OFF_LAPS + ' · course ' + OFF_CODE + (pb ? ' · your best ' + lapFmt(pb.t) : '') + ' - Start engine to race';
   } else $('modeTitle').textContent = 'Loaded: ' + carLabel(S.car, optOf()) + ' · ' + MAP_NAMES[S.map] + (cpuOn() ? ' · ' + cpuText() : '');
 
   // (the others' cars are solid - our car's obstacle list gets their footprints - and so are the course's walls)

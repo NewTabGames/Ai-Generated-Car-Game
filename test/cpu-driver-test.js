@@ -2,7 +2,7 @@
 // vehicle at any level. Reports lap time and average speed, how often it had to be put back on the course (rolled, stuck,
 // off), and strip times. Fails if it can't finish a lap, or needs more than MAXR resets on one.
 // node test/cpu-driver-test.js   Env: CARS (id[:version],.. or all), MAPS (forest,desert,dunes,mud,mountain,rally,rallywind,
-// mowwind,mowtrack,uni,drag,dirtdrag), LEVELS, PART=k/n (every n-th job, to run several at once), MAXR, SEED, DT, DEBUG
+// mowwind,mowtrack,uni,road,roadprep,drag,dirtdrag), LEVELS, PART=k/n (every n-th job, to run several at once), MAXR, SEED, DT, DEBUG
 const W = require('../src/worldgen.js'), V = require('../src/vehicle.js'), { Driver, ovalLine, LEVELS } = require('../src/cpu.js');
 for (const k of Object.keys(process.env)) if (/^LV_/.test(k)) { const [, l, f] = k.split('_'); LEVELS[l.toLowerCase()][f.toLowerCase()] = +process.env[k]; }      // (LV_GOD_CORNER=0.9: try other figures)
 const MPH = 2.23694, DT = +(process.env.DT || 1 / 60), MAXR = +(process.env.MAXR || 2);
@@ -17,6 +17,7 @@ function setup(map, o) {
   if (map + (map === 'uni' ? o : '') === cur) return; cur = map + (map === 'uni' ? o : '');
   if (BIO.includes(map)) { W.setOffroad({ biome: map, len: 'short', twist: process.env.TWIST || 'mixed', width: 'normal', jumps: 'some', whoops: 'some', laps: 1, seed: +(process.env.SEED || 4242) }); W.setMap('offroad'); }
   else if (map === 'uni') { W.setUni({ ver: o || 'pedal', size: 'bmx', len: 'medium', laps: 1, jumps: process.env.JUMPS || 'medium', rhythm: 'some', bank: 'banked', turns: 'windy', seed: +(process.env.SEED || 777) }); W.setMap('uni'); }
+  else if (/^road/.test(map)) { W.setRoad({ surf: map === 'roadprep' ? 'prep' : 'street', len: process.env.LEN || 'short', laps: 1, twist: process.env.TWIST || 'mixed', width: 'normal', hills: process.env.HILLS || 'rolling', seed: +(process.env.SEED || 4242) }); W.setMap('road'); }
   else W.setMap(map);
 }
 function car(id, o) {

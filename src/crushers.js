@@ -4382,8 +4382,9 @@
       M.carbonP = new THREE.MeshPhysicalMaterial({ map: weave, roughness: 0.4, metalness: 0.25, clearcoat: 0.75, clearcoatRoughness: 0.06, envMapIntensity: 0.6, side: THREE.DoubleSide });
       const onTop = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide };
       M.stripe = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, metalness: 0.1, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, side: THREE.DoubleSide });
+      M.edge = M.stripe.clone(); M.edge.color.setHex(0xb8101a);
       M.vent = new THREE.MeshStandardMaterial(Object.assign({ color: 0x050506, roughness: 0.75 }, onTop));
-      M.lampIn = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0x1b1d21, roughness: 0.14, metalness: 0.9, clearcoat: 1, clearcoatRoughness: 0.03 }, onTop));
+      M.lampIn = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0x767c85, roughness: 0.2, metalness: 0.85, clearcoat: 1, clearcoatRoughness: 0.03 }, onTop));
       M.lensR = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0x4a0408, roughness: 0.12, metalness: 0.2, clearcoat: 1 }, onTop));
       M.drl = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeef4ff, emissiveIntensity: 1.6, toneMapped: false });
       M.seam = new THREE.MeshStandardMaterial({ color: 0x060606, roughness: 0.7 });
@@ -4394,22 +4395,23 @@
       M.tint.color.setHex(0x14181c);
       const acr = [];
       // (dark paint: the stripes go silver, or there'd be none to see)
-      P.repaint = (c) => { const l = 0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255); M.stripe.color.setHex(l < 26 ? 0xa9adb2 : 0x0a0a0c); for (const m of acr) m.color.setHex((c >> 16 & 255) > 120 && (c >> 8 & 255) < 70 ? 0x0a0a0c : 0xb0101a); };
+      P.repaint = (c) => { const l = 0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255); const red = (c >> 16 & 255) > 120 && (c >> 8 & 255) < 70; M.stripe.color.setHex(l < 26 ? 0xa9adb2 : 0x0a0a0c); M.edge.color.setHex(red ? 0xb4b8bd : 0xb8101a); for (const m of acr) m.color.setHex(red ? 0x0a0a0c : 0xb0101a); };
 
       const ZN = -2.23, ZT = 2.17, UW = -0.34, UH = 0.08, UB = 0.7, UG = 1.35, UV = -0.72, UQ = 0.95, RAF = 0.362, RAR = 0.392;
       const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), hump = (d, r) => (Math.abs(d) < r ? (1 - (d / r) ** 2) ** 2 : 0);
-      const Wz = ctbl([[ZN, 0.5], [-2.225, 0.545], [-2.21, 0.585], [-2.17, 0.65], [-2.1, 0.725], [-2.0, 0.795], [-1.8, 0.875], [-1.6, 0.925], [-1.4, 0.952], [-1.255, 0.958], [-1.0, 0.952], [-0.7, 0.935], [-0.3, 0.918], [0.1, 0.915], [0.5, 0.93], [0.85, 0.955],
+      const Wz = ctbl([[ZN, 0.5], [-2.225, 0.548], [-2.21, 0.6], [-2.17, 0.672], [-2.1, 0.752], [-2.0, 0.82], [-1.8, 0.888], [-1.6, 0.925], [-1.4, 0.952], [-1.255, 0.958], [-1.0, 0.952], [-0.7, 0.935], [-0.3, 0.918], [0.1, 0.915], [0.5, 0.93], [0.85, 0.955],
         [1.1, 0.969], [1.255, 0.972], [1.5, 0.963], [1.7, 0.932], [1.85, 0.892], [1.98, 0.84], [2.06, 0.792], [2.11, 0.742], [2.145, 0.68], [2.163, 0.615], [ZT, 0.56]]);
-      const yB0 = ctbl([[ZN, 0.19], [-2.21, 0.165], [-2.1, 0.14], [-1.7, 0.13], [1.65, 0.13], [1.9, 0.21], [2.1, 0.32], [ZT, 0.36]]);
+      const yB0 = ctbl([[ZN, 0.16], [-2.215, 0.146], [-2.1, 0.13], [-1.7, 0.13], [1.65, 0.13], [1.9, 0.21], [2.1, 0.32], [ZT, 0.36]]);
       const yBz = (z) => { let y = yB0(z); for (const [zc, r, a] of [[zF, RF, RAF], [zR, RR, RAR]]) { const d = Math.abs(z - zc); if (d < a) y = Math.max(y, r + Math.sqrt(a * a - d * d) * 0.99); } return y; };
-      const ySh = ctbl([[ZN, 0.45], [-2.21, 0.48], [-2.17, 0.515], [-2.1, 0.552], [-1.9, 0.625], [-1.7, 0.69], [-1.4, 0.752], [-1.1, 0.765], [-0.8, 0.765], [-0.4, 0.78], [0, 0.795], [0.4, 0.808], [0.8, 0.835], [1.1, 0.858], [1.5, 0.868], [1.9, 0.855], [2.12, 0.835], [ZT, 0.8]]);
-      const yBe = ctbl([[ZN, 0.485], [-2.21, 0.515], [-2.17, 0.55], [-2.1, 0.59], [-1.9, 0.68], [-1.7, 0.75], [-1.4, 0.82], [-1.2, 0.838], [-0.9, 0.842], [-0.6, 0.856], [UW, 0.878], [0, 0.897], [0.5, 0.917], [0.9, 0.938], [1.2, 0.95], [1.5, 0.948], [1.9, 0.924], [2.12, 0.905], [ZT, 0.86]]);
+      const ySh = ctbl([[ZN, 0.34], [-2.225, 0.375], [-2.21, 0.42], [-2.17, 0.485], [-2.1, 0.555], [-2.0, 0.622], [-1.9, 0.67], [-1.7, 0.737], [-1.4, 0.782], [-1.1, 0.782], [-0.8, 0.765], [-0.4, 0.78], [0, 0.795], [0.4, 0.808], [0.8, 0.835], [1.1, 0.858], [1.5, 0.868], [1.9, 0.855], [2.12, 0.835], [ZT, 0.8]]);
+      const yBe = ctbl([[ZN, 0.385], [-2.225, 0.425], [-2.21, 0.475], [-2.17, 0.55], [-2.1, 0.633], [-2.0, 0.715], [-1.9, 0.77], [-1.75, 0.825], [-1.55, 0.862], [-1.3, 0.874], [-0.9, 0.868], [-0.6, 0.867], [UW, 0.878], [0, 0.897], [0.5, 0.917], [0.9, 0.938], [1.2, 0.95], [1.5, 0.948], [1.9, 0.924], [2.12, 0.905], [ZT, 0.86]]);
       const Wbz = ctbl([[ZN, 0.375], [-2.21, 0.42], [-2.1, 0.53], [-1.9, 0.63], [-1.6, 0.715], [-1.25, 0.752], [-0.6, 0.756], [UW, 0.762], [0.2, 0.77], [0.6, 0.748], [1.0, 0.69], [1.4, 0.645], [1.8, 0.635], [2.0, 0.59], [2.11, 0.53], [2.15, 0.47], [ZT, 0.4]]);
       // (the centre line - cowl, screen, roof, back glass, deck - and the roof rail's half width)
-      const yTz = ctbl([[ZN, 0.505], [-2.21, 0.535], [-2.17, 0.565], [-2.1, 0.602], [-1.9, 0.672], [-1.7, 0.726], [-1.4, 0.784], [-1.1, 0.826], [-0.8, 0.858], [UW, 0.892], [-0.2, 1.0], [-0.05, 1.1], [UH, 1.176], [0.2, 1.222], [0.34, 1.241], [0.48, 1.238], [UB, 1.196], [0.9, 1.137], [1.1, 1.07], [UG, 0.998],
+      const yTz = ctbl([[ZN, 0.405], [-2.225, 0.45], [-2.21, 0.505], [-2.17, 0.575], [-2.1, 0.648], [-2.0, 0.715], [-1.9, 0.758], [-1.7, 0.812], [-1.4, 0.852], [-1.1, 0.87], [-0.8, 0.88], [UW, 0.892], [-0.2, 1.0], [-0.05, 1.1], [UH, 1.176], [0.2, 1.222], [0.34, 1.241], [0.48, 1.238], [UB, 1.196], [0.9, 1.137], [1.1, 1.07], [UG, 0.998],
         [1.6, 0.965], [1.85, 0.945], [2.0, 0.94], [2.1, 0.944], [2.14, 0.946], [2.16, 0.93], [ZT, 0.905]]);
       const Wtz = ctbl([[ZN, 0.345], [-2.1, 0.42], [-1.6, 0.52], [-0.8, 0.62], [UW, 0.655], [UH, 0.565], [0.4, 0.55], [UB, 0.515], [1.0, 0.455], [UG, 0.42], [1.7, 0.45], [2.05, 0.42], [ZT, 0.35]]);
       const bow = ctbl([[-1.25, 0], [-0.8, 0.1], [UW, 0.28], [UH, 0.13], [0.5, 0.0], [0.78, -0.05], [UG, -0.2], [1.6, -0.15], [2.1, 0]]);
+      const swp = (z, x) => 0.1 * (x / 0.7) ** 2 * sm(-1.6, -2.2, z);      // (the nose's sides sweep back)
       const cabin = (z) => Math.min(sm(UW, UW + 0.1, z), sm(UG, UG - 0.1, z)), door = (z) => 0.036 * sm(-1.0, -0.4, z) * sm(1.0, 0.45, z);
       // the side's x at height y; how deep the vent behind the front wheel is (u: the station, 0 at the vent's edge)
       const vent = (u, s) => (u < UV + 0.001 ? 0 : 0.095 * sm(0.1, 0.24, s) * sm(0.97, 0.76, s) * (u < UV + 0.09 ? 1 : Math.pow(sm(UV + 0.8, UV + 0.09, u), 1.15)));
@@ -4432,7 +4434,7 @@
         const xs = Q[14][0];
         for (let k = 1; k <= 5; k++) { const a = k / 5 * Math.PI / 2; Q.push([xs - (xs - wb) * (1 - Math.cos(a)), ysh + (ybe - ysh) * Math.sin(a)]); }
         for (let k = 1; k <= 4; k++) { const x = wb + (wt - wb) * k / 5; Q.push([x, topAt(z, x)]); }
-        for (const x of [wt, (wt + 0.305) / 2, 0.305, 0.286, 0.266, 0.15, 0.03, 0]) Q.push([x, topAt(z, x)]);
+        for (const x of [wt, (wt + 0.33) / 2, 0.33, 0.274, 0.26, 0.15, 0.03, 0]) Q.push([x, topAt(z, x)]);
         return Q;                                                                        // 0-3 under, 4-14 the side, 15-19 its shoulder, 20-23 the side glass, 24 the roof rail, 25-31 in to the middle
       };
       // where station u's point t really is along the car, and that point (t anything between 0 and 31)
@@ -4441,7 +4443,7 @@
         const z = u + slide(u, t), key = z.toFixed(5) + '|' + u.toFixed(5); let S = sec.get(key); if (!S) sec.set(key, S = section(z, u));
         const i = Math.min(30, Math.floor(t)), f = t - i, A = S[i], B0 = S[i + 1]; let x = A[0] + (B0[0] - A[0]) * f, y = A[1] + (B0[1] - A[1]) * f;
         if (f > 1e-6) { if (i >= 4 && i < 14) x = sideX(z, y, u); else if (i >= 14 && i < 19) { const a = (t - 14) / 5 * Math.PI / 2, P0 = S[14], P1 = S[19]; x = P0[0] - (P0[0] - P1[0]) * (1 - Math.cos(a)); y = P0[1] + (P1[1] - P0[1]) * Math.sin(a); } else if (i >= 19) y = topAt(z, x); }
-        return V3(x, y, t > 19 ? z - bow(z) * (1 - Math.min(1, x / Wbz(z)) ** 2) : z);
+        return V3(x, y, (t > 19 ? z - bow(z) * (1 - Math.min(1, x / Wbz(z)) ** 2) : z) + swp(z, x));
       };
       const pt = (u, t, sx) => { const p = ptI(u, clamp(t, 0, 31)); p.x *= sx; return p; };
       const nm = (u, t, sx) => { const a = pt(u - 0.006, t, sx), b = pt(u + 0.006, t, sx).sub(a), c = pt(u, Math.min(31, t + 0.12), sx).sub(pt(u, Math.max(0, t - 0.12), sx)); return (sx > 0 ? c.cross(b) : b.cross(c)).normalize(); };
@@ -4449,12 +4451,13 @@
       const on = (z, t, sx, o) => { const u = uAt(z, t); return pt(u, t, sx).addScaledVector(nm(u, t, sx), o || 0); };        // (a point on the skin at z)
       // the skin
       const arcs = [[zF, RAF], [zR, RAR]].flatMap(([z, r]) => Array.from({ length: 19 }, (_, k) => +(z + r * Math.cos(k * Math.PI / 18)).toFixed(5)));
-      let ST = stationsOf(ZN, ZT, 0.04, [-2.225, -2.218, -2.21, -2.2, -2.185, -2.165, -2.14, UW, UH, UB, UG, 0.62, 0.65, UQ, UV - 0.012, UV, UV + 0.0012, UV + 0.09, 2.06, 2.085, 2.11, 2.13, 2.145, 2.156, 2.164, ...arcs]);
-      { const keep = new Set([UW, UH, UB, UG, 0.62, 0.65, UQ, UV - 0.012, UV, UV + 0.0012, UV + 0.09, ...arcs]); ST = ST.filter((z, i) => keep.has(z) || !ST.some((q, j) => j !== i && (keep.has(q) || j < i) && Math.abs(q - z) < 0.006)); }
+      const NOSE = [0.0015, 0.004, 0.008, 0.013, 0.02, 0.029, 0.04, 0.053, 0.068, 0.086, 0.106].map((d) => ZN + d);
+      let ST = stationsOf(ZN, ZT, 0.04, [...NOSE, UW, UH, UB, UG, 0.62, 0.65, UQ, UV - 0.012, UV, UV + 0.0012, UV + 0.09, 2.06, 2.085, 2.11, 2.13, 2.145, 2.156, 2.164, ...arcs]);
+      { const keep = new Set([...NOSE, UW, UH, UB, UG, 0.62, 0.65, UQ, UV - 0.012, UV, UV + 0.0012, UV + 0.09, ...arcs]); ST = ST.filter((z, i) => keep.has(z) || !ST.some((q, j) => j !== i && (keep.has(q) || j < i) && Math.abs(q - z) < 0.006)); }
       const slot = (b, u) => {
         if (b <= 2) return 2;
         if (b <= 18) return u > UV && u < UV + 0.09 && b >= 6 && b <= 12 ? 5 : 0;
-        const band = b === 27 ? 0 : b === 26 || b === 28 || b === 29 ? 4 : 0;
+        const band = b === 26 ? 6 : b >= 28 ? 4 : 0;
         if (u < UW || u > UG) return band;
         if (b <= 22) return u < UQ ? (u > 0.62 && u < 0.65 ? 2 : 1) : 0;
         if (b === 23) return 0;
@@ -4475,7 +4478,7 @@
         }
         const idx = []; let st = 0; bk.forEach((b, m) => { for (const i of b) idx.push(i); g.addGroup(st, b.length, m); st += b.length; });
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); }
-      add(body, g, [M.paint, M.tint, M.black, M.glass, M.stripe, M.vent], 0, 0, 0);
+      add(body, g, [M.paint, M.tint, M.black, M.glass, M.stripe, M.vent, M.edge], 0, 0, 0);
       // sheets laid on it: fn(a, b) -> a point, a and b 0..1. And the skin met from the front or the back at (x, y)
       const sheetG = (fn, na, nb, uvk) => {
         const pos = [], uv = [], idx = []; for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) { const p = fn(i / na, j / nb); pos.push(p.x, p.y, p.z); uv.push(i / na * (uvk || 1), j / nb * (uvk || 1)); }
@@ -4486,7 +4489,7 @@
       const ends = (back) => (x, y, o) => {
         const ax = Math.abs(x), inside = (z) => y >= yB0(z) && y <= topAt(z, Math.min(ax, Wbz(z))) - (ax > Wbz(z) ? (yBe(z) - ySh(z)) * (1 - Math.sqrt(Math.max(0, 1 - ((ax - Wbz(z)) / Math.max(0.01, sideX(z, ySh(z)) - Wbz(z))) ** 2))) : 0) && ax <= (y < ySh(z) ? sideX(z, y) : sideX(z, ySh(z)));
         let a = back ? ZT : ZN, b = back ? 1.6 : -1.4; if (!inside(a)) for (let k = 0; k < 18; k++) { const m = (a + b) / 2; if (inside(m)) b = m; else a = m; } else b = a;
-        return V3(x, y, b + (back ? 1 : -1) * (o || 0.004));
+        return V3(x, y, b + (back ? 1 : -1) * (o || 0.004) + (back ? 0 : swp(b, x)));
       };
       const front = ends(false), back = ends(true);
       const tubeG0 = (P0, r, seg) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P0, false, 'centripetal'), P0.length * 3, r, seg || 5, false);
@@ -4495,35 +4498,57 @@
       // ---- wheel arches: black liners
       for (const [z, r, a] of [[zF, RF, RAF], [zR, RR, RAR]]) for (const sx of [-1, 1]) { const lg = new THREE.CylinderGeometry(a + 0.012, a + 0.012, 0.42, 30, 1, true, 0, Math.PI); lg.rotateZ(Math.PI / 2); add(body, lg, M.linerB, sx * (Wz(z) - 0.235), r, z, 0, 0, 0, false); }
 
-      // ---- the nose: the wide mouth with its two struts, a duct either side, the lamps, the splitter
-      const mouth = (x) => [0.2 + 0.03 * (x / 0.6) ** 4, 0.418 - 0.055 * (x / 0.6) ** 2 - 0.03 * (x / 0.6) ** 6];
-      sheet((a, b) => { const x = (a * 2 - 1) * 0.6, [lo, hi] = mouth(x); return front(x, lo + (hi - lo) * b, 0.004); }, 40, 8, M.grille);
-      { const rim2 = []; for (let i = 0; i <= 30; i++) { const x = (i / 15 - 1) * 0.6; rim2.push(front(x, mouth(x)[1], 0.006)); } for (let i = 30; i >= 0; i--) { const x = (i / 15 - 1) * 0.6; rim2.push(front(x, mouth(x)[0], 0.006)); } rim2.push(rim2[0].clone()); addM(body, [tubeG0(rim2, 0.009, 6)], M.black);
-        const st = []; for (const sx of [-1, 1]) st.push(sheetG((a, b) => { const y = 0.196 + 0.232 * a, x = sx * (0.17 - 0.1 * a + (b - 0.5) * (0.05 - 0.01 * a)); return front(x, y, 0.014 + 0.012 * Math.sin(Math.PI * b)); }, 10, 6)); addM(body, st, M.paint, true);
-        for (const sx of [-1, 1]) sheet((a, b) => { const x = sx * (0.635 + 0.125 * a); return front(x, 0.225 + 0.02 * a + b * (0.13 - 0.03 * a), 0.005); }, 10, 6, M.vent); }
+      // ---- the nose: the mouth sunk behind a rounded lip - a black strut down its middle, two bars across - the lamps, the
+      // splitter
+      { const XM = 0.55, hi = (x) => { const q = Math.abs(x) / XM; return 0.484 - 0.022 * q * q - 0.135 * q ** 7; }, lo = (x) => 0.268 + 0.014 * (x / XM) ** 2;
+        // round the mouth: s 0..1 along its top, 1..1.2 the corner, 1.2..2.2 back along its foot, 2.2..2.4 the other corner
+        const nrm = (f, x, d) => { const k = (f(Math.min(XM, x + 0.004)) - f(Math.max(-XM, x - 0.004))) / (Math.min(XM, x + 0.004) - Math.max(-XM, x - 0.004)), l = Math.hypot(k, 1); return [-k / l * d, d / l]; };
+        const ring = (s) => {
+          if (s <= 1) { const x = XM * Math.sin((s * 2 - 1) * Math.PI / 2); return [x, hi(x), ...nrm(hi, x, 1)]; }
+          if (s >= 1.2 && s <= 2.2) { const x = -XM * Math.sin(((s - 1.2) * 2 - 1) * Math.PI / 2); return [x, lo(x), ...nrm(lo, x, -1)]; }
+          const e = s < 1.2 ? 1 : -1, f = s < 1.2 ? (s - 1) / 0.2 : (2.4 - s) / 0.2, A = nrm(hi, e * XM, 1), B1 = nrm(lo, e * XM, -1), a0 = Math.atan2(A[1], A[0] * e), a1 = Math.atan2(B1[1], B1[0] * e), a = a0 + (a1 - a0) * f;
+          return [e * XM, hi(XM) + (lo(XM) - hi(XM)) * f, Math.cos(a) * e, Math.sin(a)];
+        };
+        const lipAt = (s, b, o) => { const [x, y, nx, ny] = ring(s), d = 0.052 * (1 - b) + 0.004, w = Math.sin(b * Math.PI / 2) ** 1.5; return front(x + nx * d, y + ny * d, 0.0015 + 0.024 * w + (o || 0)); };
+        const SM = 120; add(body, sheetG((a, b) => lipAt(a * 2.4, b), SM, 8), M.paint, 0, 0, 0);
+        const sOf = (x) => (Math.asin(clamp(x / XM, -1, 1)) / (Math.PI / 2) + 1) / 2, lay = (x0, x1, n) => [0, 1].map((low) => sheetG((a, b) => lipAt(low ? 1.2 + sOf(-(x0 + (x1 - x0) * a)) : sOf(x0 + (x1 - x0) * a), b, 0.0016), n, 8));
+        addM(body, lay(-0.26, 0.26, 20), M.stripe, true); addM(body, [...lay(0.274, 0.33, 3), ...lay(-0.33, -0.274, 3)], M.edge, true);
+        // (the stripes carry on down the chin)
+        const chin = (x0, x1, n) => sheetG((a, b) => { const x = x0 + (x1 - x0) * a; return front(x, 0.162 + (lo(x) - 0.05 - 0.162) * b, 0.0025); }, n, 3);
+        addM(body, [chin(-0.26, 0.26, 12)], M.stripe); addM(body, [chin(0.274, 0.33, 2), chin(-0.33, -0.274, 2)], M.edge);
+        const dark = M.gloss1 || (M.gloss1 = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.1, side: THREE.DoubleSide }));
+        add(body, sheetG((a, b) => { const [x, y, nx, ny] = ring(a * 2.4), d = 0.004 * (1 - b); return front(x + nx * d, y + ny * d, 0.0275 - 0.0245 * b); }, SM, 2), dark, 0, 0, 0);
+        const P0 = []; for (let i = 0; i <= 90; i++) { const [x, y] = ring(i / 90 * 2.4); P0.push(front(x, y, 0.0265)); } addM(body, [tubeG0(P0, 0.0055, 6)], dark);
+        sheet((a, b) => { const x = (a * 2 - 1) * XM, l = lo(x); return front(x, l + (hi(x) - l) * b, 0.0035); }, 44, 8, M.grille);
+        const bar = (y0, h, w) => sheetG((a, b) => { const x = (a * 2 - 1) * w, q = b * Math.PI; return front(x, y0 - 0.018 * (x / XM) ** 2 - Math.cos(q) * h / 2, 0.004 + 0.012 * Math.sin(q)); }, 36, 6);
+        addM(body, [bar(0.408, 0.015, 0.49), bar(0.342, 0.015, 0.53),
+          sheetG((a, b) => { const y = 0.262 + 0.226 * a, w = 0.017 + 0.03 * a ** 1.6, q = b * 2 - 1; return front(q * w, y, 0.006 + 0.018 * Math.pow(1 - q ** 4, 0.5)); }, 12, 10)], dark, true); }
       for (const sx of [-1, 1]) {
-        // (the lamp: a dark housing from the nose's corner back up the fender to a point, the strip along its lower edge,
-        // two projectors)
-        const f = (z) => clamp((z + 2.135) / 0.57, 0, 1), lo = (z) => 13.9 + 3.0 * Math.pow(f(z), 1.1), hi = (z) => 14.5 + 5.6 * Math.pow(Math.sin(Math.PI * Math.min(1, f(z) * 0.86 + 0.2)), 0.85) * (1 - 0.35 * f(z));
-        sheet((a, b) => { const z = -2.135 + 0.57 * a, l = lo(z), h = Math.max(l + 0.02, hi(z)); return on(z, l + (h - l) * b, sx, 0.004); }, 26, 10, M.lampIn);
-        const strip = [], brow = []; for (let i = 0; i <= 16; i++) { const z = -2.125 + 0.5 * i / 16; strip.push(on(z, lo(z) + 0.35, sx, 0.009)); } for (let i = 0; i <= 18; i++) { const z = -2.135 + 0.57 * i / 18; brow.push(on(z, Math.max(lo(z), hi(z)), sx, 0.003)); }
-        add(body, tubeG0(strip, 0.0055, 6), M.drl, 0, 0, 0, 0, 0, 0, false); seams.push(tubeG0(brow, 0.004, 5));
-        for (const [z, t, r] of [[-2.02, 16.9, 0.036], [-1.9, 17.6, 0.032]]) { const u = uAt(z, t), p = pt(u, t, sx), n = nm(u, t, sx), h = { p, n: n.clone().lerp(V3(0, 0, -1), 0.5).normalize() }; onSurf(body, new THREE.TorusGeometry(r, 0.005, 8, 24), M.chrome, h, 0.012); onSurf(body, new THREE.CircleGeometry(r * 0.94, 22), M.head, h, 0.013); }
-        { sheet((a, b) => on(-1.75 + 0.09 * a, 11.2 + 0.25 * a + (0.75 - 0.35 * a) * b, sx, 0.004), 6, 4, M.amber); }
+        // (the lamp: a clear lens over a bright bowl, from a low point by the mouth up over the corner to a point on the fender;
+        // the light strip along its top edge, two projectors in dark rings)
+        const Z0 = -2.15, ZL = 0.53, f = (z) => clamp((z - Z0) / ZL, 0, 1), mid = (q) => 15.7 + 1.9 * q, wd = (q) => 2.45 * Math.pow(Math.sin(Math.PI * Math.pow(q, 0.8)), 0.8), lo = (z) => mid(f(z)) - wd(f(z)) * 0.95, hi = (z) => mid(f(z)) + wd(f(z)) * 1.1;
+        const P1 = (a, b, o) => { const z = Z0 + ZL * a, l = lo(z); return on(z, l + (hi(z) - l) * b, sx, o); };
+        sheet((a, b) => P1(a, b, 0.0035), 30, 12, M.lampIn);
+        const strip = [], brow = []; for (let i = 0; i <= 20; i++) strip.push(P1(0.06 + 0.88 * i / 20, 0.9, 0.007)); for (let i = 0; i <= 26; i++) brow.push(P1(i / 26, 1, 0.003)); for (let i = 26; i >= 0; i--) brow.push(P1(i / 26, 0, 0.003));
+        add(body, tubeG0(strip, 0.0048, 6), M.drl, 0, 0, 0, 0, 0, 0, false); seams.push(tubeG0(brow, 0.004, 5));
+        for (const [a, b, r] of [[0.36, 0.47, 0.036], [0.58, 0.5, 0.034]]) { const z = Z0 + ZL * a, t = lo(z) + (hi(z) - lo(z)) * b, u = uAt(z, t), p = pt(u, t, sx), n = nm(u, t, sx), h = { p, n: n.clone().lerp(V3(0, 0, -1), 0.35).normalize() }; onSurf(body, new THREE.CylinderGeometry(r * 1.22, r * 1.22, 0.012, 26).rotateX(Math.PI / 2), M.black, h, 0.008); onSurf(body, new THREE.TorusGeometry(r, 0.005, 8, 26), M.chrome, h, 0.015); onSurf(body, new THREE.CircleGeometry(r * 0.94, 24), M.head, h, 0.016); }
+        // (the amber marker, upright on the arch's edge)
+        sheet((a, b) => { const y = 0.415 + 0.15 * b, z = zF - Math.sqrt(RAF * RAF - (y - RF) ** 2) - 0.018 - 0.034 * a * Math.sqrt(Math.sin(Math.PI * (0.08 + 0.84 * b))), x = sideX(z, y) + 0.004; return V3(sx * x, y, z + swp(z, x)); }, 4, 12, M.amber);
       }
-      spots(0.6, 0.6, -2.12);
-      // the splitter: a carbon blade out past the nose all the way round to the wheels, a darker step under the bumper, the
-      // two rods that hold it, an upturned fence at each end
-      { const edge = (o) => { const R0 = []; for (let i = 0; i <= 22; i++) { const z = i < 6 ? ZN + 0.04 * (i / 6) ** 2 : ZN + 0.04 + (i - 6) / 16 * 0.56; if (!i) for (const x of [0, 0.15, 0.3, 0.42]) R0.unshift([x, z - o - 0.05 * (1 - (x / 0.9) ** 2)]); const x = Wz(z) + o * 0.55; R0.push([x, z - o * Math.sqrt(Math.max(0, 1 - i / 22)) - 0.05 * Math.max(0, 1 - (x / 0.9) ** 2)]); } return R0; };
+      { const q = []; for (let i = 0; i <= 28; i++) { const x = (i / 14 - 1) * 0.555; q.push(front(x, 0.553 - 0.05 * (x / 0.555) ** 2, 0.002)); } seams.push(tubeG0(q, 0.0026, 4)); }        // (the hood's cut over the nose)
+      spots(0.6, 0.62, -2.12);
+      // the splitter: a carbon blade out past the nose all the way round to the wheels, a dark step under the bumper, the two rods
+      // that hold it, an upturned fence at each end
+      { const edge = (o) => { const R0 = []; for (let i = 0; i <= 22; i++) { const z = i < 6 ? ZN + 0.04 * (i / 6) ** 2 : ZN + 0.04 + (i - 6) / 16 * 0.56; if (!i) for (const x of [0, 0.15, 0.3, 0.42]) R0.unshift([x, z - o + swp(z, x)]); const x = Wz(z) + o * 0.55; R0.push([x, z - o * Math.sqrt(Math.max(0, 1 - i / 22)) + swp(z, x)]); } return R0; };
         const plan = (o, y0, y1) => { const E = edge(o).sort((p, q) => p[0] - q[0] || p[1] - q[1]), n = E.length - 1, s = new THREE.Shape(); s.moveTo(-E[n][0], -E[n][1]); for (let i = n - 1; i > 0; i--) s.lineTo(-E[i][0], -E[i][1]); for (let i = 0; i <= n; i++) s.lineTo(E[i][0], -E[i][1]); const q = new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false }); q.rotateX(-Math.PI / 2); return q.translate(0, y0, 0); };
-        add(body, plan(0.115, 0.088, 0.104), M.carbonP, 0, 0, 0); add(body, plan(-0.012, 0.1, 0.2), M.black, 0, 0, 0);
-        const E = edge(0.115).slice(4), rods = []; for (const sx of [-1, 1]) { const top = front(sx * 0.43, 0.455, 0); rods.push(rodG(V3(sx * 0.44, 0.104, ZN - 0.11), top, 0.0065, 8), new THREE.SphereGeometry(0.012, 10, 8).translate(top.x, top.y, top.z), cylZ(0.012, 0.012, 0.012, 10).rotateX(Math.PI / 2).translate(sx * 0.44, 0.108, ZN - 0.11));
+        add(body, plan(0.105, 0.09, 0.104), M.carbonP, 0, 0, 0); add(body, plan(-0.016, 0.1, 0.165), M.black, 0, 0, 0);
+        const E = edge(0.105).slice(4), rods = []; for (const sx of [-1, 1]) { const top = front(sx * 0.385, 0.395, 0.012), foot = ZN - 0.09 + swp(ZN, 0.41); rods.push(rodG(V3(sx * 0.41, 0.104, foot), top, 0.0055, 8), new THREE.SphereGeometry(0.01, 10, 8).translate(top.x, top.y, top.z), cylZ(0.012, 0.012, 0.012, 10).rotateX(Math.PI / 2).translate(sx * 0.41, 0.108, foot));
           add(body, sheetG((a, b) => { const k = 12 + a * 10, i = Math.min(21, Math.floor(k)), q = k - i, x = E[i][0] + (E[i + 1][0] - E[i][0]) * q, z = E[i][1] + (E[i + 1][1] - E[i][1]) * q; return V3(sx * (x + 0.012 * b), 0.1 + b * 0.085 * Math.sin(Math.PI * (0.12 + a * 0.6)), z); }, 14, 3), M.carbonP, 0, 0, 0); }
         addM(body, rods, M.alu, true); }
-      // two dive planes a side
-      for (const sx of [-1, 1]) for (const [y0, z0, z1, w] of [[0.285, -2.03, -1.68, 0.085], [0.415, -2.0, -1.72, 0.07]]) {
-        const pf = (a, b, o) => { const z = z0 + (z1 - z0) * a, y = y0 + 0.085 * a * a + 0.025 * a, x = sideX(z, y) - 0.012; return V3(sx * (x + (w * Math.pow(Math.sin(Math.PI * Math.min(1, a * 0.72 + 0.12)), 0.6) + 0.012) * b), y + o + 0.018 * b * b, z); };
-        addM(body, [sheetG((a, b) => pf(a, b, 0), 14, 4, 1), sheetG((a, b) => pf(a, b, 0.006), 14, 4, 1), sheetG((a, b) => pf(a, 1, 0.006 * b), 14, 1, 1)], M.carbonP, true); }
+      // two dive planes a side: low at the front, hooking up toward the wheel
+      for (const sx of [-1, 1]) for (const [y0, z0, z1, w, r] of [[0.255, -1.985, -1.675, 0.09, 0.085], [0.395, -2.0, -1.68, 0.085, 0.105]]) {
+        const pf = (a, b, o) => { const z = z0 + (z1 - z0) * a, y = y0 + r * (0.35 * a + 0.65 * a * a), x = sideX(z, y) - 0.01; return V3(sx * (x + (w * Math.pow(Math.sin(Math.PI * Math.min(1, a * 0.62 + 0.08)), 0.7) + 0.01) * b), y + o + 0.026 * b * b, z + swp(z, x)); };
+        addM(body, [sheetG((a, b) => pf(a, b, 0), 16, 5, 1), sheetG((a, b) => pf(a, b, 0.007), 16, 5, 1), sheetG((a, b) => pf(a, 1, 0.007 * b), 16, 1, 1), sheetG((a, b) => pf(1, a, 0.007 * b), 5, 1, 1)], M.carbonP, true); }
 
       // ---- the hood: the scoop in the middle, a big louvred outlet either side, the louvres over the wheels; the clamshell's cut
       { const h = (z, x) => { let u = z; for (let k = 0; k < 6; k++) u = z + bow(u) * (1 - Math.min(1, Math.abs(x) / Wbz(u)) ** 2); return topAt(u, x); };
@@ -4539,7 +4564,7 @@
           for (let k = 0; k < 5; k++) sl.push(sheetG((a, b) => { const q = (k + 0.15 + a * 0.6) / 5; return topP(X(q, b), Z(q, b), 0.004 + 0.017 * a); }, 2, 6));
           const L = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], q = []; for (let i = 1; i < 5; i++) for (let k = 0; k < 6; k++) { const a = L[i - 1][0] + (L[i][0] - L[i - 1][0]) * k / 6, b = L[i - 1][1] + (L[i][1] - L[i - 1][1]) * k / 6; q.push(topP(X(a, b), Z(a, b), 0.003)); } q.push(q[0].clone()); fr.push(tubeG0(q, 0.004, 5));
           for (let k = 0; k < 6; k++) { const z0 = -1.5 + k * 0.083; sheet((a, b) => on(z0 + 0.05 * a + 0.05 * b, 16.6 + 3.3 * b - 0.25 * k * 0.2, sx, 0.0035), 3, 8, M.vent); sl.push(sheetG((a, b) => on(z0 - 0.008 + 0.034 * a + 0.05 * b, 16.6 + 3.3 * b - 0.05 * k, sx, 0.003 + 0.012 * a), 2, 8)); }
-          seam(sx, [[-1.6, 13.2], [-1.2, 13.2], [-0.62, 13.6]], 0.003);
+          seam(sx, [[-1.98, 14.5], [-1.8, 13.3], [-1.6, 13.2], [-1.2, 13.2], [-0.62, 13.6]], 0.003);
         }
         addM(body, sl, M.stripe); addM(body, fr, M.seam); }
 
@@ -4579,7 +4604,7 @@
         // (the bumper: out from the panel's foot, round, and back in to the slot; and the lip along the deck's end)
         const bmp = (x, b, o) => { const q = Math.min(1, Math.abs(x) / 0.8), y0 = 0.452 - 0.02 * q * q, y1 = 0.638 - 0.05 * q ** 6, y = y0 + (y1 - y0) * b, p = back(x, y, o + (0.05 * Math.pow(Math.sin(Math.PI * Math.min(1, b * 0.86 + 0.07)), 0.7)) * (1 - q ** 4) - 0.002); return p; };
         const lip = (x, b, o) => { const m = 1 - (Math.abs(x) / 0.56) ** 3, e = 0.036 * m, q = back(x, 0.84, 0), yT = topAt(2.06, x), P0 = [[2.03, yT + 0.001], [q.z - 0.02 + e * 0.8, yT + 0.013 * m - 0.004 * (1 - m)], [q.z + e + 0.001, yT + 0.004 * m - 0.02 * (1 - m)], [q.z + e * 0.8 + 0.001, yT - 0.026], [q.z + 0.003, 0.835]], k = Math.min(3, Math.floor(b * 4)), f = b * 4 - k; return V3(x, P0[k][1] + (P0[k + 1][1] - P0[k][1]) * f + (k < 2 ? o : 0), P0[k][0] + (P0[k + 1][0] - P0[k][0]) * f + (k >= 2 ? o : 0)); };
-        const both = (fn, w, na, nb) => { add(body, sheetG((a, b) => fn((a * 2 - 1) * w, b, 0), na, nb), M.paint, 0, 0, 0); addM(body, [-1, 1].flatMap((sx) => [sheetG((a, b) => fn(sx * (0.03 + 0.236 * a), b, 0.0016), 8, nb), sheetG((a, b) => fn(sx * (0.286 + 0.019 * a), b, 0.0016), 2, nb)]), M.stripe); };
+        const both = (fn, w, na, nb) => { add(body, sheetG((a, b) => fn((a * 2 - 1) * w, b, 0), na, nb), M.paint, 0, 0, 0); add(body, sheetG((a, b) => fn((a * 2 - 1) * 0.26, b, 0.0016), 16, nb), M.stripe, 0, 0, 0); addM(body, [-1, 1].map((sx) => sheetG((a, b) => fn(sx * (0.274 + 0.056 * a), b, 0.0016), 3, nb)), M.edge); };
         both(bmp, 0.8, 56, 14); both(lip, 0.56, 52, 8);
         sheet((a, b) => back((a * 2 - 1) * 0.72, 0.368 + b * 0.086, 0.006), 40, 3, M.vent);
         add(body, sheetG((a, b) => { const x = (a * 2 - 1) * 0.3; return back(x, 0.878 + 0.012 * b, 0.0).add(V3(0, 0, 0.034)); }, 10, 1), M.tail, 0, 0, 0, 0, 0, 0, false);

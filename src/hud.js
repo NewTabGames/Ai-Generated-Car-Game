@@ -201,7 +201,7 @@
         };
         const w = W.track ? W.track.W : W.MOWT.W, mow = !W.track || W.track.kind === 'mow';
         path(); g.strokeStyle = '#111'; g.lineWidth = Math.max(22, w + 12); g.stroke();
-        path(); g.strokeStyle = mow ? '#a0784e' : '#b8ad98'; g.lineWidth = Math.max(12, w); g.stroke();
+        path(); g.strokeStyle = mow ? '#a0784e' : W.track && W.track.biome === 'road' ? '#8d9094' : '#b8ad98'; g.lineWidth = Math.max(12, w); g.stroke();
         const sx = W.track ? W.track.x[0] : W.MOWT.R, sz = W.track ? W.track.z[0] : 0, tx = W.track ? W.track.tx[0] : 0, tz = W.track ? W.track.tz[0] : -1, hw = Math.max(9, w / 2 + 4);
         g.strokeStyle = '#e22'; g.lineWidth = 6; g.lineCap = 'butt'; g.beginPath(); g.moveTo(sx + tz * hw, sz - tx * hw); g.lineTo(sx - tz * hw, sz + tx * hw); g.stroke();
         g.restore();
