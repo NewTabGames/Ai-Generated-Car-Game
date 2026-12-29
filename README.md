@@ -363,6 +363,8 @@ node test/director-test.js          # Its camera crew, filming real laps: in sig
 node test/voices-test.js            # engines of a kind told apart: speed, exhaust, beat; none louder than it was; big ones slower
 node test/trees-test.js             # Which trees are drawn in full: near, in plain sight, no flickering
 node test/looks-test.js             # What sparks and dirt go by: scraping along a wall or the road, dirt, mud, water
+node test/cpu-dodge-test.js         # A car put back on the road right in front of a CPU: it goes round it, it doesn't pull up behind it
+node test/mud-test.js               # Mud: rear-drive cars can be steered in it, and a CPU that's stopped in it gets going again
 node test/bike-cpu-test.js          # CPUs on motorcycles: laps of road courses, and they stay on the road
 node test/nobody-aboard-test.js     # Every figure in a vehicle's model is marked, so the game can leave it out
 node test/light-cars-test.js        # Karts, bikes and mowers: next to no sabotage, and out of the way of a heavy one's

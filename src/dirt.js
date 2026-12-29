@@ -23,9 +23,10 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     vDtP = transformed * length(dm[0].xyz) + dm[3].xyz * 0.37; dn = normalize(mat3(dm) * dn); vDtR = vec3(((dm * vec4(transformed, 1.0)).y - uDirtB.x) / uDirtB.y, dn.y, dn.z); }`);
       s.fragmentShader = PARS + s.fragmentShader.replace('#include <lights_physical_fragment>', `float dtA = 0.0;
   if (uDirt.w * uDirtOn > 0.002) {
-    float n = dtN(vDtP * 3.3) * 0.5 + dtN(vDtP * 11.0 + 7.0) * 0.3 + dtN(vDtP * 37.0) * 0.2, low = 1.0 - smoothstep(0.12, 0.95, vDtR.x);
-    float a = uDirt.w * uDirtK * (0.4 + 0.75 * low + 0.24 * max(vDtR.z, 0.0) + 0.1 * max(vDtR.y, 0.0));
-    dtA = max(smoothstep(0.0, 0.36, a - 0.13 - 0.95 * (n - 0.12)), 0.42 * smoothstep(0.05, 1.1, a) * (0.7 + 0.6 * n)) * 0.95;
+    float n = dtN(vDtP * 3.3) * 0.5 + dtN(vDtP * 11.0 + 7.0) * 0.3 + dtN(vDtP * 37.0) * 0.2, low = 1.0 - smoothstep(0.08, 0.62, vDtR.x);
+    float a = uDirt.w * uDirtK * (0.26 + 0.78 * low + 0.2 * max(vDtR.z, 0.0) + 0.05 * max(vDtR.y, 0.0));
+    // (splashes and patches, with the paint showing between them and a little through them)
+    dtA = max(0.74 * smoothstep(0.0, 0.36, a - 0.13 - 0.95 * (n - 0.12)), 0.22 * smoothstep(0.05, 0.8, a) * (0.7 + 0.6 * n));
     diffuseColor.rgb = mix(diffuseColor.rgb, uDirt.rgb * (0.62 + 0.76 * n), dtA); roughnessFactor = mix(roughnessFactor, 0.97, dtA); metalnessFactor *= 1.0 - dtA;
     #ifndef OPAQUE
       diffuseColor.a = max(diffuseColor.a, dtA);
@@ -40,22 +41,23 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   }
   // s: the vehicle's spec. Again later is fine: only what's new gets it
   function dress(THREE, model, s) {
-    const D = model.dirt || (model.dirt = { u: { value: new THREE.Vector4(0.27, 0.19, 0.11, 0) }, m: { value: new THREE.Matrix4() }, b: { value: new THREE.Vector2(-(s.cgHeight || 0.5) - (s.cgDrop || 0), Math.max(0.3, (s.cgHeight || 0.5) + (s.bodyTop || 0.8))) } }), names = new Map(), M = model.materials || {};
+    // (a motorcycle's all wheels and low down: it would be nothing but mud)
+    const all = s.bike ? 0.72 : 1, D = model.dirt || (model.dirt = { u: { value: new THREE.Vector4(0.27, 0.19, 0.11, 0) }, m: { value: new THREE.Matrix4() }, b: { value: new THREE.Vector2(-(s.cgHeight || 0.5) - (s.cgDrop || 0), Math.max(0.3, (s.cgHeight || 0.5) + (s.bodyTop || 0.8))) } }), names = new Map(), M = model.materials || {};
     for (const n in M) if (M[n] && M[n].isMaterial) names.set(M[n], n);
     model.root.traverse((o) => { if (!o.isMesh || (o.userData.batch && o.userData.batch.shade)) return; for (const m of [].concat(o.material)) {
       if (!m || !m.isMeshStandardMaterial || m.userData.dirt || m.userData.hcLite) continue; const n = names.get(m) || m.name || '';
       if (NOT.test(n) || (m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0) || m.blending !== THREE.NormalBlending) continue;
-      lay(THREE, m, D, CLEAR.test(n) || m.transparent ? 0.5 : 1);
+      lay(THREE, m, D, (CLEAR.test(n) || m.transparent ? 0.5 : 1) * all);
     } });
     return model;
   }
   // how fast it gets dirty, a second at 20 m/s: gravel, grass, dirt, mud, sand; and the color of it
-  const RATE = { 1: 0.006, 2: 0.005, 3: 0.016, 4: 0.12, 6: 0.009 }, COL = { 1: [0.36, 0.33, 0.28], 2: [0.2, 0.17, 0.08], 3: [0.3, 0.2, 0.11], 4: [0.12, 0.075, 0.04], 6: [0.56, 0.43, 0.26] };
+  const RATE = { 1: 0.003, 2: 0.0022, 3: 0.006, 4: 0.02, 6: 0.0036 }, MOST = 0.75, COL = { 1: [0.36, 0.33, 0.28], 2: [0.2, 0.17, 0.08], 3: [0.3, 0.2, 0.11], 4: [0.12, 0.075, 0.04], 6: [0.56, 0.43, 0.26] };
   // dt s on that ground at v m/s. wet: in water; mud: the wet ground is mud
   function drive(D, dt, surf, v, wet, mud) {
     const c = D.u.value; if (wet) { c.w = Math.max(0, c.w - 0.5 * dt); return; }
     if (surf === 4 && !mud) surf = 3; const r = (RATE[surf] || 0) * Math.min(2, v / 20);
-    if (r) { const add = (1 - c.w) * (1 - Math.exp(-r * dt)), q = c.w < 0.02 ? 1 : Math.min(1, (add + 0.25 * r * dt) / Math.max(0.05, c.w)), k = COL[surf]; c.x += (k[0] - c.x) * q; c.y += (k[1] - c.y) * q; c.z += (k[2] - c.z) * q; c.w += add; }
+    if (r) { const add = Math.max(0, MOST - c.w) * (1 - Math.exp(-r * dt)), q = c.w < 0.02 ? 1 : Math.min(1, (add + 0.25 * r * dt) / Math.max(0.05, c.w)), k = COL[surf]; c.x += (k[0] - c.x) * q; c.y += (k[1] - c.y) * q; c.z += (k[2] - c.z) * q; c.w += add; }
     else if (c.w > 0.4) c.w -= 0.0025 * Math.min(2, v / 20) * dt;             // (on the road the loose of it blows off again, never all)
   }
   const clean = (D) => { D.u.value.w = 0; };

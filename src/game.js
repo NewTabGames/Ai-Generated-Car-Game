@@ -3199,8 +3199,9 @@
     q.id = R ? R.num : -1; q.x = v.px; q.y = v.py; q.z = v.pz; q.vx = v.vx; q.vy = v.vy; q.vz = v.vz; q.fx = fx / fl; q.fz = fz / fl; q.len = s.bodyRear - s.bodyFront || 4.8; q.high = s.bodyTop - s.bodyBottom || 1.2; q.mid = (s.bodyTop + s.bodyBottom) / 2 || 0;
     q.slip = Math.hypot(v.vx, v.vz) > 5 ? Math.abs(Math.atan2(v.vx * a + v.vz * b, Math.abs(v.forwardSpeed))) * 57.3 : 0; q.air = v.wheels.every((w) => !w.contact); q.tip = up < (s.bike ? 0.35 : 0.7); q.s = d && d.me ? d.me.s : undefined; return q;
   }
-  const cineO = { ground: (x, z) => groundH(x, z), W: 10, cars: [], fov: 60, path: (s) => CPUM.pointAt(CRS_T, s, _cp),
+  const cineO = { ground: (x, z) => groundH(x, z), leaves: W.leaves, W: 10, cars: [], fov: 60, path: (s) => CPUM.pointAt(CRS_T, s, _cp),
     solid(x, z, r) { W.collidersNear(x, z, r + 2, _cC, _cB); for (const c of _cC) if (Math.hypot(c.x - x, c.z - z) < c.r + r) return true; for (const b of _cB) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx + r && Math.abs(dx * b.s + dz * b.c) < b.hz + r) return true; } return false; },
+    trunk(x, z, r) { W.collidersNear(x, z, r + 2, _cC, _cB); for (const c of _cC) if (Math.hypot(c.x - x, c.z - z) < c.r + r) { const g = groundH(c.x, c.z); if (W.leaves(c.x, g, c.z, c.x, g + 9, c.z) > 0) return true; } return false; },
     // (a building or the stands between the two of them)
     wall(x0, z0, x1, z1) { const l = Math.hypot(x1 - x0, z1 - z0); if (l < 1) return false; W.collidersNear((x0 + x1) / 2, (z0 + z1) / 2, l / 2, _cC, _cB); for (const b of _cB) for (let k = 1; k < 8; k++) { const x = x0 + (x1 - x0) * k / 8, z = z0 + (z1 - z0) * k / 8, dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz) return true; } return false; } };
   function cineCamera(dt) {

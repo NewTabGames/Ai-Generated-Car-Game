@@ -2295,6 +2295,28 @@
     return cp;
   }
 
+  /** How many metres of the line from one point to another are in the leaves of a tree or a bush. (Colliders are only the trunks.)
+   *  Each crown's an egg or two, at size 1: how high its middle is, how wide, how tall (from its middle). */
+  const CROWN = [[[3.0, 1.75, 1.7], [5.7, 1.0, 2.2]], [[4.75, 2.5, 1.9]], [[5.1, 1.3, 1.7]], []], SHRUB = [[0.42, 1.15, 0.7]], CELL = 16, leafy = new WeakMap();
+  function leavesOf(cp, x0, z0) {
+    let G = leafy.get(cp); if (G) return G; G = new Map(); leafy.set(cp, G);
+    const put = (a, crown) => { for (let i = 0; i < a.length; i += 6) { const k = Math.floor((a[i] - x0) / CELL) * 64 + Math.floor((a[i + 2] - z0) / CELL), s = a[i + 3]; let c = G.get(k); if (!c) G.set(k, c = []); for (const e of crown(a[i + 5])) c.push(a[i], a[i + 1] + e[0] * s, a[i + 2], e[1] * s, e[2] * s); } };
+    put(cp.trees, (k) => CROWN[k] || []); put(cp.bushes, () => SHRUB); return G;
+  }
+  function leaves(x0, y0, z0, x1, y1, z1) {
+    const CH = C.CHUNK, dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = Math.hypot(dx, dy, dz), M = 5; let sum = 0; if (len < 1e-6) return 0;
+    const i1 = Math.floor((Math.max(x0, x1) + M) / CELL), j1 = Math.floor((Math.max(z0, z1) + M) / CELL), l2 = dx * dx + dz * dz || 1e-9, far = (M + CELL * 0.71) ** 2;
+    for (let i = Math.floor((Math.min(x0, x1) - M) / CELL); i <= i1; i++) for (let j = Math.floor((Math.min(z0, z1) - M) / CELL); j <= j1; j++) {
+      const mx = (i + 0.5) * CELL, mz = (j + 0.5) * CELL, u = Math.max(0, Math.min(1, ((mx - x0) * dx + (mz - z0) * dz) / l2)); if ((x0 + dx * u - mx) ** 2 + (z0 + dz * u - mz) ** 2 > far) continue;
+      const cx = Math.floor(mx / CH), cz = Math.floor(mz / CH), c = leavesOf(chunkProps(cx, cz), cx * CH, cz * CH).get(Math.floor((mx - cx * CH) / CELL) * 64 + Math.floor((mz - cz * CH) / CELL)); if (!c) continue;
+      for (let k = 0; k < c.length; k += 5) {
+        const r = c[k + 3], h = c[k + 4], ax = (x0 - c[k]) / r, ay = (y0 - c[k + 1]) / h, az = (z0 - c[k + 2]) / r, bx = dx / r, by = dy / h, bz = dz / r, A = bx * bx + by * by + bz * bz, B = ax * bx + ay * by + az * bz, q = B * B - A * (ax * ax + ay * ay + az * az - 1); if (q <= 0) continue;
+        const w = Math.sqrt(q), t0 = Math.max(0, (-B - w) / A), t1 = Math.min(1, (-B + w) / A); if (t1 > t0) sum += (t1 - t0) * len;
+      }
+    }
+    return sum;
+  }
+
   /** Colliders within radius of (x,z). */
   function collidersNear(x, z, radius, outCircles, outBoxes) {
     outCircles.length = 0; outBoxes.length = 0;
@@ -2426,7 +2448,7 @@
     C, smooth, hash01, hashInt, mulberry32, makeSimplex,
     roadParams, roadCenter, roadSlope, roadInfo, roadPoint, roadUniforms, RAMP, rampsInChunk, rampHeight,
     lowHeight, terrainHeight, gridHeight, ground, forestDensity,
-    chunkProps, collidersNear, nearestRoadSpot,
+    chunkProps, collidersNear, leaves, nearestRoadSpot,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = W;
   else root.HCWorld = W;

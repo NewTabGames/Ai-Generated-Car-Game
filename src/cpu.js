@@ -25,7 +25,7 @@
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
   const BUMPY = 0.25;       // (m of jump in 2 m that's as much as a long-travel truck wants at those speeds)
-  const RESET_S = 30, SLIDE = 0.6, LOOSE = 0.7, KICK = 0.5, SEND = 0.6, WANT = 0.5, PRESS = 1.6, GIVE = 0.1, FORM = 0.2, RIM = 12;       // (RIM: how much faster than the road, m/s, it lets its wheels go in the mud)       // (sideways on purpose: so much more grip, and the back's share of it - it hangs out and stays there. KICK: that share while the handbrake's breaking it loose)
+  const RESET_S = 30, SLIDE = 0.6, LOOSE = 0.7, KICK = 0.5, SEND = 0.6, WANT = 0.5, PRESS = 1.6, GIVE = 0.1, FORM = 0.2, RIM = 4;       // (RIM: how much faster than the road, m/s, it lets its wheels go in the mud: more, and one with a lot of power on two of them only swings from side to side)       // (sideways on purpose: so much more grip, and the back's share of it - it hangs out and stays there. KICK: that share while the handbrake's breaking it loose)
   // (how surely each of them spots a heavy car coming for it)
   const SEES = { baby: 0.1, easy: 0.4, medium: 0.65, hard: 0.85, impossible: 0.95, god: 0.95 };
   const ROUGH = { dunes: 28, forest: 31, desert: 40, mud: 24, mountain: 29 };
@@ -571,8 +571,9 @@
     ride(dt, me, spd, off, here, quick, vt) {
       const T = this.T, L = this.line, n = T.n, m = T.L / n, at = (A, a) => { const f = ((((me.s + a) % T.L) + T.L) % T.L) / m, i = Math.floor(f) % n, u = f - Math.floor(f); return A[i] * (1 - u) + A[(i + 1) % n] * u; };
       if (this.dv === null || this.dv === undefined) this.dv = me.sd - at(L.o, 0);
-      const q = dt * (0.8 + spd * (quick ? 0.16 : 0.08)); this.dv += clamp(off - this.dv, -q, q); this.lane = at(L.o, 0) + this.dv;
-      const t = 0.4, a = spd * t, w = 1.7, now = -this.v.wy / spd, k = (x) => (at(L.k, x - 4) + at(L.k, x) + at(L.k, x + 4)) / 3;
+      const q = dt * (0.8 + spd * (quick === 2 ? 0.3 : quick ? 0.16 : 0.08)); this.dv += clamp(off - this.dv, -q, q); this.lane = at(L.o, 0) + this.dv;
+      const t = 0.4, a = spd * t, w = quick === 2 ? 5 : 1.7,       // (2: something standing in the road - over it goes, now)
+         now = -this.v.wy / spd, k = (x) => (at(L.k, x - 4) + at(L.k, x) + at(L.k, x + 4)) / 3;
       const e0 = me.sd - this.lane, e1 = (this.v.vz * me.tx - this.v.vx * me.tz) - (at(L.o, 3) - at(L.o, -3)) / 6 * spd, bend = spd * spd * (now - k(a / 2));
       const e = e0 + e1 * t + bend * t * t / 2, de = e1 + bend * t, max = 1.12 * here * (1 - 0.35 * clamp((spd - vt - 1) / 5, 0, 1)) / (spd * spd);
       return clamp(k(a) - (w * w * e + 1.8 * w * de) / (spd * spd), -max, max);
@@ -667,15 +668,17 @@
           else if (F && !F.k && gap > len * 0.6 && gap < len + 14 && lat < 0) kind = 'block';
           if (kind && (!heavy || Math.abs(gap) < Math.abs(heavy.gap))) heavy = { kind, q, gap, len, need, sd: r.sd, vr, over: r.over };
         } else if (r.was !== undefined) r.was = undefined;
-        if (Math.abs(r.sd) > T.W / 2 + q.hw + (this.ways.length || q.hw > 2.5 ? 5 : 1) || gap < -len * 0.8 || gap > len + 5 + spd * 1.1 || (spd <= vr - 1 && gap >= len + 2)) continue;
+        if (Math.abs(r.sd) > T.W / 2 + q.hw + (this.ways.length || q.hw > 2.5 ? 5 : 1) || gap < -len * 0.8 || gap > len + 5 + Math.max(spd * 1.1, spd - vr > 5 ? (spd - vr) * 2.8 : 0) || (spd <= vr - 1 && gap >= len + 2)) continue;
         if (this.foul && this.foul.q === q) continue;
         if (q.solid && q.hw > 3) { const u = this.under(q, me, la, gap, len, spd); if (u) { if (gap > -q.hl) { lt = u.lt; lo = -1e9; hi = 1e9; near = null; duck = u; } if (u.vt < vt) vt = u.vt; continue; } }
         // (behind it and not clear of it yet: no faster than leaves it room)
         // (a light one leaves a heavy one more: leaning on its bumper gets it nowhere)
         const bulk = q.m > v.spec.mass * 1.6 && lv.foul !== 1 && !uni && !(q.solid && q.hw > 3), dare = bulk ? 0 : lv.foul || 0;
-        if (Math.abs(me.sd - r.sd) <= need * (bulk ? 1 : 0.85) && gap > len * 0.6) vt = Math.min(vt, Math.max(0, vr) + Math.max(bulk ? -4 : 0, gap - len - (bulk ? 1.6 : 1) + 0.9 * dare) * (0.9 + 0.5 * dare));
-        if (gap < len * 1.1 && Math.abs(me.sd - r.sd) > need * 0.6) { if (!side1 || Math.abs(gap) < Math.abs(side1.gap)) side1 = { gap, len, sd: r.sd }; if (me.sd < r.sd) hi = Math.min(hi, r.sd - need); else lo = Math.max(lo, r.sd + need); }
-        else if (!near || gap < near.gap) near = { gap, len, need, sd: r.sd, q, vr };
+        // (one that's stopped, or as good as, just put back on the road: that's one to go round - see below - not to pull up behind)
+        const slow = !uni && !this.done && spd - vr > 4 && vr < spd * 0.6;
+        const cap = Math.abs(me.sd - r.sd) <= need * (bulk ? 1 : 0.85) && gap > len * 0.6 ? Math.max(0, vr) + Math.max(bulk ? -4 : 0, gap - len - (bulk ? 1.6 : 1) + 0.9 * dare) * (0.9 + 0.5 * dare) : 1e9; if (!slow) vt = Math.min(vt, cap);
+        if (gap < len * 1.1 && Math.abs(me.sd - r.sd) > need * 0.6) { if (!side1 || Math.abs(gap) < Math.abs(side1.gap)) side1 = { gap, len, sd: r.sd }; if (slow) vt = Math.min(vt, cap); if (me.sd < r.sd) hi = Math.min(hi, r.sd - need); else lo = Math.max(lo, r.sd + need); }
+        else if (!near || gap < near.gap) { if (near && near.slow) vt = Math.min(vt, near.cap); near = { gap, len, need, sd: r.sd, q, vr, slow, cap, i: r.i }; } else if (slow) vt = Math.min(vt, cap);
       }
       // (somebody to beat: it's after them, the more so the nearer they are, until it's by)
       { const w = this.done || this.easy || !lv.want ? 0 : lv.want * Math.max(sprint || this.peril ? 0.8 : 0, clamp((75 - ahead) / 45, 0, 1)); this.att += clamp(w - this.att, -dt * 0.7, dt * 0.8); }
@@ -686,7 +689,17 @@
         this.huge = near.need > T.W * 0.42 ? near.need - T.W * 0.42 + 2 : 0; const ed = T.W / 2 + 0.6 + this.huge;
         const L = near.sd - near.need, R = near.sd + near.need, okL = L > -ed && L >= lo && this.verge(L), okR = R < ed && R <= hi && this.verge(R);             // (passing on its left, on its right)
         if (!this.side || (this.side < 0 ? !okL : !okR)) this.side = okL && okR ? (this.att > 0.2 && near.gap > near.len ? this.inside(me, spd) : 0) || (Math.abs(L - me.sd) < Math.abs(R - me.sd) ? -1 : 1) : okL ? -1 : okR ? 1 : 0;
-        if (this.side) lt = this.side < 0 ? Math.min(lt, L) : Math.max(lt, R);
+        const line0 = lt; if (this.side) lt = this.side < 0 ? Math.min(lt, L) : Math.max(lt, R);
+        // (round it: how long it takes to get that far across, against how long there is. Time enough, and it doesn't lift at all; not
+        // quite, and it slows by what's missing. Too near to stop for anyway: the tyres are for turning, not for the brakes)
+        if (near.slow && this.side) {
+          // (the line it drives goes over by as much as it takes to miss it, from now on: at to by the time it's there. pred: where it would be if it did nothing)
+          const sd = this.side, to = sd < 0 ? L - 0.3 : R + 0.3, oN = this.line.o[near.i], pred = oN + (me.sd - this.line.o[me.i]) * 0.7, dy = Math.max(0, (to - pred) * sd, Math.abs(me.sd - near.sd) < near.need && near.gap < near.len + spd * 0.8 ? (to - me.sd) * sd : 0), d = Math.max(0, near.gap - near.len - 0.5), c = Math.max(1, spd - near.vr), left = d / c;
+          const t = 0.2 + Math.sqrt(2.6 * dy / Math.max(1.5, 0.75 * here)) * (s.bike ? 1.4 : 1), late = d < (spd * spd - near.vr * near.vr) / (2 * aB), add = Math.max(0, (to - oN) * sd) * sd;
+          lt = left > 0.9 ? line0 + add : sd < 0 ? Math.min(line0 + add, to) : Math.max(line0 + add, to); near.quick = left < 2 && dy > 0.3;
+          if (dy > 0.1) vt = Math.min(vt, Math.max(Math.max(0, near.vr) + d / t, s.bike && left < 2.2 && spd > 9 ? spd + 0.5 : late ? spd - (left < 0.7 * t ? 2.5 : 0.8) : 0));      // (a motorcycle can't lean over with its brakes on)
+          if (near.quick && !s.bike) la = Math.max(5 + 0.25 * spd, la * 0.6);
+        } else if (near.slow) vt = Math.min(vt, near.cap);
         // (stuck behind something that's stopped in the way: it stops waiting, and nudges past)
         if (near.gap > 0 && spd < 1.5 && this.t > 3) { this.boxedT += dt; if (this.boxedT > (this.sf && this.sf[me.i] === 4 ? 0.5 : 1.5)) { this.boxedT = 0; this.ignoreT = 4; } } else this.boxedT = 0;
       } else { this.side = 0; this.boxedT = 0; this.huge = 0; }
@@ -722,8 +735,8 @@
       // (being helped along, God: through the gap)
       this.gapCap = 1e9; if (this.fly > 0 && !this.done) { const w = this.gapFor(cars, me, spd, lt); lt = w.lt; this.gapCap = w.cap; }
       // (a bike moves across the road gently, looking further up it: every change of lane is a lean one way and then the other)
-      { const bk = s.bike && !uni && !(this.fly > 0.5) && !(this.escT > 0), q = dt * (1.2 + spd * (this.fly > 0.5 ? 0.6 : 0.3)) * (bk ? jink ? 0.55 : 0.3 : jink && jink.quick ? 1.5 : 1); this.lane += clamp(lt - this.lane, -q, q); if (bk) la *= 1.45; }
-      const turn = s.bike && !uni && !air && !(this.fly > 0.5) && !(this.escT > 0) && !this.done && spd > 9 ? this.ride(dt, me, spd, lt - this.line.o[pointAt(T, me.s + la / 1.45, p).i], here, jink, vt) : undefined; if (turn === undefined) this.dv = null;
+      { const bk = s.bike && !uni && !(this.fly > 0.5) && !(this.escT > 0), q = dt * (1.2 + spd * (this.fly > 0.5 ? 0.6 : 0.3)) * (bk ? jink || (near && near.quick) ? 0.55 : 0.3 : (jink && jink.quick) || (near && near.quick) ? 1.5 : 1); this.lane += clamp(lt - this.lane, -q, q); if (bk) la *= 1.45; }
+      const turn = s.bike && !uni && !air && !(this.fly > 0.5) && !(this.escT > 0) && !this.done && spd > 9 ? this.ride(dt, me, spd, lt - this.line.o[pointAt(T, me.s + la / 1.45, p).i], here, near && near.quick ? 2 : jink, vt) : undefined; if (turn === undefined) this.dv = null;
       pointAt(T, me.s + la, p);
       const st = this.steerTo(p.x - p.tz * this.lane, p.z + p.tx * this.lane, la, dt, turn);
       if (dirty && dirty.push && !air) v.input.steer = clamp(v.input.steer - dirty.push * 0.12, -1, 1);
@@ -770,7 +783,10 @@
         if (up > 0.25 && spd < 7.5) { v.input.throttle = 1; v.input.brake = 0; }
       }
       const tc = this.hands ? (this.tc0 === undefined ? (this.tc0 = v.tcMode) : this.tc0) : v.tcMode, mud = this.sf[me.i] === 4 && lv.corner > 0.55;
-      this.mudT = mud && spd < 1.2 && this.t > 3 ? (this.mudT || 0) + dt : 0; if (this.mudT > 1.3) { this.mudT = 0; this.mudTC = !this.mudTC; }
+      // (a go at it without, 2.5 s of it, and then with it on again: 670 hp and nothing holding it back only polishes the mud. It
+      // used to stay off for good, through every hole for the rest of the race)
+      this.mudT = mud && spd < 2 && this.t > 3 ? (this.mudT || 0) + dt : 0; if (!mud) this.mudTC = false;
+      if (this.mudT > (this.mudTC ? 2.5 : 1.3)) { this.mudT = 0; this.mudTC = !this.mudTC; }
       if (this.dr) v.tcMode = 3; else if (mud && (this.mudTC || (this.sf[(me.i + Math.round(30 / (T.L / n0))) % n0] !== 4 && spd > 4))) v.tcMode = 3; else if (this.hands) v.tcMode = tc;       // (nearly through a hole, with way on: all the drive there is)
       if (this.fly > 0 && !this.done) this.miracle(dt, me, spd);
       this.step(dt); if (!this.hands) v.tcMode = tc;
@@ -997,7 +1013,10 @@
       // (God, behind: put down again further on, most of the way up to them, and on the move)
       const G1 = this.goal && !this.goal.wait && !this.done && this.goal.err > 12 ? this.goal : null; if (G1) run = -Math.min(G1.err - 8, 160);
       // (never on top of somebody: further back till there's room)
-      for (let k = 0; k < 15; k++) { const q = pointAt(this.T, s0 - run, this.p); if (!this.cars.some((c) => Math.hypot(c.x - q.x, c.z - q.z) < this.hl + c.hl + 0.8)) break; run += 3; }
+      for (let k = 0; k < 15; k++) { const q = pointAt(this.T, s0 - run, this.p); if (!this.cars.some((c) => {
+        const dx = q.x - c.x, dz = q.z - c.z, l = Math.hypot(dx, dz), w = Math.hypot(c.vx || 0, c.vz || 0); if (l < this.hl + c.hl + 0.8) return true;
+        return w > 8 && l < w * 1.3 && (dx * c.vx + dz * c.vz) > 0.8 * l * w && !(c.up > this.top);          // (nor right in front of somebody on their way there)
+      })) break; run += 3; }
       s0 -= run; this.dist -= run; this.far = this.dist; this.farT = 0; this.hungT = 0; this.push = run ? 12 : 0;
       const p = pointAt(this.T, s0, this.p);
       this.resetAt = this.clk; this.resets++; if (why === 'over' || why === 'off') { this.trust = Math.max(0.5, this.trust * 0.92); this.spills = (this.spills || 0) + 1; }

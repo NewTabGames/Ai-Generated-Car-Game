@@ -1475,6 +1475,14 @@
           } else Fyt = -kY * f * sy;
         }
         w.fx = Fxt; w.fy = Fyt;
+        // Mud: a wheel the ground's dragging round has it piled up in front, and that pushes on the whole wheel, back along the way it
+        // points - it isn't a brake on it. All of it as a brake is more than the tyre can hold: the front wheels of a rear-drive car
+        // stopped dead and it slid straight on, whatever you did with the wheel. (The same drag in all; one that's driving itself
+        // through has it all to turn against, as ever)
+        let rrK = 1; if (w.surface === 4 && !s.hover && !s.trackEnv) {
+          const q = 0.7 * clamp(-w.kappa * Math.sign(vxw) / 0.08, 0, 1); rrK = 1 - q;
+          Fxt -= q * s.surfCrr[4] * mudK * (ty.crr ? ty.crr[4] : 1) * Fzn * clamp(vxw / 0.4, -1, 1);
+        }
         const tfx = fx * Fxt + lx * Fyt, tfy = fy * Fxt + ly * Fyt, tfz = fz * Fxt + lz * Fyt;
         Fx += tfx; Fy += tfy; Fz += tfz;
         const rl = this.low ? ry * (1 - this.low) : ry; Tx += rl * tfz - rz * tfy; Ty += rz * tfx - rx * tfz; Tz += rx * tfy - rl * tfx;
@@ -1490,7 +1498,7 @@
         if (s.tyrePerfect && ty.warmT > 1) w.temp = (ty.warmT + ty.hotT) / 2;
         if (w.surface === 0 && rho > 0.8 && !s.hover) squeal = Math.max(squeal, Math.min(1, (rho - 0.8) / 1.2) * Math.min(1, Fzn / 3000));
         // rolling resistance torque (applied below)
-        w.rrT = -s.surfCrr[w.surface] * (w.surface === 4 ? mudK : 1) * (ty.crr ? ty.crr[w.surface] : 1) * Fzn * r * clamp(w.omega * r / 0.4, -1, 1);
+        w.rrT = -rrK * s.surfCrr[w.surface] * (w.surface === 4 ? mudK : 1) * (ty.crr ? ty.crr[w.surface] : 1) * Fzn * r * clamp(w.omega * r / 0.4, -1, 1);
       }
       this.squeal = squeal;
 
