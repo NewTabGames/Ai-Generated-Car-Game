@@ -209,6 +209,7 @@
       // (a sandcrawler fills the road and more: there's no going round anybody in it, nor getting out of their way. It keeps to the
       // middle and lets them find their own way past - low ones drive under it, between its tracks. top: how tall it is, against that)
       this.fills = !!this.T && !o.uni && this.hw > this.T.W / 2 - 0.6; this.long = this.hl > 7; this.top = s.cgHeight + s.bodyTop;
+      this.canFly = !!this.T && !!s.flies && this.lv.foul === 1;       // (see flight)
       // (over whoops: as fast as its springs can follow them - a trophy truck skims them, a scooter gets thrown off)
       this.bumpV = (8 + 45 * ((s.travelUp || 0) + (s.travelDown || 0))) * Math.min(1, 0.55 + 0.25 * s.wheelbase) * (0.7 + 0.3 * this.lv.cap);
       this.travel = (s.travelUp || 0) + (s.travelDown || 0);
@@ -364,8 +365,11 @@
       let err, vr = goal.v; if (wait) { err = L[k] - (n < 2 ? P.H * Math.min(1, left / s1) : this.hl + 7); if (goal.vs) vr = goal.vs[k]; if (lead - far > err) { err = lead - far; vr = goal.v; } } else err = lead + (last ? 20 : 14);
       // (about to be one of those who go: cut - m to the line it'd go at. Then it's done sitting back till somebody else is - and well
       // clear of it, room, the more so the further there is to go: in a slow car it was caught again from way back while it coasted)
-      const low = ko && n >= ko ? L[n - ko] : -1e9, room = goal.cut < 700 ? clamp(0.35 * goal.cut, 18, 160) : 18, save = wait && goal.cut > 0 && low > -room && (goal.cut < 700 || low > 25), risk = ko && goal.cut > 0 && low > -room; if (save) { err = low + room + 4; if (goal.vs) vr = goal.vs[n - ko]; goal.v = vr; }
-      if (P.k !== k) { P.k = k; } P.vs += (vr - P.vs) * Math.min(1, dt / 1.2); goal.err = err; goal.wait = wait && !save; goal.last = last; goal.to = risk ? Math.min(left, goal.cut) : left;
+      const low = ko && n >= ko ? L[n - ko] : -1e9, room = goal.cut < 700 ? clamp(0.35 * goal.cut, 18, 160) : 18, save = wait && goal.cut > 0 && low > -room && (goal.cut < 700 || low > 25), next = this.canFly && wait && !save && ko && n > ko ? L[n - ko - 1] : -1e9, risk = ko && goal.cut > 0 && low > -room; if (save) { err = low + room + 4; if (goal.vs) vr = goal.vs[n - ko]; goal.v = vr; }
+      // (a Sandcrawler does 30 km/h: safe this time, with one of them even slower than it, and the rest gone - a lap up by the next
+      // time somebody goes, and nothing to be done about it then. So it's up and after them as soon as they're well away)
+      P.up = next > (P.up ? 45 : 220); if (P.up) { err = next + this.hl + 10; if (goal.vs) vr = goal.v = goal.vs[n - ko - 1]; }
+      if (P.k !== k) { P.k = k; } P.vs += (vr - P.vs) * Math.min(1, dt / 1.2); goal.err = err; goal.wait = wait && !save && !P.up; goal.last = last; goal.to = risk ? Math.min(left, goal.cut) : left;
       // (and nobody beats it to the line: that close to home, whoever would be there first finds their car's got no more in it
       // than gets them there just after)
       // (but it goes on at the pace they had till then: it isn't to slow down along with them)
@@ -376,9 +380,9 @@
       }
       // (that close to the line it'd go out at, the one it has to beat finds no more either)
       if (risk && goal.cut < 260 && goal.ds) { const sp = Math.max(12, Math.hypot(this.v.vx, this.v.vz)); goal.ds.filter((d) => !d.done).sort((a, b) => a.dist - b.dist).slice(0, ko).forEach((d) => { if (d.dist > this.dist - 14) d.cede = Math.max(6, 0.82 * sp); }); }
-      this.soft += clamp((wait && !save ? 1 : 0) - this.soft, -dt, dt); this.easy = wait && !save && err < 0;
-      this.chase(dt, err, last ? 8 : 0, last ? 3 : wait && !save ? 0.7 : 1.5); if (wait && !save) this.more = Math.min(this.more, lead > 3 * far ? 4 : 1.5);
-      const t = save ? clamp(err / 30, 0.2, 1) : wait ? 0 : last ? (err > (left < 120 ? -7 : 0) ? clamp((err + 7) / 25, 0.15, 1) : 0) : clamp((err - 14) / 25, 0, 1); this.fly = wait && !save ? 0 : this.fly + clamp(t - this.fly, -dt * 0.5, dt * 0.7);
+      this.soft += clamp((goal.wait ? 1 : 0) - this.soft, -dt, dt); this.easy = goal.wait && err < 0;
+      this.chase(dt, err, last ? 8 : 0, last ? 3 : goal.wait ? 0.7 : 1.5); if (goal.wait) this.more = Math.min(this.more, lead > 3 * far ? 4 : 1.5);
+      const t = save || P.up ? clamp(err / 30, 0.2, 1) : wait ? 0 : last ? (err > (left < 120 ? -7 : 0) ? clamp((err + 7) / 25, 0.15, 1) : 0) : clamp((err - 14) / 25, 0, 1); this.fly = goal.wait ? 0 : this.fly + clamp(t - this.fly, -dt * 0.5, dt * 0.7);
       // (and no quicker than it takes: further up than it means to be, it eases off till they've come by)
       this.cap = (vt) => Math.min(vt, Math.max(last ? (err > -4 ? 1 : 0.85) * vt : Math.max(5, (0.35 + 0.25 * clamp((-err - 20) / 60, 0, 1)) * vt), P.vs + 0.3 * err + (last ? 5 : 2)));
     }
@@ -405,13 +409,48 @@
       const fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), he = Math.atan2(fz * dx - fx * dz, fx * dx + fz * dz); v.wy += ((this.long ? clamp(he * 1.6, -0.75, 0.75) : he * 5) - v.wy) * Math.min(1, dt * (this.long ? 5 : 9) * f);          // (something long comes round like something long: slowly, and no further than it has to)
       const vf = v.vx * fx + v.vz * fz; for (const w of v.wheels) w.omega += (vf / w.radius - w.omega) * Math.min(1, f * 0.8);
     }
+    // God in a Sandcrawler: it's wider than the road, so with somebody in front of it there's no way past, and it sat behind them all
+    // the way to the line. So when it's time to win it takes off: up till its tracks clear the roof of the tallest one near it, over the
+    // lot of them - leaning the way it's pulling, like a helicopter - and down again beside the road past the line, or back
+    // on it, as soon as there's nobody underneath. up: how high its tracks are off the ground, m
+    // (thru: nothing standing by the road is in its way)
+    get thru() { return this.aloft || (this.fly > 0.5 && !this.done); }
+    flight(dt, me, spd) {
+      const v = this.v, T = this.T, s = v.spec, go = this.goal, P = this.plan, on = v.wheels.filter((w) => w.contact).length, gh = (x, z) => this.W.ground(x, z, this.g3 || (this.g3 = {})).h;
+      if (!this.aloft) { this.aloft = true; this.alt = 0; this.pull = { x: 0, z: 0 }; this.rev = null; this.foul = null; }
+      const run = !this.done && go && !go.wait && this.fly > 0, g0 = gh(v.px, v.pz); this.up = Math.max(0, v.py - s.cgHeight - g0);
+      // (who's near it, how tall, and is anybody right under it)
+      let tall = 3, under = false; for (const q of this.cars || []) {
+        const dx = q.x - v.px, dz = q.z - v.pz, d = Math.hypot(dx, dz); if (d < 160) tall = Math.max(tall, q.tall || 3.5);
+        if (d < this.hl + q.hl + 12 + (this.up > 1 ? spd * 0.4 : 0)) under = true;
+      }
+      let left = 1e9; if (this.done) { if (!this.parked) this.park(me); left = this.parked.at - this.dist; if (left < 14 && under) this.parked.at += 14 * dt; }          // (somebody's there already: on a bit)
+      const land = !run && !under && (!this.done || left < 14), H = land ? 0 : tall + 3;
+      // how fast, and where to
+      let vg = 25; if (run) vg = Math.min(105, Math.max(18, go.v) + clamp((go.err + 12) / Math.max(2, 0.5 * go.to / Math.max(8, go.v)), 3, 30)); else if (this.done) vg = Math.min(45, Math.sqrt(2 * 5 * Math.max(0, left))); else if (go) vg = clamp(go.v, 12, 45);
+      const n = T.n, ds = T.L / n, K = this.line.k; for (let a = 0; a < 12 + spd * 2.2; a += Math.max(ds, 3)) vg = Math.min(vg, Math.sqrt(38 / Math.max(1e-4, Math.abs(K[Math.floor((((me.s + a) % T.L) + T.L) % T.L / ds) % n])) + 2 * 18 * a));
+      const off = this.done ? this.parked.off : 0; this.lane += clamp(off - this.lane, -9 * dt, 9 * dt);
+      const p = pointAt(T, me.s + 10 + spd * 0.7, this.p), dx = p.x - p.tz * this.lane - v.px, dz = p.z + p.tx * this.lane - v.pz, l = Math.hypot(dx, dz) || 1, ax = (dx / l * vg - v.vx) * 3, az = (dz / l * vg - v.vz) * 3, m = Math.min(1, 45 / (Math.hypot(ax, az) || 1));
+      v.vx += ax * m * dt; v.vz += az * m * dt;
+      // up, along and down: over the highest ground there is under it and just ahead, no faster than something its size would
+      const g1 = Math.max(g0, gh(v.px + v.vx * 0.5, v.pz + v.vz * 0.5), gh(v.px + v.vx, v.pz + v.vz)), y = (land ? g0 : g1) + s.cgHeight + H, vy = land ? -clamp(0.7 * this.up, 1.2, 7) : clamp((y - v.py) * 1.4, -8, 14);
+      v.vy += G * dt + (vy - v.vy) * Math.min(1, dt * 4);
+      const k = Math.min(1, dt * 2), pl = this.pull, high = clamp(this.up / 3, 0, 1); pl.x += (ax * m - pl.x) * k; pl.z += (az * m - pl.z) * k;
+      const tl = Math.hypot(pl.x, pl.z) || 1, tk = high * Math.min(0.2, tl * 0.008) / tl, tx = pl.x * tk, tz = pl.z * tk, ux = 2 * (v.qx * v.qy - v.qz * v.qw), uy = 1 - 2 * (v.qx * v.qx + v.qz * v.qz), uz = 2 * (v.qy * v.qz + v.qx * v.qw), r = Math.min(1, 6 * dt);
+      v.wx += ((uy * tz - uz) * 3 - v.wx) * r; v.wz += ((ux - uy * tx) * 3 - v.wz) * r;
+      const fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), tw = this.done && left < 14 ? [me.tx, me.tz] : [dx, dz], he = Math.atan2(fz * tw[0] - fx * tw[1], fx * tw[0] + fz * tw[1]); v.wy += (clamp(he * 1.8, -1.1, 1.1) - v.wy) * Math.min(1, dt * 5);
+      const vf = v.vx * fx + v.vz * fz; for (const w of v.wheels) w.omega += (vf / w.radius - w.omega) * Math.min(1, dt * 6);
+      v.input.throttle = this.thr = run ? 0.9 : 0.4; v.input.brake = 0; v.input.handbrake = 0; v.input.steer = clamp(he, -0.5, 0.5); this.gapCap = 1e9; this.dr = null; this.escT = 0; this.t = Math.max(this.t, 4.1);
+      // (down: its springs see to the rest)
+      this.touch = land && on ? (this.touch || 0) + dt : 0; if (this.touch > 0.3) { this.aloft = false; this.up = this.touch = 0; v.vy = Math.max(v.vy, -0.6); }
+    }
     // home: off to the side of the road past the line, out of the way of the ones still racing, and that's it
     park(me) {
-      const T = this.T, n = T.n, k = this.parkN || 0, out = T.W / 2 + this.hw + 1.2, S = { at: this.dist + 45 + 9 * k + 2 * this.hl, off: 0 }, i = Math.floor((((me.s + S.at - this.dist) % T.L) + T.L) % T.L / T.L * n) % n;
+      const T = this.T, n = T.n, k = this.parkN || 0, out = T.W / 2 + this.hw + 1.2, S = { at: this.dist + 45 + 9 * k + 2 * this.hl + (this.aloft ? 120 : 0), off: 0 }, i = Math.floor((((me.s + S.at - this.dist) % T.L) + T.L) % T.L / T.L * n) % n;
       const side = k % 2 ? -1 : 1; S.off = this.o.uni ? side * (T.W / 2 - 0.5) : this.firm(i, side * out) ? side * out : this.firm(i, -side * out) ? -side * out : side * Math.max(0, T.W / 2 - this.hw); this.parked = S;
     }
     clear() {
-      this.fly = 0; this.goal = null; this.parked = null; this.plan = null; this.cap = null; this.soft = this.lv.foul === 1 ? 1 : 0; this.easy = false; this.lift = 1; this.gap0 = undefined;
+      this.fly = 0; this.aloft = false; this.up = 0; this.goal = null; this.parked = null; this.plan = null; this.cap = null; this.soft = this.lv.foul === 1 ? 1 : 0; this.easy = false; this.lift = 1; this.gap0 = undefined;
       this.more = 0; this.moreG = 1; this.v.edge = this.edge0; this.v.edgeG = this.edgeG0; this.v.edgeR = 1; this.v.low = this.low0; this.short = 0; this.lostT = 0; this.lope = 1; this.bogT = 0; this.escT = 0; this.dr = null; this.drT = 1; this.drN = 0; this.drS = 0; this.tipT = 0;
       this.uniK = this.v.spec.jet ? (this.lv.corner > 0.9 ? 0.78 : 0.88) : this.lv.corner > 0.9 ? 0.9 : 1;      // (at the limit a unicycle's a handful, more so with a jet on it)
       this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.foul = null; this.foulT = 0; this.fouls = 0; this.jink = null; this.dodges = 0; this.dv = null; this.lull = 0; this.lullV = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
@@ -605,7 +644,8 @@
       this.ignoreT -= dt;
       // the others round it (one, or a whole field of them): it stays clear of whoever's alongside, and picks a side to pass
       // the nearest one ahead on
-      let ahead = 1e9, tail = 1e9, lo = -1e9, hi = 1e9, near = null, prey = null, duck = null, side1 = null, heavy = null; const cars = this.cars = !rival ? [] : Array.isArray(rival) ? rival : [rival];
+      let ahead = 1e9, tail = 1e9, lo = -1e9, hi = 1e9, near = null, prey = null, duck = null, side1 = null, heavy = null; let cars = !rival ? [] : Array.isArray(rival) ? rival : [rival];
+      if (cars.some((q) => q.up > this.top)) cars = cars.filter((q) => !(q.up > this.top)); this.cars = cars;       // (one that's flying over it isn't in its way)
       { const V = this.o.Vehicle, w = V && V.slipstream && !uni ? V.slipstream(v, cars, this.o.draft === undefined ? 1 : this.o.draft) : 1; v.draft = (v.draft || 1) + (w - (v.draft || 1)) * Math.min(1, dt * 4); }       // (out of the wind behind somebody)
       if (this.ignoreT <= 0 || (this.fly > 0 && !this.done)) for (const q of cars) {
         if (this.fills && !(this.fly > 0)) break;
@@ -709,6 +749,7 @@
       if (lost && this.lostT <= 0) { this.lostT = 4; this.tmax = Math.max(0.72, this.tmax - 0.05); this.trust = Math.min(this.trust, this.tmax); }
       if (this.slip && this.slip.k === 1 && !this.done) vt = Math.max(vt, Math.min(spd + 2, vt * 1.6 + 2));      // (braking too late)
       if (this.goal && this.cap && !this.done) vt = this.cap(vt);
+      if (this.aloft || (this.canFly && !this.done && this.fly > 0.15)) { this.flight(dt, me, spd); this.step(dt); return this.trouble(dt, true); }
       if (this.done) {
         if (!this.parked) this.park(me); const left = this.parked.at - this.dist; vt = Math.min(vt, 14 + 0.2 * Math.max(0, left), Math.sqrt(2 * 0.45 * aB * Math.max(0, left)));
         if (left < 1.5 || (left < 12 && spd < 0.6)) { v.input.throttle = 0; v.input.brake = 1; v.input.handbrake = spd < 3 ? 1 : 0; this.thr = 0; this.dr = null; this.step(dt); return null; }
@@ -914,6 +955,7 @@
       }
       if (!this.hands) { v.events.impact = 0; v.events.impactX = null; }
       if (this.sulkT > 0) { this.sulkT -= dt; if (this.sulkT <= 0 && may) return this.back('gave up'); }
+      if (this.aloft) { this.overT = this.stuckT = this.farT = this.hungT = this.turnT = this.offT = 0; this.far = this.dist; return null; }
       const fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy));
       // (rolling about on its side counts as over, whichever way up it happens to be passing: only standing on its wheels again does it start afresh)
       this.overT = up < 0.35 ? this.overT + dt : up > 0.85 && v.wheels.filter((w) => w.contact).length * 2 > v.wheels.length ? 0 : this.overT;

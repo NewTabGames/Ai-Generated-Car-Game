@@ -4051,6 +4051,8 @@
     bodyHalfW: 7.6, bodyFront: -21.1, bodyRear: 15.7, bodyBottom: -2.9, bodyTop: 13.5, bodyPts: scPts, bodyK: 3e8, bodyC: 3e7, bodyFricC: 3e7,
     // (colReach: how far round it to look for things to hit - it's 37 m long; flattens: trees and posts go down under it)
     colReach: 24, flattens: true,
+    // (flies: with God at the wheel it can take off - cpu.js, flight)
+    flies: true,
     // (solid: its four track units, [x, z, half width, half length] from its middle of mass; clear: what fits under its belly - with a bit in hand, so a monster truck does)
     solid: [[-5.3, -7.43, 1.95, 4.7], [5.3, -7.43, 1.95, 4.7], [-5.3, 6.07, 1.95, 8.0], [5.3, 6.07, 1.95, 8.0]], clear: 4,
     // (the track units: the front pair's flat run 6 m long, the back pair's 12.6 m - the belt round 1.7 m sprockets beyond)

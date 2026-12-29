@@ -3347,7 +3347,8 @@
   function cpuVehicle(R) {
     const spec = JSON.parse(JSON.stringify(R.same ? sp : R.def.spec));
     // (a God being carried along goes through whatever's in its way)
-    const near = (x, z, r, c, b) => { if (R.d && R.d.fly > 0.5 && !R.d.done) c.length = b.length = 0; else W.collidersNear(x, z, r, c, b); if (COURSE && R.box) for (let k = R.k + 1; k < CPU.list.length; k++) { const q = CPU.list[k].box; if (q && (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < (r + 8 + Math.max(0, q.hz - 4)) ** 2) b.push(q); } };
+    // (and one that's flying is over the others, not in them)
+    const near = (x, z, r, c, b) => { if (R.d && R.d.thru) c.length = b.length = 0; else W.collidersNear(x, z, r, c, b); if (COURSE && R.box) for (let k = R.k + 1; k < CPU.list.length; k++) { const q = CPU.list[k].box; if (q && !(q.up > R.box.h || R.box.up > q.h) && (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < (r + 8 + Math.max(0, q.hz - 4)) ** 2) b.push(q); } };
     const v = new VEH.Vehicle({ C: W.C, ground: W.ground, collidersNear: near }, spec);
     if (!R.same) { cpuTune(v, R.ent); const u = R.ent.u || {}; if (u.launch) v.launchRpm = u.launch; v.nosOn = u.nos > 0; if (R.g && R.g.model.setTurbo && (R.g.turboK || 1) !== (u.turboSize || 1)) { R.g.turboK = u.turboSize || 1; if (R.g.bat) { R.g.bat.undo(); R.g.bat = null; } R.g.model.setTurbo(R.g.turboK); ghostBatch(R.g); R.g.warm = false; } R.prof.cd = +(v.spec.cgDrop || 0).toFixed(3); }
     v.setTransmission('auto'); v.setTires(R.same ? sp.frontTire : R.prof.tf || v.spec.frontTire, R.same ? sp.rearTire : R.prof.tr || v.spec.rearTire); v.applySpec();
@@ -3399,7 +3400,7 @@
   function cpuBox(R) {
     if (R.gone) return;
     const v = R.v, s = v.spec, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), l = Math.hypot(fx, fz) || 1, zc = (s.bodyFront + s.bodyRear) / 2, hl = (s.bodyRear - s.bodyFront) / 2, b = R.box || (R.box = { ghost: true, uid: R.uid });
-    R.rv.prey = true; R.rv.drv = R.d; R.rv.m = s.mass; R.rv.god = R.lvl === 'god'; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl; R.rv.cda = R.cda || (R.cda = VEH.Vehicle.cdaOf(s)); R.rv.fx = fx / l; R.rv.fz = fz / l; R.rv.solid = s.solid; R.rv.clear = s.clear;
+    R.rv.prey = true; R.rv.drv = R.d; R.rv.m = s.mass; R.rv.god = R.lvl === 'god'; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl; R.rv.cda = R.cda || (R.cda = VEH.Vehicle.cdaOf(s)); R.rv.fx = fx / l; R.rv.fz = fz / l; R.rv.solid = s.solid; R.rv.clear = s.clear; R.rv.tall = s.cgHeight + s.bodyTop; R.rv.up = b.up = (R.d && R.d.up) || 0;
     b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0; b.zc = zc; b.solid = s.solid; b.clear = s.clear; b.h = s.cgHeight + s.bodyTop;
   }
   function stripReady(R, side) {
@@ -3452,7 +3453,7 @@
   }
   function cpuCourse(dt) {
     const held = !RACE.on || raceHolding(), me = CPU.me, end = CRS_T.L * raceLaps(), L = CPU.list;
-    me.drv = CPU.auto ? CPU.auto.d : null; const off = !!CPU.auto && !!CPU.auto.gone; me.x = off ? 1e7 : veh.px; me.z = off ? 1e7 : veh.pz; me.vx = veh.vx; me.vz = veh.vz; me.cda = me.cdaOf === sp ? me.cda : VEH.Vehicle.cdaOf(me.cdaOf = sp); me.hw = sp.bodyHalfW; me.hl = (sp.bodyRear - sp.bodyFront) / 2; if (sp.solid) { const a = carAxes(), l = Math.hypot(a.fx, a.fz) || 1; me.fx = a.fx / l; me.fz = a.fz / l; me.solid = sp.solid; me.clear = sp.clear; }
+    me.drv = CPU.auto ? CPU.auto.d : null; const off = !!CPU.auto && !!CPU.auto.gone; me.x = off ? 1e7 : veh.px; me.z = off ? 1e7 : veh.pz; me.vx = veh.vx; me.vz = veh.vz; me.cda = me.cdaOf === sp ? me.cda : VEH.Vehicle.cdaOf(me.cdaOf = sp); me.tall = sp.cgHeight + sp.bodyTop; me.up = (CPU.auto && CPU.auto.d && CPU.auto.d.up) || 0; me.hw = sp.bodyHalfW; me.hl = (sp.bodyRear - sp.bodyFront) / 2; if (sp.solid) { const a = carAxes(), l = Math.hypot(a.fx, a.fz) || 1; me.fx = a.fx / l; me.fz = a.fz / l; me.solid = sp.solid; me.clear = sp.clear; }
     if (!held) { const A = CPU.auto, ds = L.filter((q) => q.lvl !== 'god' && !q.fin && !q.out && q.going).map((q) => q.d); if (A && A.d && A.lvl !== 'god' && !ORACE.fin && !ORACE.out) ds.push(A.d); CPU.bunch(ds, A || ORACE.fin ? -Infinity : ORACE.dist); }
     for (const R of L) {
       const d = R.d; if (R.gone) continue;
@@ -3604,7 +3605,9 @@
   function cpuSmoke(R) {
     const v = R.v, spd = Math.hypot(v.vx, v.vz), big = ['monster', 'avenger', 'firetruck'].includes(R.g.prof.c);
     v.wheels.forEach((w, i) => {
-      const m = R.smk[i], slip = w.slipSpeed; m[0] = 0; if (!w.contact) return;
+      const m = R.smk[i], slip = w.slipSpeed; m[0] = 0;
+      if (R.d && R.d.aloft) { const a = clamp(1 - R.d.up / 16, 0.15, 1); m[0] = 60 * a; m[1] = 0.1 + 0.16 * a; m[2] = 1.6; m[3] = 1; m[4] = 3.4; m[5] = 2.4; m[6] = 2 * a; return; }          // (God's Sandcrawler taking off, or coming down: what it blows up off the ground)
+      if (!w.contact) return;
       if (v.spec.hover) { if (w.surface !== 0 && w.surface !== 5) { const a = clamp(spd / 30, 0, 1); m[0] = 26 * a; m[1] = 0.06 + 0.12 * a; m[2] = 0.5 + 0.4 * a; m[3] = w.surface === 3 ? 1.25 : 1; m[4] = 1.6 + a; m[5] = 1.2 + a; m[6] = 0.6; } }
       else if (w.surface === 0 || w.surface === 5) { const a = clamp((slip - 3.2) / 11, 0, 1) * clamp((w.temp - 40) / 55, 0.25, 1) * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1); m[0] = a * 150; m[1] = 0.28 + 0.4 * a; m[2] = 0.4; m[3] = 0; m[4] = 1.5 + 2.1 * a; m[5] = 2.8 + 3.2 * a; m[6] = 0; }
       else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 45 + q * 140; m[1] = 0.08 + 0.2 * a + 0.16 * q; m[2] = 0.45 + 0.4 * q; m[3] = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.6 * q; m[5] = 1.6 + a + q; m[6] = q * 3; }
@@ -4532,7 +4535,7 @@
   // (the others' cars are solid - our car's obstacle list gets their footprints - and so are the course's walls)
   veh.world.collidersNear = (x, z, r, c, b) => {
     W.collidersNear(x, z, r, c, b);
-    const fly = CPU.auto && CPU.auto.d && CPU.auto.d.fly > 0.5 && !CPU.auto.d.done; if (fly) c.length = b.length = 0;       // (God helped along: past the trees, never through the others)
+    const fly = CPU.auto && CPU.auto.d && CPU.auto.d.thru; if (fly) c.length = b.length = 0;       // (God helped along: past the trees, never through the others)
     for (const bx of ONLINE.boxes) { const dx = bx.x - x, dz = bx.z - z; if (dx * dx + dz * dz < (r + 8 + Math.max(0, bx.hz - 4)) ** 2) b.push(bx); }
     if (!fly) for (const w of RACE.walls) b.push(w);
   };
