@@ -221,7 +221,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         const size = this.s0[i] + this.gr[i] * Math.pow(this.age[i], 0.65);
         // (soot is thick right out of the pipe: it fades in at once)
         szA[i] = size; alA[i] = this.a0[i] * Math.min(1, this.age[i] * (this.shade[i] < 0 ? 30 : 12)) * Math.pow(1 - this.age[i] / this.life[i], 1.25)
-          * (this.shade[i] === 0 ? 1 / (1 + 0.7 * Math.max(0, size / this.s0[i] - 1)) : 1);     // (tyre smoke: the same smoke in a bigger puff is thinner - dense at the tyre, see-through a few metres on)
+          * (this.shade[i] >= 0 ? 1 / (1 + (this.shade[i] === 0 ? 0.7 : 0.45) * Math.max(0, size / this.s0[i] - 1)) : 1);     // (tyre smoke, and dust not quite as much: the same smoke in a bigger puff is thinner - dense at the tyre, see-through a few metres on)
         phA[i] = -1;
         const d = e ? -(e[2] * x + e[6] * y + e[10] * z + e[14]) : -1e9;
         dA[i] = d; dr[i] = d > -0.5 * size || inCab ? 1 : 0;      // (what's behind the camera isn't drawn - but from a cab it's in the mirrors)
@@ -493,5 +493,45 @@ void main(){ float r = length(vP), age = vQ.x;
     }
   }
 
-  root.HCFx = { Particles, Skids, Flames };
+  // Sparks: metal on metal, or on the road. Hot bits thrown off the way it was going, that fall, bounce once or twice and burn out;
+  // one draw for all there are, everybody's. ground(x, z): how high the ground is there
+  class Sparks {
+    constructor(THREE, scene, max) {
+      const MAX = this.max = max || 700, base = new THREE.PlaneGeometry(1, 1), g = this.geo = new THREE.InstancedBufferGeometry(); this.n = 0; this.S = new Float32Array(MAX * 12);      // x y z  vx vy vz  age life  size bright ground kind
+      g.index = base.index; g.attributes.position = base.attributes.position;
+      const at = (name, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
+      this.iP = at('iP', 4); this.iQ = at('iQ', 4); this.iV = at('iV', 3); g.instanceCount = 0;
+      this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: FLAME_V, fragmentShader: FLAME_F, transparent: true, depthWrite: false,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
+      this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.visible = false; scene.add(this.mesh);
+    }
+    _add(x, y, z, vx, vy, vz, life, size, bright, gy, kind) {
+      if (this.n >= this.max) return; const k = this.n++ * 12, S = this.S;
+      S[k] = x; S[k + 1] = y; S[k + 2] = z; S[k + 3] = vx; S[k + 4] = vy; S[k + 5] = vz; S[k + 6] = 0; S[k + 7] = life; S[k + 8] = size; S[k + 9] = bright; S[k + 10] = gy; S[k + 11] = kind;
+    }
+    // n of them at (x, y, z), carried along at (vx, vz) and thrown about at up to v m/s; gy: the ground there; flash: how big a one
+    burst(x, y, z, vx, vz, v, n, gy, flash) {
+      for (let i = 0; i < n; i++) {
+        const r = Math.random, a = r() * 6.283, s = v * (0.25 + 0.75 * r()), c = 0.35 + 0.6 * r();
+        this._add(x + (r() - 0.5) * 0.15, y + (r() - 0.5) * 0.1, z + (r() - 0.5) * 0.15, vx * c + Math.cos(a) * s * 0.55, s * (0.15 + 0.6 * r()), vz * c + Math.sin(a) * s * 0.55, 0.18 + 0.6 * r() * r() + 0.12 * r(), 0.016 + 0.014 * r(), 1.6 + 1.8 * r(), gy, 1);
+      }
+      if (flash > 0.05) this._add(x, y, z, vx * 0.6, 0, vz * 0.6, 0.09, 0.5 + 0.7 * flash, 0.5 + 0.5 * flash, gy, 2);
+    }
+    update(dt, cam) {
+      if (!this.n) { this.mesh.visible = false; return; }
+      const S = this.S, P = this.iP.array, Q = this.iQ.array, V = this.iV.array, drag = Math.exp(-1.1 * dt);
+      for (let i = 0; i < this.n; i++) {
+        const k = i * 12; if ((S[k + 6] += dt) >= S[k + 7]) { const j = --this.n; if (j !== i) S.copyWithin(k, j * 12, j * 12 + 12); i--; continue; }
+        const sp = S[k + 11] === 1; if (sp) { S[k + 3] *= drag; S[k + 5] *= drag; S[k + 4] = S[k + 4] * drag - 9.81 * dt; }
+        for (let q = 0; q < 3; q++) S[k + q] += S[k + 3 + q] * dt;
+        if (sp && S[k + 1] < S[k + 10] + 0.02) { S[k + 1] = S[k + 10] + 0.02; S[k + 4] = Math.abs(S[k + 4]) * (0.25 + 0.3 * Math.random()); S[k + 3] *= 0.7; S[k + 5] *= 0.7; }
+        // (never thinner than a pixel or so, or far off they'd only twinkle)
+        const d = Math.hypot(S[k] - cam.x, S[k + 1] - cam.y, S[k + 2] - cam.z), size = sp ? Math.max(S[k + 8], d * 0.0011) : S[k + 8], l = Math.hypot(S[k + 3], S[k + 4], S[k + 5]), st = sp && l > 1e-3 ? Math.min(24, 0.02 * l / size) / l : 0, a = S[k + 6] / S[k + 7];
+        P[i * 4] = S[k]; P[i * 4 + 1] = S[k + 1]; P[i * 4 + 2] = S[k + 2]; P[i * 4 + 3] = size; Q[i * 4] = a; Q[i * 4 + 1] = 0; Q[i * 4 + 2] = S[k + 9] * (sp ? 1 : 1 - a); Q[i * 4 + 3] = S[k + 11]; V[i * 3] = S[k + 3] * st; V[i * 3 + 1] = S[k + 4] * st; V[i * 3 + 2] = S[k + 5] * st;
+      }
+      this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; this.iP.needsUpdate = this.iQ.needsUpdate = this.iV.needsUpdate = true;
+    }
+  }
+
+  root.HCFx = { Particles, Skids, Flames, Sparks };
 })(typeof self !== 'undefined' ? self : this);

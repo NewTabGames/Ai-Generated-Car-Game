@@ -105,13 +105,21 @@ void main(){
     // (each thing takes its depth material for the pass and gives its own back: one kind each for one- and two-sided, single and
     // instanced things. One material for the lot, three.js had to work its shader out again at every change from one to the other)
     const none = new THREE.MeshBasicMaterial({ visible: false }), list = [];
-    const dep = (side) => new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, side }), D = [[dep(THREE.FrontSide), dep(THREE.DoubleSide)], [dep(THREE.FrontSide), dep(THREE.DoubleSide)]];
+    // (its color: white where there's a vehicle, black for the rest - the motion blur leaves vehicles alone)
+    const dep = (side, color) => new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false, side }), pair = (c) => [0, 1].map(() => [dep(THREE.FrontSide, c), dep(THREE.DoubleSide, c)]), WORLD = pair(0x000000), CARS = pair(0xffffff); let swayD = null;
+    // (a vehicle's windows, and the name over it: marked as well, but not in the depths)
+    const PANE = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }), TAG = new THREE.SpriteMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false });
+    const pane = (m) => !!m && m.isMeshStandardMaterial && m.transparent && m.visible !== false && m.colorWrite !== false && m.blending === THREE.NormalBlending;
     const shadeI = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });      // (and the same for instanced things in the shadow map)
-    const mark = () => { list.length = 0; scene.traverse((o) => {
+    const mark = () => { list.length = 0; const go = (o, car) => { look(o, car); car = car || !!o.userData.vehicle; for (const c of o.children) go(c, car); }; go(scene, false); };
+    const look = (o, car) => {
+      const D = car || o.userData.vehicle ? CARS : WORLD;
       // (the lights come along though nothing here is lit: a pass with a different number of them, and three.js goes over every
       // material in the game again, there and back, every frame)
       if (o.isLight) o.layers.enable(LAYER);
+      if (o.isSprite && o.userData.nameTag) { o.layers.enable(LAYER); list.push({ o, m: null, t: TAG }); return; }
       if (!o.isMesh) return;
+      if (o.material.userData && o.material.userData.sway && o.isInstancedMesh) { swayD = swayD || o.material.userData.sway(dep(THREE.FrontSide, 0x000000)); if (!o.customDepthMaterial) o.customDepthMaterial = shadeI; o.layers.enable(LAYER); list.push({ o, m: null, t: swayD }); return; }
       const m = o.material, I = D[o.isInstancedMesh ? 1 : 0], d = (x) => (!solid(x) || x.side === THREE.BackSide ? null : I[x.side === THREE.DoubleSide ? 1 : 0]);
       // (another car's fixed parts: the one mesh with all of them in stands in for them - batch.js)
       // (and the small bits of one that move are left out of it but for close to)
@@ -119,17 +127,17 @@ void main(){
       if (o.userData.shaded || o.layers.mask & 0x40000000) { o.layers.disable(LAYER); return; }
       if (o.userData.batch && o.userData.batch.shade) { if (m.side !== THREE.BackSide) { o.layers.enable(LAYER); list.push({ o, m: null, t: D[0][m.side === THREE.DoubleSide ? 1 : 0] }); } return; }
       if (o.isInstancedMesh && !o.customDepthMaterial) o.customDepthMaterial = shadeI;
-      const t = Array.isArray(m) ? (m.some(d) ? m.map((x) => d(x) || none) : null) : d(m);
+      const t = Array.isArray(m) ? (m.some(d) ? m.map((x) => d(x) || none) : null) : d(m) || (D === CARS && pane(m) && !(o.layers.mask & 0x40000000) ? PANE : null);
       if (t) { o.layers.enable(LAYER); list.push({ o, m: null, t }); } else o.layers.disable(LAYER);
-    }); };
+    };
 
     const size = new THREE.Vector2(), was = new THREE.Color();
     return {
-      on: true, strength: 1, targets: { rtD, rtA, rtB }, uniform: uAO, mark,
+      on: true, need: false, FAR, strength: 1, targets: { rtD, rtA, rtB }, uniform: uAO, mark,
       // draw the scene for this camera with it (into the canvas, or the target given)
       render(camera, to) {
         to = to || null;
-        if (!this.on || !camera.isPerspectiveCamera) { uAO.z = 0; renderer.setRenderTarget(to); renderer.render(scene, camera); renderer.setRenderTarget(null); return; }
+        if (!(this.on || this.need) || !camera.isPerspectiveCamera) { uAO.z = 0; renderer.setRenderTarget(to); renderer.render(scene, camera); renderer.setRenderTarget(null); return; }
         renderer.getDrawingBufferSize(size);
         const w = Math.max(2, size.x >> 1), h = Math.max(2, size.y >> 1);
         if (rtA.width !== w || rtA.height !== h) { rtD.setSize(w, h); rtA.setSize(w, h); rtB.setSize(w, h); }
@@ -138,16 +146,16 @@ void main(){
         uAO.z = 0;
         camera.layers.set(LAYER); camera.far = FAR; camera.updateProjectionMatrix(); scene.background = null; renderer.shadowMap.autoUpdate = false;
         for (const x of list) { x.m = x.o.material; x.o.material = x.t; }
-        renderer.setRenderTarget(rtD); renderer.render(scene, camera); lap('drawing, depth');
+        renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtD); renderer.render(scene, camera); lap('drawing, depth');
         scene.matrixWorldAutoUpdate = false;
         for (const x of list) x.o.material = x.m;
         const e = camera.projectionMatrix.elements;
         aoMat.uniforms.uP.value.set(w, h, 1 / e[0], 1 / e[5]); aoMat.uniforms.uNF.value.set(camera.near, FAR); aoMat.uniforms.uScale.value = h * 0.5 * e[5];
         camera.layers.mask = mask; camera.far = far; camera.updateProjectionMatrix(); scene.background = bg;
-        quad.material = aoMat; renderer.setRenderTarget(rtA); renderer.render(qs, qc);
-        quad.material = blMat; renderer.setRenderTarget(rtB); renderer.render(qs, qc);
+        if (this.on) { quad.material = aoMat; renderer.setRenderTarget(rtA); renderer.render(qs, qc);
+          quad.material = blMat; renderer.setRenderTarget(rtB); renderer.render(qs, qc); }
         renderer.setRenderTarget(to); renderer.shadowMap.autoUpdate = sh; renderer.setClearColor(was, ca);
-        uAO.set(w / size.x, h / size.y, this.strength, 0);
+        uAO.set(w / size.x, h / size.y, this.on ? this.strength : 0, 0);
         renderer.render(scene, camera); lap('drawing, scene');                 // (its matrices were worked out for the depth pass)
         renderer.setRenderTarget(null);
         scene.matrixWorldAutoUpdate = mu; uAO.z = 0;      // (the mirrors and anything else drawn go without)

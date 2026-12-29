@@ -16,11 +16,24 @@
     skin: { t: [1.0, 0.34, 0.2], p: [0.05, 0.08, 0.4, 1.2] },
     cloth: { t: [1.05, 1.0, 0.95], p: [0.05, 0.001, 0.1, 1.9] },
   };
+  const api = { clouds: null };
   const f = (x) => { const s = String(+x.toFixed(6)); return /[.e]/.test(s) ? s : s + '.0'; };
 
   // BOX: the shadow camera's width and depth in metres (worldrender's)
   function patch(THREE, BOX, DEEP) {
     const C = THREE.ShaderChunk; if (C.hcSoft) return; C.hcSoft = '1';
+    // The clouds' shadows: patches a couple of hundred metres across, drifting over the land with the wind. (uHcCl: how far they've
+    // drifted x, z; how dark; one over their size)
+    const cl = new THREE.Vector4(0, 0, 0, 1 / 170); cl.clone = () => cl; api.clouds = cl;
+    for (const k of ['standard', 'physical', 'lambert']) THREE.ShaderLib[k].uniforms.uHcCl = { value: cl };
+    C.shadowmap_pars_fragment += `
+#if defined( STANDARD ) || defined( LAMBERT )
+uniform vec4 uHcCl;
+float hcClH(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float hcClN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hcClH(i), hcClH(i + vec2(1.0, 0.0)), f.x), mix(hcClH(i + vec2(0.0, 1.0)), hcClH(i + vec2(1.0, 1.0)), f.x), f.y); }
+float hcClouds(vec3 v){ if (uHcCl.z <= 0.0) return 1.0; vec3 w = cameraPosition - (vec4(v, 0.0) * viewMatrix).xyz; vec2 p = (w.xz - uHcCl.xy) * uHcCl.w;
+  return 1.0 - uHcCl.z * smoothstep(0.5, 0.62, hcClN(p) * 0.7 + hcClN(p * 3.1 + 5.0) * 0.3); }
+#endif`;
     C.shadowmap_pars_fragment += `
 float hcThick = 0.0, hcIn = 0.0;      // what the light came through on its way here (m); 1 inside the shadow map, 0 out of it
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -74,13 +87,14 @@ vec3 hcScatter(vec3 sun, vec3 L, vec3 N, vec3 V, vec3 albedo) {
 }
 #endif`;
     const was = C.lights_fragment_begin;
-    C.lights_fragment_begin = was
+    C.lights_fragment_begin = ('#if defined( STANDARD ) || defined( LAMBERT )\n\tfloat hcCl = hcClouds( vViewPosition );\n#else\n\tconst float hcCl = 1.0;\n#endif\n' + was)
+      .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= hcCl;')
       .replace(/getShadow\( directionalShadowMap\[ i \]/, 'hcSun( directionalShadowMap[ i ]')
       .replace(/(directionalLightShadow\.shadowRadius, vDirectionalShadowCoord\[ i \] \) : 1\.0;\s*#endif\s*RE_Direct\([^;]*;)/, `$1
 		#if defined( HC_SSS_T ) && ( defined( STANDARD ) || defined( LAMBERT ) )
-		reflectedLight.directDiffuse += hcScatter( directionalLight.color, directLight.direction, geometryNormal, geometryViewDir, material.diffuseColor );
+		reflectedLight.directDiffuse += hcScatter( directionalLight.color * hcCl, directLight.direction, geometryNormal, geometryViewDir, material.diffuseColor );
 		#endif`);
-    if (!/hcSun/.test(C.lights_fragment_begin) || !/hcScatter/.test(C.lights_fragment_begin)) console.warn('softlight: the light chunk has changed');
+    if (!/hcSun/.test(C.lights_fragment_begin) || !/hcScatter/.test(C.lights_fragment_begin) || !/color \*= hcCl/.test(C.lights_fragment_begin)) console.warn('softlight: the light chunk has changed');
   }
 
   let on = true; const kept = [];
@@ -104,5 +118,5 @@ vec3 hcScatter(vec3 sun, vec3 L, vec3 N, vec3 V, vec3 albedo) {
     scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.userData.sss) all.add(m); });
     all.forEach(lay);
   }
-  root.HCSoftLight = { patch, apply, dress, set, KINDS };
+  root.HCSoftLight = Object.assign(api, { patch, apply, dress, set, KINDS });
 })(typeof self !== 'undefined' ? self : this);

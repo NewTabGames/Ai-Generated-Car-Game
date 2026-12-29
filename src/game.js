@@ -22,7 +22,7 @@
     car: 'hellcat', fuel: 'e85', tree: 'pro', rollout: true, pullerEng: 'hemi4', dragClass: 'tf', kartClass: 'tag', mowerClass: 'bp',
     miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
     trans: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
-    viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
+    viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, dirt: true, motionBlur: true, rays: 'medium', resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
     map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, autoSpec: false, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
   const BIKES = ['bike', 'superbike', 'dragbike'];
@@ -76,6 +76,9 @@
   const NMAP = NMAPS.get(THREE);
   const world = WR.create(THREE, scene, W, { viewDist: S.viewDist, treeDensity: S.treeDensity, shadows: S.shadows, soft: S.softShadows, sss: S.sss, relief: S.relief });
   world.setTime(S.time, renderer);
+  // (sun rays and motion blur: post.js. At night there's only the moon)
+  const DIRT = window.HCDirt; DIRT.set(S.dirt !== false);
+  const sunFx = () => { POST.sun = world.sunDir; POST.sunCol.copy(world.sun.color); POST.rays = world.preset === 'night' ? 'off' : S.rays || 'medium'; POST.blur = S.motionBlur !== false; }; sunFx();
 
   // ------------------------------------------------------------------ vehicle
   // "More cars" (the tractor, and whatever joins it) build their entry from their options, e.g. the engine package
@@ -781,7 +784,7 @@
   const smallParts = (m) => { m.root.updateMatrixWorld(true); m.root.traverse((o) => { if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.035) o.castShadow = false; }); };
   // (nobody on them: whoever a model has sitting in it or on it - marked, userData.person - comes out, whosever car it is)
   const nobody = (m) => { const L = []; m.root.traverse((o) => { if (o.userData.person) L.push(o); }); for (const o of L) if (o.parent) o.parent.remove(o); return m; };
-  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(nobody(buildModelOf(id, def, s, paint))))); smallParts(m); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: BIKES.includes(id) }) : m; };   // (its leather, rubber, castings ... given their normal maps)
+  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(nobody(buildModelOf(id, def, s, paint))))); smallParts(m); m.root.userData.vehicle = true; const q = VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: BIKES.includes(id) }) || m : m; return DIRT.dress(THREE, q, s); };   // (its leather, rubber, castings ... given their normal maps)
   function buildModelOf(id, def, s, paint) {
     const o = { variant: id === 'dragpak' ? 'dragpak' : id === 'demon' ? 'demon' : 'hellcat', paint, cgHeight: s.cgHeight, zOff: (s.cgToRear - s.cgToFront) / 2, cgToFront: s.cgToFront, cgToRear: s.cgToRear, trackF: s.trackF, trackR: s.trackR };
     if (id === 'tank') return TANKM.build(THREE, Object.assign(o, { wheelRadius: s.wheelRadius }));
@@ -828,7 +831,7 @@
   car.setTires(tireF(), tireR()); car.setTransmission(veh.transType);
   if (car.setTurbo) { car.setTurbo(tune.turboSize || 1); onTune = () => { ownDrop(); car.setTurbo(tune.turboSize || 1); }; }
 
-  const smoke = new FX.Particles(THREE, scene, 2800);
+  const smoke = new FX.Particles(THREE, scene, 2800), sparks = new FX.Sparks(THREE, scene, 700);
   smoke.setCamera(camera);
   const skids = new FX.Skids(THREE, scene, 9000);
   const SOIL = [null, [0.3, 0.27, 0.22], [0.2, 0.19, 0.09], [0.27, 0.19, 0.11], null, null, [0.44, 0.32, 0.18]];   // rut colors: gravel, grass (torn turf), dirt, sand
@@ -1447,6 +1450,12 @@
         seg([[true, 'On'], [false, 'Off']], S.sss !== false, (v) => { S.sss = v; world.setQuality({ sss: v }); })));
       add(row('Bloom', 'Headlights, brake lights, flames and the sun glow. Off = faster',
         seg([[true, 'On'], [false, 'Off']], S.bloom !== false, (v) => { S.bloom = v; POST.on = v; })));
+      add(row('Motion blur', 'The road and scenery streak past at speed; the vehicles stay sharp. Off = faster',
+        seg([[true, 'On'], [false, 'Off']], S.motionBlur !== false, (v) => { S.motionBlur = v; sunFx(); })));
+      add(row('Sun rays & lens flare', 'Light streaming past the trees when the sun\'s in the picture, best at sunset. High: longer, finer rays and more flare. Off = faster',
+        seg([['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], S.rays || 'medium', (v) => { S.rays = v; sunFx(); })));
+      add(row('Dirty vehicles', 'Mud and dust build up as you drive off the road, on everybody. Water washes it off; a new race starts clean',
+        seg([[true, 'On'], [false, 'Off']], S.dirt !== false, (v) => { S.dirt = v; DIRT.set(v); })));
       add(row('Ambient occlusion', 'Soft shade where things crowd out the light from around them: under the car, in the wheel arches and seams, at the foot of a tree. Off = faster',
         seg([[true, 'On'], [false, 'Off']], S.ao !== false, (v) => { S.ao = v; AO.on = v; })));
       add(row('Surface detail', 'Bumps and grain in the ground, trees and rocks, and in the vehicles\' leather, rubber, plastic and metal. Off = faster',
@@ -1768,8 +1777,8 @@
         const amt = clamp((slip - 1.0) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((speed - 6) / 50, 0, 0.6), 0, 1);
         // a tyre spinning hard in loose ground throws a rooster tail of it, darker for dirt
         const roost = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5);
-        rate = amt * 45 + roost * 140; alpha = 0.08 + 0.2 * amt + 0.16 * roost; shade = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1;
-        size = 0.45 + 0.4 * roost; grow = 1.2 + 1.6 * roost; life = 1.6 + amt + roost; up = roost * 3;
+        rate = amt * 32 + roost * 85; alpha = 0.07 + 0.18 * amt + 0.13 * roost;          // (thin enough to see the cars through it) shade = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1;
+        size = 0.45 + 0.4 * roost; grow = 1.2 + 1.4 * roost; life = 1.3 + 0.8 * amt + 0.6 * roost; up = roost * 3;
         // loose ground: a spinning or sliding tyre digs a soil-colored rut
         const rut = past * clamp((slip - 2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1) * 0.6;
         skids.add(i, w.cpx, w.cpz, fx, fz, w.tire.width * 1.1, rut, groundH, SOIL[w.surface]);
@@ -2123,6 +2132,30 @@
       const u = 2.5 * z; smoke.emit(_sv.x, _sv.y, _sv.z, veh.vx * 0.55 + _sd.x * u, veh.vy + _sd.y * u + 0.3, veh.vz * 0.55 + _sd.z * u, 0.2 * z, 0.9 * z, 0.35 + 0.3 * Math.random(), Math.min(0.3, 0.14 * v), 0.001);
     }
   }
+  // Sparks off a vehicle (v: its physics) that's hit something or is scraping along on it: a wall, another car, or the road - on tarmac and
+  // concrete, not on grass or dirt
+  const _sg = {};
+  function sparksOf(v, dt) {
+    const B = v.scrapeB, K = v.scrapeG, near = Math.hypot(v.px - camera.position.x, v.pz - camera.position.z) < 260, small = Math.sqrt(Math.min(1, v.spec.mass / 250));
+    if (near && B.v > 2.5) {
+      const hit = B.dv > 0.35 ? Math.min(46, 8 + 12 * B.dv) : 0, n = hit + (B.s > 2.5 ? Math.min(26, B.s * 1.5) * Math.min(1, 60 * dt) : 0), gy = groundH(B.x, B.z), y = Math.max(gy + 0.12, v.py - 0.3 * v.spec.cgHeight + (Math.random() - 0.3) * 0.5 * Math.min(1.2, v.spec.cgHeight)), k = Math.random() < n % 1 ? 1 : 0;
+      sparks.burst(B.x, y, B.z, v.vx, v.vz, (2.5 + Math.min(7, 0.35 * B.v + B.dv)) * small, (n | 0) + k, gy, hit ? Math.min(1, B.dv / 5) : 0);
+    }
+    if (near && K.v > 4) {
+      W.ground(K.x, K.z, _sg); if (_sg.surface === 0 || _sg.surface === 5) { const n = Math.min(24, K.v * 0.9) * Math.min(1, 60 * dt); sparks.burst(K.x, K.y + 0.03, K.z, v.vx, v.vz, (1.5 + Math.min(5, K.v * 0.16)) * small, (n | 0) + (Math.random() < n % 1 ? 1 : 0), K.y, 0); }
+    }
+    B.v = B.dv = B.s = K.v = 0;
+  }
+  // each vehicle dirtier by the ground under it, a couple of times a second (yours; the others in turn)
+  let dirtT = 0;
+  function dirtTick(dt) {
+    dirtT += dt; const L = [...ONLINE.ghosts.values()].filter((g) => g.model.dirt && g.st), go = dirtT > 0.4, T = dirtT; if (go) dirtT = 0;
+    const one = (m, x, y, z, v, s) => { if (go) { W.ground(x, z, _sg); if (y - s.cgHeight - _sg.h < 0.8) DIRT.drive(m.dirt, T, _sg.surface, v, W.hasWater && _sg.h < W.C.WATER_LEVEL - 0.15 && y - s.cgHeight < W.C.WATER_LEVEL, OFFMODE || !W.hasWater); } };
+    if (car.dirt) one(car, veh.px, veh.py, veh.pz, Math.hypot(veh.vx, veh.vz), sp); for (const g of L) { const p = g.model.root.position; one(g.model, p.x, p.y, p.z, g.st.spd, g.gv.spec); }
+  }
+  // (just before it's drawn: where each vehicle is, for the dirt on it)
+  const dirtPlace = () => { if (car.dirt) DIRT.follow(car); for (const g of ONLINE.ghosts.values()) if (g.model.dirt && g.model.root.visible) { g.model.root.updateMatrixWorld(); DIRT.follow(g.model); } };
+  const dirtOff = () => { if (car.dirt) DIRT.clean(car.dirt); for (const g of ONLINE.ghosts.values()) if (g.model.dirt) DIRT.clean(g.model.dirt); };
   function processEvents() {
     const ev = veh.events, L = G.lastEv;
     if (ev.shift !== L.shift) { L.shift = ev.shift; audio.event('shift'); input.rumble(0.35, 0.2, 90); }
@@ -2661,7 +2694,7 @@
     x.fillStyle = '#e8313a'; x.fillRect(128 - w / 2, 52, w, 4);
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, 128, 33);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); spr.userData.nameTag = true;
     spr.scale.set(2.6, 0.65, 1); spr.renderOrder = 20; spr.visible = false; scene.add(spr);
     g.tag = spr;
   }
@@ -2714,7 +2747,7 @@
   // ---- drawing the others cheaply: their fixed parts merged (batch.js), found out by working everything that can move
   function ghostBatch(g) {
     if (g.bat) { g.bat.undo(); g.bat = null; }
-    const m = g.model, vis = m.root.visible, ex = exercise(m);
+    const m = g.model, vis = m.root.visible, ex = exercise(m); DIRT.dress(THREE, m, g.gv.spec);
     m.root.visible = true;
     try { g.bat = HCBatch.make(THREE, m, ex); } catch (e) { console.warn('batching', e); g.bat = null; }
     m.root.visible = vis;
@@ -3613,7 +3646,7 @@
       if (!w.contact) return;
       if (v.spec.hover) { if (w.surface !== 0 && w.surface !== 5) { const a = clamp(spd / 30, 0, 1); m[0] = 26 * a; m[1] = 0.06 + 0.12 * a; m[2] = 0.5 + 0.4 * a; m[3] = w.surface === 3 ? 1.25 : 1; m[4] = 1.6 + a; m[5] = 1.2 + a; m[6] = 0.6; } }
       else if (w.surface === 0 || w.surface === 5) { const a = clamp((slip - 3.2) / 11, 0, 1) * clamp((w.temp - 40) / 55, 0.25, 1) * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1); m[0] = a * 150; m[1] = 0.28 + 0.4 * a; m[2] = 0.4; m[3] = 0; m[4] = 1.5 + 2.1 * a; m[5] = 2.8 + 3.2 * a; m[6] = 0; }
-      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 45 + q * 140; m[1] = 0.08 + 0.2 * a + 0.16 * q; m[2] = 0.45 + 0.4 * q; m[3] = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.6 * q; m[5] = 1.6 + a + q; m[6] = q * 3; }
+      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 32 + q * 85; m[1] = 0.07 + 0.18 * a + 0.13 * q; m[2] = 0.45 + 0.4 * q; m[3] = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.4 * q; m[5] = 1.3 + 0.8 * a + 0.6 * q; m[6] = q * 3; }
       if (big) { m[0] *= 1.5; m[2] *= 2.1; m[4] *= 1.4; m[6] *= 1.5; }
       if (v.spec.wheelRadius < 0.1) { m[0] *= 1; m[2] *= 0.21; m[4] *= 0.35; m[6] *= 0.35; }
     });
@@ -3998,7 +4031,7 @@
   function offRestart() {
     if (inRoom()) { if (ONLINE.net.isHost) ONLINE.net.startRace(); else hud.toast('The host starts the races', 2); return; }
     if (CPU.auto && CPU.auto.you) autoOff();          // (you'd been knocked out and stayed to watch: back in your car)
-    offReset(); putCar(gridSpot(0));
+    offReset(); putCar(gridSpot(0)); dirtOff();
     RACE.i = -1; RACE.prevS = null; RACE.hold = null; RACE.go = 0; RACE.resetT = -1e9;
     G.paused = G.menu || !G.started;
     cpuPlace();
@@ -4410,7 +4443,7 @@
       }
     }
     sect('Time of day');
-    add(row('Light', 'Changes right away' + (inRoom() ? ', for you only' : ''), seg([['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']], S.time, (v) => { S.time = v; world.setTime(v, renderer); })));
+    add(row('Light', 'Changes right away' + (inRoom() ? ', for you only' : ''), seg([['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']], S.time, (v) => { S.time = v; world.setTime(v, renderer); sunFx(); })));
     if (inRoom()) {
       sect('Drivers');
       const pts = (p) => (OFFMODE ? (p < 0 ? 'finished ' + lapFmt(-p / 100) : 'lap ' + Math.min(OFF_LAPS, Math.floor(Math.max(0, p || 0) / CRS_T.L) + 1)) : COURSE ? Math.round(p || 0).toLocaleString() + ' pts' : '');
@@ -4554,7 +4587,7 @@
   if (S.netRoom) onlineJoin(S.netRoom, true);
 
   if (cpuOn()) cpuBuild();        // (while it's loading, so its paint and all are ready before the first frame)
-  window.__hc = { CPU, hud, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
+  window.__hc = { DIRT, sparks, sunFx, CPU, hud, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
   Object.assign(window.__hc, { VEH, DIRECT, SPOT, buildModel, ownExercise, ownParts: () => ownM, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });
@@ -4587,6 +4620,7 @@
       flipHint(dt);
       if (!(CPU.auto && CPU.auto.gone)) effects(dt); LOG.lap('smoke and marks');
       rumble(dt);
+      if (!G.carGone) sparksOf(veh, dt); for (const R of CPU.list) if (R.v && !R.gone) sparksOf(R.v, dt); sparks.update(dt, camera.position); dirtTick(dt);
     }
     updateCarVisual(dt);
     // (an offroad course's marker stakes: knocked down by the car - and by the others', in onlineTick)
@@ -4634,7 +4668,7 @@
       drawMirror(MR[frames % MR.length]); LOG.lap('mirrors');
     }
     // (while it loads there's nothing to show yet: the shaders are being made ready in the background)
-    if (G.loadDone) { if (CPU.built && !G.menu && [...ONLINE.ghosts.values()].some((g) => !g.warm)) { warmGhosts(); LOG.lap('getting cars ready'); } POST.render(G.debugCam || camera); LOG.lap('drawing, effects'); }
+    if (G.loadDone) { if (CPU.built && !G.menu && [...ONLINE.ghosts.values()].some((g) => !g.warm)) { warmGhosts(); LOG.lap('getting cars ready'); } dirtPlace(); POST.render(G.debugCam || camera, dt); LOG.lap('drawing, effects'); }
     else if (!G.gpu) {
       G.gpu = 1; G.samples = world.samples(); G.samples.position.set(veh.px, veh.py, veh.pz); G.samples.scale.setScalar(0.001); scene.add(G.samples);
       for (const m of car.mirrors) POST.mirror(m.rt, m.mesh.material);

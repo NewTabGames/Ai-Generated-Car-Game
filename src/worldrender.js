@@ -785,11 +785,26 @@ float lampLight(float lat, float al){
       cactus: 'relOct3(vNP, vec3(16.0, 2.0, 16.0), 0.3, mpp, nr); tone = 0.5;',
       stone: 'relOct3(vNP, vec3(2.25), 0.3, mpp, nr); relOct3(vNP, vec3(7.75), 0.35, mpp, nr); relOct3(vNP, vec3(27.0), 0.3, mpp, nr); tone = 0.6;',
     };
-    function grainy(mat, kind) {
+    // The wind in them: each leans a little and swings, by how high up (the trunk with its leaves), as the gusts come across the land;
+    // the leaves flutter on top of that. The same in the depth pass and the shadow map. (uWind: which way x, z; the time; how strong)
+    const uWind = { value: new THREE.Vector4(0.8, 0.6, 0, 1) };
+    const SWAY = `uniform vec4 uWind;
+vec3 hcSway(vec3 p, mat4 im) {
+  vec3 b = (modelMatrix * vec4(im[3].xyz, 1.0)).xyz; float h = max(0.0, p.y) * length(im[1].xyz), t = uWind.z, ph = dot(b.xz, vec2(0.31, 0.47));
+  float gust = 0.55 + 0.45 * sin(dot(b.xz, uWind.xy) * 0.035 - t * 0.55) * sin(t * 0.23 + ph * 0.1), a = min(h * h, 90.0) * 0.0032 * uWind.w * gust;
+  vec3 d = vec3(uWind.x, 0.0, uWind.y) * a * (0.55 + 0.6 * sin(t * 1.25 + ph)) + vec3(-uWind.y, 0.0, uWind.x) * a * 0.35 * sin(t * 0.93 + ph * 1.7);
+  float r = length(p.xz); vec3 q = p * 2.1 + ph; d += (r > 0.36 ? 0.028 : 0.0) * uWind.w * (0.4 + gust) * vec3(sin(t * 3.1 + q.y + q.z), 0.7 * sin(t * 3.7 + q.x), sin(t * 2.7 + q.x + q.y));
+  return p + vec3(dot(im[0].xyz, d) / max(dot(im[0].xyz, im[0].xyz), 1e-6), d.y / max(length(im[1].xyz), 1e-3), dot(im[2].xyz, d) / max(dot(im[2].xyz, im[2].xyz), 1e-6));
+}
+`;
+    const swayV = (v) => SWAY + v.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vec3 hcRest = transformed;\n  #ifdef USE_INSTANCING\n    transformed = hcSway(transformed, instanceMatrix);\n  #endif');
+    const swaying = (m, key) => { m.onBeforeCompile = (sh) => { sh.uniforms.uWind = uWind; sh.vertexShader = swayV(sh.vertexShader); }; m.customProgramCacheKey = () => key; return m; };
+    const swayShadow = swaying(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'sway-shadow'), swayDepth = (m) => swaying(m, 'sway-depth');
+    function grainy(mat, kind, sway) {
       mat.onBeforeCompile = (sh) => {
-        sh.uniforms.uRelief = uRelief;
+        sh.uniforms.uRelief = uRelief; if (sway) { sh.uniforms.uWind = uWind; sh.vertexShader = swayV(sh.vertexShader); }
         sh.vertexShader = 'varying vec3 vNP;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-  { vec4 np = vec4(transformed, 1.0);
+  { vec4 np = vec4(${sway ? 'hcRest' : 'transformed'}, 1.0);
   #ifdef USE_INSTANCING
     np = instanceMatrix * np;
   #endif
@@ -803,10 +818,10 @@ float lampLight(float lat, float al){
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { vec3 tl = mat3(viewMatrix) * scTilt; tl -= normal * dot(tl, normal); normal = normalize(normal - tl); }`);
       };
-      mat.customProgramCacheKey = () => 'grainy-' + kind;   // (three.js would share one program between them all otherwise)
+      mat.customProgramCacheKey = () => 'grainy-' + kind + (sway ? '-sway' : '');   // (three.js would share one program between them all otherwise)
     }
-    MAT.trunk.forEach((m, i) => grainy(m, i === 2 ? 'birch' : 'bark')); MAT.leaves.forEach((m) => grainy(m, 'leaf'));
-    grainy(MAT.bush, 'leaf'); grainy(MAT.cactus, 'cactus'); grainy(MAT.rock, 'stone'); grainy(MAT.pole, 'bark');
+    MAT.trunk.forEach((m, i) => grainy(m, i === 2 ? 'birch' : 'bark', true)); MAT.leaves.forEach((m) => grainy(m, 'leaf', true));
+    grainy(MAT.bush, 'leaf', true); for (const m of [...MAT.trunk, ...MAT.leaves, MAT.bush]) m.userData.sway = swayDepth; grainy(MAT.cactus, 'cactus'); grainy(MAT.rock, 'stone'); grainy(MAT.pole, 'bark');
     if (root.HCSoftLight) { const S = root.HCSoftLight; MAT.leaves.forEach((m) => S.apply(THREE, m, 'leaf', true)); S.apply(THREE, MAT.bush, 'bush', true); S.apply(THREE, MAT.cactus, 'cactus', true); }
     GEO.trunk.push(GEO.cactusBody); GEO.leaves.push(GEO.cactusArms); MAT.trunk.push(MAT.cactus); MAT.leaves.push(MAT.cactus);
     // (an offroad course's scrub and stone: dry sage in the desert, bleached tufts on the dunes; red sandstone in the
@@ -1059,7 +1074,7 @@ float lampLight(float lat, float al){
         if (!e || e[0].instanceMatrix.count < n) {
           if (!n) return;
           if (e) for (const m of e) { group.remove(m); m.dispose(); }
-          e = cast.list[k] = [[GEO.trunk[k], MAT.trunk[k]], [GEO.leavesCast[k] || GEO.leaves[k], MAT.leaves[k]]].map(([geo, mat]) => { const m = new THREE.InstancedMesh(geo, mat, Math.ceil(n * 1.5) + 32); m.setColorAt(0, _c.setRGB(1, 1, 1)); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.onBeforeRender = hide; m.onAfterRender = show; group.add(m); return m; });
+          e = cast.list[k] = [[GEO.trunk[k], MAT.trunk[k]], [GEO.leavesCast[k] || GEO.leaves[k], MAT.leaves[k]]].map(([geo, mat]) => { const m = new THREE.InstancedMesh(geo, mat, Math.ceil(n * 1.5) + 32); m.setColorAt(0, _c.setRGB(1, 1, 1)); m.castShadow = true; if (mat.userData.sway) m.customDepthMaterial = swayShadow; m.receiveShadow = true; m.frustumCulled = false; m.onBeforeRender = hide; m.onAfterRender = show; group.add(m); return m; });
         }
         for (let i = 0; i < n; i++) { placeTree(a, i * 6, _m4, _c, 0, 0); e[0].setMatrixAt(i, _m4); e[1].setMatrixAt(i, _m4); }
         for (const m of e) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
@@ -1472,6 +1487,7 @@ void main(){
       sun.color.setRGB(...p.sun); sun.intensity = p.sunI;
       hemi.color.setHex(p.hs); hemi.groundColor.setHex(p.hg); hemi.intensity = p.hemiI;
       scene.fog.color.setRGB(...p.fog);
+      if (SOFT && SOFT.clouds) SOFT.clouds.z = arena ? 0 : (p.night ? 0 : name === 'sunset' ? 0.45 : 0.62) * (DUNEMAP ? 0.6 : 1);
       if (DUNEMAP && !p.night) {
         hemi.groundColor.setHex(name === 'sunset' ? 0x7a4a2a : 0x8a6a42);
         scene.fog.color.lerp(new THREE.Color(0.8, 0.7, 0.56), 0.3);
@@ -1568,7 +1584,8 @@ void main(){
     // (the gate: 0 up, 1 down - it swings over in a third of a second)
     function uniGate(open) { gate.want = open ? 1 : 0; if (!open) gate.a = 0; }
     function frame(dt, camera, focus) {
-      skyUniforms.uTime.value += dt;
+      skyUniforms.uTime.value += dt; uWind.value.z += dt;
+      if (SOFT && SOFT.clouds) { SOFT.clouds.x += uWind.value.x * 11 * dt; SOFT.clouds.y += uWind.value.y * 11 * dt; }
       if (gate.mesh && gate.a !== gate.want) { gate.a = gate.want > gate.a ? Math.min(1, gate.a + dt * 3) : 0; gate.mesh.rotation.x = -gate.a * gate.a * 1.45; }
       sky.position.copy(camera.position);
       water.position.x = Math.round(camera.position.x / 50) * 50; water.position.z = Math.round(camera.position.z / 50) * 50;
@@ -2037,7 +2054,7 @@ void main(){
       };
     }
 
-    return { group, terrainMat, samples, update, drag, arena, processJobs, pending, readyAround, frame, setTime, setQuality, rebuildAll, sunDir, sun, hemi, sky, water, get preset() { return preset; }, chunks, full, uniGate, stakes };
+    return { group, terrainMat, samples, update, drag, arena, processJobs, pending, readyAround, frame, setTime, setQuality, rebuildAll, sunDir, sun, hemi, sky, water, get preset() { return preset; }, chunks, full, wind: uWind.value, uniGate, stakes };
   }
 
   root.HCWorldRender = { create };

@@ -3801,7 +3801,7 @@
       this.edge = 1;          // (more grip and power than its spec has: the top computer drivers' cars)
       this.tcMode = 1;        // 0 Street, 1 Sport, 2 Track, 3 Off  (Hellcat ESC/TC modes)
       this.absOn = true;
-      this.events = { shift: 0, backfire: 0, impact: 0, grind: 0, impactX: 0, impactZ: 0 };
+      this.events = { shift: 0, backfire: 0, impact: 0, grind: 0, impactX: 0, impactZ: 0 }; this.scrapeG = { v: 0 }; this.scrapeB = { v: 0, dv: 0, s: 0 };
       this.reset(0, 0, 0, 0, -1);
     }
 
@@ -5699,6 +5699,9 @@
         }
         if (Fn > 30000 && vn < -3) this.events.impact = Math.max(this.events.impact, -vn * 0.5);
         if (hits.length < 36) hits.push(wx_, wz_, Fn);
+        // (metal on the ground: the hardest scrape since the game last looked, for its sparks. Not its tyres, where they're among the points)
+        if (Fn > 300 && tl > 3) { if (P[i].tyre === undefined) P[i].tyre = this.wheels.some((w) => Math.hypot(ly - w.my, lz - w.mz) < (w.radius || 0.3) * 1.04 && Math.abs(lx - w.mx) < 0.6 * (w.radius || 0.3) + 0.15);
+          const q = this.scrapeG; if (!P[i].tyre && tl > q.v) { q.v = tl; q.x = wx_; q.y = g.h; q.z = wz_; q.F = Fn; } }
         apply(fxx, fyy, fzz, rx, ry, rz);
       }
       this.bodyContact = nC;
@@ -5762,6 +5765,8 @@
       // taken to be moving off with that share, so the next steps don't hit it again for the same bump)
       if (mv) { ob.jx = (ob.jx || 0) + jx; ob.jz = (ob.jz || 0) + jz; ob.cx = cx; ob.cz = cz; ob.vx -= jx / ob.m; ob.vz -= jz / ob.m; }
       const dv = j / s.mass;
+      // (and against a wall or another car. A tree, a bale or an invisible wall throws none)
+      if (ob && ob.mu === undefined) { const q = this.scrapeB, sl = Math.abs(vt) + 2 * dv; if (sl > q.v) { q.v = sl; q.x = cx; q.z = cz; q.s = Math.abs(vt); } q.dv = Math.max(q.dv, dv); }
       if (dv > this.events.impact) { this.events.impact = dv; this.events.impactX = cx; this.events.impactZ = cz; }
       // big hits stall/damage nothing, but they do upset the chassis a little
       if (dv > 6) { this.wx += (Math.random() - 0.5) * 0.3; this.wz += (Math.random() - 0.5) * 0.3; }
@@ -7889,11 +7894,11 @@
   const plainMat = (THREE, m) => {
     if (!m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || m.alphaTest || m.flatShading || m.vertexColors || m.wireframe || !m.visible || !m.depthWrite || !m.colorWrite || m.side === THREE.BackSide || m.emissive.getHex() || m.toneMapped === false || m.polygonOffset || m.opacity < 1) return false;
     for (const k in m) if (/[mM]ap$/.test(k) && m[k]) return false;
-    return m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile || /^nmap(\|hollow)?$/.test(m.customProgramCacheKey());
+    return m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile || /^(nmap(\|hollow)?)?(\|dirt)?$/.test(m.customProgramCacheKey());
   };
-  const LITE = new Map();
-  function liteMat(THREE, side, env) {
-    const k = side + '|' + env; if (LITE.has(k)) return LITE.get(k);
+  const LITES = new WeakMap(), ALL = {};
+  function liteMat(THREE, side, env, dirt) {
+    const LITE = LITES.get(dirt || ALL) || LITES.set(dirt || ALL, new Map()).get(dirt || ALL), k = side + '|' + env; if (LITE.has(k)) return LITE.get(k);
     const m = new THREE.MeshStandardMaterial({ side, roughness: 1, metalness: 1, envMapIntensity: env }); if (side === THREE.DoubleSide) m.shadowSide = THREE.BackSide;
     m.onBeforeCompile = (s) => {
       s.vertexShader = 'attribute vec4 aCol;\nattribute vec4 aRm;\nvarying vec3 vLc;\nvarying vec3 vLr;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLc = aCol.rgb * aCol.rgb; vLr = aRm.rgb;');
@@ -7901,9 +7906,9 @@
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor *= vLr.y;' + (side === THREE.DoubleSide ? '\n  bool hcBore = !gl_FrontFacing && vLr.z > 0.5; if (hcBore) { diffuseColor.rgb = diffuseColor.rgb * 0.1 + 0.004; roughnessFactor = 0.92; metalnessFactor *= 0.15; }' : ''));
       if (side === THREE.DoubleSide) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'if (hcBore) outgoingLight *= 0.3;\n#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = () => 'hclite' + side; LITE.set(k, m); return m;
+    m.customProgramCacheKey = () => 'hclite' + side; m.userData.hcLite = true; if (dirt && window.HCDirt) window.HCDirt.lay(THREE, m, dirt, 1); LITE.set(k, m); return m;
   }
-  function liteMesh(THREE, L, side, env) {
+  function liteMesh(THREE, L, side, env, dirt) {
     L.sort((a, b) => b.r - a.r); let nv = 0, ni = 0; for (const { o } of L) { const g = o.geometry, c = g.attributes.position.count; nv += c; ni += g.index ? g.index.count : c; }
     const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), R = new Uint8Array(nv * 4), idx = new Uint32Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(), q = (x) => Math.round(255 * Math.min(1, Math.max(0, x))); let at = 0, ii = 0, far = 0;
     for (const { o, m, r } of L) {
@@ -7918,7 +7923,7 @@
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); geo.setAttribute('aCol', new THREE.BufferAttribute(C, 4, true)); geo.setAttribute('aRm', new THREE.BufferAttribute(R, 4, true));
     geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, liteMat(THREE, side, env)); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.batch = { far, lite: true }; mesh.userData.shaded = true; return mesh;
+    const mesh = new THREE.Mesh(geo, liteMat(THREE, side, env, dirt)); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.batch = { far, lite: true }; mesh.userData.shaded = true; return mesh;
   }
   // (hollow metal - hollow.js - is only drawn on its inside too for the eye: its shadow's the same as ever)
   const sideOf = (m) => (m.userData.hollow ? 0 : m.side);
@@ -7967,7 +7972,7 @@
       if ((opt && opt.lite === false) || !plainMat(THREE, mt)) continue; const k = S[0].a.uuid + '|' + mt.side + '|' + mt.envMapIntensity, G = lite.get(k) || lite.set(k, { a: S[0].a, side: mt.side, env: mt.envMapIntensity, sets: new Set(), L: [] }).get(k);
       G.sets.add(S); G.L.push(...S); S.lite = G;
     }
-    for (const G of lite.values()) { if (G.sets.size < 2) { for (const S of G.sets) S.lite = null; continue; } const m = liteMesh(THREE, G.L, G.side, G.env); G.a.add(m); out.lite.push(m); for (const S of G.sets) if (S.length < 2) out.near.push(S[0].o); }
+    for (const G of lite.values()) { if (G.sets.size < 2) { for (const S of G.sets) S.lite = null; continue; } const m = liteMesh(THREE, G.L, G.side, G.env, model.dirt); G.a.add(m); out.lite.push(m); for (const S of G.sets) if (S.length < 2) out.near.push(S[0].o); }
     for (const S of sets.values()) {
       if (S.length < 2) continue;
       S.sort((a, b) => b.r - a.r);                // (biggest first: far off, only the first so many of them are drawn)
@@ -8017,7 +8022,7 @@
       for (const m of out.meshes) { const u = m.userData.batch; m.castShadow = u.cast && n < (u.rides ? 1 : 2); m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); m.visible = !(n && u.near) && (n < 3 || u.far > 0); }
       for (const m of out.lite) { const u = m.userData.batch; m.visible = n > 0 && (n < 3 || u.far > 0); m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); }
       for (const m of out.shade) m.castShadow = n < (m.userData.batch.rides ? 1 : 2) && m.userData.batch.cast;
-      for (const e of out.loose) { if (!oddOnes.has(e.o)) { e.o.castShadow = e.c && !n && e.r > 0.14; e.o.userData.shaded = n > 0 && e.r < 0.3; } e.o.layers.set((n > 2 && e.r < 0.16) || (n && nearOnes.has(e.o)) ? OFF : 0); }
+      for (const e of out.loose) { if (!oddOnes.has(e.o)) { e.o.castShadow = e.c && !n && e.r > 0.14; e.o.userData.shaded = n > 0 && e.r < (n > 1 ? 0.2 : 0.12); } e.o.layers.set((n > 2 && e.r < 0.16) || (n && nearOnes.has(e.o)) ? OFF : 0); }
     };
     // its parts by themselves again for a while, or merged again (your own car: from the driver's seat, in the menu). true: changed
     let using = true;
@@ -27292,11 +27297,24 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     skin: { t: [1.0, 0.34, 0.2], p: [0.05, 0.08, 0.4, 1.2] },
     cloth: { t: [1.05, 1.0, 0.95], p: [0.05, 0.001, 0.1, 1.9] },
   };
+  const api = { clouds: null };
   const f = (x) => { const s = String(+x.toFixed(6)); return /[.e]/.test(s) ? s : s + '.0'; };
 
   // BOX: the shadow camera's width and depth in metres (worldrender's)
   function patch(THREE, BOX, DEEP) {
     const C = THREE.ShaderChunk; if (C.hcSoft) return; C.hcSoft = '1';
+    // The clouds' shadows: patches a couple of hundred metres across, drifting over the land with the wind. (uHcCl: how far they've
+    // drifted x, z; how dark; one over their size)
+    const cl = new THREE.Vector4(0, 0, 0, 1 / 170); cl.clone = () => cl; api.clouds = cl;
+    for (const k of ['standard', 'physical', 'lambert']) THREE.ShaderLib[k].uniforms.uHcCl = { value: cl };
+    C.shadowmap_pars_fragment += `
+#if defined( STANDARD ) || defined( LAMBERT )
+uniform vec4 uHcCl;
+float hcClH(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float hcClN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hcClH(i), hcClH(i + vec2(1.0, 0.0)), f.x), mix(hcClH(i + vec2(0.0, 1.0)), hcClH(i + vec2(1.0, 1.0)), f.x), f.y); }
+float hcClouds(vec3 v){ if (uHcCl.z <= 0.0) return 1.0; vec3 w = cameraPosition - (vec4(v, 0.0) * viewMatrix).xyz; vec2 p = (w.xz - uHcCl.xy) * uHcCl.w;
+  return 1.0 - uHcCl.z * smoothstep(0.5, 0.62, hcClN(p) * 0.7 + hcClN(p * 3.1 + 5.0) * 0.3); }
+#endif`;
     C.shadowmap_pars_fragment += `
 float hcThick = 0.0, hcIn = 0.0;      // what the light came through on its way here (m); 1 inside the shadow map, 0 out of it
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -27350,13 +27368,14 @@ vec3 hcScatter(vec3 sun, vec3 L, vec3 N, vec3 V, vec3 albedo) {
 }
 #endif`;
     const was = C.lights_fragment_begin;
-    C.lights_fragment_begin = was
+    C.lights_fragment_begin = ('#if defined( STANDARD ) || defined( LAMBERT )\n\tfloat hcCl = hcClouds( vViewPosition );\n#else\n\tconst float hcCl = 1.0;\n#endif\n' + was)
+      .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= hcCl;')
       .replace(/getShadow\( directionalShadowMap\[ i \]/, 'hcSun( directionalShadowMap[ i ]')
       .replace(/(directionalLightShadow\.shadowRadius, vDirectionalShadowCoord\[ i \] \) : 1\.0;\s*#endif\s*RE_Direct\([^;]*;)/, `$1
 		#if defined( HC_SSS_T ) && ( defined( STANDARD ) || defined( LAMBERT ) )
-		reflectedLight.directDiffuse += hcScatter( directionalLight.color, directLight.direction, geometryNormal, geometryViewDir, material.diffuseColor );
+		reflectedLight.directDiffuse += hcScatter( directionalLight.color * hcCl, directLight.direction, geometryNormal, geometryViewDir, material.diffuseColor );
 		#endif`);
-    if (!/hcSun/.test(C.lights_fragment_begin) || !/hcScatter/.test(C.lights_fragment_begin)) console.warn('softlight: the light chunk has changed');
+    if (!/hcSun/.test(C.lights_fragment_begin) || !/hcScatter/.test(C.lights_fragment_begin) || !/color \*= hcCl/.test(C.lights_fragment_begin)) console.warn('softlight: the light chunk has changed');
   }
 
   let on = true; const kept = [];
@@ -27380,7 +27399,7 @@ vec3 hcScatter(vec3 sun, vec3 L, vec3 N, vec3 V, vec3 albedo) {
     scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.userData.sss) all.add(m); });
     all.forEach(lay);
   }
-  root.HCSoftLight = { patch, apply, dress, set, KINDS };
+  root.HCSoftLight = Object.assign(api, { patch, apply, dress, set, KINDS });
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -28323,11 +28342,26 @@ float lampLight(float lat, float al){
       cactus: 'relOct3(vNP, vec3(16.0, 2.0, 16.0), 0.3, mpp, nr); tone = 0.5;',
       stone: 'relOct3(vNP, vec3(2.25), 0.3, mpp, nr); relOct3(vNP, vec3(7.75), 0.35, mpp, nr); relOct3(vNP, vec3(27.0), 0.3, mpp, nr); tone = 0.6;',
     };
-    function grainy(mat, kind) {
+    // The wind in them: each leans a little and swings, by how high up (the trunk with its leaves), as the gusts come across the land;
+    // the leaves flutter on top of that. The same in the depth pass and the shadow map. (uWind: which way x, z; the time; how strong)
+    const uWind = { value: new THREE.Vector4(0.8, 0.6, 0, 1) };
+    const SWAY = `uniform vec4 uWind;
+vec3 hcSway(vec3 p, mat4 im) {
+  vec3 b = (modelMatrix * vec4(im[3].xyz, 1.0)).xyz; float h = max(0.0, p.y) * length(im[1].xyz), t = uWind.z, ph = dot(b.xz, vec2(0.31, 0.47));
+  float gust = 0.55 + 0.45 * sin(dot(b.xz, uWind.xy) * 0.035 - t * 0.55) * sin(t * 0.23 + ph * 0.1), a = min(h * h, 90.0) * 0.0032 * uWind.w * gust;
+  vec3 d = vec3(uWind.x, 0.0, uWind.y) * a * (0.55 + 0.6 * sin(t * 1.25 + ph)) + vec3(-uWind.y, 0.0, uWind.x) * a * 0.35 * sin(t * 0.93 + ph * 1.7);
+  float r = length(p.xz); vec3 q = p * 2.1 + ph; d += (r > 0.36 ? 0.028 : 0.0) * uWind.w * (0.4 + gust) * vec3(sin(t * 3.1 + q.y + q.z), 0.7 * sin(t * 3.7 + q.x), sin(t * 2.7 + q.x + q.y));
+  return p + vec3(dot(im[0].xyz, d) / max(dot(im[0].xyz, im[0].xyz), 1e-6), d.y / max(length(im[1].xyz), 1e-3), dot(im[2].xyz, d) / max(dot(im[2].xyz, im[2].xyz), 1e-6));
+}
+`;
+    const swayV = (v) => SWAY + v.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vec3 hcRest = transformed;\n  #ifdef USE_INSTANCING\n    transformed = hcSway(transformed, instanceMatrix);\n  #endif');
+    const swaying = (m, key) => { m.onBeforeCompile = (sh) => { sh.uniforms.uWind = uWind; sh.vertexShader = swayV(sh.vertexShader); }; m.customProgramCacheKey = () => key; return m; };
+    const swayShadow = swaying(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'sway-shadow'), swayDepth = (m) => swaying(m, 'sway-depth');
+    function grainy(mat, kind, sway) {
       mat.onBeforeCompile = (sh) => {
-        sh.uniforms.uRelief = uRelief;
+        sh.uniforms.uRelief = uRelief; if (sway) { sh.uniforms.uWind = uWind; sh.vertexShader = swayV(sh.vertexShader); }
         sh.vertexShader = 'varying vec3 vNP;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-  { vec4 np = vec4(transformed, 1.0);
+  { vec4 np = vec4(${sway ? 'hcRest' : 'transformed'}, 1.0);
   #ifdef USE_INSTANCING
     np = instanceMatrix * np;
   #endif
@@ -28341,10 +28375,10 @@ float lampLight(float lat, float al){
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { vec3 tl = mat3(viewMatrix) * scTilt; tl -= normal * dot(tl, normal); normal = normalize(normal - tl); }`);
       };
-      mat.customProgramCacheKey = () => 'grainy-' + kind;   // (three.js would share one program between them all otherwise)
+      mat.customProgramCacheKey = () => 'grainy-' + kind + (sway ? '-sway' : '');   // (three.js would share one program between them all otherwise)
     }
-    MAT.trunk.forEach((m, i) => grainy(m, i === 2 ? 'birch' : 'bark')); MAT.leaves.forEach((m) => grainy(m, 'leaf'));
-    grainy(MAT.bush, 'leaf'); grainy(MAT.cactus, 'cactus'); grainy(MAT.rock, 'stone'); grainy(MAT.pole, 'bark');
+    MAT.trunk.forEach((m, i) => grainy(m, i === 2 ? 'birch' : 'bark', true)); MAT.leaves.forEach((m) => grainy(m, 'leaf', true));
+    grainy(MAT.bush, 'leaf', true); for (const m of [...MAT.trunk, ...MAT.leaves, MAT.bush]) m.userData.sway = swayDepth; grainy(MAT.cactus, 'cactus'); grainy(MAT.rock, 'stone'); grainy(MAT.pole, 'bark');
     if (root.HCSoftLight) { const S = root.HCSoftLight; MAT.leaves.forEach((m) => S.apply(THREE, m, 'leaf', true)); S.apply(THREE, MAT.bush, 'bush', true); S.apply(THREE, MAT.cactus, 'cactus', true); }
     GEO.trunk.push(GEO.cactusBody); GEO.leaves.push(GEO.cactusArms); MAT.trunk.push(MAT.cactus); MAT.leaves.push(MAT.cactus);
     // (an offroad course's scrub and stone: dry sage in the desert, bleached tufts on the dunes; red sandstone in the
@@ -28597,7 +28631,7 @@ float lampLight(float lat, float al){
         if (!e || e[0].instanceMatrix.count < n) {
           if (!n) return;
           if (e) for (const m of e) { group.remove(m); m.dispose(); }
-          e = cast.list[k] = [[GEO.trunk[k], MAT.trunk[k]], [GEO.leavesCast[k] || GEO.leaves[k], MAT.leaves[k]]].map(([geo, mat]) => { const m = new THREE.InstancedMesh(geo, mat, Math.ceil(n * 1.5) + 32); m.setColorAt(0, _c.setRGB(1, 1, 1)); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.onBeforeRender = hide; m.onAfterRender = show; group.add(m); return m; });
+          e = cast.list[k] = [[GEO.trunk[k], MAT.trunk[k]], [GEO.leavesCast[k] || GEO.leaves[k], MAT.leaves[k]]].map(([geo, mat]) => { const m = new THREE.InstancedMesh(geo, mat, Math.ceil(n * 1.5) + 32); m.setColorAt(0, _c.setRGB(1, 1, 1)); m.castShadow = true; if (mat.userData.sway) m.customDepthMaterial = swayShadow; m.receiveShadow = true; m.frustumCulled = false; m.onBeforeRender = hide; m.onAfterRender = show; group.add(m); return m; });
         }
         for (let i = 0; i < n; i++) { placeTree(a, i * 6, _m4, _c, 0, 0); e[0].setMatrixAt(i, _m4); e[1].setMatrixAt(i, _m4); }
         for (const m of e) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
@@ -29010,6 +29044,7 @@ void main(){
       sun.color.setRGB(...p.sun); sun.intensity = p.sunI;
       hemi.color.setHex(p.hs); hemi.groundColor.setHex(p.hg); hemi.intensity = p.hemiI;
       scene.fog.color.setRGB(...p.fog);
+      if (SOFT && SOFT.clouds) SOFT.clouds.z = arena ? 0 : (p.night ? 0 : name === 'sunset' ? 0.45 : 0.62) * (DUNEMAP ? 0.6 : 1);
       if (DUNEMAP && !p.night) {
         hemi.groundColor.setHex(name === 'sunset' ? 0x7a4a2a : 0x8a6a42);
         scene.fog.color.lerp(new THREE.Color(0.8, 0.7, 0.56), 0.3);
@@ -29106,7 +29141,8 @@ void main(){
     // (the gate: 0 up, 1 down - it swings over in a third of a second)
     function uniGate(open) { gate.want = open ? 1 : 0; if (!open) gate.a = 0; }
     function frame(dt, camera, focus) {
-      skyUniforms.uTime.value += dt;
+      skyUniforms.uTime.value += dt; uWind.value.z += dt;
+      if (SOFT && SOFT.clouds) { SOFT.clouds.x += uWind.value.x * 11 * dt; SOFT.clouds.y += uWind.value.y * 11 * dt; }
       if (gate.mesh && gate.a !== gate.want) { gate.a = gate.want > gate.a ? Math.min(1, gate.a + dt * 3) : 0; gate.mesh.rotation.x = -gate.a * gate.a * 1.45; }
       sky.position.copy(camera.position);
       water.position.x = Math.round(camera.position.x / 50) * 50; water.position.z = Math.round(camera.position.z / 50) * 50;
@@ -29575,7 +29611,7 @@ void main(){
       };
     }
 
-    return { group, terrainMat, samples, update, drag, arena, processJobs, pending, readyAround, frame, setTime, setQuality, rebuildAll, sunDir, sun, hemi, sky, water, get preset() { return preset; }, chunks, full, uniGate, stakes };
+    return { group, terrainMat, samples, update, drag, arena, processJobs, pending, readyAround, frame, setTime, setQuality, rebuildAll, sunDir, sun, hemi, sky, water, get preset() { return preset; }, chunks, full, wind: uWind.value, uniGate, stakes };
   }
 
   root.HCWorldRender = { create };
@@ -29690,13 +29726,21 @@ void main(){
     // (each thing takes its depth material for the pass and gives its own back: one kind each for one- and two-sided, single and
     // instanced things. One material for the lot, three.js had to work its shader out again at every change from one to the other)
     const none = new THREE.MeshBasicMaterial({ visible: false }), list = [];
-    const dep = (side) => new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, side }), D = [[dep(THREE.FrontSide), dep(THREE.DoubleSide)], [dep(THREE.FrontSide), dep(THREE.DoubleSide)]];
+    // (its color: white where there's a vehicle, black for the rest - the motion blur leaves vehicles alone)
+    const dep = (side, color) => new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false, side }), pair = (c) => [0, 1].map(() => [dep(THREE.FrontSide, c), dep(THREE.DoubleSide, c)]), WORLD = pair(0x000000), CARS = pair(0xffffff); let swayD = null;
+    // (a vehicle's windows, and the name over it: marked as well, but not in the depths)
+    const PANE = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }), TAG = new THREE.SpriteMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false });
+    const pane = (m) => !!m && m.isMeshStandardMaterial && m.transparent && m.visible !== false && m.colorWrite !== false && m.blending === THREE.NormalBlending;
     const shadeI = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });      // (and the same for instanced things in the shadow map)
-    const mark = () => { list.length = 0; scene.traverse((o) => {
+    const mark = () => { list.length = 0; const go = (o, car) => { look(o, car); car = car || !!o.userData.vehicle; for (const c of o.children) go(c, car); }; go(scene, false); };
+    const look = (o, car) => {
+      const D = car || o.userData.vehicle ? CARS : WORLD;
       // (the lights come along though nothing here is lit: a pass with a different number of them, and three.js goes over every
       // material in the game again, there and back, every frame)
       if (o.isLight) o.layers.enable(LAYER);
+      if (o.isSprite && o.userData.nameTag) { o.layers.enable(LAYER); list.push({ o, m: null, t: TAG }); return; }
       if (!o.isMesh) return;
+      if (o.material.userData && o.material.userData.sway && o.isInstancedMesh) { swayD = swayD || o.material.userData.sway(dep(THREE.FrontSide, 0x000000)); if (!o.customDepthMaterial) o.customDepthMaterial = shadeI; o.layers.enable(LAYER); list.push({ o, m: null, t: swayD }); return; }
       const m = o.material, I = D[o.isInstancedMesh ? 1 : 0], d = (x) => (!solid(x) || x.side === THREE.BackSide ? null : I[x.side === THREE.DoubleSide ? 1 : 0]);
       // (another car's fixed parts: the one mesh with all of them in stands in for them - batch.js)
       // (and the small bits of one that move are left out of it but for close to)
@@ -29704,17 +29748,17 @@ void main(){
       if (o.userData.shaded || o.layers.mask & 0x40000000) { o.layers.disable(LAYER); return; }
       if (o.userData.batch && o.userData.batch.shade) { if (m.side !== THREE.BackSide) { o.layers.enable(LAYER); list.push({ o, m: null, t: D[0][m.side === THREE.DoubleSide ? 1 : 0] }); } return; }
       if (o.isInstancedMesh && !o.customDepthMaterial) o.customDepthMaterial = shadeI;
-      const t = Array.isArray(m) ? (m.some(d) ? m.map((x) => d(x) || none) : null) : d(m);
+      const t = Array.isArray(m) ? (m.some(d) ? m.map((x) => d(x) || none) : null) : d(m) || (D === CARS && pane(m) && !(o.layers.mask & 0x40000000) ? PANE : null);
       if (t) { o.layers.enable(LAYER); list.push({ o, m: null, t }); } else o.layers.disable(LAYER);
-    }); };
+    };
 
     const size = new THREE.Vector2(), was = new THREE.Color();
     return {
-      on: true, strength: 1, targets: { rtD, rtA, rtB }, uniform: uAO, mark,
+      on: true, need: false, FAR, strength: 1, targets: { rtD, rtA, rtB }, uniform: uAO, mark,
       // draw the scene for this camera with it (into the canvas, or the target given)
       render(camera, to) {
         to = to || null;
-        if (!this.on || !camera.isPerspectiveCamera) { uAO.z = 0; renderer.setRenderTarget(to); renderer.render(scene, camera); renderer.setRenderTarget(null); return; }
+        if (!(this.on || this.need) || !camera.isPerspectiveCamera) { uAO.z = 0; renderer.setRenderTarget(to); renderer.render(scene, camera); renderer.setRenderTarget(null); return; }
         renderer.getDrawingBufferSize(size);
         const w = Math.max(2, size.x >> 1), h = Math.max(2, size.y >> 1);
         if (rtA.width !== w || rtA.height !== h) { rtD.setSize(w, h); rtA.setSize(w, h); rtB.setSize(w, h); }
@@ -29723,16 +29767,16 @@ void main(){
         uAO.z = 0;
         camera.layers.set(LAYER); camera.far = FAR; camera.updateProjectionMatrix(); scene.background = null; renderer.shadowMap.autoUpdate = false;
         for (const x of list) { x.m = x.o.material; x.o.material = x.t; }
-        renderer.setRenderTarget(rtD); renderer.render(scene, camera); lap('drawing, depth');
+        renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtD); renderer.render(scene, camera); lap('drawing, depth');
         scene.matrixWorldAutoUpdate = false;
         for (const x of list) x.o.material = x.m;
         const e = camera.projectionMatrix.elements;
         aoMat.uniforms.uP.value.set(w, h, 1 / e[0], 1 / e[5]); aoMat.uniforms.uNF.value.set(camera.near, FAR); aoMat.uniforms.uScale.value = h * 0.5 * e[5];
         camera.layers.mask = mask; camera.far = far; camera.updateProjectionMatrix(); scene.background = bg;
-        quad.material = aoMat; renderer.setRenderTarget(rtA); renderer.render(qs, qc);
-        quad.material = blMat; renderer.setRenderTarget(rtB); renderer.render(qs, qc);
+        if (this.on) { quad.material = aoMat; renderer.setRenderTarget(rtA); renderer.render(qs, qc);
+          quad.material = blMat; renderer.setRenderTarget(rtB); renderer.render(qs, qc); }
         renderer.setRenderTarget(to); renderer.shadowMap.autoUpdate = sh; renderer.setClearColor(was, ca);
-        uAO.set(w / size.x, h / size.y, this.strength, 0);
+        uAO.set(w / size.x, h / size.y, this.on ? this.strength : 0, 0);
         renderer.render(scene, camera); lap('drawing, scene');                 // (its matrices were worked out for the depth pass)
         renderer.setRenderTarget(null);
         scene.matrixWorldAutoUpdate = mu; uAO.z = 0;      // (the mirrors and anything else drawn go without)
@@ -29798,13 +29842,52 @@ void main(){ vec2 p = 1.0 / vec2(textureSize(tS, 0)), uv = gl_FragCoord.xy * 2.0
     const up = pass(`uniform sampler2D tS; uniform vec2 uS; void main(){ vec2 uv = gl_FragCoord.xy / uS, p = 1.0 / vec2(textureSize(tS, 0)); vec2 q = vec2(p.x, -p.y) * 0.5, h = p * 0.5;
   gl_FragColor = (texture2D(tS, uv + vec2(p.x, 0.0)) + texture2D(tS, uv - vec2(p.x, 0.0)) + texture2D(tS, uv + vec2(0.0, p.y)) + texture2D(tS, uv - vec2(0.0, p.y)) + 2.0 * (texture2D(tS, uv + h) + texture2D(tS, uv - h) + texture2D(tS, uv + q) + texture2D(tS, uv - q))) / 12.0; }`,
       { tS: { value: null }, uS: { value: new THREE.Vector2() } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
+    // The sun's rays: the bright sky round it, wherever nothing's in the way, smeared outwards from it - what's in front of it leaves dark
+    // streaks between. A few short passes, each reaching further than the last, are as good as one long one
+    const rt3 = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
+    const U = { tS: { value: rt.texture }, tD: { value: AO.targets.rtD.depthTexture }, uV: { value: new THREE.Vector4() }, uSun: { value: new THREE.Vector3() } };
+    const sky = pass(`uniform sampler2D tS; uniform highp sampler2D tD; uniform vec4 uV; uniform vec3 uSun; uniform vec2 uS; ${CODE}
+void main(){ vec2 uv = gl_FragCoord.xy / uS; vec3 c = min(dec(texture2D(tS, uv).rgb), vec3(3.0)); if (!(c.r + c.g + c.b < 1e4) || texture2D(tD, uv).r < 1.0) c = vec3(0.0);
+  float sd = dot(normalize(vec3((uv * 2.0 - 1.0) * uV.xy, -1.0)), uSun), l = dot(c, vec3(0.3, 0.6, 0.1)); gl_FragColor = vec4(c * smoothstep(0.3, 0.9, l) * (0.35 * smoothstep(0.86, 0.985, sd) + 0.65 * smoothstep(0.97, 0.9985, sd)), 1.0); }`, { tS: U.tS, tD: U.tD, uV: U.uV, uSun: U.uSun, uS: { value: new THREE.Vector2() } });
+    const smear = pass(`uniform sampler2D tS; uniform vec2 uS, uC; uniform float uL; uniform int uN;
+void main(){ vec2 uv = gl_FragCoord.xy / uS, d = (uC - uv) * uL / float(uN); vec3 s = vec3(0.0); float w = 0.0, k = 1.0;
+  for (int i = 0; i < 16; i++) { if (i >= uN) break; vec2 q = uv + d * float(i); if (q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0) s += texture2D(tS, q).rgb * k; w += k; k *= 0.95; } gl_FragColor = vec4(s / w, 1.0); }`, { tS: { value: null }, uS: { value: new THREE.Vector2() }, uC: { value: new THREE.Vector2() }, uL: { value: 1 }, uN: { value: 8 } });
     const last = pass(`uniform sampler2D tS, tB; uniform float uB; ${CODE} ${ACES}
-void main(){ vec3 c = texelFetch(tS, ivec2(gl_FragCoord.xy), 0).rgb; if (!(c.r + c.g + c.b < 1e4)) c = vec3(0.0);
+uniform highp sampler2D tD; uniform sampler2D tM, tR; uniform vec4 uV, uRay, uFl; uniform mat4 uWas; uniform float uMB, uAsp; varying float vSee;
+vec3 at(ivec2 p){ vec3 c = texelFetch(tS, p, 0).rgb; if (!(c.r + c.g + c.b < 1e4)) c = vec3(0.0); return dec(c); }
+// what a lens does with the sun in the picture: a bloom of spikes round it, and its ghosts - the iris, over and over - on the line through the middle
+float iris(vec2 p, float r, float soft){ float a = atan(p.y, p.x), k = cos(3.14159265 / 7.0) / cos(mod(a, 6.2831853 / 7.0) - 3.14159265 / 7.0); float d = length(p) / (r * mix(1.0, k, 0.8)); return smoothstep(1.0, 1.0 - soft, d) * (0.45 + 0.55 * smoothstep(0.3, 1.0, d)); }
+vec3 flare(vec2 uv){ vec2 a = vec2(uAsp, 1.0), p = (uv - 0.5) * a, s = (uFl.xy - 0.5) * a, q = p - s; float d = length(q), an = atan(q.y, q.x); vec3 c = vec3(0.0);
+  c += vec3(1.0, 0.86, 0.66) * (0.05 / (1.0 + 260.0 * d * d) + 0.5 * pow(abs(cos(an * 3.0 + 0.4)), 60.0) * exp(-9.0 * d) * 0.5 + 0.35 * exp(-abs(q.y) * 320.0 - abs(q.x) * 3.2));
+  if (uFl.w > 1.5) { c += vec3(0.5, 0.75, 0.35) * 0.05 * iris(p + s * 0.32, 0.035, 0.12) + vec3(0.9, 0.5, 0.25) * 0.045 * iris(p + s * 0.62, 0.075, 0.08) + vec3(0.3, 0.5, 0.9) * 0.04 * iris(p + s * 1.15, 0.05, 0.1); }
+  if (uFl.w > 2.5) { c += vec3(0.35, 0.8, 0.75) * 0.05 * iris(p - s * 0.45, 0.022, 0.2) + vec3(0.8, 0.35, 0.6) * 0.03 * iris(p + s * 1.55, 0.14, 0.06) + vec3(0.9, 0.8, 0.4) * 0.05 * iris(p + s * 0.85, 0.016, 0.3);
+    float r = length(p + s * 0.5); c += 0.028 * vec3(smoothstep(0.03, 0.0, abs(r - 0.47)), smoothstep(0.03, 0.0, abs(r - 0.455)), smoothstep(0.03, 0.0, abs(r - 0.44))); }
+  return c; }
+void main(){ vec2 sz = vec2(textureSize(tS, 0)), uv = gl_FragCoord.xy / sz; vec3 c = at(ivec2(gl_FragCoord.xy));
+  // (how far what's here has moved across the picture since the last frame, from how far off it is: that way, the colors along it. Vehicles stay sharp)
+  // (the pictures of the depths and the vehicles are half the size: what's nearest of a few round about, or its edges come out in dots)
+  if (uMB > 0.0) { vec2 h = 2.0 / sz; float car = texture2D(tM, uv).r, d = texture2D(tD, uv).r;
+    for (int i = 0; i < 4; i++) { vec2 u = uv + h * vec2(i < 2 ? -1.0 : 1.0, (i & 1) == 0 ? -1.0 : 1.0); d = min(d, texture2D(tD, u).r); car = max(car, texture2D(tM, u).r); }
+    if (car < 0.5) { float z = d >= 1.0 ? 2000.0 : uV.z * uV.w / (uV.w - d * (uV.w - uV.z)); vec4 q = uWas * vec4((uv * 2.0 - 1.0) * uV.xy * z, -z, 1.0);
+    vec2 v = q.w > 0.05 ? (uv - (q.xy / q.w * 0.5 + 0.5)) * uMB : vec2(0.0); float l = length(v * sz), most = 0.03 * sz.x; if (l > most) { v *= most / l; l = most; }
+    if (l > 1.0) { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), w = 0.0; vec3 s = vec3(0.0); int n = l < 7.0 ? 5 : 9;
+      // (added up as squares, near enough to light, and turned into it once at the end: a fraction of the work)
+      for (int i = 0; i < 9; i++) { if (i >= n) break; vec2 u = uv + v * ((float(i) + j) / float(n) - 0.5); if (u.x < 0.0 || u.y < 0.0 || u.x >= 1.0 || u.y >= 1.0 || texture2D(tM, u).r > 0.5) continue; vec3 t = texelFetch(tS, ivec2(u * sz), 0).rgb; if (t.r + t.g + t.b < 1e3) { t = min(t, vec3(3.0)); s += t * t; w += 1.0; } } if (w > 0.5) c = dec(sqrt(s / w)); } } }
   #ifdef HDR
-    c = dec(c); if (uB > 0.0) c += texture2D(tB, gl_FragCoord.xy / vec2(textureSize(tS, 0))).rgb * uB; c = enc(aces(c));
+    if (uRay.w > 0.0) c += texture2D(tR, uv).rgb * uRay.w * uRay.rgb;
+    if (uFl.z > 0.0 && vSee > 0.002) c += flare(uv) * uRay.rgb * uFl.z * vSee;
+    if (uB > 0.0) c += texture2D(tB, gl_FragCoord.xy / vec2(textureSize(tS, 0))).rgb * uB; c = enc(aces(c));
     c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;      // (no bands in a night sky)
   #endif
-  gl_FragColor = vec4(c, 1.0); }`, { tS: { value: rt.texture }, tB: { value: lev[0].texture }, uB: { value: 0 } }, { defines: HDR ? { HDR: '' } : {} });
+  #ifndef HDR
+    c = enc(c);
+  #endif
+  gl_FragColor = vec4(c, 1.0); }`, { tS: { value: rt.texture }, tB: { value: lev[0].texture }, uB: { value: 0 }, tD: U.tD, tM: { value: AO.targets.rtD.texture }, tR: { value: null }, tK: { value: rt3[0].texture }, uV: U.uV, uRay: { value: new THREE.Vector4(1, 1, 1, 0) }, uFl: { value: new THREE.Vector4() }, uWas: { value: new THREE.Matrix4() }, uMB: { value: 0 }, uAsp: { value: 1 } }, { defines: HDR ? { HDR: '' } : {},
+      // (how much of the sun can be seen, once for the whole picture: a few looks at the sky round it)
+      vertexShader: `uniform sampler2D tK; uniform vec4 uFl; uniform float uAsp; varying float vSee;
+void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); vSee = 0.0; if (uFl.z > 0.0) { for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 u = uFl.xy + vec2(float(x) / uAsp, float(y)) * 0.007; if (u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0) vSee += smoothstep(0.3, 1.2, textureLod(tK, u, 0.0).g) / 9.0; } } }` });
+    const RAYS = { low: { cut: 2, n: 8, L: 2, k: 0.4, fl: 1, f: 0.6 }, medium: { cut: 2, n: 12, L: 2, k: 0.7, fl: 2, f: 1 }, high: { cut: 1, n: 12, L: 3, k: 1.05, fl: 3, f: 1.4 } };
+    const was = { on: false, vp: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion() }, _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
     const quad = new THREE.Mesh(new THREE.BufferGeometry(), null), qs = new THREE.Scene(), qc = new THREE.Camera();
     quad.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); quad.frustumCulled = false; qs.add(quad);
     const draw = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(qs, qc); };
@@ -29831,13 +29914,28 @@ void main(){ vec3 c = texelFetch(tS, ivec2(gl_FragCoord.xy), 0).rgb; if (!(c.r +
     const compile = (camera) => { if (HDR) mark(); return renderer.compileAsync(scene, camera); };
     return {
       mirror, compile,
-      on: true, strength: 0.42, HDR, targets: { rt, lev },
-      render(camera) {
+      on: true, strength: 0.42, HDR, targets: { rt, lev, rays: rt3 }, blur: false, rays: 'off', sun: null, sunCol: new THREE.Color(1, 1, 1), shutter: 0.013,
+      // dt: how long since the last picture, s (none: one drawn for some other reason, that nothing's blurred in)
+      render(camera, dt) {
         renderer.getDrawingBufferSize(size); const w = size.x, h = size.y;
         if (rt.width !== w || rt.height !== h) { rt.setSize(w, h); lev.forEach((t, i) => t.setSize(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1)))); }
         if (HDR && n++ % 20 === 0) mark();
-        AO.render(camera, rt);
+        const R = HDR && this.sun ? RAYS[this.rays] : null, blur = this.blur && dt > 0; AO.need = !!R || this.blur; AO.render(camera, rt);
+        const e = camera.projectionMatrix.elements, L = last.uniforms; U.uV.value.set(1 / e[0], 1 / e[5], camera.near, AO.FAR); L.uAsp.value = w / h; L.uMB.value = 0; L.uRay.value.w = 0; L.uFl.value.z = 0;
+        // (from one frame to the next; a cut to another camera isn't a movement)
+        camera.matrixWorld.decompose(_p, _q, _s);
+        if (blur && was.on && _p.distanceTo(was.p) < 7 && Math.abs(_q.dot(was.q)) > 0.992) { L.uWas.value.multiplyMatrices(was.vp, camera.matrixWorld); L.uMB.value = Math.min(2.2, this.shutter / dt); }
+        if (this.blur && dt > 0) { was.on = true; was.p.copy(_p); was.q.copy(_q); was.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); } else if (!this.blur) was.on = false;
         const sh = renderer.shadowMap.autoUpdate, ac = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false;
+        if (R) {
+          _v.copy(this.sun).transformDirection(camera.matrixWorldInverse); const x = _v.x * e[0] / -_v.z, y = _v.y * e[5] / -_v.z, out = Math.max(Math.abs(x), Math.abs(y)), k = _v.z < -0.05 ? 1 - THREE.MathUtils.smoothstep(out, 1.05, 1.9) : 0;
+          if (k > 0) {
+            const rw = Math.max(2, w >> (R.cut + 0)), rh = Math.max(2, h >> (R.cut + 0)); if (rt3[0].width !== rw || rt3[0].height !== rh) rt3.forEach((t) => t.setSize(rw, rh));
+            U.uSun.value.copy(_v); sky.uniforms.uS.value.set(rw, rh); draw(sky, rt3[0]); const S = smear.uniforms; S.uS.value.set(rw, rh); S.uC.value.set(x * 0.5 + 0.5, y * 0.5 + 0.5); S.uN.value = R.n;
+            let a = 0; for (let i = 0; i < R.L; i++) { const to = i & 1 ? 2 : 1; S.tS.value = rt3[a].texture; S.uL.value = 0.92 / Math.pow(R.n, R.L - 1 - i); draw(smear, rt3[to]); a = to; }
+            L.tR.value = rt3[a].texture; L.uRay.value.set(this.sunCol.r, this.sunCol.g, this.sunCol.b, R.k * k); L.uFl.value.set(x * 0.5 + 0.5, y * 0.5 + 0.5, R.f * (1 - THREE.MathUtils.smoothstep(out, 0.95, 1.08)), R.fl);
+          }
+        }
         const bloom = HDR && this.on; last.uniforms.uB.value = bloom ? this.strength : 0;
         if (bloom) {
           draw(first, lev[0]);
@@ -29852,6 +29950,73 @@ void main(){ vec3 c = texelFetch(tS, ivec2(gl_FragCoord.xy), 0).rgb; if (!(c.r +
   const DISP = 'vec3 hcDisp(vec3 c){ c = clamp(c, 0.0, 1.0); vec3 d = c * c; d *= d; d *= d; return c * 0.93 + 0.95 * d * d; }';
   root.HCPost = { create, DISP };
 })(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>/* src/dirt.js */
+/* Hellcat Drive - dirty cars. What the wheels throw up sticks: mud and dust from the sills and the wheels up, most on the tail, in
+   patches first and then all over, the color of whatever ground it came off. Each vehicle has its own (model.dirt), laid over all its
+   materials but the seats' and the lights that glow: under the dirt nothing shines. Water washes it off, a new race starts clean. */
+(function (root) {
+  'use strict';
+  const on = { value: 1 }, NOT = /leather|seat|vinyl|jacket|fabric|cloth|alcantara|carpet|belt|harness|dash|gauge|screen|mirror|skin|hair|^[a-z]+In$|headliner|steerw|flame|smoke/i, CLEAR = /glass|lens|lamp|^head|visor|led|drl/i;
+  const PARS = `uniform vec4 uDirt; uniform float uDirtOn, uDirtK; varying vec3 vDtP; varying vec3 vDtR;
+float dtH(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(dtH(i), dtH(i + vec3(1, 0, 0)), f.x), mix(dtH(i + vec3(0, 1, 0)), dtH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(dtH(i + vec3(0, 0, 1)), dtH(i + vec3(1, 0, 1)), f.x), mix(dtH(i + vec3(0, 1, 1)), dtH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+`;
+  function lay(THREE, m, D, k) {
+    m.userData.dirt = D; const was = m.onBeforeCompile, P = THREE.Material.prototype, own = was !== P.onBeforeCompile, key = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null, K = { value: k };
+    m.onBeforeCompile = function (s, r) {
+      if (own) was.call(this, s, r);
+      s.uniforms.uDirt = D.u; s.uniforms.uDirtM = D.m; s.uniforms.uDirtB = D.b; s.uniforms.uDirtOn = on; s.uniforms.uDirtK = K;
+      // (vDtP: where on the part, for the pattern: it goes round with a wheel. vDtR: how high up the vehicle, 0 to 1, and which way it faces, up and back)
+      s.vertexShader = 'uniform mat4 uDirtM; uniform vec2 uDirtB; varying vec3 vDtP; varying vec3 vDtR;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  { mat4 dm = uDirtM * modelMatrix; vec3 dn = objectNormal;
+  #ifdef USE_INSTANCING
+    dm = dm * instanceMatrix;
+  #endif
+    vDtP = transformed * length(dm[0].xyz) + dm[3].xyz * 0.37; dn = normalize(mat3(dm) * dn); vDtR = vec3(((dm * vec4(transformed, 1.0)).y - uDirtB.x) / uDirtB.y, dn.y, dn.z); }`);
+      s.fragmentShader = PARS + s.fragmentShader.replace('#include <lights_physical_fragment>', `float dtA = 0.0;
+  if (uDirt.w * uDirtOn > 0.002) {
+    float n = dtN(vDtP * 3.3) * 0.5 + dtN(vDtP * 11.0 + 7.0) * 0.3 + dtN(vDtP * 37.0) * 0.2, low = 1.0 - smoothstep(0.12, 0.95, vDtR.x);
+    float a = uDirt.w * uDirtK * (0.4 + 0.75 * low + 0.24 * max(vDtR.z, 0.0) + 0.1 * max(vDtR.y, 0.0));
+    dtA = max(smoothstep(0.0, 0.36, a - 0.13 - 0.95 * (n - 0.12)), 0.42 * smoothstep(0.05, 1.1, a) * (0.7 + 0.6 * n)) * 0.95;
+    diffuseColor.rgb = mix(diffuseColor.rgb, uDirt.rgb * (0.62 + 0.76 * n), dtA); roughnessFactor = mix(roughnessFactor, 0.97, dtA); metalnessFactor *= 1.0 - dtA;
+    #ifndef OPAQUE
+      diffuseColor.a = max(diffuseColor.a, dtA);
+    #endif
+  }
+  #include <lights_physical_fragment>
+  #ifdef USE_CLEARCOAT
+    material.clearcoat *= 1.0 - dtA;
+  #endif`);
+    };
+    const id = (own && !key ? was.toString() : ''); m.customProgramCacheKey = function () { return (key ? key.call(this) : id) + '|dirt'; }; m.needsUpdate = true; return m;
+  }
+  // s: the vehicle's spec. Again later is fine: only what's new gets it
+  function dress(THREE, model, s) {
+    const D = model.dirt || (model.dirt = { u: { value: new THREE.Vector4(0.27, 0.19, 0.11, 0) }, m: { value: new THREE.Matrix4() }, b: { value: new THREE.Vector2(-(s.cgHeight || 0.5) - (s.cgDrop || 0), Math.max(0.3, (s.cgHeight || 0.5) + (s.bodyTop || 0.8))) } }), names = new Map(), M = model.materials || {};
+    for (const n in M) if (M[n] && M[n].isMaterial) names.set(M[n], n);
+    model.root.traverse((o) => { if (!o.isMesh || (o.userData.batch && o.userData.batch.shade)) return; for (const m of [].concat(o.material)) {
+      if (!m || !m.isMeshStandardMaterial || m.userData.dirt || m.userData.hcLite) continue; const n = names.get(m) || m.name || '';
+      if (NOT.test(n) || (m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0) || m.blending !== THREE.NormalBlending) continue;
+      lay(THREE, m, D, CLEAR.test(n) || m.transparent ? 0.5 : 1);
+    } });
+    return model;
+  }
+  // how fast it gets dirty, a second at 20 m/s: gravel, grass, dirt, mud, sand; and the color of it
+  const RATE = { 1: 0.006, 2: 0.005, 3: 0.016, 4: 0.12, 6: 0.009 }, COL = { 1: [0.36, 0.33, 0.28], 2: [0.2, 0.17, 0.08], 3: [0.3, 0.2, 0.11], 4: [0.12, 0.075, 0.04], 6: [0.56, 0.43, 0.26] };
+  // dt s on that ground at v m/s. wet: in water; mud: the wet ground is mud
+  function drive(D, dt, surf, v, wet, mud) {
+    const c = D.u.value; if (wet) { c.w = Math.max(0, c.w - 0.5 * dt); return; }
+    if (surf === 4 && !mud) surf = 3; const r = (RATE[surf] || 0) * Math.min(2, v / 20);
+    if (r) { const add = (1 - c.w) * (1 - Math.exp(-r * dt)), q = c.w < 0.02 ? 1 : Math.min(1, (add + 0.25 * r * dt) / Math.max(0.05, c.w)), k = COL[surf]; c.x += (k[0] - c.x) * q; c.y += (k[1] - c.y) * q; c.z += (k[2] - c.z) * q; c.w += add; }
+    else if (c.w > 0.4) c.w -= 0.0025 * Math.min(2, v / 20) * dt;             // (on the road the loose of it blows off again, never all)
+  }
+  const clean = (D) => { D.u.value.w = 0; };
+  const follow = (model) => { const D = model.dirt; if (D && D.u.value.w > 0.002) D.m.value.copy(model.root.matrixWorld).invert(); };
+  root.HCDirt = { dress, lay, drive, clean, follow, set: (v) => { on.value = v ? 1 : 0; } };
+})(typeof module !== 'undefined' && module.exports ? module.exports : (typeof self !== 'undefined' ? self : this));
 
 </script>
 <script>/* src/fx.js */
@@ -30078,7 +30243,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         const size = this.s0[i] + this.gr[i] * Math.pow(this.age[i], 0.65);
         // (soot is thick right out of the pipe: it fades in at once)
         szA[i] = size; alA[i] = this.a0[i] * Math.min(1, this.age[i] * (this.shade[i] < 0 ? 30 : 12)) * Math.pow(1 - this.age[i] / this.life[i], 1.25)
-          * (this.shade[i] === 0 ? 1 / (1 + 0.7 * Math.max(0, size / this.s0[i] - 1)) : 1);     // (tyre smoke: the same smoke in a bigger puff is thinner - dense at the tyre, see-through a few metres on)
+          * (this.shade[i] >= 0 ? 1 / (1 + (this.shade[i] === 0 ? 0.7 : 0.45) * Math.max(0, size / this.s0[i] - 1)) : 1);     // (tyre smoke, and dust not quite as much: the same smoke in a bigger puff is thinner - dense at the tyre, see-through a few metres on)
         phA[i] = -1;
         const d = e ? -(e[2] * x + e[6] * y + e[10] * z + e[14]) : -1e9;
         dA[i] = d; dr[i] = d > -0.5 * size || inCab ? 1 : 0;      // (what's behind the camera isn't drawn - but from a cab it's in the mirrors)
@@ -30350,7 +30515,47 @@ void main(){ float r = length(vP), age = vQ.x;
     }
   }
 
-  root.HCFx = { Particles, Skids, Flames };
+  // Sparks: metal on metal, or on the road. Hot bits thrown off the way it was going, that fall, bounce once or twice and burn out;
+  // one draw for all there are, everybody's. ground(x, z): how high the ground is there
+  class Sparks {
+    constructor(THREE, scene, max) {
+      const MAX = this.max = max || 700, base = new THREE.PlaneGeometry(1, 1), g = this.geo = new THREE.InstancedBufferGeometry(); this.n = 0; this.S = new Float32Array(MAX * 12);      // x y z  vx vy vz  age life  size bright ground kind
+      g.index = base.index; g.attributes.position = base.attributes.position;
+      const at = (name, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
+      this.iP = at('iP', 4); this.iQ = at('iQ', 4); this.iV = at('iV', 3); g.instanceCount = 0;
+      this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: FLAME_V, fragmentShader: FLAME_F, transparent: true, depthWrite: false,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
+      this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.visible = false; scene.add(this.mesh);
+    }
+    _add(x, y, z, vx, vy, vz, life, size, bright, gy, kind) {
+      if (this.n >= this.max) return; const k = this.n++ * 12, S = this.S;
+      S[k] = x; S[k + 1] = y; S[k + 2] = z; S[k + 3] = vx; S[k + 4] = vy; S[k + 5] = vz; S[k + 6] = 0; S[k + 7] = life; S[k + 8] = size; S[k + 9] = bright; S[k + 10] = gy; S[k + 11] = kind;
+    }
+    // n of them at (x, y, z), carried along at (vx, vz) and thrown about at up to v m/s; gy: the ground there; flash: how big a one
+    burst(x, y, z, vx, vz, v, n, gy, flash) {
+      for (let i = 0; i < n; i++) {
+        const r = Math.random, a = r() * 6.283, s = v * (0.25 + 0.75 * r()), c = 0.35 + 0.6 * r();
+        this._add(x + (r() - 0.5) * 0.15, y + (r() - 0.5) * 0.1, z + (r() - 0.5) * 0.15, vx * c + Math.cos(a) * s * 0.55, s * (0.15 + 0.6 * r()), vz * c + Math.sin(a) * s * 0.55, 0.18 + 0.6 * r() * r() + 0.12 * r(), 0.016 + 0.014 * r(), 1.6 + 1.8 * r(), gy, 1);
+      }
+      if (flash > 0.05) this._add(x, y, z, vx * 0.6, 0, vz * 0.6, 0.09, 0.5 + 0.7 * flash, 0.5 + 0.5 * flash, gy, 2);
+    }
+    update(dt, cam) {
+      if (!this.n) { this.mesh.visible = false; return; }
+      const S = this.S, P = this.iP.array, Q = this.iQ.array, V = this.iV.array, drag = Math.exp(-1.1 * dt);
+      for (let i = 0; i < this.n; i++) {
+        const k = i * 12; if ((S[k + 6] += dt) >= S[k + 7]) { const j = --this.n; if (j !== i) S.copyWithin(k, j * 12, j * 12 + 12); i--; continue; }
+        const sp = S[k + 11] === 1; if (sp) { S[k + 3] *= drag; S[k + 5] *= drag; S[k + 4] = S[k + 4] * drag - 9.81 * dt; }
+        for (let q = 0; q < 3; q++) S[k + q] += S[k + 3 + q] * dt;
+        if (sp && S[k + 1] < S[k + 10] + 0.02) { S[k + 1] = S[k + 10] + 0.02; S[k + 4] = Math.abs(S[k + 4]) * (0.25 + 0.3 * Math.random()); S[k + 3] *= 0.7; S[k + 5] *= 0.7; }
+        // (never thinner than a pixel or so, or far off they'd only twinkle)
+        const d = Math.hypot(S[k] - cam.x, S[k + 1] - cam.y, S[k + 2] - cam.z), size = sp ? Math.max(S[k + 8], d * 0.0011) : S[k + 8], l = Math.hypot(S[k + 3], S[k + 4], S[k + 5]), st = sp && l > 1e-3 ? Math.min(24, 0.02 * l / size) / l : 0, a = S[k + 6] / S[k + 7];
+        P[i * 4] = S[k]; P[i * 4 + 1] = S[k + 1]; P[i * 4 + 2] = S[k + 2]; P[i * 4 + 3] = size; Q[i * 4] = a; Q[i * 4 + 1] = 0; Q[i * 4 + 2] = S[k + 9] * (sp ? 1 : 1 - a); Q[i * 4 + 3] = S[k + 11]; V[i * 3] = S[k + 3] * st; V[i * 3 + 1] = S[k + 4] * st; V[i * 3 + 2] = S[k + 5] * st;
+      }
+      this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; this.iP.needsUpdate = this.iQ.needsUpdate = this.iV.needsUpdate = true;
+    }
+  }
+
+  root.HCFx = { Particles, Skids, Flames, Sparks };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -30684,7 +30889,7 @@ void main(){ float r = length(vP), age = vQ.x;
     car: 'hellcat', fuel: 'e85', tree: 'pro', rollout: true, pullerEng: 'hemi4', dragClass: 'tf', kartClass: 'tag', mowerClass: 'bp',
     miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
     trans: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
-    viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
+    viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, dirt: true, motionBlur: true, rays: 'medium', resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
     map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, autoSpec: false, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
   const BIKES = ['bike', 'superbike', 'dragbike'];
@@ -30738,6 +30943,9 @@ void main(){ float r = length(vP), age = vQ.x;
   const NMAP = NMAPS.get(THREE);
   const world = WR.create(THREE, scene, W, { viewDist: S.viewDist, treeDensity: S.treeDensity, shadows: S.shadows, soft: S.softShadows, sss: S.sss, relief: S.relief });
   world.setTime(S.time, renderer);
+  // (sun rays and motion blur: post.js. At night there's only the moon)
+  const DIRT = window.HCDirt; DIRT.set(S.dirt !== false);
+  const sunFx = () => { POST.sun = world.sunDir; POST.sunCol.copy(world.sun.color); POST.rays = world.preset === 'night' ? 'off' : S.rays || 'medium'; POST.blur = S.motionBlur !== false; }; sunFx();
 
   // ------------------------------------------------------------------ vehicle
   // "More cars" (the tractor, and whatever joins it) build their entry from their options, e.g. the engine package
@@ -31443,7 +31651,7 @@ void main(){ float r = length(vP), age = vQ.x;
   const smallParts = (m) => { m.root.updateMatrixWorld(true); m.root.traverse((o) => { if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.035) o.castShadow = false; }); };
   // (nobody on them: whoever a model has sitting in it or on it - marked, userData.person - comes out, whosever car it is)
   const nobody = (m) => { const L = []; m.root.traverse((o) => { if (o.userData.person) L.push(o); }); for (const o of L) if (o.parent) o.parent.remove(o); return m; };
-  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(nobody(buildModelOf(id, def, s, paint))))); smallParts(m); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: BIKES.includes(id) }) : m; };   // (its leather, rubber, castings ... given their normal maps)
+  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(nobody(buildModelOf(id, def, s, paint))))); smallParts(m); m.root.userData.vehicle = true; const q = VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: BIKES.includes(id) }) || m : m; return DIRT.dress(THREE, q, s); };   // (its leather, rubber, castings ... given their normal maps)
   function buildModelOf(id, def, s, paint) {
     const o = { variant: id === 'dragpak' ? 'dragpak' : id === 'demon' ? 'demon' : 'hellcat', paint, cgHeight: s.cgHeight, zOff: (s.cgToRear - s.cgToFront) / 2, cgToFront: s.cgToFront, cgToRear: s.cgToRear, trackF: s.trackF, trackR: s.trackR };
     if (id === 'tank') return TANKM.build(THREE, Object.assign(o, { wheelRadius: s.wheelRadius }));
@@ -31490,7 +31698,7 @@ void main(){ float r = length(vP), age = vQ.x;
   car.setTires(tireF(), tireR()); car.setTransmission(veh.transType);
   if (car.setTurbo) { car.setTurbo(tune.turboSize || 1); onTune = () => { ownDrop(); car.setTurbo(tune.turboSize || 1); }; }
 
-  const smoke = new FX.Particles(THREE, scene, 2800);
+  const smoke = new FX.Particles(THREE, scene, 2800), sparks = new FX.Sparks(THREE, scene, 700);
   smoke.setCamera(camera);
   const skids = new FX.Skids(THREE, scene, 9000);
   const SOIL = [null, [0.3, 0.27, 0.22], [0.2, 0.19, 0.09], [0.27, 0.19, 0.11], null, null, [0.44, 0.32, 0.18]];   // rut colors: gravel, grass (torn turf), dirt, sand
@@ -32109,6 +32317,12 @@ void main(){ float r = length(vP), age = vQ.x;
         seg([[true, 'On'], [false, 'Off']], S.sss !== false, (v) => { S.sss = v; world.setQuality({ sss: v }); })));
       add(row('Bloom', 'Headlights, brake lights, flames and the sun glow. Off = faster',
         seg([[true, 'On'], [false, 'Off']], S.bloom !== false, (v) => { S.bloom = v; POST.on = v; })));
+      add(row('Motion blur', 'The road and scenery streak past at speed; the vehicles stay sharp. Off = faster',
+        seg([[true, 'On'], [false, 'Off']], S.motionBlur !== false, (v) => { S.motionBlur = v; sunFx(); })));
+      add(row('Sun rays & lens flare', 'Light streaming past the trees when the sun\'s in the picture, best at sunset. High: longer, finer rays and more flare. Off = faster',
+        seg([['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], S.rays || 'medium', (v) => { S.rays = v; sunFx(); })));
+      add(row('Dirty vehicles', 'Mud and dust build up as you drive off the road, on everybody. Water washes it off; a new race starts clean',
+        seg([[true, 'On'], [false, 'Off']], S.dirt !== false, (v) => { S.dirt = v; DIRT.set(v); })));
       add(row('Ambient occlusion', 'Soft shade where things crowd out the light from around them: under the car, in the wheel arches and seams, at the foot of a tree. Off = faster',
         seg([[true, 'On'], [false, 'Off']], S.ao !== false, (v) => { S.ao = v; AO.on = v; })));
       add(row('Surface detail', 'Bumps and grain in the ground, trees and rocks, and in the vehicles\' leather, rubber, plastic and metal. Off = faster',
@@ -32430,8 +32644,8 @@ void main(){ float r = length(vP), age = vQ.x;
         const amt = clamp((slip - 1.0) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((speed - 6) / 50, 0, 0.6), 0, 1);
         // a tyre spinning hard in loose ground throws a rooster tail of it, darker for dirt
         const roost = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5);
-        rate = amt * 45 + roost * 140; alpha = 0.08 + 0.2 * amt + 0.16 * roost; shade = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1;
-        size = 0.45 + 0.4 * roost; grow = 1.2 + 1.6 * roost; life = 1.6 + amt + roost; up = roost * 3;
+        rate = amt * 32 + roost * 85; alpha = 0.07 + 0.18 * amt + 0.13 * roost;          // (thin enough to see the cars through it) shade = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1;
+        size = 0.45 + 0.4 * roost; grow = 1.2 + 1.4 * roost; life = 1.3 + 0.8 * amt + 0.6 * roost; up = roost * 3;
         // loose ground: a spinning or sliding tyre digs a soil-colored rut
         const rut = past * clamp((slip - 2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1) * 0.6;
         skids.add(i, w.cpx, w.cpz, fx, fz, w.tire.width * 1.1, rut, groundH, SOIL[w.surface]);
@@ -32785,6 +32999,30 @@ void main(){ float r = length(vP), age = vQ.x;
       const u = 2.5 * z; smoke.emit(_sv.x, _sv.y, _sv.z, veh.vx * 0.55 + _sd.x * u, veh.vy + _sd.y * u + 0.3, veh.vz * 0.55 + _sd.z * u, 0.2 * z, 0.9 * z, 0.35 + 0.3 * Math.random(), Math.min(0.3, 0.14 * v), 0.001);
     }
   }
+  // Sparks off a vehicle (v: its physics) that's hit something or is scraping along on it: a wall, another car, or the road - on tarmac and
+  // concrete, not on grass or dirt
+  const _sg = {};
+  function sparksOf(v, dt) {
+    const B = v.scrapeB, K = v.scrapeG, near = Math.hypot(v.px - camera.position.x, v.pz - camera.position.z) < 260, small = Math.sqrt(Math.min(1, v.spec.mass / 250));
+    if (near && B.v > 2.5) {
+      const hit = B.dv > 0.35 ? Math.min(46, 8 + 12 * B.dv) : 0, n = hit + (B.s > 2.5 ? Math.min(26, B.s * 1.5) * Math.min(1, 60 * dt) : 0), gy = groundH(B.x, B.z), y = Math.max(gy + 0.12, v.py - 0.3 * v.spec.cgHeight + (Math.random() - 0.3) * 0.5 * Math.min(1.2, v.spec.cgHeight)), k = Math.random() < n % 1 ? 1 : 0;
+      sparks.burst(B.x, y, B.z, v.vx, v.vz, (2.5 + Math.min(7, 0.35 * B.v + B.dv)) * small, (n | 0) + k, gy, hit ? Math.min(1, B.dv / 5) : 0);
+    }
+    if (near && K.v > 4) {
+      W.ground(K.x, K.z, _sg); if (_sg.surface === 0 || _sg.surface === 5) { const n = Math.min(24, K.v * 0.9) * Math.min(1, 60 * dt); sparks.burst(K.x, K.y + 0.03, K.z, v.vx, v.vz, (1.5 + Math.min(5, K.v * 0.16)) * small, (n | 0) + (Math.random() < n % 1 ? 1 : 0), K.y, 0); }
+    }
+    B.v = B.dv = B.s = K.v = 0;
+  }
+  // each vehicle dirtier by the ground under it, a couple of times a second (yours; the others in turn)
+  let dirtT = 0;
+  function dirtTick(dt) {
+    dirtT += dt; const L = [...ONLINE.ghosts.values()].filter((g) => g.model.dirt && g.st), go = dirtT > 0.4, T = dirtT; if (go) dirtT = 0;
+    const one = (m, x, y, z, v, s) => { if (go) { W.ground(x, z, _sg); if (y - s.cgHeight - _sg.h < 0.8) DIRT.drive(m.dirt, T, _sg.surface, v, W.hasWater && _sg.h < W.C.WATER_LEVEL - 0.15 && y - s.cgHeight < W.C.WATER_LEVEL, OFFMODE || !W.hasWater); } };
+    if (car.dirt) one(car, veh.px, veh.py, veh.pz, Math.hypot(veh.vx, veh.vz), sp); for (const g of L) { const p = g.model.root.position; one(g.model, p.x, p.y, p.z, g.st.spd, g.gv.spec); }
+  }
+  // (just before it's drawn: where each vehicle is, for the dirt on it)
+  const dirtPlace = () => { if (car.dirt) DIRT.follow(car); for (const g of ONLINE.ghosts.values()) if (g.model.dirt && g.model.root.visible) { g.model.root.updateMatrixWorld(); DIRT.follow(g.model); } };
+  const dirtOff = () => { if (car.dirt) DIRT.clean(car.dirt); for (const g of ONLINE.ghosts.values()) if (g.model.dirt) DIRT.clean(g.model.dirt); };
   function processEvents() {
     const ev = veh.events, L = G.lastEv;
     if (ev.shift !== L.shift) { L.shift = ev.shift; audio.event('shift'); input.rumble(0.35, 0.2, 90); }
@@ -33323,7 +33561,7 @@ void main(){ float r = length(vP), age = vQ.x;
     x.fillStyle = '#e8313a'; x.fillRect(128 - w / 2, 52, w, 4);
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, 128, 33);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); spr.userData.nameTag = true;
     spr.scale.set(2.6, 0.65, 1); spr.renderOrder = 20; spr.visible = false; scene.add(spr);
     g.tag = spr;
   }
@@ -33376,7 +33614,7 @@ void main(){ float r = length(vP), age = vQ.x;
   // ---- drawing the others cheaply: their fixed parts merged (batch.js), found out by working everything that can move
   function ghostBatch(g) {
     if (g.bat) { g.bat.undo(); g.bat = null; }
-    const m = g.model, vis = m.root.visible, ex = exercise(m);
+    const m = g.model, vis = m.root.visible, ex = exercise(m); DIRT.dress(THREE, m, g.gv.spec);
     m.root.visible = true;
     try { g.bat = HCBatch.make(THREE, m, ex); } catch (e) { console.warn('batching', e); g.bat = null; }
     m.root.visible = vis;
@@ -34275,7 +34513,7 @@ void main(){ float r = length(vP), age = vQ.x;
       if (!w.contact) return;
       if (v.spec.hover) { if (w.surface !== 0 && w.surface !== 5) { const a = clamp(spd / 30, 0, 1); m[0] = 26 * a; m[1] = 0.06 + 0.12 * a; m[2] = 0.5 + 0.4 * a; m[3] = w.surface === 3 ? 1.25 : 1; m[4] = 1.6 + a; m[5] = 1.2 + a; m[6] = 0.6; } }
       else if (w.surface === 0 || w.surface === 5) { const a = clamp((slip - 3.2) / 11, 0, 1) * clamp((w.temp - 40) / 55, 0.25, 1) * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1); m[0] = a * 150; m[1] = 0.28 + 0.4 * a; m[2] = 0.4; m[3] = 0; m[4] = 1.5 + 2.1 * a; m[5] = 2.8 + 3.2 * a; m[6] = 0; }
-      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 45 + q * 140; m[1] = 0.08 + 0.2 * a + 0.16 * q; m[2] = 0.45 + 0.4 * q; m[3] = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.6 * q; m[5] = 1.6 + a + q; m[6] = q * 3; }
+      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 32 + q * 85; m[1] = 0.07 + 0.18 * a + 0.13 * q; m[2] = 0.45 + 0.4 * q; m[3] = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.4 * q; m[5] = 1.3 + 0.8 * a + 0.6 * q; m[6] = q * 3; }
       if (big) { m[0] *= 1.5; m[2] *= 2.1; m[4] *= 1.4; m[6] *= 1.5; }
       if (v.spec.wheelRadius < 0.1) { m[0] *= 1; m[2] *= 0.21; m[4] *= 0.35; m[6] *= 0.35; }
     });
@@ -34660,7 +34898,7 @@ void main(){ float r = length(vP), age = vQ.x;
   function offRestart() {
     if (inRoom()) { if (ONLINE.net.isHost) ONLINE.net.startRace(); else hud.toast('The host starts the races', 2); return; }
     if (CPU.auto && CPU.auto.you) autoOff();          // (you'd been knocked out and stayed to watch: back in your car)
-    offReset(); putCar(gridSpot(0));
+    offReset(); putCar(gridSpot(0)); dirtOff();
     RACE.i = -1; RACE.prevS = null; RACE.hold = null; RACE.go = 0; RACE.resetT = -1e9;
     G.paused = G.menu || !G.started;
     cpuPlace();
@@ -35072,7 +35310,7 @@ void main(){ float r = length(vP), age = vQ.x;
       }
     }
     sect('Time of day');
-    add(row('Light', 'Changes right away' + (inRoom() ? ', for you only' : ''), seg([['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']], S.time, (v) => { S.time = v; world.setTime(v, renderer); })));
+    add(row('Light', 'Changes right away' + (inRoom() ? ', for you only' : ''), seg([['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']], S.time, (v) => { S.time = v; world.setTime(v, renderer); sunFx(); })));
     if (inRoom()) {
       sect('Drivers');
       const pts = (p) => (OFFMODE ? (p < 0 ? 'finished ' + lapFmt(-p / 100) : 'lap ' + Math.min(OFF_LAPS, Math.floor(Math.max(0, p || 0) / CRS_T.L) + 1)) : COURSE ? Math.round(p || 0).toLocaleString() + ' pts' : '');
@@ -35216,7 +35454,7 @@ void main(){ float r = length(vP), age = vQ.x;
   if (S.netRoom) onlineJoin(S.netRoom, true);
 
   if (cpuOn()) cpuBuild();        // (while it's loading, so its paint and all are ready before the first frame)
-  window.__hc = { CPU, hud, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
+  window.__hc = { DIRT, sparks, sunFx, CPU, hud, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
   Object.assign(window.__hc, { VEH, DIRECT, SPOT, buildModel, ownExercise, ownParts: () => ownM, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });
@@ -35249,6 +35487,7 @@ void main(){ float r = length(vP), age = vQ.x;
       flipHint(dt);
       if (!(CPU.auto && CPU.auto.gone)) effects(dt); LOG.lap('smoke and marks');
       rumble(dt);
+      if (!G.carGone) sparksOf(veh, dt); for (const R of CPU.list) if (R.v && !R.gone) sparksOf(R.v, dt); sparks.update(dt, camera.position); dirtTick(dt);
     }
     updateCarVisual(dt);
     // (an offroad course's marker stakes: knocked down by the car - and by the others', in onlineTick)
@@ -35296,7 +35535,7 @@ void main(){ float r = length(vP), age = vQ.x;
       drawMirror(MR[frames % MR.length]); LOG.lap('mirrors');
     }
     // (while it loads there's nothing to show yet: the shaders are being made ready in the background)
-    if (G.loadDone) { if (CPU.built && !G.menu && [...ONLINE.ghosts.values()].some((g) => !g.warm)) { warmGhosts(); LOG.lap('getting cars ready'); } POST.render(G.debugCam || camera); LOG.lap('drawing, effects'); }
+    if (G.loadDone) { if (CPU.built && !G.menu && [...ONLINE.ghosts.values()].some((g) => !g.warm)) { warmGhosts(); LOG.lap('getting cars ready'); } dirtPlace(); POST.render(G.debugCam || camera, dt); LOG.lap('drawing, effects'); }
     else if (!G.gpu) {
       G.gpu = 1; G.samples = world.samples(); G.samples.position.set(veh.px, veh.py, veh.pz); G.samples.scale.setScalar(0.001); scene.add(G.samples);
       for (const m of car.mirrors) POST.mirror(m.rt, m.mesh.material);

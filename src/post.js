@@ -52,13 +52,52 @@ void main(){ vec2 p = 1.0 / vec2(textureSize(tS, 0)), uv = gl_FragCoord.xy * 2.0
     const up = pass(`uniform sampler2D tS; uniform vec2 uS; void main(){ vec2 uv = gl_FragCoord.xy / uS, p = 1.0 / vec2(textureSize(tS, 0)); vec2 q = vec2(p.x, -p.y) * 0.5, h = p * 0.5;
   gl_FragColor = (texture2D(tS, uv + vec2(p.x, 0.0)) + texture2D(tS, uv - vec2(p.x, 0.0)) + texture2D(tS, uv + vec2(0.0, p.y)) + texture2D(tS, uv - vec2(0.0, p.y)) + 2.0 * (texture2D(tS, uv + h) + texture2D(tS, uv - h) + texture2D(tS, uv + q) + texture2D(tS, uv - q))) / 12.0; }`,
       { tS: { value: null }, uS: { value: new THREE.Vector2() } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
+    // The sun's rays: the bright sky round it, wherever nothing's in the way, smeared outwards from it - what's in front of it leaves dark
+    // streaks between. A few short passes, each reaching further than the last, are as good as one long one
+    const rt3 = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
+    const U = { tS: { value: rt.texture }, tD: { value: AO.targets.rtD.depthTexture }, uV: { value: new THREE.Vector4() }, uSun: { value: new THREE.Vector3() } };
+    const sky = pass(`uniform sampler2D tS; uniform highp sampler2D tD; uniform vec4 uV; uniform vec3 uSun; uniform vec2 uS; ${CODE}
+void main(){ vec2 uv = gl_FragCoord.xy / uS; vec3 c = min(dec(texture2D(tS, uv).rgb), vec3(3.0)); if (!(c.r + c.g + c.b < 1e4) || texture2D(tD, uv).r < 1.0) c = vec3(0.0);
+  float sd = dot(normalize(vec3((uv * 2.0 - 1.0) * uV.xy, -1.0)), uSun), l = dot(c, vec3(0.3, 0.6, 0.1)); gl_FragColor = vec4(c * smoothstep(0.3, 0.9, l) * (0.35 * smoothstep(0.86, 0.985, sd) + 0.65 * smoothstep(0.97, 0.9985, sd)), 1.0); }`, { tS: U.tS, tD: U.tD, uV: U.uV, uSun: U.uSun, uS: { value: new THREE.Vector2() } });
+    const smear = pass(`uniform sampler2D tS; uniform vec2 uS, uC; uniform float uL; uniform int uN;
+void main(){ vec2 uv = gl_FragCoord.xy / uS, d = (uC - uv) * uL / float(uN); vec3 s = vec3(0.0); float w = 0.0, k = 1.0;
+  for (int i = 0; i < 16; i++) { if (i >= uN) break; vec2 q = uv + d * float(i); if (q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0) s += texture2D(tS, q).rgb * k; w += k; k *= 0.95; } gl_FragColor = vec4(s / w, 1.0); }`, { tS: { value: null }, uS: { value: new THREE.Vector2() }, uC: { value: new THREE.Vector2() }, uL: { value: 1 }, uN: { value: 8 } });
     const last = pass(`uniform sampler2D tS, tB; uniform float uB; ${CODE} ${ACES}
-void main(){ vec3 c = texelFetch(tS, ivec2(gl_FragCoord.xy), 0).rgb; if (!(c.r + c.g + c.b < 1e4)) c = vec3(0.0);
+uniform highp sampler2D tD; uniform sampler2D tM, tR; uniform vec4 uV, uRay, uFl; uniform mat4 uWas; uniform float uMB, uAsp; varying float vSee;
+vec3 at(ivec2 p){ vec3 c = texelFetch(tS, p, 0).rgb; if (!(c.r + c.g + c.b < 1e4)) c = vec3(0.0); return dec(c); }
+// what a lens does with the sun in the picture: a bloom of spikes round it, and its ghosts - the iris, over and over - on the line through the middle
+float iris(vec2 p, float r, float soft){ float a = atan(p.y, p.x), k = cos(3.14159265 / 7.0) / cos(mod(a, 6.2831853 / 7.0) - 3.14159265 / 7.0); float d = length(p) / (r * mix(1.0, k, 0.8)); return smoothstep(1.0, 1.0 - soft, d) * (0.45 + 0.55 * smoothstep(0.3, 1.0, d)); }
+vec3 flare(vec2 uv){ vec2 a = vec2(uAsp, 1.0), p = (uv - 0.5) * a, s = (uFl.xy - 0.5) * a, q = p - s; float d = length(q), an = atan(q.y, q.x); vec3 c = vec3(0.0);
+  c += vec3(1.0, 0.86, 0.66) * (0.05 / (1.0 + 260.0 * d * d) + 0.5 * pow(abs(cos(an * 3.0 + 0.4)), 60.0) * exp(-9.0 * d) * 0.5 + 0.35 * exp(-abs(q.y) * 320.0 - abs(q.x) * 3.2));
+  if (uFl.w > 1.5) { c += vec3(0.5, 0.75, 0.35) * 0.05 * iris(p + s * 0.32, 0.035, 0.12) + vec3(0.9, 0.5, 0.25) * 0.045 * iris(p + s * 0.62, 0.075, 0.08) + vec3(0.3, 0.5, 0.9) * 0.04 * iris(p + s * 1.15, 0.05, 0.1); }
+  if (uFl.w > 2.5) { c += vec3(0.35, 0.8, 0.75) * 0.05 * iris(p - s * 0.45, 0.022, 0.2) + vec3(0.8, 0.35, 0.6) * 0.03 * iris(p + s * 1.55, 0.14, 0.06) + vec3(0.9, 0.8, 0.4) * 0.05 * iris(p + s * 0.85, 0.016, 0.3);
+    float r = length(p + s * 0.5); c += 0.028 * vec3(smoothstep(0.03, 0.0, abs(r - 0.47)), smoothstep(0.03, 0.0, abs(r - 0.455)), smoothstep(0.03, 0.0, abs(r - 0.44))); }
+  return c; }
+void main(){ vec2 sz = vec2(textureSize(tS, 0)), uv = gl_FragCoord.xy / sz; vec3 c = at(ivec2(gl_FragCoord.xy));
+  // (how far what's here has moved across the picture since the last frame, from how far off it is: that way, the colors along it. Vehicles stay sharp)
+  // (the pictures of the depths and the vehicles are half the size: what's nearest of a few round about, or its edges come out in dots)
+  if (uMB > 0.0) { vec2 h = 2.0 / sz; float car = texture2D(tM, uv).r, d = texture2D(tD, uv).r;
+    for (int i = 0; i < 4; i++) { vec2 u = uv + h * vec2(i < 2 ? -1.0 : 1.0, (i & 1) == 0 ? -1.0 : 1.0); d = min(d, texture2D(tD, u).r); car = max(car, texture2D(tM, u).r); }
+    if (car < 0.5) { float z = d >= 1.0 ? 2000.0 : uV.z * uV.w / (uV.w - d * (uV.w - uV.z)); vec4 q = uWas * vec4((uv * 2.0 - 1.0) * uV.xy * z, -z, 1.0);
+    vec2 v = q.w > 0.05 ? (uv - (q.xy / q.w * 0.5 + 0.5)) * uMB : vec2(0.0); float l = length(v * sz), most = 0.03 * sz.x; if (l > most) { v *= most / l; l = most; }
+    if (l > 1.0) { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), w = 0.0; vec3 s = vec3(0.0); int n = l < 7.0 ? 5 : 9;
+      // (added up as squares, near enough to light, and turned into it once at the end: a fraction of the work)
+      for (int i = 0; i < 9; i++) { if (i >= n) break; vec2 u = uv + v * ((float(i) + j) / float(n) - 0.5); if (u.x < 0.0 || u.y < 0.0 || u.x >= 1.0 || u.y >= 1.0 || texture2D(tM, u).r > 0.5) continue; vec3 t = texelFetch(tS, ivec2(u * sz), 0).rgb; if (t.r + t.g + t.b < 1e3) { t = min(t, vec3(3.0)); s += t * t; w += 1.0; } } if (w > 0.5) c = dec(sqrt(s / w)); } } }
   #ifdef HDR
-    c = dec(c); if (uB > 0.0) c += texture2D(tB, gl_FragCoord.xy / vec2(textureSize(tS, 0))).rgb * uB; c = enc(aces(c));
+    if (uRay.w > 0.0) c += texture2D(tR, uv).rgb * uRay.w * uRay.rgb;
+    if (uFl.z > 0.0 && vSee > 0.002) c += flare(uv) * uRay.rgb * uFl.z * vSee;
+    if (uB > 0.0) c += texture2D(tB, gl_FragCoord.xy / vec2(textureSize(tS, 0))).rgb * uB; c = enc(aces(c));
     c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;      // (no bands in a night sky)
   #endif
-  gl_FragColor = vec4(c, 1.0); }`, { tS: { value: rt.texture }, tB: { value: lev[0].texture }, uB: { value: 0 } }, { defines: HDR ? { HDR: '' } : {} });
+  #ifndef HDR
+    c = enc(c);
+  #endif
+  gl_FragColor = vec4(c, 1.0); }`, { tS: { value: rt.texture }, tB: { value: lev[0].texture }, uB: { value: 0 }, tD: U.tD, tM: { value: AO.targets.rtD.texture }, tR: { value: null }, tK: { value: rt3[0].texture }, uV: U.uV, uRay: { value: new THREE.Vector4(1, 1, 1, 0) }, uFl: { value: new THREE.Vector4() }, uWas: { value: new THREE.Matrix4() }, uMB: { value: 0 }, uAsp: { value: 1 } }, { defines: HDR ? { HDR: '' } : {},
+      // (how much of the sun can be seen, once for the whole picture: a few looks at the sky round it)
+      vertexShader: `uniform sampler2D tK; uniform vec4 uFl; uniform float uAsp; varying float vSee;
+void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); vSee = 0.0; if (uFl.z > 0.0) { for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 u = uFl.xy + vec2(float(x) / uAsp, float(y)) * 0.007; if (u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0) vSee += smoothstep(0.3, 1.2, textureLod(tK, u, 0.0).g) / 9.0; } } }` });
+    const RAYS = { low: { cut: 2, n: 8, L: 2, k: 0.4, fl: 1, f: 0.6 }, medium: { cut: 2, n: 12, L: 2, k: 0.7, fl: 2, f: 1 }, high: { cut: 1, n: 12, L: 3, k: 1.05, fl: 3, f: 1.4 } };
+    const was = { on: false, vp: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion() }, _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
     const quad = new THREE.Mesh(new THREE.BufferGeometry(), null), qs = new THREE.Scene(), qc = new THREE.Camera();
     quad.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); quad.frustumCulled = false; qs.add(quad);
     const draw = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(qs, qc); };
@@ -85,13 +124,28 @@ void main(){ vec3 c = texelFetch(tS, ivec2(gl_FragCoord.xy), 0).rgb; if (!(c.r +
     const compile = (camera) => { if (HDR) mark(); return renderer.compileAsync(scene, camera); };
     return {
       mirror, compile,
-      on: true, strength: 0.42, HDR, targets: { rt, lev },
-      render(camera) {
+      on: true, strength: 0.42, HDR, targets: { rt, lev, rays: rt3 }, blur: false, rays: 'off', sun: null, sunCol: new THREE.Color(1, 1, 1), shutter: 0.013,
+      // dt: how long since the last picture, s (none: one drawn for some other reason, that nothing's blurred in)
+      render(camera, dt) {
         renderer.getDrawingBufferSize(size); const w = size.x, h = size.y;
         if (rt.width !== w || rt.height !== h) { rt.setSize(w, h); lev.forEach((t, i) => t.setSize(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1)))); }
         if (HDR && n++ % 20 === 0) mark();
-        AO.render(camera, rt);
+        const R = HDR && this.sun ? RAYS[this.rays] : null, blur = this.blur && dt > 0; AO.need = !!R || this.blur; AO.render(camera, rt);
+        const e = camera.projectionMatrix.elements, L = last.uniforms; U.uV.value.set(1 / e[0], 1 / e[5], camera.near, AO.FAR); L.uAsp.value = w / h; L.uMB.value = 0; L.uRay.value.w = 0; L.uFl.value.z = 0;
+        // (from one frame to the next; a cut to another camera isn't a movement)
+        camera.matrixWorld.decompose(_p, _q, _s);
+        if (blur && was.on && _p.distanceTo(was.p) < 7 && Math.abs(_q.dot(was.q)) > 0.992) { L.uWas.value.multiplyMatrices(was.vp, camera.matrixWorld); L.uMB.value = Math.min(2.2, this.shutter / dt); }
+        if (this.blur && dt > 0) { was.on = true; was.p.copy(_p); was.q.copy(_q); was.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); } else if (!this.blur) was.on = false;
         const sh = renderer.shadowMap.autoUpdate, ac = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false;
+        if (R) {
+          _v.copy(this.sun).transformDirection(camera.matrixWorldInverse); const x = _v.x * e[0] / -_v.z, y = _v.y * e[5] / -_v.z, out = Math.max(Math.abs(x), Math.abs(y)), k = _v.z < -0.05 ? 1 - THREE.MathUtils.smoothstep(out, 1.05, 1.9) : 0;
+          if (k > 0) {
+            const rw = Math.max(2, w >> (R.cut + 0)), rh = Math.max(2, h >> (R.cut + 0)); if (rt3[0].width !== rw || rt3[0].height !== rh) rt3.forEach((t) => t.setSize(rw, rh));
+            U.uSun.value.copy(_v); sky.uniforms.uS.value.set(rw, rh); draw(sky, rt3[0]); const S = smear.uniforms; S.uS.value.set(rw, rh); S.uC.value.set(x * 0.5 + 0.5, y * 0.5 + 0.5); S.uN.value = R.n;
+            let a = 0; for (let i = 0; i < R.L; i++) { const to = i & 1 ? 2 : 1; S.tS.value = rt3[a].texture; S.uL.value = 0.92 / Math.pow(R.n, R.L - 1 - i); draw(smear, rt3[to]); a = to; }
+            L.tR.value = rt3[a].texture; L.uRay.value.set(this.sunCol.r, this.sunCol.g, this.sunCol.b, R.k * k); L.uFl.value.set(x * 0.5 + 0.5, y * 0.5 + 0.5, R.f * (1 - THREE.MathUtils.smoothstep(out, 0.95, 1.08)), R.fl);
+          }
+        }
         const bloom = HDR && this.on; last.uniforms.uB.value = bloom ? this.strength : 0;
         if (bloom) {
           draw(first, lev[0]);

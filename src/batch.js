@@ -63,11 +63,11 @@
   const plainMat = (THREE, m) => {
     if (!m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || m.alphaTest || m.flatShading || m.vertexColors || m.wireframe || !m.visible || !m.depthWrite || !m.colorWrite || m.side === THREE.BackSide || m.emissive.getHex() || m.toneMapped === false || m.polygonOffset || m.opacity < 1) return false;
     for (const k in m) if (/[mM]ap$/.test(k) && m[k]) return false;
-    return m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile || /^nmap(\|hollow)?$/.test(m.customProgramCacheKey());
+    return m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile || /^(nmap(\|hollow)?)?(\|dirt)?$/.test(m.customProgramCacheKey());
   };
-  const LITE = new Map();
-  function liteMat(THREE, side, env) {
-    const k = side + '|' + env; if (LITE.has(k)) return LITE.get(k);
+  const LITES = new WeakMap(), ALL = {};
+  function liteMat(THREE, side, env, dirt) {
+    const LITE = LITES.get(dirt || ALL) || LITES.set(dirt || ALL, new Map()).get(dirt || ALL), k = side + '|' + env; if (LITE.has(k)) return LITE.get(k);
     const m = new THREE.MeshStandardMaterial({ side, roughness: 1, metalness: 1, envMapIntensity: env }); if (side === THREE.DoubleSide) m.shadowSide = THREE.BackSide;
     m.onBeforeCompile = (s) => {
       s.vertexShader = 'attribute vec4 aCol;\nattribute vec4 aRm;\nvarying vec3 vLc;\nvarying vec3 vLr;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLc = aCol.rgb * aCol.rgb; vLr = aRm.rgb;');
@@ -75,9 +75,9 @@
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor *= vLr.y;' + (side === THREE.DoubleSide ? '\n  bool hcBore = !gl_FrontFacing && vLr.z > 0.5; if (hcBore) { diffuseColor.rgb = diffuseColor.rgb * 0.1 + 0.004; roughnessFactor = 0.92; metalnessFactor *= 0.15; }' : ''));
       if (side === THREE.DoubleSide) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'if (hcBore) outgoingLight *= 0.3;\n#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = () => 'hclite' + side; LITE.set(k, m); return m;
+    m.customProgramCacheKey = () => 'hclite' + side; m.userData.hcLite = true; if (dirt && window.HCDirt) window.HCDirt.lay(THREE, m, dirt, 1); LITE.set(k, m); return m;
   }
-  function liteMesh(THREE, L, side, env) {
+  function liteMesh(THREE, L, side, env, dirt) {
     L.sort((a, b) => b.r - a.r); let nv = 0, ni = 0; for (const { o } of L) { const g = o.geometry, c = g.attributes.position.count; nv += c; ni += g.index ? g.index.count : c; }
     const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), R = new Uint8Array(nv * 4), idx = new Uint32Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(), q = (x) => Math.round(255 * Math.min(1, Math.max(0, x))); let at = 0, ii = 0, far = 0;
     for (const { o, m, r } of L) {
@@ -92,7 +92,7 @@
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); geo.setAttribute('aCol', new THREE.BufferAttribute(C, 4, true)); geo.setAttribute('aRm', new THREE.BufferAttribute(R, 4, true));
     geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, liteMat(THREE, side, env)); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.batch = { far, lite: true }; mesh.userData.shaded = true; return mesh;
+    const mesh = new THREE.Mesh(geo, liteMat(THREE, side, env, dirt)); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.batch = { far, lite: true }; mesh.userData.shaded = true; return mesh;
   }
   // (hollow metal - hollow.js - is only drawn on its inside too for the eye: its shadow's the same as ever)
   const sideOf = (m) => (m.userData.hollow ? 0 : m.side);
@@ -141,7 +141,7 @@
       if ((opt && opt.lite === false) || !plainMat(THREE, mt)) continue; const k = S[0].a.uuid + '|' + mt.side + '|' + mt.envMapIntensity, G = lite.get(k) || lite.set(k, { a: S[0].a, side: mt.side, env: mt.envMapIntensity, sets: new Set(), L: [] }).get(k);
       G.sets.add(S); G.L.push(...S); S.lite = G;
     }
-    for (const G of lite.values()) { if (G.sets.size < 2) { for (const S of G.sets) S.lite = null; continue; } const m = liteMesh(THREE, G.L, G.side, G.env); G.a.add(m); out.lite.push(m); for (const S of G.sets) if (S.length < 2) out.near.push(S[0].o); }
+    for (const G of lite.values()) { if (G.sets.size < 2) { for (const S of G.sets) S.lite = null; continue; } const m = liteMesh(THREE, G.L, G.side, G.env, model.dirt); G.a.add(m); out.lite.push(m); for (const S of G.sets) if (S.length < 2) out.near.push(S[0].o); }
     for (const S of sets.values()) {
       if (S.length < 2) continue;
       S.sort((a, b) => b.r - a.r);                // (biggest first: far off, only the first so many of them are drawn)
@@ -191,7 +191,7 @@
       for (const m of out.meshes) { const u = m.userData.batch; m.castShadow = u.cast && n < (u.rides ? 1 : 2); m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); m.visible = !(n && u.near) && (n < 3 || u.far > 0); }
       for (const m of out.lite) { const u = m.userData.batch; m.visible = n > 0 && (n < 3 || u.far > 0); m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); }
       for (const m of out.shade) m.castShadow = n < (m.userData.batch.rides ? 1 : 2) && m.userData.batch.cast;
-      for (const e of out.loose) { if (!oddOnes.has(e.o)) { e.o.castShadow = e.c && !n && e.r > 0.14; e.o.userData.shaded = n > 0 && e.r < 0.3; } e.o.layers.set((n > 2 && e.r < 0.16) || (n && nearOnes.has(e.o)) ? OFF : 0); }
+      for (const e of out.loose) { if (!oddOnes.has(e.o)) { e.o.castShadow = e.c && !n && e.r > 0.14; e.o.userData.shaded = n > 0 && e.r < (n > 1 ? 0.2 : 0.12); } e.o.layers.set((n > 2 && e.r < 0.16) || (n && nearOnes.has(e.o)) ? OFF : 0); }
     };
     // its parts by themselves again for a while, or merged again (your own car: from the driver's seat, in the menu). true: changed
     let using = true;

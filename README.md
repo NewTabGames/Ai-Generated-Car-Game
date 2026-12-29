@@ -213,6 +213,10 @@ An opponent to race offline: on the rally stages, the mower tracks, a generated 
 - **Display → Subsurface scattering** sunlight comes through leaves, cactus, flags and skin: trees glow at the edges with the sun behind them.
 - **Display → Bloom** lamps, flames, neon and the sun glow. The whole picture then goes through one ACES filmic tone curve.
 - **Display → Ambient occlusion** shades the places the light from around can't reach: under the car, in the wheel arches and seams, round the dash, at the foot of a tree. Off = faster.
+- **Display → Motion blur** the road and scenery streak past at speed; vehicles, your cockpit and the name tags stay sharp. Off = faster.
+- **Display → Sun rays & lens flare** (Off / Low / Medium / High) light streaming past whatever's in front of the sun, and a lens's flare when it's in the picture. Best at sunset. Off = faster.
+- **Display → Dirty vehicles** mud and dust build up off the road, on everybody's; the color of the ground it came off. Water washes it off, a new race starts clean.
+- **Always on:** sparks where metal hits or scrapes along a wall, another car or the road; trees and bushes sway in the wind; cloud shadows drift over the land.
 - **Display → Surface detail** puts bumps and grain in the ground (tarmac chippings, grass, dirt, gravel, sand, glistening mud), bark, leaves and rocks from procedural noise, and normal maps (worked out at start-up, nothing to download) on the vehicles - leather, cloth, rubber, moulded plastic, castings, brushed metal, a hint of orange peel in the paint - and on the walls, roofs, stands, hay bales, ramps and the unicycle track. Roughness maps go with them: worn leather, streaked metal, smudges and dust on paint and chrome, smooth window glass, tarmac polished in patches. **Off** is a little faster.
 - **Display → Tyre smoke & dust → Small** keeps a few little puffs at the tyres - no big drift smoke or dirt clouds to see through (the other players' cars too).
 
@@ -275,6 +279,7 @@ Supports standard controllers (Xbox, PlayStation) and PC racing wheels (PXN, Log
 │   ├── spotter.js          # Auto-spectate: how much is going on round each car, who to watch and for how long
 │   ├── director.js         # Auto-spectate's camera crew: which shot, where it stands, what's in the way
 │   ├── treelod.js          # Which trees are drawn in full: the few near ones not hidden behind others
+│   ├── dirt.js             # Dirty vehicles: how fast, what color, and the shader that lays it on them
 │   ├── bike.js             # Procedural touring bagger (batwing fairing, V-twin, bags, the front end turning about the raked steering head)
 │   ├── sandcrawler.js      # Procedural Sandcrawler (the rusting hull, its plates and details, four steering track units with running belts)
 │   ├── tank.js             # Procedural main battle tank (hull, skirts, road wheels, tracks that run with the physics, the turret that follows the camera, camouflage shader)
@@ -357,6 +362,7 @@ node test/sportbike-test.js         # The superbike and drag bike: runs, wheelie
 node test/director-test.js          # Its camera crew, filming real laps: in sight, in the picture, smooth, out of the trees
 node test/voices-test.js            # engines of a kind told apart: speed, exhaust, beat; none louder than it was; big ones slower
 node test/trees-test.js             # Which trees are drawn in full: near, in plain sight, no flickering
+node test/looks-test.js             # What sparks and dirt go by: scraping along a wall or the road, dirt, mud, water
 node test/bike-cpu-test.js          # CPUs on motorcycles: laps of road courses, and they stay on the road
 node test/nobody-aboard-test.js     # Every figure in a vehicle's model is marked, so the game can leave it out
 node test/light-cars-test.js        # Karts, bikes and mowers: next to no sabotage, and out of the way of a heavy one's

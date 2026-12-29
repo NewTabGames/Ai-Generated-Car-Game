@@ -720,7 +720,7 @@
       this.edge = 1;          // (more grip and power than its spec has: the top computer drivers' cars)
       this.tcMode = 1;        // 0 Street, 1 Sport, 2 Track, 3 Off  (Hellcat ESC/TC modes)
       this.absOn = true;
-      this.events = { shift: 0, backfire: 0, impact: 0, grind: 0, impactX: 0, impactZ: 0 };
+      this.events = { shift: 0, backfire: 0, impact: 0, grind: 0, impactX: 0, impactZ: 0 }; this.scrapeG = { v: 0 }; this.scrapeB = { v: 0, dv: 0, s: 0 };
       this.reset(0, 0, 0, 0, -1);
     }
 
@@ -2618,6 +2618,9 @@
         }
         if (Fn > 30000 && vn < -3) this.events.impact = Math.max(this.events.impact, -vn * 0.5);
         if (hits.length < 36) hits.push(wx_, wz_, Fn);
+        // (metal on the ground: the hardest scrape since the game last looked, for its sparks. Not its tyres, where they're among the points)
+        if (Fn > 300 && tl > 3) { if (P[i].tyre === undefined) P[i].tyre = this.wheels.some((w) => Math.hypot(ly - w.my, lz - w.mz) < (w.radius || 0.3) * 1.04 && Math.abs(lx - w.mx) < 0.6 * (w.radius || 0.3) + 0.15);
+          const q = this.scrapeG; if (!P[i].tyre && tl > q.v) { q.v = tl; q.x = wx_; q.y = g.h; q.z = wz_; q.F = Fn; } }
         apply(fxx, fyy, fzz, rx, ry, rz);
       }
       this.bodyContact = nC;
@@ -2681,6 +2684,8 @@
       // taken to be moving off with that share, so the next steps don't hit it again for the same bump)
       if (mv) { ob.jx = (ob.jx || 0) + jx; ob.jz = (ob.jz || 0) + jz; ob.cx = cx; ob.cz = cz; ob.vx -= jx / ob.m; ob.vz -= jz / ob.m; }
       const dv = j / s.mass;
+      // (and against a wall or another car. A tree, a bale or an invisible wall throws none)
+      if (ob && ob.mu === undefined) { const q = this.scrapeB, sl = Math.abs(vt) + 2 * dv; if (sl > q.v) { q.v = sl; q.x = cx; q.z = cz; q.s = Math.abs(vt); } q.dv = Math.max(q.dv, dv); }
       if (dv > this.events.impact) { this.events.impact = dv; this.events.impactX = cx; this.events.impactZ = cz; }
       // big hits stall/damage nothing, but they do upset the chassis a little
       if (dv > 6) { this.wx += (Math.random() - 0.5) * 0.3; this.wz += (Math.random() - 0.5) * 0.3; }
