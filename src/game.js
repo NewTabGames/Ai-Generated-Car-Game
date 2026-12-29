@@ -1992,7 +1992,7 @@
     const E = watched(); seatIn(E && cam.mode === 2 ? E.g : null);
     if (cam.mine > 0 && !cam.dragging && (cam.mine -= dt) <= 0) { cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; cam.zoom = 1; DIRECT.reset(); }
     if (cam.mode === 2 && !cam.plain && S.autoSpec && CPU.auto && COURSE) cam.mode = 0;
-    const cine = cineOn(); if (cine !== !!cam.cine) { cam.cine = cine; DIRECT.reset(); cam.init = false; document.body.classList.toggle('cine', cine); }
+    const cine = cineOn(); if (cine !== !!cam.cine) { cam.cine = cine; DIRECT.reset(); cam.init = false; document.body.classList.toggle('cine', cine); hud.mmWide = cine; }
     if (cine) { cineCamera(dt); return; }
     if (E) { if (cam.mode === 2) seatCamera(E, dt); else followCamera(E, dt); return; }
     if (CPU.auto && CPU.auto.d && cam.mode !== 2) { followCamera({ v: veh }, dt); return; }
@@ -2099,8 +2099,8 @@
     const rw = veh.wheels[2];
     const speed = Math.hypot(veh.vx, veh.vy, veh.vz);
     // (watching another car: this one's only as loud as it is far off)
-    const dv = watched() || cam.cine ? camera.position.distanceTo(car.root.position) : 0, near1 = dv > 7 ? 7 / (7 + 1.2 * (dv - 7)) : 1;
-    audio.update({
+    const dv = watched() || cam.cine ? camera.position.distanceTo(car.root.position) : 0, ref1 = earshot(sp), near1 = dv > ref1 ? ref1 / (ref1 + 1.2 * (dv - ref1)) : 1;
+    audio.update(window.HCAudio.voice({
       rpm: veh.rpm(), load: veh.running ? clamp(veh.thrEff * veh.tcCut * veh.escCut * (veh.shiftCut || 1), 0, 1) : 0, thr: veh.input.throttle,
       cut: veh.fuelCut ? 1 : 0, boost: G.carGone ? 0 : veh.boost, run: veh.running && !G.carGone ? 1 : 0, crank: veh.cranking ? 1 : 0,
       squeal, sqPitch: pitch, spin, speed, surf: rw.contact ? rw.surface : 0, interior: cam.mode === 2 && !watched() ? 1 : 0,
@@ -2112,7 +2112,7 @@
       vt: ENG_SND.vt || 0, surge: ENG_SND.surge || 0, ev: ENG_SND.ev || 0,
       jet: ENG_SND.jet || 0, ab: veh.jetAB || 0, nos: veh.nosActive ? 1 : 0, jsz: JET ? jetSize() : 1,
       turbo: ENG_SND.turbo || 0, tsz: (ENG_SND.tsz || 1) * (tune.turboSize || 1), tn: ENG_SND.tn || 1, bov: ENG_SND.bov || 0, diesel: ENG_SND.diesel || 0, rc: ENG_SND.rc || 0, road: HOVER ? 0.3 : 1, treads: ENG_SND.treads || 0,
-    });
+    }, { mass: sp.mass, slot: 0 }));
   }
   // a bang leaves a puff of grey behind it, out of the pipes and gone in half a second
   function bangSmoke(v) {
@@ -2777,7 +2777,7 @@
   function ownTag() {
     const A = CPU.auto, on = !!A && CPU.built && G.started && !G.menu; if (!on) { if (OWNT.tag) OWNT.tag.visible = false; return; }
     if (!OWNT.tag || OWNT.name !== A.n) setTag(OWNT, A.n);
-    const d = Math.hypot(camera.position.x - veh.px, camera.position.y - veh.py, camera.position.z - veh.pz); OWNT.tag.visible = (d < 450 && cam.mode !== 2 || !!CPU.eye) && !(cam.cine && d < (CPU.eye ? 14 : 40));          // (filming it, it's already said who it is)
+    const d = Math.hypot(camera.position.x - veh.px, camera.position.y - veh.py, camera.position.z - veh.pz); OWNT.tag.visible = (d < 450 && cam.mode !== 2 || !!CPU.eye) && !(cam.cine && d < (CPU.eye ? 14 : 70));          // (filming it, it's already said who it is)
     OWNT.tag.position.set(veh.px, veh.py + sp.bodyTop + 0.75, veh.pz); OWNT.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((d - 30) / 200, 0, 1.5));
   }
   function ghostCull() {
@@ -2927,8 +2927,8 @@
       g.flm.update(dt, Math.hypot(A[8], A[10]));
       // the name over it
       const top = (gv.spec.bodyTop || 1) + 1.0;
-      g.dist = Math.hypot(x - cp.x, y - cp.y, z - cp.z);
-      g.tag.visible = g.dist < 450 && G.started && !(cam.cine && g.dist < (g.cpu && g.cpu === CPU.eye ? 40 : 14));
+      g.dist = Math.hypot(x - cp.x, y - cp.y, z - cp.z); g.near = g.dist * 7 / earshot(gv.spec);          // (near: as loud as something ordinary that far off)
+      g.tag.visible = g.dist < 450 && G.started && !(cam.cine && g.dist < (g.cpu && g.cpu === CPU.eye ? 70 : 14));
       g.tag.position.set(x, y + top, z);
       g.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((g.dist - 30) / 200, 0, 1.5));
       // solid: a box on its footprint, moving with it (only when it's at our height - you can jump over one)
@@ -2964,7 +2964,7 @@
       }
       // (a diesel's smoke: how far its turbo's up told from its boost)
       if (m.sootTips && m.sootTips.length && G.started && dt > 0 && g.dist < 160) { if (g.soot0 === undefined) g.soot0 = sootOf(g.prof.c, g.prof.o); m.root.updateMatrixWorld(); soot(dt, g.sootA || (g.sootA = {}), m, !!(fl & 8), g.soot0, clamp(L(22), 0, 1), g.cpu ? g.cpu.v.spool || 0 : clamp(L(24) / (gv.spec.boostMax || 1), 0, 1), L(21) / gv.spec.redlineRpm, A[8], A[9], A[10], 1); }
-      g.st = { rpm: L(21), load: L(22), thr: L(23), boost: L(24), fl, ab: L(29), sq: N.length > 33 ? clamp(Math.max(N[33], N[40], N[47], N[54]) / 120, 0, 1) : 0 };
+      g.st = { spd: Math.hypot(A[8], A[10]), rpm: L(21), load: L(22), thr: L(23), boost: L(24), fl, ab: L(29), sq: N.length > 33 ? clamp(Math.max(N[33], N[40], N[47], N[54]) / 120, 0, 1) : 0 };
     }
     // (your own slipstream; the driver of a car you're watching sees to its)
     if (!CPU.auto && !G.paused) { const w = UNIMODE ? 1 : VEH.Vehicle.slipstream(veh, winds, 1); veh.draft = (veh.draft || 1) + (w - (veh.draft || 1)) * Math.min(1, dt0 * 4); }
@@ -2977,35 +2977,38 @@
       const f = _gv.set(0, 0, -1).applyQuaternion(camera.quaternion), up = _gu.set(0, 1, 0).applyQuaternion(camera.quaternion);
       audio.setListener(cp.x, cp.y, cp.z, f.x, f.y, f.z, up.x, up.y, up.z);
       // (a voice stays with its car until somebody else is a good deal nearer: a pack swaps places all the time)
-      const on = [...ONLINE.ghosts.values()].filter((g) => g.st && g.here && g.dist < 400).sort((a, b) => a.dist - b.dist), T = performance.now(); let n = 0;
+      const on = [...ONLINE.ghosts.values()].filter((g) => g.st && g.here && g.dist < 400).sort((a, b) => a.near - b.near), T = performance.now(); let n = 0;
       for (const g of ONLINE.ghosts.values()) if (g.voice) { if (!g.st || !g.here || g.dist > 430) { g.voice.remove(); g.voice = null; } else n++; }
       for (const g of on) {
         if (g.voice) continue;
         if (n >= VOICES) {
-          let f = null; for (const q of on) if (q.voice && T - q.voiceT > 1500 && (!f || q.dist > f.dist)) f = q;
-          if (!f || g.dist > f.dist * 0.65 - 2) break;
+          let f = null; for (const q of on) if (q.voice && T - q.voiceT > 1500 && (!f || q.near > f.near)) f = q;
+          if (!f || g.near > f.near * 0.65 - 2) break;
           f.voice.remove(); f.voice = null; n--;
         }
         g.voice = audio.addVoice(); g.voiceT = T; if (g.voice) n++;
       }
       for (const g of on) {
         if (!g.voice) continue;
-        const p = g.model.root.position; g.voice.at(p.x, p.y, p.z);
+        const p = g.model.root.position; g.voice.at(p.x, p.y, p.z); g.voice.reach(earshot(g.gv.spec));
         g.voice.update(voiceParams(g));
       }
     }
   }
-  // no two engines quite alike: each car's a little higher or lower than the next, its exhaust and its blower or turbo too.
-  // (the computer's spread evenly, so neighbours on the grid never match; other players' by who they are)
+  // how far from a car (m, from its middle) it's still at its loudest: further for something longer - the Sandcrawler's 37 m, and it had
+  // all but faded away by the time all of it was in the picture - and further for auto-spectate, whose cameras stand well back
+  const earshot = (s) => 7 * Math.max(1, ((s.bodyRear - s.bodyFront) || 4.7) / 5.2) * (cam.cine ? 1.9 : 1);
+  // no two engines quite alike: how fast each one's sound runs, its exhaust, its beat (audio.js, voice) - by what it's in, and by
+  // how many more of the kind there are about, yours the first of them. And a little of its own on top
   function voiceKind(g) {
     let h = 7; for (const c of String(g.uid)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    const f = (k) => { const x = g.cpu ? (g.cpu.k + 1) * k : (h % 9973) * k; return (x - Math.floor(x)) * 2 - 1; };
-    return { rpm: 1 + 0.075 * f(0.618034), tone: 1 + 0.09 * f(0.754878), whine: 1 + 0.08 * f(0.569840), rough: 0.08 * (1 + f(0.324718)) };
+    const f = (k) => { const x = g.cpu ? (g.cpu.k + 1) * k : (h % 9973) * k; return (x - Math.floor(x)) * 2 - 1; }, fam = window.HCAudio.family, me = fam(g.snd);
+    let slot = fam(ENG_SND) === me ? 1 : 0; for (const q of ONLINE.ghosts.values()) { if (q === g) break; if (fam(q.snd) === me) slot++; }
+    return { n: ONLINE.ghosts.size, slot, mass: g.gv.spec.mass, whine: 1 + 0.08 * f(0.569840), rough: 0.08 * (1 + f(0.324718)) };
   }
   function voiceParams(g) {
-    const o = voiceOf(g), k = g.kind || (g.kind = voiceKind(g));
-    o.rpm *= k.rpm; o.fmul = (o.fmul || 1) * k.tone; o.whK = (o.whK || 0.118) * k.whine; o.tsz = (o.tsz || 1) / k.whine; o.rough = (o.rough || 0) + k.rough;
-    return o;
+    const o = voiceOf(g), k = g.kind && g.kind.n === ONLINE.ghosts.size ? g.kind : (g.kind = voiceKind(g));
+    o.whK = (o.whK || 0.118) * k.whine; o.rough = (o.rough || 0) + k.rough; return window.HCAudio.voice(o, k);
   }
   function voiceOf(g) {
     const st = g.st, snd = g.snd, id = g.prof.c, dp = id === 'dragpak', dm = id === 'demon', bm = g.gv.spec.boostMax || 0;
@@ -3016,7 +3019,7 @@
       boostRef: Math.max(g.big ? bm : dp ? 24 : 11.6, bm), race: g.big ? snd.race : dp ? 1 : 0,
       nEng: snd.nEng, cyl: snd.cyl, fmul: snd.fmul, deep: snd.deep, loud: snd.loud, open: snd.open, whK: snd.whK, whPure: snd.whPure,
       pipe: snd.pipe ? clamp((st.rpm - snd.pipe[0]) / (snd.pipe[1] - snd.pipe[0]), 0, 1) : 0, vt: snd.vt || 0, surge: snd.surge || 0, ev: snd.ev || 0,
-      jet: snd.jet || 0, ab: st.ab, nos: st.fl & 32 ? 1 : 0, jsz: g.prof.js || 1, turbo: snd.turbo || 0, tsz: (snd.tsz || 1) * (snd.turbo ? g.prof.js || 1 : 1), tn: snd.tn || 1, bov: snd.bov || 0, diesel: snd.diesel || 0, road: g.gv.spec.hover ? 0.3 : 1 };
+      jet: snd.jet || 0, ab: st.ab, nos: st.fl & 32 ? 1 : 0, jsz: g.prof.js || 1, turbo: snd.turbo || 0, tsz: (snd.tsz || 1) * (snd.turbo ? g.prof.js || 1 : 1), tn: snd.tn || 1, bov: snd.bov || 0, diesel: snd.diesel || 0, treads: snd.treads || 0, tspd: snd.treads ? st.spd : 0, road: g.gv.spec.hover ? 0.3 : 1 };
   }
   // ---- the CPU opponent (cpu.js drives it): offline, on the race courses - laps, from the same grid and countdown as you -
   // and the drag strips, in the other lane on the same tree. It's a whole second car on the full physics, drawn and heard

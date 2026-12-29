@@ -68,6 +68,7 @@
   #steerbar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: rgba(255,255,255,0.3); }
   .blab { font-size: 9px; text-align: center; color: var(--dim); margin-top: 2px; }
   body.cine #inputs, body.cine #gmeter { opacity: 0; }
+  body.cine { --mm: min(268px, 38vh); } body.cine #minimap { width: var(--mm); height: var(--mm); } body.cine #resetCd { bottom: calc(var(--mm) + 28px); }
   #toast { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity 0.25s; text-align: center; }
   #hint { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); font-size: 14px; line-height: 1.4; color: #fff; background: var(--bg); padding: 6px 14px; border-radius: 4px; border: 1px solid var(--line); opacity: 0; transition: opacity 0.4s; width: max-content; max-width: min(760px, calc(100vw - 32px)); text-align: center; pointer-events: none; }
   #cockpitSpeed { position: absolute; left: 50%; bottom: 100px; background: var(--bg); padding: 3px 10px; border-radius: 4px; transform: translateX(-50%); font-size: 13px; color: var(--dim); }
@@ -9462,24 +9463,28 @@
 (function (root) {
   'use strict';
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, DEG = 180 / Math.PI;
-  const FIGHT = 17;                                            // (m apart that's a fight worth having both in the picture)
+  const FIGHT = 24, CROWD = 60, BACK = 1.18;                                // (m apart that's a fight worth having both in the picture; m round it that the rest of them count as being there; how far back all the moving shots are: 1 is close enough to fill the picture)
 
   // the shots. T: how long, s; want(q): how much it suits what's going on; start: where it begins; at: where it is, p: 0 to 1 through it.
   // yaw is round the car from straight behind it, + to its right; d, h: how far off and how high, in lengths of the car (U); m: and metres on top
   const RIDE = (k) => Object.assign({ ride: true }, k);        // (one that goes along with the car)
   const SHOTS = {
-    chase: RIDE({ T: [5, 7.5], want: (q) => (q.near && q.gap > 0 ? 2.2 : 1), start: (S) => { S.a = 0.3 * S.side; }, at: (S, p) => ({ yaw: mix(S.a, -S.a, smooth(p)), d: mix(1.55, 1.35, p), m: 0.8, h: mix(0.36, 0.26, p), fov: 4 }) }),
-    low: RIDE({ T: [4, 6], want: (q) => (q.slip > 14 ? 2.4 : q.v > 14 ? 1.5 : 0.7), start: (S) => { S.a = 0.55 * S.side; }, at: (S, p) => ({ yaw: mix(S.a, S.a * 1.7, p), d: 1.15, m: 0.5, h: 0.1, fov: 10 }) }),
-    orbit: RIDE({ T: [6, 9], want: (q) => (q.v < 5 ? 4 : q.slip > 14 ? 1.6 : 1.2), start: (S) => { S.a = 0.5 * S.side; S.b = S.a + S.side * (1.5 + S.r * 1.1); }, at: (S, p) => ({ yaw: mix(S.a, S.b, p), d: mix(1.7, 1.45, smooth(p)), m: 0.8, h: mix(0.55, 0.2, smooth(p)), fov: 0 }) }),
-    side: RIDE({ T: [4.5, 6.5], want: (q) => (q.v < 8 ? 0.3 : q.near && Math.abs(q.gap) < 6 ? 2.2 : 1.3), start: (S) => {}, at: (S, p) => ({ yaw: S.side * mix(1.15, 1.95, p), d: 1.35, m: 1, h: 0.16, fov: 2 }) }),
-    front: RIDE({ T: [4.5, 6.5], want: (q) => (q.v < 6 ? 0.4 : q.near && q.gap < 0 ? 2.8 : 1), start: (S) => { S.a = Math.PI - 0.42 * S.side; }, at: (S, p) => ({ yaw: mix(S.a, Math.PI + 0.1 * S.side, smooth(p)), d: mix(1.7, 1.35, p), m: 1, h: 0.24, fov: 0 }) }),
-    heli: RIDE({ T: [6, 9], want: (q) => (q.near ? 1.5 : 1), start: (S) => { S.a = (0.4 + 0.8 * S.r) * S.side; }, at: (S, p) => ({ yaw: S.a + 0.55 * S.side * p, d: 1.5, m: 9, h: 0, up: mix(17, 12, smooth(p)), fov: -14, ahead: 3 }) }),
-    crane: RIDE({ T: [5.5, 7], want: (q) => (q.fresh ? 2.2 : 0.8), start: (S) => { S.a = 0.75 * S.side; }, at: (S, p) => ({ yaw: S.a * (1 - smooth(p)), d: 1.5, m: mix(6, 0.8, smooth(p * 1.15)), h: 0.28, up: mix(9, 0, smooth(p * 1.15)), fov: 0 }) }),
-    duo: RIDE({ T: [4.5, 7], want: (q) => (q.near ? 3.4 : 0), pair: true, at: (S, p) => ({ yaw: S.side * mix(1.15, 1.9, p), d: 1.35, m: 1.2, h: 0.3, fov: 0 }) }),
+    // (well back from it, all of them: the road, and whoever else is about, matter as much as the car. ahead, behind: how many there
+    // are within CROWD m of it, in front and at its back; crowd: both)
+    chase: RIDE({ T: [5, 7.5], want: (q) => 1 + 0.5 * Math.min(3, q.ahead), start: (S) => { S.a = 0.3 * S.side; }, at: (S, p) => ({ yaw: mix(S.a, -S.a, smooth(p)), d: mix(3, 2.7, p), m: 1.8, h: mix(0.85, 0.65, p), fov: 4 }) }),
+    low: RIDE({ T: [4, 6], want: (q) => (q.slip > 14 ? 1.6 : q.v > 14 ? 0.7 : 0.4), start: (S) => { S.a = 0.55 * S.side; }, at: (S, p) => ({ yaw: mix(S.a, S.a * 1.7, p), d: 2.3, m: 1, h: 0.24, fov: 8 }) }),
+    orbit: RIDE({ T: [6, 9], want: (q) => (q.v < 5 ? 4 : q.slip > 14 ? 1.6 : 1.1), start: (S) => { S.a = 0.5 * S.side; S.b = S.a + S.side * (1.5 + S.r * 1.1); }, at: (S, p) => ({ yaw: mix(S.a, S.b, p), d: mix(3.4, 2.9, smooth(p)), m: 1.6, h: mix(1.15, 0.6, smooth(p)), fov: 0 }) }),
+    side: RIDE({ T: [4.5, 6.5], want: (q) => (q.v < 8 ? 0.3 : q.near && Math.abs(q.gap) < 9 ? 1.8 : 0.9), start: (S) => {}, at: (S, p) => ({ yaw: S.side * mix(1.15, 1.95, p), d: 2.8, m: 2, h: 0.5, fov: 2 }) }),
+    front: RIDE({ T: [4.5, 6.5], want: (q) => (q.v < 6 ? 0.4 : 0.6 + 0.8 * Math.min(3, q.behind)), start: (S) => { S.a = Math.PI - 0.42 * S.side; }, at: (S, p) => ({ yaw: mix(S.a, Math.PI + 0.1 * S.side, smooth(p)), d: mix(3.3, 2.8, p), m: 2, h: 0.65, fov: 0 }) }),
+    heli: RIDE({ slow: true, T: [6, 9], want: (q) => 1.4 + 0.35 * Math.min(4, q.crowd), start: (S) => { S.a = (0.4 + 0.8 * S.r) * S.side; }, at: (S, p) => ({ yaw: S.a + 0.55 * S.side * p, d: 2.4, m: 12, h: 0, up: mix(24, 18, smooth(p)), fov: 0, ahead: 5 }) }),
+    // (high up behind, looking on up the course: the whole pack, and where it's off to)
+    sky: RIDE({ slow: true, T: [6, 9], want: (q) => (q.v < 5 ? 0.6 : 1.5 + 0.45 * Math.min(4, q.crowd)), start: (S) => { S.a = 0.45 * S.side; }, at: (S, p) => ({ yaw: S.a * (1 - 1.5 * smooth(p)), d: 3, m: 20, h: 0, up: mix(32, 26, smooth(p)), fov: 4, ahead: 12 }) }),
+    crane: RIDE({ T: [5.5, 7], want: (q) => (q.fresh ? 2.2 : 0.9), start: (S) => { S.a = 0.75 * S.side; }, at: (S, p) => ({ yaw: S.a * (1 - smooth(p)), d: 2.9, m: mix(11, 1.8, smooth(p * 1.15)), h: 0.65, up: mix(17, 0, smooth(p * 1.15)), fov: 0 }) }),
+    duo: RIDE({ T: [4.5, 7], want: (q) => (q.near ? 2.6 : 0), pair: true, at: (S, p) => ({ yaw: S.side * mix(1.15, 1.9, p), d: 2.7, m: 2.4, h: 0.7, fov: 0 }) }),
     // the ones standing still: so many seconds up the road from where it is now, by the edge, on whichever side has the room
-    road: { T: [5, 9], want: (q) => (q.v < 11 ? 0 : 2.6), lead: 2.6, out: [2.6, 5], up: [1.3, 2.4], lens: 2.6, tight: 13 },
-    grass: { T: [4, 7], want: (q) => (q.v < 13 ? 0 : 2), lead: 1.8, out: [1.3, 2.2], up: [0.3, 0.55], lens: 4.2, tight: 24 },
-    hill: { T: [6, 10], want: (q) => (q.v < 11 ? 0 : 1.2), lead: 3, out: [8, 14], up: [4, 7], lens: 3.4, tight: 11 },
+    road: { T: [5, 9], want: (q) => (q.v < 11 ? 0 : 2), lead: 2.8, out: [5, 9], up: [2.6, 4.6], lens: 5.4, tight: 26 },
+    grass: { T: [4, 7], want: (q) => (q.v < 13 ? 0 : 1), lead: 2.1, out: [3, 5], up: [0.7, 1.3], lens: 8.4, tight: 38 },
+    hill: { T: [6, 10], want: (q) => (q.v < 11 ? 0 : 1.6), lead: 3.2, out: [13, 22], up: [9, 15], lens: 7.5, tight: 24 },
   };
 
   class Director {
@@ -9488,10 +9493,11 @@
     get age() { return this.S ? this.S.t : 0; }
     // where a moving shot has the camera, and what it looks at
     pose(S, c, o, p) {
-      const K = SHOTS[S.k], g = K.at(S, p), U = S.U, f = this.f; let x = c.x, z = c.z, y = f.y, D = g.d * U + g.m * S.size;
-      if (K.pair && S.mate) { const m = S.mate, w = f.pair; x += (m.x - c.x) * 0.5 * w; z += (m.z - c.z) * 0.5 * w; y += (m.y - c.y) * 0.5 * w; D += 0.62 * Math.hypot(m.x - c.x, m.z - c.z) * w; }
-      const a = g.yaw, dx = f.x * Math.cos(a) - f.z * Math.sin(a), dz = f.z * Math.cos(a) + f.x * Math.sin(a), h = g.h * U + (g.up || 0) * Math.max(0.35, S.size);
-      return { px: x - dx * D, pz: z - dz * D, py: y + c.mid + h, tx: x + f.x * (g.ahead || 0.1 * U), ty: y + c.mid + 0.05 * U, tz: z + f.z * (g.ahead || 0.1 * U), fov: o.fov + g.fov };
+      const K = SHOTS[S.k], g = K.at(S, p), U = S.U, f = this.f; let x = c.x + (K.pair ? 0 : f.gx), z = c.z + (K.pair ? 0 : f.gz), y = f.y, D = (g.d * U + g.m * S.size) * BACK;
+      if (K.pair && S.mate) { const m = S.mate, w = f.pair * smooth((FIGHT * 1.5 - Math.hypot(m.x - c.x, m.z - c.z)) / (FIGHT * 0.5)); x += (m.x - c.x) * 0.42 * w; z += (m.z - c.z) * 0.42 * w; y += (m.y - c.y) * 0.42 * w; D += 0.65 * Math.hypot(m.x - c.x, m.z - c.z) * w; }
+      else D += f.gr;          // (room for the rest of them: over towards them a bit, and further back the more spread out they are)
+      const a = g.yaw, X = K.slow ? f.sx : f.x, Z = K.slow ? f.sz : f.z, dx = X * Math.cos(a) - Z * Math.sin(a), dz = Z * Math.cos(a) + X * Math.sin(a), h = (g.h * U + (g.up || 0) * Math.max(0.35, S.size)) * BACK;
+      return { px: x - dx * D, pz: z - dz * D, py: y + c.mid + h, tx: x + X * (g.ahead || 0.1 * U), ty: y + c.mid + 0.05 * U, tz: z + Z * (g.ahead || 0.1 * U), fov: o.fov + g.fov };
     }
     // is the camera somewhere it can see it from? (0: yes; more: how badly it's in the way)
     blocked(P, S, o) {
@@ -9515,7 +9521,7 @@
     // the next shot: whichever suits what's going on, with some luck in it, and not one it's only just used
     next(c, o, q) {
       const L = Object.keys(SHOTS).map((k) => { const i = this.last.lastIndexOf(k), ago = i < 0 ? 9 : this.last.length - i; return [k, SHOTS[k].want(q) * (0.35 + this.rnd()) * (ago < 2 ? 0 : ago < 3 ? 0.25 : ago < 5 ? 0.65 : 1) * (this.was && !!SHOTS[this.was].ride === !!SHOTS[k].ride ? 0.8 : 1.15)]; }).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]);
-      const U = Math.max(c.len, 1.5 * c.high, 0.6), size = clamp(U / 4.7, 0.16, 2.2); let S = null;
+      const U0 = Math.max(c.len, 1.5 * c.high, 0.6), U = U0 > 8 ? 8 + (U0 - 8) * 0.55 : U0 + Math.max(0, 4.5 - U0) * 0.45 * clamp((U0 - 0.6) / 1.2, 0, 1), size = clamp(U0 / 4.7, 0.16, 2.2); let S = null;
       for (const [k] of L.concat([['chase'], ['orbit']])) {
         const K = SHOTS[k]; S = { k, t: 0, T: mix(K.T[0], K.T[1], this.rnd()), side: this.rnd() < 0.5 ? -1 : 1, r: this.rnd(), U, size, mate: K.pair ? q.near : null, n: this.rnd() * 50 };
         if (!K.ride) { if (this.stand(S, K, c, o, q.v)) break; S = null; continue; }
@@ -9536,15 +9542,19 @@
       const O = this.out, v = Math.hypot(c.vx, c.vz); O.cut = false; this.t += dt;
       // (the way it's going - not the way it's pointing: a slide has to look like one)
       const w = clamp((v - 3) / 5, 0, 1), sp = Math.max(v, 0.1); let hx = mix(c.fx, c.vx / sp, w), hz = mix(c.fz, c.vz / sp, w); const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl;
-      const fresh = c.id !== this.id; if (fresh || !this.f) { this.id = c.id; this.f = { x: hx, z: hz, y: c.y, vy: c.vy || 0, pair: 1 }; this.S = null; }
+      const fresh = c.id !== this.id; if (fresh || !this.f) { this.id = c.id; this.f = { x: hx, z: hz, y: c.y, vy: c.vy || 0, pair: 1, sx: hx, sz: hz, gx: 0, gz: 0, gr: 0 }; this.S = null; }
       // (put back on the road after going off: a new shot, not a leap across to it)
-      else if (Math.hypot(c.x - this.f.cx, c.z - this.f.cz) > v * dt * 3 + 1.2) { this.S = null; Object.assign(this.f, { x: c.fx, z: c.fz, y: c.y, vy: 0 }); }
+      else if (Math.hypot(c.x - this.f.cx, c.z - this.f.cz) > v * dt * 3 + 1.2) { this.S = null; Object.assign(this.f, { x: c.fx, z: c.fz, sx: c.fx, sz: c.fz, y: c.y, vy: 0 }); }
       this.f.cx = c.x; this.f.cz = c.z;
       const f = this.f, kf = 1 - Math.exp(-dt * 3); f.x += (hx - f.x) * kf; f.z += (hz - f.z) * kf; { const l = Math.hypot(f.x, f.z) || 1; f.x /= l; f.z /= l; }
+      // (and slower for the ones a long way up: out there, following it round a corner would be a dash)
+      { const k = 1 - Math.exp(-dt * 0.9); f.sx += (f.x - f.sx) * k; f.sz += (f.z - f.sz) * k; const l = Math.hypot(f.sx, f.sz); if (l < 0.05) { f.sx = f.x; f.sz = f.z; } else { f.sx /= l; f.sz /= l; } }
       f.vy += ((c.vy || 0) - f.vy) * (1 - Math.exp(-dt * 9)); f.y += f.vy * dt + (c.y - f.y) * (1 - Math.exp(-dt * 4.5));
       // who's it fighting? gap: + they're ahead
-      let near = null, best = FIGHT; for (const q of o.cars || []) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < best) { best = d; near = q; } }
-      const q = { v, slip: c.slip || 0, near, gap: near ? (near.x - c.x) * f.x + (near.z - c.z) * f.z : 0, fresh };
+      let near = null, best = FIGHT * clamp(c.len / 3.6, 0.45, 1); for (const q of o.cars || []) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < best) { best = d; near = q; } }
+      let ahead = 0, behind = 0, gx = 0, gz = 0, gr = 0, gw = 0.6; for (const q of o.cars || []) { const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz); if (d > CROWD) continue; if (dx * f.x + dz * f.z > 0) ahead++; else behind++; const w = smooth((CROWD - d) / CROWD); gx += dx * w; gz += dz * w; gr += d * w; gw += w; }
+      { const l = Math.hypot(gx, gz) / gw, m = 0.22 * Math.min(1, 16 / Math.max(l, 1e-6)) / gw * Math.min(1, c.len / 3), k = fresh ? 1 : 1 - Math.exp(-dt * 0.9); f.gx += (gx * m - f.gx) * k; f.gz += (gz * m - f.gz) * k; f.gr += (Math.min(6, 0.22 * gr / gw) - f.gr) * k; }
+      const q = { v, ahead, behind, crowd: ahead + behind, slip: c.slip || 0, near, gap: near ? (near.x - c.x) * f.x + (near.z - c.z) * f.z : 0, fresh };
       let S = this.S; if (S) S.t += dt;
       const busy = c.air || c.tip || q.slip > 25;              // (never away from it in the middle of something, for a while)
       if (!S || S.t > S.T + (busy ? 2.5 : 0) || (this.bad > 0.35 && S.t > 0.4)) { this.next(c, o, q); S = this.S; O.cut = true; }
@@ -9554,17 +9564,17 @@
         const d = Math.hypot(c.x - S.px, c.z - S.pz), past = c.s !== undefined && c.s > S.at; if (S.t > 1.2 && ((past && d > 26 + v * 1.1) || (v < 4 && S.t > 3) || d > 170)) { this.next(c, o, Object.assign(q, { fresh: false })); S = this.S; O.cut = true; K = SHOTS[S.k]; }
       }
       if (K.ride) {
-        if (K.pair) { const m = S.mate && (o.cars || []).includes(S.mate) && Math.hypot(S.mate.x - c.x, S.mate.z - c.z) < FIGHT * 1.7; f.pair += ((m ? 1 : 0) - f.pair) * (1 - Math.exp(-dt * 2.5)); if (O.cut) f.pair = 1; }
+        if (K.pair) { const m = S.mate && (o.cars || []).includes(S.mate) && Math.hypot(S.mate.x - c.x, S.mate.z - c.z) < FIGHT * 1.5; f.pair += ((m ? 1 : 0) - f.pair) * (1 - Math.exp(-dt * 1.2)); if (O.cut) f.pair = 1; }
         P = this.lift(this.pose(S, c, o, clamp(S.t / S.T, 0, 1)), o, S);
         // (over a bump in the ground it rises and sinks, it doesn't jump)
-        if (O.cut || S.low === undefined) S.low = P.low; S.low += (P.low - S.low) * (1 - Math.exp(-dt * (P.low > S.low ? 14 : 3))); P.py = Math.max(P.py === P.low ? S.low : P.py, S.low, P.low - 0.12);
+        if (O.cut || S.low === undefined) S.low = P.low; S.low += (P.low - S.low) * (1 - Math.exp(-dt * (P.low > S.low ? 14 : 3))); P.py = Math.max(P.py === P.low ? S.low : P.py, S.low, P.low - 0.08);
       } else {
-        const U = S.U, d = Math.hypot(c.x - S.px, c.y - S.py, c.z - S.pz); P = { px: S.px, py: S.py, pz: S.pz, tx: c.x + c.vx * 0.04, ty: c.y + c.mid, tz: c.z + c.vz * 0.04, fov: clamp(2 * Math.atan(U * K.lens * 0.5 / Math.max(d, 1)) * DEG, K.tight, o.fov + 4) };
+        const U = S.U, d = Math.hypot(c.x - S.px, c.y - S.py, c.z - S.pz); P = { px: S.px, py: S.py, pz: S.pz, tx: c.x + c.vx * 0.04, ty: c.y + c.mid, tz: c.z + c.vz * 0.04, fov: clamp(2 * Math.atan(U * K.lens * 0.5 / Math.max(d, 1)) * DEG, K.tight * clamp(S.size * 1.6, 0.5, 1), o.fov + 4) };
         // (it shakes as it goes by, close)
-        const j = 0.012 * clamp(v / 40, 0, 1) * clamp(1 - (d - 3) / 12, 0, 1) * d; P.ty += j * Math.sin(this.t * 61 + S.n); P.tx += j * Math.sin(this.t * 53);
+        const j = 0.006 * clamp(v / 40, 0, 1) * clamp(1 - (d - 3) / 12, 0, 1) * d; P.ty += j * Math.sin(this.t * 61 + S.n); P.tx += j * Math.sin(this.t * 53);
       }
       // (held, not bolted down)
-      const e = 0.006 * Math.hypot(P.tx - P.px, P.tz - P.pz) * clamp(P.fov / 55, 0.25, 1), n = S.n + this.t; P.tx += e * (Math.sin(n * 0.9) + 0.5 * Math.sin(n * 2.3)); P.ty += e * (Math.sin(n * 1.1 + 2) + 0.4 * Math.sin(n * 2.9)); P.tz += e * Math.sin(n * 0.7 + 4);
+      const e = 0.003 * Math.hypot(P.tx - P.px, P.tz - P.pz) * clamp(P.fov / 55, 0.25, 1), n = S.n + this.t; P.tx += e * (Math.sin(n * 0.9) + 0.5 * Math.sin(n * 2.3)); P.ty += e * (Math.sin(n * 1.1 + 2) + 0.4 * Math.sin(n * 2.9)); P.tz += e * Math.sin(n * 0.7 + 4);
       const no = this.blocked(P, S, o); this.bad = no ? this.bad + dt * (no > 1 ? 4 : 1) : Math.max(0, this.bad - dt * 2);
       O.px = P.px; O.py = P.py; O.pz = P.pz; O.tx = P.tx; O.ty = P.ty; O.tz = P.tz; O.shot = S.k; O.fov = O.cut ? P.fov : O.fov + (P.fov - O.fov) * (1 - Math.exp(-dt * (K.ride ? 3 : 7))); return O;
     }
@@ -9903,7 +9913,10 @@ class CarSynth {
       diesel: 0,   // a diesel's injection knock, 0..1
       rc: 0,       // an RC car's motor and drivetrain (1 brushless, 2 brushed)
       road: 1,     // the tyres' roar on the road and the gravel's patter (a repulsor: a little air under it)
-      treads: 0 }; // a tracked vehicle: its links' pitch, m (their clank comes round at the speed over that)
+      treads: 0, tspd: 0,
+      // what tells one engine from another of the same kind (see voice, below): odd - how unevenly it fires, 0..1; bri - how much of the
+      // sharp top end its exhaust lets out; low - how much bottom end; len - how long each pulse is; glide - how slowly it picks up revs
+      odd: 0, bri: 1, low: 1, len: 1, glide: 1 }; // a tracked vehicle: its links' pitch, m (their clank comes round at the speed over that)
     this.cur = Object.assign({}, this.tgt);
     this.seed = 22222;
     this.ca = 0; this.fi = 0;
@@ -9980,7 +9993,10 @@ class CarSynth {
       }
       const ph = nE > 1 ? this.phase[e] : 0;
       for (let k = 0; k < nc; k++) {
-        let a = (vt && k ? 180 + vt : k * sp) + ph + (this.rnd() - 0.5) * lope;
+        // (not every four fires evenly: a cross-plane one goes 270-180-90-180, a T-plane triple 180-270-270, an odd-fire V6 or
+        // a V8 with unequal headers has one bank late)
+        const od = c.odd || 0, un = !od || vt ? 0 : nc === 4 ? (k === 1 || k === 2 ? 90 : 0) * od : nc === 3 ? (k === 1 ? -60 : k === 2 ? -30 : 0) * od : nc >= 6 && (nc === 8 ? !(this.order[k] & 1) : k & 1) ? (nc === 6 ? 30 : nc === 8 ? 26 : 14) * od : 0;
+        let a = (vt && k ? 180 + vt : k * sp) + un + ph + (this.rnd() - 0.5) * lope;
         if (a < 0) a = 0; else if (a >= 720) a -= 720;
         // (kept sorted by crank angle: insertion)
         let j = n++;
@@ -10044,9 +10060,9 @@ class CarSynth {
   render(L, R, n) {
     const c = this.cur, t = this.tgt, sr = this.sr;
     // rpm glides (~55 ms) like a heavy crank + flywheel; load a touch quicker so throttle stabs still bark
-    const kr = 1 - Math.exp(-n / (sr * 0.055)), kf = 1 - Math.exp(-n / (sr * 0.035)), ks = 1 - Math.exp(-n / (sr * 0.06));
+    const kr = 1 - Math.exp(-n / (sr * 0.055 * (t.glide || 1))), kf = 1 - Math.exp(-n / (sr * 0.035)), ks = 1 - Math.exp(-n / (sr * 0.06));
     for (const key in t) {
-      if (key === 'cut' || key === 'horn' || key === 'run' || key === 'crank' || key === 'nEng' || key === 'cyl' || key === 'fmul' || key === 'open' || key === 'whPure' || key === 'vt' || key === 'surge' || key === 'ev' || key === 'jet' || key === 'turbo' || key === 'tn' || key === 'bov' || key === 'rc' || key === 'treads') c[key] = t[key];
+      if (key === 'cut' || key === 'horn' || key === 'run' || key === 'crank' || key === 'nEng' || key === 'cyl' || key === 'fmul' || key === 'open' || key === 'whPure' || key === 'vt' || key === 'surge' || key === 'ev' || key === 'jet' || key === 'turbo' || key === 'tn' || key === 'bov' || key === 'rc' || key === 'treads' || key === 'odd') c[key] = t[key];
       else c[key] += (t[key] - c[key]) * (key === 'rpm' ? kr : key === 'load' ? kf : ks);
     }
     const nE = Math.max(1, Math.min(4, c.nEng | 0 || 1));
@@ -10055,9 +10071,10 @@ class CarSynth {
     const rpm = Math.max(0, c.rpm), rpmN = Math.min(1.2, rpm / (c.rpmRef || 6200)), load = c.load, race = c.race || 0;
     const dca = rpm * 6 / sr;
     // big-bore engines: longer, fatter exhaust pulses (more low end)
-    const eDecay = Math.exp(-1 / (sr * (0.0019 - 0.0008 * rpmN) * (1 + 0.9 * deep))), sDecay = Math.exp(-1 / (sr * 0.007 * (1 + 0.6 * deep)));
+    const eDecay = Math.exp(-1 / (sr * (0.0019 - 0.0008 * rpmN) * (1 + 0.9 * deep) * (c.len || 1))), sDecay = Math.exp(-1 / (sr * 0.007 * (1 + 0.6 * deep) * (c.len || 1)));
     const bright = 0.25 + 0.95 * load * Math.min(1, rpm / 4800);
     const g = [(3.1 - 0.7 * rpmN) * (1 + 0.7 * deep), 2.1 * (1 + 0.35 * deep), 1.15 + 0.2 * race, 0.3 + 0.55 * bright + 0.4 * race * bright, 0.06 + 0.3 * bright + 0.28 * race * bright];
+    { const lo = c.low === undefined ? 1 : c.low, br = c.bri === undefined ? 1 : c.bri; if (lo !== 1 || br !== 1) { g[0] *= lo; g[1] *= Math.sqrt(lo); g[2] *= Math.sqrt(br); g[3] *= br; g[4] *= br * br; } }
     // (2-strokes) coming on the pipe: in the expansion chamber's tuned band the returning pressure wave rams the charge
     // back in - the note hardens into a bright, ringing scream and gets louder; below it the engine burbles, soft and hollow
     const two = c.cyl === 2 && !(c.vt > 0);
@@ -10146,7 +10163,8 @@ class CarSynth {
     const spd = c.speed;
     // (treads: a tracked vehicle's link pitch, m - every link that comes round a sprocket knocks: a dull steel clank at the
     // link rate, two tracks' worth a little out of step, louder the faster they run)
-    const trR = c.treads > 0 ? spd / c.treads : 0, trAmp = c.treads > 0 ? Math.min(1, spd / 3) * c.fxVol * (c.interior > 0.5 ? 0.6 : 1) : 0;
+    // (another car's: how fast it's going comes by itself, tspd - it makes no wind or road noise for you)
+    const trS = Math.max(spd, c.tspd || 0), trR = c.treads > 0 ? trS / c.treads : 0, trAmp = c.treads > 0 ? Math.min(1, trS / 3) * c.fxVol * (c.interior > 0.5 ? 0.6 : 1) : 0;
     const roadAmp = Math.min(1.3, spd / 45) * (c.surf === 0 ? 0.10 : c.surf === 1 ? 0.24 : 0.2) * c.fxVol * (interior > 0.5 ? 1.25 : 0.8) * (rcM ? 0.3 : 1) * c.road;
     // all-terrain tread blocks slapping the pavement: a howl that rises with road speed (~64 mm block pitch),
     // wobbling once per wheel turn; mostly drowned out on dirt
@@ -10497,6 +10515,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       return {
         update: (p) => send({ t: 'p', p }), event: (t, v) => send({ t, v }),
         at: (x, y, z) => { if (pan.positionX) { pan.positionX.value = x; pan.positionY.value = y; pan.positionZ.value = z; } else pan.setPosition(x, y, z); },
+        // (how far off it's as loud as it gets: something 37 m long is heard from a lot further away than a kart)
+        reach: (r) => { if (Math.abs(pan.refDistance / r - 1) > 0.02) pan.refDistance = r; },
         remove: () => {
           if (gone) return; gone = true; const t = this.ctx.currentTime; fade.gain.cancelScheduledValues(t); fade.gain.setValueAtTime(fade.gain.value, t); fade.gain.linearRampToValueAtTime(0, t + 0.12);
           setTimeout(() => { send({ t: 'end' }); try { node.disconnect(); pan.disconnect(); fade.disconnect(); } catch (e) { /* gone */ } }, 200);
@@ -10516,7 +10536,28 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     event(t, v) { if (this.ready) this.send({ t, v }); }
   }
 
-  root.HCAudio = { CarAudio, SYNTH_SRC };
+  // Whose engine is that? The whole sound of it is played slower or faster - the beat of it, its note, its blower and all, like a
+  // record at the wrong speed: slower for something big and heavy, a diesel or a lazy V8, quicker for something light, a kart or
+  // a bike's screaming four. And with several of a kind about (slot: 0, 1, 2 ... among them) each has a voice of its own: its speed,
+  // how open its exhaust is, how much bottom end there is to it, how evenly it fires
+  const KINDS = [[1, 1, 1, 0], [0.82, 0.7, 1.35, 1], [1.21, 1.4, 0.75, 0], [0.91, 1.5, 0.85, 0.6], [1.1, 0.6, 1.25, 1], [0.75, 1.1, 1.4, 0.3], [1.32, 0.85, 0.7, 0.8], [0.97, 0.45, 1.5, 0.5]];
+  function baseSpeed(o, mass) {
+    if (o.ev || o.jet || o.rc || o.fmul < 0.5) return 1;       // (a motor or a turbine's note is what it is; the Sandcrawler's as slow as they come already)
+    const size = Math.min(1.18, Math.max(0.82, Math.pow(1600 / (mass || 1600), 0.075)));
+    return size * (o.diesel ? 0.94 : o.vt ? 0.95 : o.cyl <= 4 ? 1.03 : o.cyl === 8 ? 0.97 : 1);
+  }
+  // o: the synth's parameters for it, changed on the spot. who: { mass, slot }
+  function voice(o, who) {
+    const slot = who.slot || 0, K = KINDS[slot % KINDS.length], q = 1 + 0.045 * (Math.floor(slot / KINDS.length) % 3) * (slot & 1 ? -1 : 1), ev = o.ev || o.jet || o.rc, own = K[0] * q, s = baseSpeed(o, who.mass) * (ev ? 1 + (own - 1) * 0.7 : own);
+    o.rpm *= s; o.rpmRef *= s; o.fmul = (o.fmul || 1) * Math.pow(s, 0.85); o.len = 1 / s; o.tsz = (o.tsz || 1) / Math.pow(own, 1.2);
+    o.bri = K[1]; o.low = K[2]; o.odd = K[3]; o.glide = Math.min(2.4, Math.max(0.6, Math.pow((who.mass || 1600) / 1600, 0.3)));
+    if (o.vt && K[3] > 0.5) o.vt = o.vt > 60 ? o.vt * 0.55 : o.vt * 1.7;       // (a narrower V, or a wider one: another beat altogether)
+    return o;
+  }
+  // which engines are of a kind, near enough to be taken for each other
+  const family = (o) => (o.rc ? 'rc' : o.jet ? 'jet' : o.ev ? 'ev' : o.cyl === 2 ? (o.vt ? 'vt' : '2s') : (o.diesel ? 'd' : '') + (o.cyl || 8));
+
+  root.HCAudio = { CarAudio, SYNTH_SRC, voice, family };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -30362,7 +30403,7 @@ void main(){ float r = length(vP), age = vQ.x;
       g.fillText(Math.hypot(gLat, gLong).toFixed(2) + ' g', c, S - 22);
     }
     drawMinimap(px, pz, heading) {
-      const g = this.mmg, S = 380, c = S / 2, R = 520, sc = c / R;
+      const g = this.mmg, S = 380, c = S / 2, R = this.mmWide ? 735 : 520, sc = c / R;
       const W = this.W;
       this._mm = { px, pz, heading, sc };
       g.clearRect(0, 0, S, S);
@@ -32518,7 +32559,7 @@ void main(){ float r = length(vP), age = vQ.x;
     const E = watched(); seatIn(E && cam.mode === 2 ? E.g : null);
     if (cam.mine > 0 && !cam.dragging && (cam.mine -= dt) <= 0) { cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; cam.zoom = 1; DIRECT.reset(); }
     if (cam.mode === 2 && !cam.plain && S.autoSpec && CPU.auto && COURSE) cam.mode = 0;
-    const cine = cineOn(); if (cine !== !!cam.cine) { cam.cine = cine; DIRECT.reset(); cam.init = false; document.body.classList.toggle('cine', cine); }
+    const cine = cineOn(); if (cine !== !!cam.cine) { cam.cine = cine; DIRECT.reset(); cam.init = false; document.body.classList.toggle('cine', cine); hud.mmWide = cine; }
     if (cine) { cineCamera(dt); return; }
     if (E) { if (cam.mode === 2) seatCamera(E, dt); else followCamera(E, dt); return; }
     if (CPU.auto && CPU.auto.d && cam.mode !== 2) { followCamera({ v: veh }, dt); return; }
@@ -32625,8 +32666,8 @@ void main(){ float r = length(vP), age = vQ.x;
     const rw = veh.wheels[2];
     const speed = Math.hypot(veh.vx, veh.vy, veh.vz);
     // (watching another car: this one's only as loud as it is far off)
-    const dv = watched() || cam.cine ? camera.position.distanceTo(car.root.position) : 0, near1 = dv > 7 ? 7 / (7 + 1.2 * (dv - 7)) : 1;
-    audio.update({
+    const dv = watched() || cam.cine ? camera.position.distanceTo(car.root.position) : 0, ref1 = earshot(sp), near1 = dv > ref1 ? ref1 / (ref1 + 1.2 * (dv - ref1)) : 1;
+    audio.update(window.HCAudio.voice({
       rpm: veh.rpm(), load: veh.running ? clamp(veh.thrEff * veh.tcCut * veh.escCut * (veh.shiftCut || 1), 0, 1) : 0, thr: veh.input.throttle,
       cut: veh.fuelCut ? 1 : 0, boost: G.carGone ? 0 : veh.boost, run: veh.running && !G.carGone ? 1 : 0, crank: veh.cranking ? 1 : 0,
       squeal, sqPitch: pitch, spin, speed, surf: rw.contact ? rw.surface : 0, interior: cam.mode === 2 && !watched() ? 1 : 0,
@@ -32638,7 +32679,7 @@ void main(){ float r = length(vP), age = vQ.x;
       vt: ENG_SND.vt || 0, surge: ENG_SND.surge || 0, ev: ENG_SND.ev || 0,
       jet: ENG_SND.jet || 0, ab: veh.jetAB || 0, nos: veh.nosActive ? 1 : 0, jsz: JET ? jetSize() : 1,
       turbo: ENG_SND.turbo || 0, tsz: (ENG_SND.tsz || 1) * (tune.turboSize || 1), tn: ENG_SND.tn || 1, bov: ENG_SND.bov || 0, diesel: ENG_SND.diesel || 0, rc: ENG_SND.rc || 0, road: HOVER ? 0.3 : 1, treads: ENG_SND.treads || 0,
-    });
+    }, { mass: sp.mass, slot: 0 }));
   }
   // a bang leaves a puff of grey behind it, out of the pipes and gone in half a second
   function bangSmoke(v) {
@@ -33303,7 +33344,7 @@ void main(){ float r = length(vP), age = vQ.x;
   function ownTag() {
     const A = CPU.auto, on = !!A && CPU.built && G.started && !G.menu; if (!on) { if (OWNT.tag) OWNT.tag.visible = false; return; }
     if (!OWNT.tag || OWNT.name !== A.n) setTag(OWNT, A.n);
-    const d = Math.hypot(camera.position.x - veh.px, camera.position.y - veh.py, camera.position.z - veh.pz); OWNT.tag.visible = (d < 450 && cam.mode !== 2 || !!CPU.eye) && !(cam.cine && d < (CPU.eye ? 14 : 40));          // (filming it, it's already said who it is)
+    const d = Math.hypot(camera.position.x - veh.px, camera.position.y - veh.py, camera.position.z - veh.pz); OWNT.tag.visible = (d < 450 && cam.mode !== 2 || !!CPU.eye) && !(cam.cine && d < (CPU.eye ? 14 : 70));          // (filming it, it's already said who it is)
     OWNT.tag.position.set(veh.px, veh.py + sp.bodyTop + 0.75, veh.pz); OWNT.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((d - 30) / 200, 0, 1.5));
   }
   function ghostCull() {
@@ -33453,8 +33494,8 @@ void main(){ float r = length(vP), age = vQ.x;
       g.flm.update(dt, Math.hypot(A[8], A[10]));
       // the name over it
       const top = (gv.spec.bodyTop || 1) + 1.0;
-      g.dist = Math.hypot(x - cp.x, y - cp.y, z - cp.z);
-      g.tag.visible = g.dist < 450 && G.started && !(cam.cine && g.dist < (g.cpu && g.cpu === CPU.eye ? 40 : 14));
+      g.dist = Math.hypot(x - cp.x, y - cp.y, z - cp.z); g.near = g.dist * 7 / earshot(gv.spec);          // (near: as loud as something ordinary that far off)
+      g.tag.visible = g.dist < 450 && G.started && !(cam.cine && g.dist < (g.cpu && g.cpu === CPU.eye ? 70 : 14));
       g.tag.position.set(x, y + top, z);
       g.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((g.dist - 30) / 200, 0, 1.5));
       // solid: a box on its footprint, moving with it (only when it's at our height - you can jump over one)
@@ -33490,7 +33531,7 @@ void main(){ float r = length(vP), age = vQ.x;
       }
       // (a diesel's smoke: how far its turbo's up told from its boost)
       if (m.sootTips && m.sootTips.length && G.started && dt > 0 && g.dist < 160) { if (g.soot0 === undefined) g.soot0 = sootOf(g.prof.c, g.prof.o); m.root.updateMatrixWorld(); soot(dt, g.sootA || (g.sootA = {}), m, !!(fl & 8), g.soot0, clamp(L(22), 0, 1), g.cpu ? g.cpu.v.spool || 0 : clamp(L(24) / (gv.spec.boostMax || 1), 0, 1), L(21) / gv.spec.redlineRpm, A[8], A[9], A[10], 1); }
-      g.st = { rpm: L(21), load: L(22), thr: L(23), boost: L(24), fl, ab: L(29), sq: N.length > 33 ? clamp(Math.max(N[33], N[40], N[47], N[54]) / 120, 0, 1) : 0 };
+      g.st = { spd: Math.hypot(A[8], A[10]), rpm: L(21), load: L(22), thr: L(23), boost: L(24), fl, ab: L(29), sq: N.length > 33 ? clamp(Math.max(N[33], N[40], N[47], N[54]) / 120, 0, 1) : 0 };
     }
     // (your own slipstream; the driver of a car you're watching sees to its)
     if (!CPU.auto && !G.paused) { const w = UNIMODE ? 1 : VEH.Vehicle.slipstream(veh, winds, 1); veh.draft = (veh.draft || 1) + (w - (veh.draft || 1)) * Math.min(1, dt0 * 4); }
@@ -33503,35 +33544,38 @@ void main(){ float r = length(vP), age = vQ.x;
       const f = _gv.set(0, 0, -1).applyQuaternion(camera.quaternion), up = _gu.set(0, 1, 0).applyQuaternion(camera.quaternion);
       audio.setListener(cp.x, cp.y, cp.z, f.x, f.y, f.z, up.x, up.y, up.z);
       // (a voice stays with its car until somebody else is a good deal nearer: a pack swaps places all the time)
-      const on = [...ONLINE.ghosts.values()].filter((g) => g.st && g.here && g.dist < 400).sort((a, b) => a.dist - b.dist), T = performance.now(); let n = 0;
+      const on = [...ONLINE.ghosts.values()].filter((g) => g.st && g.here && g.dist < 400).sort((a, b) => a.near - b.near), T = performance.now(); let n = 0;
       for (const g of ONLINE.ghosts.values()) if (g.voice) { if (!g.st || !g.here || g.dist > 430) { g.voice.remove(); g.voice = null; } else n++; }
       for (const g of on) {
         if (g.voice) continue;
         if (n >= VOICES) {
-          let f = null; for (const q of on) if (q.voice && T - q.voiceT > 1500 && (!f || q.dist > f.dist)) f = q;
-          if (!f || g.dist > f.dist * 0.65 - 2) break;
+          let f = null; for (const q of on) if (q.voice && T - q.voiceT > 1500 && (!f || q.near > f.near)) f = q;
+          if (!f || g.near > f.near * 0.65 - 2) break;
           f.voice.remove(); f.voice = null; n--;
         }
         g.voice = audio.addVoice(); g.voiceT = T; if (g.voice) n++;
       }
       for (const g of on) {
         if (!g.voice) continue;
-        const p = g.model.root.position; g.voice.at(p.x, p.y, p.z);
+        const p = g.model.root.position; g.voice.at(p.x, p.y, p.z); g.voice.reach(earshot(g.gv.spec));
         g.voice.update(voiceParams(g));
       }
     }
   }
-  // no two engines quite alike: each car's a little higher or lower than the next, its exhaust and its blower or turbo too.
-  // (the computer's spread evenly, so neighbours on the grid never match; other players' by who they are)
+  // how far from a car (m, from its middle) it's still at its loudest: further for something longer - the Sandcrawler's 37 m, and it had
+  // all but faded away by the time all of it was in the picture - and further for auto-spectate, whose cameras stand well back
+  const earshot = (s) => 7 * Math.max(1, ((s.bodyRear - s.bodyFront) || 4.7) / 5.2) * (cam.cine ? 1.9 : 1);
+  // no two engines quite alike: how fast each one's sound runs, its exhaust, its beat (audio.js, voice) - by what it's in, and by
+  // how many more of the kind there are about, yours the first of them. And a little of its own on top
   function voiceKind(g) {
     let h = 7; for (const c of String(g.uid)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    const f = (k) => { const x = g.cpu ? (g.cpu.k + 1) * k : (h % 9973) * k; return (x - Math.floor(x)) * 2 - 1; };
-    return { rpm: 1 + 0.075 * f(0.618034), tone: 1 + 0.09 * f(0.754878), whine: 1 + 0.08 * f(0.569840), rough: 0.08 * (1 + f(0.324718)) };
+    const f = (k) => { const x = g.cpu ? (g.cpu.k + 1) * k : (h % 9973) * k; return (x - Math.floor(x)) * 2 - 1; }, fam = window.HCAudio.family, me = fam(g.snd);
+    let slot = fam(ENG_SND) === me ? 1 : 0; for (const q of ONLINE.ghosts.values()) { if (q === g) break; if (fam(q.snd) === me) slot++; }
+    return { n: ONLINE.ghosts.size, slot, mass: g.gv.spec.mass, whine: 1 + 0.08 * f(0.569840), rough: 0.08 * (1 + f(0.324718)) };
   }
   function voiceParams(g) {
-    const o = voiceOf(g), k = g.kind || (g.kind = voiceKind(g));
-    o.rpm *= k.rpm; o.fmul = (o.fmul || 1) * k.tone; o.whK = (o.whK || 0.118) * k.whine; o.tsz = (o.tsz || 1) / k.whine; o.rough = (o.rough || 0) + k.rough;
-    return o;
+    const o = voiceOf(g), k = g.kind && g.kind.n === ONLINE.ghosts.size ? g.kind : (g.kind = voiceKind(g));
+    o.whK = (o.whK || 0.118) * k.whine; o.rough = (o.rough || 0) + k.rough; return window.HCAudio.voice(o, k);
   }
   function voiceOf(g) {
     const st = g.st, snd = g.snd, id = g.prof.c, dp = id === 'dragpak', dm = id === 'demon', bm = g.gv.spec.boostMax || 0;
@@ -33542,7 +33586,7 @@ void main(){ float r = length(vP), age = vQ.x;
       boostRef: Math.max(g.big ? bm : dp ? 24 : 11.6, bm), race: g.big ? snd.race : dp ? 1 : 0,
       nEng: snd.nEng, cyl: snd.cyl, fmul: snd.fmul, deep: snd.deep, loud: snd.loud, open: snd.open, whK: snd.whK, whPure: snd.whPure,
       pipe: snd.pipe ? clamp((st.rpm - snd.pipe[0]) / (snd.pipe[1] - snd.pipe[0]), 0, 1) : 0, vt: snd.vt || 0, surge: snd.surge || 0, ev: snd.ev || 0,
-      jet: snd.jet || 0, ab: st.ab, nos: st.fl & 32 ? 1 : 0, jsz: g.prof.js || 1, turbo: snd.turbo || 0, tsz: (snd.tsz || 1) * (snd.turbo ? g.prof.js || 1 : 1), tn: snd.tn || 1, bov: snd.bov || 0, diesel: snd.diesel || 0, road: g.gv.spec.hover ? 0.3 : 1 };
+      jet: snd.jet || 0, ab: st.ab, nos: st.fl & 32 ? 1 : 0, jsz: g.prof.js || 1, turbo: snd.turbo || 0, tsz: (snd.tsz || 1) * (snd.turbo ? g.prof.js || 1 : 1), tn: snd.tn || 1, bov: snd.bov || 0, diesel: snd.diesel || 0, treads: snd.treads || 0, tspd: snd.treads ? st.spd : 0, road: g.gv.spec.hover ? 0.3 : 1 };
   }
   // ---- the CPU opponent (cpu.js drives it): offline, on the race courses - laps, from the same grid and countdown as you -
   // and the drag strips, in the other lane on the same tree. It's a whole second car on the full physics, drawn and heard

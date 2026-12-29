@@ -49,7 +49,10 @@ class CarSynth {
       diesel: 0,   // a diesel's injection knock, 0..1
       rc: 0,       // an RC car's motor and drivetrain (1 brushless, 2 brushed)
       road: 1,     // the tyres' roar on the road and the gravel's patter (a repulsor: a little air under it)
-      treads: 0 }; // a tracked vehicle: its links' pitch, m (their clank comes round at the speed over that)
+      treads: 0, tspd: 0,
+      // what tells one engine from another of the same kind (see voice, below): odd - how unevenly it fires, 0..1; bri - how much of the
+      // sharp top end its exhaust lets out; low - how much bottom end; len - how long each pulse is; glide - how slowly it picks up revs
+      odd: 0, bri: 1, low: 1, len: 1, glide: 1 }; // a tracked vehicle: its links' pitch, m (their clank comes round at the speed over that)
     this.cur = Object.assign({}, this.tgt);
     this.seed = 22222;
     this.ca = 0; this.fi = 0;
@@ -126,7 +129,10 @@ class CarSynth {
       }
       const ph = nE > 1 ? this.phase[e] : 0;
       for (let k = 0; k < nc; k++) {
-        let a = (vt && k ? 180 + vt : k * sp) + ph + (this.rnd() - 0.5) * lope;
+        // (not every four fires evenly: a cross-plane one goes 270-180-90-180, a T-plane triple 180-270-270, an odd-fire V6 or
+        // a V8 with unequal headers has one bank late)
+        const od = c.odd || 0, un = !od || vt ? 0 : nc === 4 ? (k === 1 || k === 2 ? 90 : 0) * od : nc === 3 ? (k === 1 ? -60 : k === 2 ? -30 : 0) * od : nc >= 6 && (nc === 8 ? !(this.order[k] & 1) : k & 1) ? (nc === 6 ? 30 : nc === 8 ? 26 : 14) * od : 0;
+        let a = (vt && k ? 180 + vt : k * sp) + un + ph + (this.rnd() - 0.5) * lope;
         if (a < 0) a = 0; else if (a >= 720) a -= 720;
         // (kept sorted by crank angle: insertion)
         let j = n++;
@@ -190,9 +196,9 @@ class CarSynth {
   render(L, R, n) {
     const c = this.cur, t = this.tgt, sr = this.sr;
     // rpm glides (~55 ms) like a heavy crank + flywheel; load a touch quicker so throttle stabs still bark
-    const kr = 1 - Math.exp(-n / (sr * 0.055)), kf = 1 - Math.exp(-n / (sr * 0.035)), ks = 1 - Math.exp(-n / (sr * 0.06));
+    const kr = 1 - Math.exp(-n / (sr * 0.055 * (t.glide || 1))), kf = 1 - Math.exp(-n / (sr * 0.035)), ks = 1 - Math.exp(-n / (sr * 0.06));
     for (const key in t) {
-      if (key === 'cut' || key === 'horn' || key === 'run' || key === 'crank' || key === 'nEng' || key === 'cyl' || key === 'fmul' || key === 'open' || key === 'whPure' || key === 'vt' || key === 'surge' || key === 'ev' || key === 'jet' || key === 'turbo' || key === 'tn' || key === 'bov' || key === 'rc' || key === 'treads') c[key] = t[key];
+      if (key === 'cut' || key === 'horn' || key === 'run' || key === 'crank' || key === 'nEng' || key === 'cyl' || key === 'fmul' || key === 'open' || key === 'whPure' || key === 'vt' || key === 'surge' || key === 'ev' || key === 'jet' || key === 'turbo' || key === 'tn' || key === 'bov' || key === 'rc' || key === 'treads' || key === 'odd') c[key] = t[key];
       else c[key] += (t[key] - c[key]) * (key === 'rpm' ? kr : key === 'load' ? kf : ks);
     }
     const nE = Math.max(1, Math.min(4, c.nEng | 0 || 1));
@@ -201,9 +207,10 @@ class CarSynth {
     const rpm = Math.max(0, c.rpm), rpmN = Math.min(1.2, rpm / (c.rpmRef || 6200)), load = c.load, race = c.race || 0;
     const dca = rpm * 6 / sr;
     // big-bore engines: longer, fatter exhaust pulses (more low end)
-    const eDecay = Math.exp(-1 / (sr * (0.0019 - 0.0008 * rpmN) * (1 + 0.9 * deep))), sDecay = Math.exp(-1 / (sr * 0.007 * (1 + 0.6 * deep)));
+    const eDecay = Math.exp(-1 / (sr * (0.0019 - 0.0008 * rpmN) * (1 + 0.9 * deep) * (c.len || 1))), sDecay = Math.exp(-1 / (sr * 0.007 * (1 + 0.6 * deep) * (c.len || 1)));
     const bright = 0.25 + 0.95 * load * Math.min(1, rpm / 4800);
     const g = [(3.1 - 0.7 * rpmN) * (1 + 0.7 * deep), 2.1 * (1 + 0.35 * deep), 1.15 + 0.2 * race, 0.3 + 0.55 * bright + 0.4 * race * bright, 0.06 + 0.3 * bright + 0.28 * race * bright];
+    { const lo = c.low === undefined ? 1 : c.low, br = c.bri === undefined ? 1 : c.bri; if (lo !== 1 || br !== 1) { g[0] *= lo; g[1] *= Math.sqrt(lo); g[2] *= Math.sqrt(br); g[3] *= br; g[4] *= br * br; } }
     // (2-strokes) coming on the pipe: in the expansion chamber's tuned band the returning pressure wave rams the charge
     // back in - the note hardens into a bright, ringing scream and gets louder; below it the engine burbles, soft and hollow
     const two = c.cyl === 2 && !(c.vt > 0);
@@ -292,7 +299,8 @@ class CarSynth {
     const spd = c.speed;
     // (treads: a tracked vehicle's link pitch, m - every link that comes round a sprocket knocks: a dull steel clank at the
     // link rate, two tracks' worth a little out of step, louder the faster they run)
-    const trR = c.treads > 0 ? spd / c.treads : 0, trAmp = c.treads > 0 ? Math.min(1, spd / 3) * c.fxVol * (c.interior > 0.5 ? 0.6 : 1) : 0;
+    // (another car's: how fast it's going comes by itself, tspd - it makes no wind or road noise for you)
+    const trS = Math.max(spd, c.tspd || 0), trR = c.treads > 0 ? trS / c.treads : 0, trAmp = c.treads > 0 ? Math.min(1, trS / 3) * c.fxVol * (c.interior > 0.5 ? 0.6 : 1) : 0;
     const roadAmp = Math.min(1.3, spd / 45) * (c.surf === 0 ? 0.10 : c.surf === 1 ? 0.24 : 0.2) * c.fxVol * (interior > 0.5 ? 1.25 : 0.8) * (rcM ? 0.3 : 1) * c.road;
     // all-terrain tread blocks slapping the pavement: a howl that rises with road speed (~64 mm block pitch),
     // wobbling once per wheel turn; mostly drowned out on dirt
@@ -643,6 +651,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       return {
         update: (p) => send({ t: 'p', p }), event: (t, v) => send({ t, v }),
         at: (x, y, z) => { if (pan.positionX) { pan.positionX.value = x; pan.positionY.value = y; pan.positionZ.value = z; } else pan.setPosition(x, y, z); },
+        // (how far off it's as loud as it gets: something 37 m long is heard from a lot further away than a kart)
+        reach: (r) => { if (Math.abs(pan.refDistance / r - 1) > 0.02) pan.refDistance = r; },
         remove: () => {
           if (gone) return; gone = true; const t = this.ctx.currentTime; fade.gain.cancelScheduledValues(t); fade.gain.setValueAtTime(fade.gain.value, t); fade.gain.linearRampToValueAtTime(0, t + 0.12);
           setTimeout(() => { send({ t: 'end' }); try { node.disconnect(); pan.disconnect(); fade.disconnect(); } catch (e) { /* gone */ } }, 200);
@@ -662,5 +672,26 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     event(t, v) { if (this.ready) this.send({ t, v }); }
   }
 
-  root.HCAudio = { CarAudio, SYNTH_SRC };
+  // Whose engine is that? The whole sound of it is played slower or faster - the beat of it, its note, its blower and all, like a
+  // record at the wrong speed: slower for something big and heavy, a diesel or a lazy V8, quicker for something light, a kart or
+  // a bike's screaming four. And with several of a kind about (slot: 0, 1, 2 ... among them) each has a voice of its own: its speed,
+  // how open its exhaust is, how much bottom end there is to it, how evenly it fires
+  const KINDS = [[1, 1, 1, 0], [0.82, 0.7, 1.35, 1], [1.21, 1.4, 0.75, 0], [0.91, 1.5, 0.85, 0.6], [1.1, 0.6, 1.25, 1], [0.75, 1.1, 1.4, 0.3], [1.32, 0.85, 0.7, 0.8], [0.97, 0.45, 1.5, 0.5]];
+  function baseSpeed(o, mass) {
+    if (o.ev || o.jet || o.rc || o.fmul < 0.5) return 1;       // (a motor or a turbine's note is what it is; the Sandcrawler's as slow as they come already)
+    const size = Math.min(1.18, Math.max(0.82, Math.pow(1600 / (mass || 1600), 0.075)));
+    return size * (o.diesel ? 0.94 : o.vt ? 0.95 : o.cyl <= 4 ? 1.03 : o.cyl === 8 ? 0.97 : 1);
+  }
+  // o: the synth's parameters for it, changed on the spot. who: { mass, slot }
+  function voice(o, who) {
+    const slot = who.slot || 0, K = KINDS[slot % KINDS.length], q = 1 + 0.045 * (Math.floor(slot / KINDS.length) % 3) * (slot & 1 ? -1 : 1), ev = o.ev || o.jet || o.rc, own = K[0] * q, s = baseSpeed(o, who.mass) * (ev ? 1 + (own - 1) * 0.7 : own);
+    o.rpm *= s; o.rpmRef *= s; o.fmul = (o.fmul || 1) * Math.pow(s, 0.85); o.len = 1 / s; o.tsz = (o.tsz || 1) / Math.pow(own, 1.2);
+    o.bri = K[1]; o.low = K[2]; o.odd = K[3]; o.glide = Math.min(2.4, Math.max(0.6, Math.pow((who.mass || 1600) / 1600, 0.3)));
+    if (o.vt && K[3] > 0.5) o.vt = o.vt > 60 ? o.vt * 0.55 : o.vt * 1.7;       // (a narrower V, or a wider one: another beat altogether)
+    return o;
+  }
+  // which engines are of a kind, near enough to be taken for each other
+  const family = (o) => (o.rc ? 'rc' : o.jet ? 'jet' : o.ev ? 'ev' : o.cyl === 2 ? (o.vt ? 'vt' : '2s') : (o.diesel ? 'd' : '') + (o.cyl || 8));
+
+  root.HCAudio = { CarAudio, SYNTH_SRC, voice, family };
 })(typeof self !== 'undefined' ? self : this);

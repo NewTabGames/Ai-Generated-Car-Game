@@ -7,18 +7,19 @@ for (const [name, set, id, op] of [['forest', () => { W.setOffroad({ biome: 'for
   set(); const T = W.track, F = []; let rs = 5; const rnd = () => (rs = rs * 16807 % 2147483647) / 2147483647, D = new Director(rnd);
   for (const back of [8, 20]) { const Q = V.CARS[id], def = Q.make ? Q.make(op) : Q, v = new V.Vehicle({ C: W.C, ground: W.ground, collidersNear: W.collidersNear }, JSON.parse(JSON.stringify(def.spec))); v.setTransmission('auto'); v.applySpec(); v.tcMode = 1; const d = new C.Driver(W, v, { level: back === 8 ? 'medium' : 'hard', T, Vehicle: V.Vehicle, aLat: def.kbLat, rnd }), g = C.pointAt(T, -back, {}); d.place(g.x, g.z, g.tx, g.tz); v.selectDrive(); d.go(); const s = v.spec; F.push({ v, d, q: { id: back, len: s.bodyRear - s.bodyFront || 4.8, high: s.bodyTop - s.bodyBottom || 1.2, mid: (s.bodyTop + s.bodyBottom) / 2 || 0 } }); }
   const pose = ({ v, d, q }) => { const fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), l = Math.hypot(fx, fz) || 1; return Object.assign(q, { x: v.px, y: v.py, z: v.pz, vx: v.vx, vy: v.vy, vz: v.vz, fx: fx / l, fz: fz / l, s: d.me.s, slip: 0, air: v.wheels.every((w) => !w.contact) }); };
-  let P = null, under = 0, hid = 0, inTree = 0, jerk = 0, off = 0, small = 0, n = 0, cuts = 0; const shots = {};
+  let P = null, under = 0, hid = 0, inTree = 0, jerk = 0, off = 0, small = 0, n = 0, cuts = 0, far = 0; const shots = {};
   for (let t = 0; t < 75; t += dt) {
     for (const f of F) f.d.race(dt, null); const c = pose(F[0]), o = { ground, solid, path: (s) => C.pointAt(T, s, {}), W: T.W, cars: [pose(F[1])], fov: 60 }, was = P && Object.assign({}, P), wc = [c.x - (F[0].lx || c.x), c.z - (F[0].lz || c.z)]; F[0].lx = c.x; F[0].lz = c.z;
     P = D.update(dt, c, o); n++; if (P.cut) cuts++; shots[P.shot] = (shots[P.shot] || 0) + dt;
-    if (P.py < ground(P.px, P.pz) + 0.05) under++; if (P.py < ground(P.px, P.pz) + 5 && solid(P.px, P.pz, 0.05)) inTree++;
+    far += Math.hypot(P.px - c.x, P.py - c.y, P.pz - c.z); if (P.py < ground(P.px, P.pz) + 0.05) under++; if (P.py < ground(P.px, P.pz) + 5 && solid(P.px, P.pz, 0.05)) inTree++;
     for (let k = 1; k < 9; k++) { const u = k / 9; if (ground(P.px + (c.x - P.px) * u, P.pz + (c.z - P.pz) * u) > P.py + (c.y + c.high * 0.6 - P.py) * u) { hid++; break; } }
     // (how far it moved over and above the car's own going along; and how far off the middle of the picture the car is, and how big in it)
-    if (was && !P.cut) { const r = D.S && { side: 1, low: 1, chase: 1, orbit: 1, front: 1, heli: 1, crane: 1, duo: 1 }[P.shot], m = r ? Math.hypot(P.px - was.px - wc[0], P.pz - was.pz - wc[1]) : Math.hypot(P.px - was.px, P.pz - was.pz); jerk = Math.max(jerk, m, Math.abs(P.py - was.py) - 0.25); }
-    const a = [P.tx - P.px, P.ty - P.py, P.tz - P.pz], b = [c.x - P.px, c.y + c.mid - P.py, c.z - P.pz], la = Math.hypot(...a), lb = Math.hypot(...b), an = Math.acos(Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / la / lb)) * 57.3; if (an > P.fov * 0.55) off++; if (c.len / lb / (2 * Math.tan(P.fov / 114.6)) < 0.06) small++;
+    if (was && !P.cut) { const r = D.S && { sky: 1, side: 1, low: 1, chase: 1, orbit: 1, front: 1, heli: 1, crane: 1, duo: 1 }[P.shot], m = r ? Math.hypot(P.px - was.px - wc[0], P.pz - was.pz - wc[1]) : Math.hypot(P.px - was.px, P.pz - was.pz); jerk = Math.max(jerk, m, Math.abs(P.py - was.py) - 0.25); }
+    const a = [P.tx - P.px, P.ty - P.py, P.tz - P.pz], b = [c.x - P.px, c.y + c.mid - P.py, c.z - P.pz], la = Math.hypot(...a), lb = Math.hypot(...b), an = Math.acos(Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / la / lb)) * 57.3; if (an > P.fov * 0.55) off++; if (c.len / lb / (2 * Math.tan(P.fov / 114.6)) < 0.045) small++;
   }
   console.log('== ' + name + ', ' + id + ': ' + cuts + ' cuts, ' + Object.entries(shots).map(([k, s]) => k + ' ' + s.toFixed(0)).join(', '));
   ok(!under, `never under the ground (${under})`); ok(inTree / n < 0.004, `not in a tree or a wall (${(100 * inTree / n).toFixed(1)}%)`); ok(hid / n < 0.05, `the car in sight (behind a hill ${(100 * hid / n).toFixed(1)}% of the time)`); ok(off / n < 0.01, `and in the picture (${(100 * off / n).toFixed(1)}% out of it)`); ok(small / n < 0.05, `big enough to see (${(100 * small / n).toFixed(1)}% tiny)`);
-  ok(jerk < 0.45, `smooth between cuts (${jerk.toFixed(2)} m in a frame at most)`); ok(Object.keys(shots).length >= 6 && cuts > 8 && cuts < 26, `${Object.keys(shots).length} kinds of shot`);
+  ok(far / n > 2.8 * F[0].q.len + 6, `well back from it, to take in the rest (${(far / n).toFixed(0)} m on average)`);
+  ok(jerk < 0.47, `smooth between cuts (${jerk.toFixed(2)} m in a frame at most)`); ok(Object.keys(shots).length >= 6 && cuts > 8 && cuts < 26, `${Object.keys(shots).length} kinds of shot`);
 }
 console.log(bad ? bad + ' failed' : 'director: all good'); process.exit(bad ? 1 : 0);

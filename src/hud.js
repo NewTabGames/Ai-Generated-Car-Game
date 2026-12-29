@@ -141,7 +141,7 @@
       g.fillText(Math.hypot(gLat, gLong).toFixed(2) + ' g', c, S - 22);
     }
     drawMinimap(px, pz, heading) {
-      const g = this.mmg, S = 380, c = S / 2, R = 520, sc = c / R;
+      const g = this.mmg, S = 380, c = S / 2, R = this.mmWide ? 735 : 520, sc = c / R;
       const W = this.W;
       this._mm = { px, pz, heading, sc };
       g.clearRect(0, 0, S, S);
