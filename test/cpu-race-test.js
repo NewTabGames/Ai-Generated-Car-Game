@@ -27,7 +27,7 @@ function race(list, tmax) {
     C.bunch(F.filter((f) => f.l !== 'god' && !f.fin).map((f) => f.d), -Infinity);
     for (const f of F) {
       if (f.l === 'god') { const O = F.filter((q) => q.l !== 'god' && !q.fin).sort((a, b) => b.d.dist - a.d.dist), vs = O.map((q) => Math.hypot(q.v.vx, q.v.vz)); f.d.hunt(dt, f.fin || !O.length ? null : { gap: O[0].d.dist - f.d.dist, v: vs[0], left: Math.max(1, end - O[0].d.dist), gaps: O.map((q) => q.d.dist - f.d.dist), vs, ds: O.map((q) => q.d) }); if (t > 3 && !f.fin) { const p = 1 + F.filter((q) => q !== f && (q.fin || q.d.dist > f.d.dist)).length; f.place[p] = (f.place[p] || 0) + dt; if (f.d.dist < end * 0.4) f.early = Math.max(f.early || 0, f.d.fly); } }
-      f.d.race(dt, f.others); for (const q of F) if (q.k > f.k && (q.box.jx || q.box.jz)) { q.v.pushAt(-q.box.jx, -q.box.jz, q.box.cx, q.box.cz); q.v.events.impact = 0; } box(f);
+      f.d.race(dt, f.others); for (const q of F) if (q.k > f.k && (q.box.jx || q.box.jz)) { q.v.pushAt(-q.box.jx, -q.box.jz, q.box.cx, q.box.cz); q.v.events.impact = 0; q.box.jx = q.box.jz = 0; } box(f);
       if (f.l === 'god' && t > 3) for (const q of F) if (q !== f && !q.fin && Math.abs(q.v.py - f.v.py) < 1.2) f.deep = Math.max(f.deep || 0, inside(f.box, q.box));
       if (Math.abs(f.d.me.sd) > T.W / 2 + 1) f.off += dt; if (!f.fin && f.d.dist >= end) { f.fin = t; f.d.done = true; f.d.parkN = F.filter((q) => q.fin).length - 1; }
     }

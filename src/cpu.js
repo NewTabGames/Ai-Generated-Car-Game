@@ -26,6 +26,8 @@
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
   const BUMPY = 0.25;       // (m of jump in 2 m that's as much as a long-travel truck wants at those speeds)
   const RESET_S = 30, SLIDE = 0.6, LOOSE = 0.7, KICK = 0.5, SEND = 0.6, WANT = 0.5, PRESS = 1.6, GIVE = 0.1, FORM = 0.2, RIM = 12;       // (RIM: how much faster than the road, m/s, it lets its wheels go in the mud)       // (sideways on purpose: so much more grip, and the back's share of it - it hangs out and stays there. KICK: that share while the handbrake's breaking it loose)
+  // (how surely each of them spots a heavy car coming for it)
+  const SEES = { baby: 0.1, easy: 0.4, medium: 0.65, hard: 0.85, impossible: 0.95, god: 0.95 };
   const ROUGH = { dunes: 28, forest: 31, desert: 40, mud: 24, mountain: 29 };
 
   // the place on a course nearest a point, followed along the line from where it was last (it never jumps to another bit
@@ -412,7 +414,7 @@
       this.fly = 0; this.goal = null; this.parked = null; this.plan = null; this.cap = null; this.soft = this.lv.foul === 1 ? 1 : 0; this.easy = false; this.lift = 1; this.gap0 = undefined;
       this.more = 0; this.moreG = 1; this.v.edge = this.edge0; this.v.edgeG = this.edgeG0; this.v.edgeR = 1; this.v.low = this.low0; this.short = 0; this.lostT = 0; this.lope = 1; this.bogT = 0; this.escT = 0; this.dr = null; this.drT = 1; this.drN = 0; this.drS = 0; this.tipT = 0;
       this.uniK = this.v.spec.jet ? (this.lv.corner > 0.9 ? 0.78 : 0.88) : this.lv.corner > 0.9 ? 0.9 : 1;      // (at the limit a unicycle's a handful, more so with a jet on it)
-      this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.foul = null; this.foulT = 0; this.fouls = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
+      this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.foul = null; this.foulT = 0; this.fouls = 0; this.jink = null; this.dodges = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
       this.ignoreT = 0; this.boxedT = 0; this.wideT = 0; this.t = 0; this.thr = 0; this.done = false; this.far = undefined; this.farT = 0; this.hungT = 0; this.att = 0; this.cede = 0;
       this.slip = null; this.slipT = this.nextSlip(); this.rev = null; this.revT = -99; this.turnT = 0; this.sulkT = 0; this.hitT = 0; this.wobA = this.rnd() * 6; this.onceAt = []; this.spills = 0; this.resets = this.reverses = this.hits = 0; this.trust = this.tmax = this.can0;
       for (let k = 0; k < this.lv.once; k++) this.onceAt.push((this.o.total || (this.T ? this.T.L : 1e3)) * (0.2 + 0.6 * this.rnd()));
@@ -589,7 +591,7 @@
       this.ignoreT -= dt;
       // the others round it (one, or a whole field of them): it stays clear of whoever's alongside, and picks a side to pass
       // the nearest one ahead on
-      let ahead = 1e9, tail = 1e9, lo = -1e9, hi = 1e9, near = null, prey = null, duck = null, side1 = null; const cars = this.cars = !rival ? [] : Array.isArray(rival) ? rival : [rival];
+      let ahead = 1e9, tail = 1e9, lo = -1e9, hi = 1e9, near = null, prey = null, duck = null, side1 = null, heavy = null; const cars = this.cars = !rival ? [] : Array.isArray(rival) ? rival : [rival];
       { const V = this.o.Vehicle, w = V && V.slipstream && !uni ? V.slipstream(v, cars, this.o.draft === undefined ? 1 : this.o.draft) : 1; v.draft = (v.draft || 1) + (w - (v.draft || 1)) * Math.min(1, dt * 4); }       // (out of the wind behind somebody)
       if (this.ignoreT <= 0 || (this.fly > 0 && !this.done)) for (const q of cars) {
         if (this.fills && !(this.fly > 0)) break;
@@ -602,11 +604,22 @@
         if (gap > 0 && gap < ahead) ahead = gap; else if (gap < 0 && gap > -40 && q.vx * r.tx + q.vz * r.tz > 8) tail = Math.min(tail, -gap - this.hl - q.hl);
         const len = this.hl + q.hl, need = this.hw + q.hw + 0.45 - 0.2 * (lv.foul || 0), vr = q.vx * r.tx + q.vz * r.tz;
         if (q.prey && lv.foul && !this.easy && !(q.god && lv.foul === 1) && !(this.fly > 0.3) && Math.abs(r.sd) < T.W / 2 + q.hw + 1 && gap > -52 && gap < 28 && (this.foul ? this.foul.q === q : !prey || Math.abs(gap) * (q.me ? 0.6 : 1) < Math.abs(prey.gap) * (prey.q.me ? 0.6 : 1))) prey = { q, sd: r.sd, gap, len, need, vr };       // (whoever's nearest - and you sooner than another of them)
+        // (a much heavier one, up to no good or just in a hurry: see dodge())
+        if (q.m > v.spec.mass * 1.6 && lv.foul !== 1 && !uni && !(q.solid && q.hw > 3)) {
+          r.over = r.was === undefined ? 0 : (r.over || 0) + (clamp((r.sd - r.was) / dt, -8, 8) - (r.over || 0)) * Math.min(1, dt * 6); r.was = r.sd;
+          const lat = Math.abs(r.sd - me.sd) - need, shut = vr - spd, at = (me.sd - r.sd) * r.over > 0 && Math.abs(r.over) > 0.7, F = q.drv && q.drv.foul && q.drv.foul.q.drv === this ? q.drv.foul : null; let kind = null;
+          if (gap < -len * 0.6 && gap > -len - 24 && shut > 0.8 && lat < 0.3 && (-gap - len) / shut < 1.7) kind = 'behind';
+          else if (gap < len * 0.35 && gap > -len * 1.25 && lat < 1.6 && (at || (F && F.k))) kind = 'side';
+          else if (F && !F.k && gap > len * 0.6 && gap < len + 14 && lat < 0) kind = 'block';
+          if (kind && (!heavy || Math.abs(gap) < Math.abs(heavy.gap))) heavy = { kind, q, gap, len, need, sd: r.sd, vr, over: r.over };
+        } else if (r.was !== undefined) r.was = undefined;
         if (Math.abs(r.sd) > T.W / 2 + q.hw + (this.ways.length || q.hw > 2.5 ? 5 : 1) || gap < -len * 0.8 || gap > len + 5 + spd * 1.1 || (spd <= vr - 1 && gap >= len + 2)) continue;
         if (this.foul && this.foul.q === q) continue;
         if (q.solid && q.hw > 3) { const u = this.under(q, me, la, gap, len, spd); if (u) { if (gap > -q.hl) { lt = u.lt; lo = -1e9; hi = 1e9; near = null; duck = u; } if (u.vt < vt) vt = u.vt; continue; } }
         // (behind it and not clear of it yet: no faster than leaves it room)
-        if (Math.abs(me.sd - r.sd) <= need * 0.85 && gap > len * 0.6) vt = Math.min(vt, Math.max(0, vr) + Math.max(0, gap - len - 1 + 0.9 * (lv.foul || 0)) * (0.9 + 0.5 * (lv.foul || 0)));
+        // (a light one leaves a heavy one more: leaning on its bumper gets it nowhere)
+        const bulk = q.m > v.spec.mass * 1.6 && lv.foul !== 1 && !uni && !(q.solid && q.hw > 3), dare = bulk ? 0 : lv.foul || 0;
+        if (Math.abs(me.sd - r.sd) <= need * (bulk ? 1 : 0.85) && gap > len * 0.6) vt = Math.min(vt, Math.max(0, vr) + Math.max(bulk ? -4 : 0, gap - len - (bulk ? 1.6 : 1) + 0.9 * dare) * (0.9 + 0.5 * dare));
         if (gap < len * 1.1 && Math.abs(me.sd - r.sd) > need * 0.6) { if (!side1 || Math.abs(gap) < Math.abs(side1.gap)) side1 = { gap, len, sd: r.sd }; if (me.sd < r.sd) hi = Math.min(hi, r.sd - need); else lo = Math.max(lo, r.sd + need); }
         else if (!near || gap < near.gap) near = { gap, len, need, sd: r.sd, q, vr };
       }
@@ -635,6 +648,7 @@
       if (side1 && !uni && lv.want && !this.done && !(this.fly > 0) && spd > 14) { const c = this.inside(me, spd), o = Math.sign(side1.sd - me.sd); if (c && c === o && side1.gap > -0.55 * side1.len) vt *= 1 - GIVE; else if (c && c === -o && side1.gap < 0.8 * side1.len) vt *= 1.04; }
       const dirty = duck ? null : this.sabotage(dt, prey, me, spd, uni);
       if (dirty) { lt = dirty.lt; vt = Math.min(vt, dirty.vt); if (dirty.sharp) la *= 0.4; }
+      const jink = duck || dirty ? null : this.dodge(dt, heavy, me, spd); if (jink) { lt = jink.lt; vt = Math.min(vt, jink.vt); }
       const beside = lo > -1e8 || hi < 1e8; if (beside) lt = lo > hi ? me.sd : clamp(lt, lo, hi);
       // (not very steady; and a swerve, off the side of the road)
       if (lv.wob) lt += lv.wob * (Math.sin(this.t * 0.9 + this.wobA) + 0.6 * Math.sin(this.t * 2.3 + 2 * this.wobA));
@@ -654,7 +668,7 @@
       // (being helped along, God: through the gap)
       this.gapCap = 1e9; if (this.fly > 0 && !this.done) { const w = this.gapFor(cars, me, spd, lt); lt = w.lt; this.gapCap = w.cap; }
       // (a bike moves across the road gently, looking further up it: every change of lane is a lean one way and then the other)
-      { const bk = s.bike && !uni && !(this.fly > 0.5) && !(this.escT > 0), q = dt * (1.2 + spd * (this.fly > 0.5 ? 0.6 : 0.3)) * (bk ? 0.3 : 1); this.lane += clamp(lt - this.lane, -q, q); if (bk) la *= 1.45; }
+      { const bk = s.bike && !uni && !(this.fly > 0.5) && !(this.escT > 0), q = dt * (1.2 + spd * (this.fly > 0.5 ? 0.6 : 0.3)) * (bk ? jink ? 0.55 : 0.3 : jink && jink.quick ? 1.5 : 1); this.lane += clamp(lt - this.lane, -q, q); if (bk) la *= 1.45; }
       pointAt(T, me.s + la, p);
       const st = this.steerTo(p.x - p.tz * this.lane, p.z + p.tx * this.lane, la, dt);
       if (dirty && dirty.push && !air) v.input.steer = clamp(v.input.steer - dirty.push * 0.12, -1, 1);
@@ -772,6 +786,26 @@
       for (let a = 8; a < 20 + spd * 2.2; a += 4) { const i = pointAt(T, me.s + a, this.p).i, k = Math.abs(K[i]); if (k > b) { b = k; sd = Math.sign(o[i]); } }
       return sd;
     }
+    // (how much there is to playing dirty with that one, 0 to 1: next to nothing for a kart or a motorcycle - it only bounces off,
+    // or falls over - all of it for a car on something its own size)
+    // (God's own plans need it to win whatever it's in: it goes on as it always has)
+    heft(q) { if (this.lv.foul === 1) return 1; const m = this.v.spec.mass; return clamp(clamp((m / (q.m || m) - 0.3) / 0.5, 0, 1) * clamp((m - 250) / 850, 0, 1), 0.04, 1); }
+    // The other side of it: a light one looks out for the heavy ones, and gets out of the way. One coming up behind too fast to stop,
+    // moving over on it, or drawing up beside its back wheel to turn in: it jinks away across the road while there's room for it, and
+    // with none it brakes, so the swing goes by in front of its nose. One dropping back to sit in front of it: round the
+    // side it's just left open. Each time it has to spot it first (the better the driver the surer), and that takes a moment
+    dodge(dt, h, me, spd) {
+      const D = this.jink, u = this.rnd, T = this.T, room = T.W / 2 - this.hw - 0.1;
+      if (!h || this.done || this.slip || this.fly > 0.3) { if (D && (D.t -= dt) <= 0) this.jink = null; return D && D.go && !this.done && D.t > 0 ? { lt: D.lt, vt: 1e3 } : null; }
+      if (!D || D.q !== h.q) { this.jink = { q: h.q, t: 0.5, wait: 0.12 + 0.3 * u() + (this.lv.wob || 0) * 0.5, sees: u() < (SEES[this.o.level] || SEES.medium), go: false, lt: me.sd }; return null; }
+      D.t = 0.5; if (!D.sees || (D.wait -= dt) > 0) return null;
+      if (!D.go) { D.go = true; this.dodges = (this.dodges || 0) + 1; }
+      const off = me.sd - h.sd, side = Math.abs(off) > 0.25 ? Math.sign(off) : Math.sign(-h.over) || (me.sd > 0 ? -1 : 1), far = h.sd + side * (h.need + 0.9);
+      if (h.kind === 'block') { const s = h.over ? -Math.sign(h.over) : side, a = h.sd + s * (h.need + 0.5); D.lt = Math.abs(a) <= room ? a : h.sd - s * (h.need + 0.5); return { lt: clamp(D.lt, -room, room), vt: 1e3 }; }
+      if (Math.abs(far) <= room) { D.lt = far; return { lt: far, vt: 1e3, quick: true }; }
+      D.lt = side * room;          // (nowhere to go: right to the edge, and on the brakes once it's alongside)
+      return { lt: D.lt, vt: h.kind === 'side' ? Math.max(6, h.vr - 6) : 1e3, quick: true };
+    }
     // Playing dirty - on you, or on each other. Every few seconds somebody's in reach it thinks about it (foul: how likely it is to go for it): with you
     // coming up behind, it moves over in front of you and stays there, a bit slower than you'd like; with you ahead, it draws
     // up beside your back wheel and turns in - the PIT manoeuvre. Two of them at you at once, at most
@@ -792,7 +826,7 @@
         // other down to a crawl)
         if (p.q.drv && p.q.drv.foul) return null;
         this.foulT = (6.5 - 4.5 * lv.foul) * (0.7 + 0.6 * this.rnd()) * (you ? 1 : 1.5);
-        if ((p.q.on || 0) >= (p.q.me ? 2 : 1) || this.rnd() >= lv.foul) return null;
+        if ((p.q.on || 0) >= (p.q.me ? 2 : 1) || this.rnd() >= lv.foul * this.heft(p.q)) return null;
         let side = me.sd < p.sd ? -1 : 1; if (Math.abs(p.sd + side * p.need) > T.W / 2 + 0.4) side = -side;
         this.foul = { q: p.q, k: block ? 0 : 1, t: block ? (you ? 7 : 2.5) : you ? 9 : 4, side }; p.q.on = (p.q.on || 0) + 1; this.fouls++;
         return null;

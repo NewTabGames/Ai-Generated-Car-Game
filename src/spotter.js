@@ -1,10 +1,12 @@
 /* Hellcat Drive — auto-spectate: who's worth watching. It keeps a score for every car still racing - fights for a place, slides,
-   hits, jumps, somebody about to be knocked out, the finish - and moves the camera to the best of them, but never before
-   it's stayed with a car for as long as it's been told to. Plain numbers in, a car out: nothing in here draws or drives. */
+   hits, jumps, somebody about to be knocked out, the finish - and moves the camera to the best of them. How long it stays with
+   one it makes up its own mind about: a good while on a good fight, not for long on somebody driving round alone, away at once
+   for something big somewhere else, and never in the middle of a slide or a jump. (director.js does the filming.) Plain
+   numbers in, a car out: nothing in here draws or drives. */
 (function (root) {
   'use strict';
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-  const NEAR = 24, SOFT = 1.2, MORE = 0.8, REST = 30;       // (m that still count as a fight; s its scores are smoothed over; how much better another has to be; s a car it's just left is less of a draw)
+  const NEAR = 24, SOFT = 1.2, REST = 30, LEAST = 5, BIG = 1.5;       // (m that still count as a fight; s its scores are smoothed over; s a car it's just left is less of a draw; s with each at the very least; how much better another has to be to go to it at once)
 
   // one car's score and the biggest reason for it. c: { id, dist (m gone), v (m/s), slip (deg), air, tip, bang (m/s, a hit since last time) }, L: all of
   // those still racing, furthest on first; o: { end: m the whole race is, cut: m the first of them has to the next line that knocks somebody out, out: how many it takes }
@@ -25,24 +27,28 @@
     return [s, top[0] > 0.25 ? top : null];
   }
   class Spotter {
-    constructor() { this.reset(); }
-    reset() { this.mem = new Map(); this.on = 0; this.cur = undefined; this.hold = 0; this.why = null; }
+    constructor(rnd) { this.rnd = rnd || Math.random; this.reset(); }
+    reset() { this.mem = new Map(); this.on = 0; this.cur = undefined; this.hold = 0; this.why = null; this.mood = 0.5; this.stay = 0; }
     // picked by hand: it stays there for a good while
     byHand(s) { this.on = 0; this.hold = s; }
-    // cars: all still racing; cur: the id being watched; least: s on each at the very least. The id to go to, or undefined to stay
-    update(dt, cars, cur, least, o) {
-      if (cur !== this.cur) { this.cur = cur; this.on = 0; } this.on += dt; this.hold = Math.max(0, this.hold - dt);
+    // cars: all still racing; cur: the id being watched. The id to go to, or undefined to stay
+    update(dt, cars, cur, o) {
+      if (cur !== this.cur) { this.cur = cur; this.on = 0; this.mood = this.rnd(); } this.on += dt; this.hold = Math.max(0, this.hold - dt);
       const L = cars.slice().sort((a, b) => b.dist - a.dist); const me = L.find((c) => c.id === cur); let to, top = -1e9, here = -1e9, w = null;
       for (const c of L) {
-        let m = this.mem.get(c.id); if (!m) this.mem.set(c.id, (m = { hot: 0, bang: 0, ago: 1e9 }));
-        m.bang *= Math.exp(-dt / 2.5); m.ago = c.id === cur || (me && Math.abs(me.dist - c.dist) < NEAR) ? 0 : m.ago + dt;         // (whoever's right by it has been on screen as well)
+        let m = this.mem.get(c.id); if (!m) this.mem.set(c.id, (m = { hot: 0, bang: 0, ago: 1e9, dull: 0 }));
+        const by = c.id === cur || (me && Math.abs(me.dist - c.dist) < NEAR);           // (whoever's right by it is on screen as well)
+        m.bang *= Math.exp(-dt / 2.5); m.ago = by ? 0 : m.ago + dt;
         const [s, why] = score(c, L, o || {}, m); m.hot += (s - m.hot) * (1 - Math.exp(-dt / SOFT));
-        if (c.id === cur) { here = m.hot - 0.7 * Math.max(0, this.on / least - 1.6) - 0.8 * (m.dull || 0); m.dull = Math.min(3, (m.dull || 0) + dt / (2.5 * least)); continue; }          // (it's been here a while: somebody else's turn)
-        m.dull = me && Math.abs(me.dist - c.dist) < NEAR ? Math.min(3, (m.dull || 0) + dt / (2.5 * least)) : Math.max(0, (m.dull || 0) - dt / 40);          // (the same fight on screen for ages: less and less of a draw, till it's been off for a while)
+        m.dull = by ? Math.min(3, m.dull + dt / 25) : Math.max(0, m.dull - dt / 40);          // (the same ones on screen for ages: less and less of a draw, till they've been off for a while)
+        if (c.id === cur) { here = m.hot - 0.8 * m.dull; continue; }
         const v = m.hot - 1.1 * Math.max(0, 1 - m.ago / REST) - 0.8 * m.dull; if (v > top) { top = v; to = c.id; w = why; }
       }
-      if (to === undefined || this.on < least || this.hold > 0) return undefined;
-      if (top < here + MORE) return undefined;
+      // (as long as it's worth it: some 7 s of a car on its own, up to half a minute of a good scrap)
+      this.stay = 6 + 4 * this.mood + 7 * clamp(here, 0, 2.6);
+      if (to === undefined || this.on < LEAST || this.hold > 0) return undefined;
+      if (me && this.on < this.stay + 4 && (me.air || me.tip || me.slip > 25) && top < here + BIG) return undefined;
+      if (this.on < this.stay ? top < here + BIG : top < here - 0.4 && this.on < this.stay * 1.7) return undefined;
       this.why = w; return to;
     }
   }

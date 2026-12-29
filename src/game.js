@@ -23,7 +23,7 @@
     miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
     trans: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
     viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
-    map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, autoSpec: false, specLeast: 10, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
+    map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, autoSpec: false, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
   const BIKES = ['bike', 'superbike', 'dragbike'];
   let S;
@@ -983,10 +983,10 @@
   window.addEventListener('pointermove', (e) => {
     if (!cam.dragging) return;
     if (CPU.auto) cam.hold = true;            // (watching: it stays where it's put)
-    cam.orbitYaw -= (e.clientX - cam.lx) * 0.006; cam.orbitPitch = pitchTo(cam.orbitPitch + (e.clientY - cam.ly) * 0.004);
+    if (CPU.auto && S.autoSpec) cam.mine = MINE; cam.orbitYaw -= (e.clientX - cam.lx) * 0.006; cam.orbitPitch = pitchTo(cam.orbitPitch + (e.clientY - cam.ly) * 0.004);
     cam.lx = e.clientX; cam.ly = e.clientY;
   });
-  canvas.addEventListener('wheel', (e) => { cam.zoom = zoomTo(cam.zoom * (e.deltaY > 0 ? 1.08 : 0.93)); }, { passive: true });
+  canvas.addEventListener('wheel', (e) => { if (CPU.auto && S.autoSpec) cam.mine = MINE; cam.zoom = zoomTo(cam.zoom * (e.deltaY > 0 ? 1.08 : 0.93)); }, { passive: true });
 
   // ------------------------------------------------------------------ menu
   const TABS = ['Play', 'Car', 'Tune', 'Controls', 'Display', 'Audio', 'Help'];
@@ -1651,11 +1651,13 @@
     // (made the same button as Select in the wheel setup: in a menu it selects)
     if (P.pause && !(NAV.menuButtonBusy && !input.kb('pause'))) { menuKey(); if (!G.started) return; }
     if (G.menu || !G.started || input.wizard) return;
-    if (P.camera) { const e = watched(); cam.mode = (cam.mode + 1) % 3; if (!e) { S.camMode = cam.mode; saveS(); } cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK || cam.hold) { cam.orbitYaw = 0; cam.orbitPitch = 0; cam.hold = false; } }
+    // (auto-spectate's own cameras come first, then the usual three)
+    if (P.camera && S.autoSpec && CPU.auto && COURSE && (!cam.plain || cam.mode === 2)) { cam.plain = !cam.plain; cam.mode = 0; cam.mine = 0; cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; cam.zoom = 1; cam.init = false; hud.toast(cam.plain ? VIEW_NAMES[0] : 'Cinematic', 1.2); }
+    else if (P.camera) { const e = watched(); cam.mode = (cam.mode + 1) % 3; if (!e) { S.camMode = cam.mode; saveS(); } cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK || cam.hold) { cam.orbitYaw = 0; cam.orbitPitch = 0; cam.hold = false; } }
     if (CPU.auto) {        // (you're only watching: the cameras, the lights and starting again are yours)
       G.horn = false; G.lookBack = !!A.lookBack; if (P.lights) G.lightsOn = !G.lightsOn;
       if (P.reset) { cpuAgain(); return; }
-      { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) { SPOT.byHand(2 * specLeast()); watchNext(d); } }
+      { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) { SPOT.byHand(20); watchNext(d); } }
       autoDrive(dt); return;
     }
     if (P.shiftUp) veh.shiftUp();
@@ -1833,9 +1835,9 @@
     if (!K) return;
     // (its foot just gone down: a cough of black before the turbo catches up; and a haze it never quite loses under load)
     A.gas = (A.gas || 0) + (thr - (A.gas || 0)) * Math.min(1, dt * 1.6); const stab = Math.max(0, thr - A.gas), lag = Math.max(0, thr - spool);
-    const amt = clamp((1.6 * lag + 1.5 * stab + 0.62 * thr * thr * clamp(rev + 0.35, 0, 1.2)) * (0.32 + 0.6 * K), 0, 2.4);
+    const amt = clamp((1.6 * lag + 1.5 * stab + 0.34 * thr * thr * clamp(rev + 0.35, 0, 1.2)) * (0.32 + 0.6 * K), 0, 2.4);
     const idle = K > 0.5 ? 0.06 : 0.03;
-    A.acc = (A.acc || 0) + dt * (amt > 0.02 ? 12 + 45 * Math.min(1.6, amt) : 4) * Math.max(0.35, smoke.budget) * k;
+    A.acc = (A.acc || 0) + dt * (amt > 0.02 ? 12 + 20 * Math.min(1.6, amt) : 4) * Math.max(0.35, smoke.budget) * k;
     if (A.acc < 1) return; A.acc = Math.min(A.acc, 6);
     const a = Math.max(amt, idle), m = m0.root.matrixWorld;
     smoke.setGround(groundH(m0.root.position.x, m0.root.position.z));
@@ -1846,7 +1848,7 @@
         const v0 = 1.5 + 5 * thr * Math.min(1, 0.3 + a);
         smoke.emit(_sv.x - vx * u + (Math.random() - 0.5) * 0.06, _sv.y + (Math.random() - 0.5) * 0.06, _sv.z - vz * u + (Math.random() - 0.5) * 0.06,
           vx * 0.8 + _sd.x * v0 + (Math.random() - 0.5) * 0.8, vy * 0.8 + _sd.y * v0 + Math.random() * 0.5, vz * 0.8 + _sd.z * v0 + (Math.random() - 0.5) * 0.8,
-          0.22 + 0.16 * Math.min(1.5, a), 1.0 + 1.4 * Math.min(1.6, a), (2 + 2.4 * Math.min(1.5, a)) * (0.8 + Math.random() * 0.4), clamp(0.2 + 0.36 * a, 0, 0.62), -clamp(0.4 + 0.5 * a, 0, 0.92));
+          0.22 + 0.16 * Math.min(1.5, a), 1.0 + 1.4 * Math.min(1.6, a), (1.3 + 1.1 * Math.min(1.5, a)) * (0.8 + Math.random() * 0.4), clamp(0.11 + 0.14 * a, 0, 0.3), -clamp(0.35 + 0.28 * a, 0, 0.74));          // (dark grey you can see through, thickest in the cough as it's floored: it used to be a solid black wall)
       }
     }
   }
@@ -1969,6 +1971,7 @@
   // watching: a controller's left stick turns the camera like dragging it does, and it stays there; the triggers zoom, right: closer, left: further off
   // (nobody's steering with them)
   const pitchTo = (p) => clamp(p, CPU.auto ? -0.35 : -0.5, CPU.auto ? 1.15 : 0.9), zoomTo = (z) => clamp(z, CPU.auto ? 0.35 : 0.6, CPU.auto ? 6 : 2.2);
+  const MINE = 8;            // (auto-spectate: s you've left the camera alone before it's the crew's again)
   function stickCam(dt) {
     if (!CPU.auto || G.menu || G.paused || !G.started || !navigator.getGamepads) return;
     let x = 0, y = 0, z = 0;
@@ -1978,12 +1981,17 @@
     }
     // (eased in and out, so it glides)
     const k = 1 - Math.exp(-dt * 12), V = cam.stick || (cam.stick = { x: 0, y: 0, z: 0 }); V.x += (clamp(x, -1, 1) - V.x) * k; V.y += (clamp(y, -1, 1) - V.y) * k; V.z += (clamp(z, -1, 1) - V.z) * k;
+    if (S.autoSpec && Math.abs(V.x) + Math.abs(V.y) + Math.abs(V.z) > 0.03) cam.mine = MINE;
     if (Math.abs(V.x) + Math.abs(V.y) > 0.004) { cam.hold = true; cam.orbitYaw -= V.x * 3.2 * dt; cam.orbitPitch = pitchTo(cam.orbitPitch + V.y * 1.6 * dt); }
     if (Math.abs(V.z) > 0.004) cam.zoom = zoomTo(cam.zoom * Math.exp(V.z * 2 * dt));
   }
   function updateCamera(dt) {
     stickCam(dt);
     const E = watched(); seatIn(E && cam.mode === 2 ? E.g : null);
+    if (cam.mine > 0 && !cam.dragging && (cam.mine -= dt) <= 0) { cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; cam.zoom = 1; DIRECT.reset(); }
+    if (cam.mode === 2 && !cam.plain && S.autoSpec && CPU.auto && COURSE) cam.mode = 0;
+    const cine = cineOn(); if (cine !== !!cam.cine) { cam.cine = cine; DIRECT.reset(); cam.init = false; document.body.classList.toggle('cine', cine); }
+    if (cine) { cineCamera(dt); return; }
     if (E) { if (cam.mode === 2) seatCamera(E, dt); else followCamera(E, dt); return; }
     if (CPU.auto && CPU.auto.d && cam.mode !== 2) { followCamera({ v: veh }, dt); return; }
     const a = carAxes();
@@ -2089,7 +2097,7 @@
     const rw = veh.wheels[2];
     const speed = Math.hypot(veh.vx, veh.vy, veh.vz);
     // (watching another car: this one's only as loud as it is far off)
-    const dv = watched() ? camera.position.distanceTo(car.root.position) : 0, near1 = dv > 7 ? 7 / (7 + 1.2 * (dv - 7)) : 1;
+    const dv = watched() || cam.cine ? camera.position.distanceTo(car.root.position) : 0, near1 = dv > 7 ? 7 / (7 + 1.2 * (dv - 7)) : 1;
     audio.update({
       rpm: veh.rpm(), load: veh.running ? clamp(veh.thrEff * veh.tcCut * veh.escCut * (veh.shiftCut || 1), 0, 1) : 0, thr: veh.input.throttle,
       cut: veh.fuelCut ? 1 : 0, boost: G.carGone ? 0 : veh.boost, run: veh.running && !G.carGone ? 1 : 0, crank: veh.cranking ? 1 : 0,
@@ -2767,7 +2775,7 @@
   function ownTag() {
     const A = CPU.auto, on = !!A && CPU.built && G.started && !G.menu; if (!on) { if (OWNT.tag) OWNT.tag.visible = false; return; }
     if (!OWNT.tag || OWNT.name !== A.n) setTag(OWNT, A.n);
-    const d = Math.hypot(camera.position.x - veh.px, camera.position.y - veh.py, camera.position.z - veh.pz); OWNT.tag.visible = d < 450 && cam.mode !== 2 || !!CPU.eye;
+    const d = Math.hypot(camera.position.x - veh.px, camera.position.y - veh.py, camera.position.z - veh.pz); OWNT.tag.visible = (d < 450 && cam.mode !== 2 || !!CPU.eye) && !(cam.cine && d < (CPU.eye ? 14 : 40));          // (filming it, it's already said who it is)
     OWNT.tag.position.set(veh.px, veh.py + sp.bodyTop + 0.75, veh.pz); OWNT.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((d - 30) / 200, 0, 1.5));
   }
   function ghostCull() {
@@ -2918,7 +2926,7 @@
       // the name over it
       const top = (gv.spec.bodyTop || 1) + 1.0;
       g.dist = Math.hypot(x - cp.x, y - cp.y, z - cp.z);
-      g.tag.visible = g.dist < 450 && G.started;
+      g.tag.visible = g.dist < 450 && G.started && !(cam.cine && g.dist < (g.cpu && g.cpu === CPU.eye ? 40 : 14));
       g.tag.position.set(x, y + top, z);
       g.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((g.dist - 30) / 200, 0, 1.5));
       // solid: a box on its footprint, moving with it (only when it's at our height - you can jump over one)
@@ -3129,7 +3137,7 @@
   // the car you're watching is home: on to whoever's furthest on of those still racing
   // auto-spectate (spotter.js): the camera goes to whoever's in the thick of it by itself, staying with each for a while. (one you
   // pick yourself it leaves alone for twice as long)
-  const SPOT = new window.HCSpotter.Spotter(), specLeast = () => clamp(+S.specLeast || 10, 4, 40);
+  const SPOT = new window.HCSpotter.Spotter(), DIRECT = new window.HCDirector.Director();
   function spotCar(R, id) {
     const v = R ? R.v : veh, d = R ? R.d : CPU.auto.d, a = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), b = 2 * (v.qx * v.qz - v.qy * v.qw), up = 1 - 2 * (v.qx * v.qx + v.qz * v.qz), bang = (d && d.bang) || 0; if (d) d.bang = 0;
     const bike = !!v.spec.bike;
@@ -3139,9 +3147,29 @@
     if (!S.autoSpec || !CPU.auto || !COURSE || !ORACE.on || CPU.over || G.menu) return;
     const L = []; if (!CPU.auto.gone && !eyeDone(null)) L.push(spotCar(null, -1)); CPU.list.forEach((R) => { if (R.d && R.v && !R.gone && !eyeDone(R)) L.push(spotCar(R, R.num)); });
     if (L.length < 2) return;
-    const E = elimOn(), lead = Math.max(...L.map((c) => c.dist)), now = CPU.eye, id = SPOT.update(dt, L, now ? now.num : -1, specLeast(), { end: raceLaps() * CRS_T.L, out: E ? E.out : 0, cut: E ? (E.warm + ORACE.eRound + 1) * CRS_T.L - lead : 0 });
+    const E = elimOn(), lead = Math.max(...L.map((c) => c.dist)), now = CPU.eye, id = SPOT.update(dt, L, now ? now.num : -1, { end: raceLaps() * CRS_T.L, out: E ? E.out : 0, cut: E ? (E.warm + ORACE.eRound + 1) * CRS_T.L - lead : 0 });
     if (id === undefined) return;
     const c = L.find((q) => q.id === id), w = SPOT.why; watchCar(c.R, w && w[1] ? w[1] + (w[2] ? (w[2].R ? w[2].R.n : CPU.auto.n) : '') : '');
+  }
+  // ...and films it (director.js): a camera crew of its own in place of the chase cameras, unless you've gone back to those with C, or taken
+  // hold of the camera yourself - then it's yours till you've left it alone for a while
+  const cineOn = () => !!S.autoSpec && !!CPU.auto && !!CPU.auto.d && COURSE && CPU.built && !cam.plain && cam.mode !== 2 && !G.lookBack && !(cam.mine > 0);
+  const _cC = [], _cB = [], _cp = {}, cineCars = new Map();
+  function cineCar(R) {
+    const v = R ? R.v : veh, s = v.spec; let q = cineCars.get(R); if (!q) cineCars.set(R, (q = {}));
+    const a = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), b = 2 * (v.qx * v.qz - v.qy * v.qw), up = 1 - 2 * (v.qx * v.qx + v.qz * v.qz), fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), fl = Math.hypot(fx, fz) || 1, d = R ? R.d : CPU.auto.d;
+    q.id = R ? R.num : -1; q.x = v.px; q.y = v.py; q.z = v.pz; q.vx = v.vx; q.vy = v.vy; q.vz = v.vz; q.fx = fx / fl; q.fz = fz / fl; q.len = s.bodyRear - s.bodyFront || 4.8; q.high = s.bodyTop - s.bodyBottom || 1.2; q.mid = (s.bodyTop + s.bodyBottom) / 2 || 0;
+    q.slip = Math.hypot(v.vx, v.vz) > 5 ? Math.abs(Math.atan2(v.vx * a + v.vz * b, Math.abs(v.forwardSpeed))) * 57.3 : 0; q.air = v.wheels.every((w) => !w.contact); q.tip = up < (s.bike ? 0.35 : 0.7); q.s = d && d.me ? d.me.s : undefined; return q;
+  }
+  const cineO = { ground: (x, z) => groundH(x, z), W: 10, cars: [], fov: 60, path: (s) => CPUM.pointAt(CRS_T, s, _cp),
+    solid(x, z, r) { W.collidersNear(x, z, r + 2, _cC, _cB); for (const c of _cC) if (Math.hypot(c.x - x, c.z - z) < c.r + r) return true; for (const b of _cB) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx + r && Math.abs(dx * b.s + dz * b.c) < b.hz + r) return true; } return false; },
+    // (a building or the stands between the two of them)
+    wall(x0, z0, x1, z1) { const l = Math.hypot(x1 - x0, z1 - z0); if (l < 1) return false; W.collidersNear((x0 + x1) / 2, (z0 + z1) / 2, l / 2, _cC, _cB); for (const b of _cB) for (let k = 1; k < 8; k++) { const x = x0 + (x1 - x0) * k / 8, z = z0 + (z1 - z0) * k / 8, dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz) return true; } return false; } };
+  function cineCamera(dt) {
+    const E = watched(), c = cineCar(E), o = cineO; o.W = CRS_T.W; o.fov = S.chaseFov - 4; o.cars.length = 0;
+    for (const R of [null, ...CPU.list]) if (R !== E && (R ? R.v && !R.gone && !R.out : !CPU.auto.gone && !ORACE.out)) o.cars.push(cineCar(R));
+    const P = DIRECT.update(dt, c, o); camera.position.set(P.px, P.py, P.pz); camera.lookAt(_v.set(P.tx, P.ty, P.tz)); camera.near = 0.12 * clamp(c.len / 4.8, 0.25, 1); camera.fov = P.fov; camera.updateProjectionMatrix();
+    cam.init = false; G.shake = 0; car.setInteriorVisible(true, false);
   }
   function watchOn(dt) {
     autoSpec(dt);
@@ -3346,7 +3374,7 @@
   // everyone to the start: on the grid, or staged in the other lane (and yours in its own, if you're only watching)
   function cpuPlace() {
     if (!CPU.built || !cpuOn()) return;
-    CPU.over = false; CPU.winT = 0; CPU.me.on = 0; CPU.me.prey = true; CPU.me.me = !CPU.auto; CPU.me.god = !!CPU.auto && CPU.auto.lvl === 'god';       // (prey: fair game for playing dirty with - everybody is. me: you)
+    CPU.over = false; CPU.winT = 0; CPU.me.on = 0; CPU.me.prey = true; CPU.me.m = sp.mass; CPU.me.me = !CPU.auto; CPU.me.god = !!CPU.auto && CPU.auto.lvl === 'god';       // (prey: fair game for playing dirty with - everybody is. me: you)
     const spots = COURSE ? cpuGrid(CPU.list.map((R) => (R.same ? sp : R.def.spec))) : null;
     CPU.list.forEach((R, k) => {
       const v = R.v = R.g.gv = cpuVehicle(R), d = R.d = cpuDriver(R, v);
@@ -3369,7 +3397,7 @@
   function cpuBox(R) {
     if (R.gone) return;
     const v = R.v, s = v.spec, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), l = Math.hypot(fx, fz) || 1, zc = (s.bodyFront + s.bodyRear) / 2, hl = (s.bodyRear - s.bodyFront) / 2, b = R.box || (R.box = { ghost: true, uid: R.uid });
-    R.rv.prey = true; R.rv.drv = R.d; R.rv.god = R.lvl === 'god'; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl; R.rv.cda = R.cda || (R.cda = VEH.Vehicle.cdaOf(s)); R.rv.fx = fx / l; R.rv.fz = fz / l; R.rv.solid = s.solid; R.rv.clear = s.clear;
+    R.rv.prey = true; R.rv.drv = R.d; R.rv.m = s.mass; R.rv.god = R.lvl === 'god'; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl; R.rv.cda = R.cda || (R.cda = VEH.Vehicle.cdaOf(s)); R.rv.fx = fx / l; R.rv.fz = fz / l; R.rv.solid = s.solid; R.rv.clear = s.clear;
     b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0; b.zc = zc; b.solid = s.solid; b.clear = s.clear; b.h = s.cgHeight + s.bodyTop;
   }
   function stripReady(R, side) {
@@ -4292,8 +4320,7 @@
         sect(many ? 'The CPUs · ' + Q.length : 'The CPU');
         add(row('You', P.watch ? 'Just watching, from CPU 1 to start with: every camera works on that one. The bumpers, paddles or E / Q switch to the others. Reset starts it again' : 'In the race, in your own car', seg([['race', 'Race them'], ['watch', 'Just watch']], P.watch ? 'watch' : 'race', (v) => { P.watch = v === 'watch'; if (P.watch && P.cpus.length < 2) P.cpus.push(another(P.cpus[0])); })));
         if (P.watch && P.map !== 'uni' && !/drag/.test(P.map)) {
-          add(row('Auto-spectate', 'The camera picks who to watch by itself: whoever\'s fighting for a place, sliding, crashing or about to be knocked out. Switch cars yourself and it leaves that one on for a while', seg([[false, 'Off'], [true, 'On']], !!S.autoSpec, (v) => { S.autoSpec = v; SPOT.reset(); })));
-          if (S.autoSpec) add(row('Stay with each car', 'At least this long before it goes to another', slider(4, 30, 1, specLeast(), (v) => v + ' s', (v) => { S.specLeast = v; }, 10)));
+          add(row('Auto-spectate', 'A camera crew of its own: it goes to whoever\'s fighting for a place, sliding, crashing or about to be knocked out, stays for as long as it\'s worth it, and films it from the roadside, the air, alongside... Take hold of the camera and it\'s yours for a while; C goes round the usual ones', seg([[false, 'Off'], [true, 'On']], !!S.autoSpec, (v) => { S.autoSpec = v; SPOT.reset(); DIRECT.reset(); cam.plain = false; })));
         }
         add(row(many ? 'Everyone\'s level' : 'Level', one ? CPU_TXT[Q[0].l] : 'A mix: set each one below, or pick a level for all of them', seg(many ? LV.concat([['mix', 'Mixed']]) : LV, one ? Q[0].l : 'mix', (v) => { P.cpus.forEach((e, k) => { e.l = v === 'mix' ? LV[LV.length - 1 - k % LV.length][0] : v; }); })));
         if (P.map !== 'uni' && !many) add(row('It drives', Q[0].c === 'same' ? 'Your car with your tune, so it comes down to the driving' : 'As it comes, on its own tyres', dice(pick(CARS, Q[0].c, (v) => setCar(P.cpus[0], v)))));
@@ -4521,7 +4548,7 @@
   if (cpuOn()) cpuBuild();        // (while it's loading, so its paint and all are ready before the first frame)
   window.__hc = { CPU, hud, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
-  Object.assign(window.__hc, { VEH, buildModel, ownExercise, ownParts: () => ownM, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
+  Object.assign(window.__hc, { VEH, DIRECT, SPOT, buildModel, ownExercise, ownParts: () => ownM, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });
   function loop(now) {
     requestAnimationFrame(loop);
@@ -4592,7 +4619,7 @@
     // fading out - you see the stack's soot roll up past the windshield and trail off in the mirrors
     const SOOTCAB = G.started && cam.mode === 2 && !!(car.sootTips && car.sootTips.length) && !(CC && CCD.soot === 0);
     smoke.mesh.visible = !(G.started && cam.mode === 2) || SOOTCAB;
-    smoke.setNear(SOOTCAB ? 1.5 : 0);
+    smoke.setNear(SOOTCAB ? 1.5 : cam.cine ? 2.5 : 0);          // (nor does a crew stand in the smoke: it fades out right by the camera)
     // live mirrors in the cockpit: one mirror per frame, round-robin
     const MR = cam.seatG ? cam.seatG.model.mirrors || [] : car.mirrors;
     if (G.started && cam.mode === 2 && MR.length && !G.debugCam) {

@@ -1,0 +1,121 @@
+/* Hellcat Drive — the auto-spectate's camera crew. Whoever's being watched, it films them the way a race is filmed: a man at the
+   side of the road panning and zooming as they come by, one down in the grass, a helicopter, a crane coming down behind, a
+   car alongside, one ahead looking back, a slow turn round it, both cars of a fight in one frame. Each shot's picked by what's
+   going on, lasts a few seconds, moves all the while, and is cut short if a hill, a tree or another car gets in the way.
+   Plain numbers in, plain numbers out (where the camera is, what it looks at, how wide): game.js puts it on the screen.
+   c: the car { id, x, y, z, vx, vz, vy, fx, fz (the way it's pointing), len, high (m), mid (its middle above y), slip (deg), air, tip, s (m along the course) }
+   o: { ground(x, z), solid(x, z, r): something standing within r, wall(x0, z0, x1, z1), path(s): { x, z, tx, tz }, W: road width, cars: [the others: { x, z, y, high, len }], fov } */
+(function (root) {
+  'use strict';
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, DEG = 180 / Math.PI;
+  const FIGHT = 17;                                            // (m apart that's a fight worth having both in the picture)
+
+  // the shots. T: how long, s; want(q): how much it suits what's going on; start: where it begins; at: where it is, p: 0 to 1 through it.
+  // yaw is round the car from straight behind it, + to its right; d, h: how far off and how high, in lengths of the car (U); m: and metres on top
+  const RIDE = (k) => Object.assign({ ride: true }, k);        // (one that goes along with the car)
+  const SHOTS = {
+    chase: RIDE({ T: [5, 7.5], want: (q) => (q.near && q.gap > 0 ? 2.2 : 1), start: (S) => { S.a = 0.3 * S.side; }, at: (S, p) => ({ yaw: mix(S.a, -S.a, smooth(p)), d: mix(1.55, 1.35, p), m: 0.8, h: mix(0.36, 0.26, p), fov: 4 }) }),
+    low: RIDE({ T: [4, 6], want: (q) => (q.slip > 14 ? 2.4 : q.v > 14 ? 1.5 : 0.7), start: (S) => { S.a = 0.55 * S.side; }, at: (S, p) => ({ yaw: mix(S.a, S.a * 1.7, p), d: 1.15, m: 0.5, h: 0.1, fov: 10 }) }),
+    orbit: RIDE({ T: [6, 9], want: (q) => (q.v < 5 ? 4 : q.slip > 14 ? 1.6 : 1.2), start: (S) => { S.a = 0.5 * S.side; S.b = S.a + S.side * (1.5 + S.r * 1.1); }, at: (S, p) => ({ yaw: mix(S.a, S.b, p), d: mix(1.7, 1.45, smooth(p)), m: 0.8, h: mix(0.55, 0.2, smooth(p)), fov: 0 }) }),
+    side: RIDE({ T: [4.5, 6.5], want: (q) => (q.v < 8 ? 0.3 : q.near && Math.abs(q.gap) < 6 ? 2.2 : 1.3), start: (S) => {}, at: (S, p) => ({ yaw: S.side * mix(1.15, 1.95, p), d: 1.35, m: 1, h: 0.16, fov: 2 }) }),
+    front: RIDE({ T: [4.5, 6.5], want: (q) => (q.v < 6 ? 0.4 : q.near && q.gap < 0 ? 2.8 : 1), start: (S) => { S.a = Math.PI - 0.42 * S.side; }, at: (S, p) => ({ yaw: mix(S.a, Math.PI + 0.1 * S.side, smooth(p)), d: mix(1.7, 1.35, p), m: 1, h: 0.24, fov: 0 }) }),
+    heli: RIDE({ T: [6, 9], want: (q) => (q.near ? 1.5 : 1), start: (S) => { S.a = (0.4 + 0.8 * S.r) * S.side; }, at: (S, p) => ({ yaw: S.a + 0.55 * S.side * p, d: 1.5, m: 9, h: 0, up: mix(17, 12, smooth(p)), fov: -14, ahead: 3 }) }),
+    crane: RIDE({ T: [5.5, 7], want: (q) => (q.fresh ? 2.2 : 0.8), start: (S) => { S.a = 0.75 * S.side; }, at: (S, p) => ({ yaw: S.a * (1 - smooth(p)), d: 1.5, m: mix(6, 0.8, smooth(p * 1.15)), h: 0.28, up: mix(9, 0, smooth(p * 1.15)), fov: 0 }) }),
+    duo: RIDE({ T: [4.5, 7], want: (q) => (q.near ? 3.4 : 0), pair: true, at: (S, p) => ({ yaw: S.side * mix(1.15, 1.9, p), d: 1.35, m: 1.2, h: 0.3, fov: 0 }) }),
+    // the ones standing still: so many seconds up the road from where it is now, by the edge, on whichever side has the room
+    road: { T: [5, 9], want: (q) => (q.v < 11 ? 0 : 2.6), lead: 2.6, out: [2.6, 5], up: [1.3, 2.4], lens: 2.6, tight: 13 },
+    grass: { T: [4, 7], want: (q) => (q.v < 13 ? 0 : 2), lead: 1.8, out: [1.3, 2.2], up: [0.3, 0.55], lens: 4.2, tight: 24 },
+    hill: { T: [6, 10], want: (q) => (q.v < 11 ? 0 : 1.2), lead: 3, out: [8, 14], up: [4, 7], lens: 3.4, tight: 11 },
+  };
+
+  class Director {
+    constructor(rnd) { this.rnd = rnd || Math.random; this.reset(); }
+    reset() { this.S = null; this.id = undefined; this.last = []; this.f = null; this.out = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0, fov: 60, cut: true, shot: '' }; this.t = 0; this.bad = 0; }
+    get age() { return this.S ? this.S.t : 0; }
+    // where a moving shot has the camera, and what it looks at
+    pose(S, c, o, p) {
+      const K = SHOTS[S.k], g = K.at(S, p), U = S.U, f = this.f; let x = c.x, z = c.z, y = f.y, D = g.d * U + g.m * S.size;
+      if (K.pair && S.mate) { const m = S.mate, w = f.pair; x += (m.x - c.x) * 0.5 * w; z += (m.z - c.z) * 0.5 * w; y += (m.y - c.y) * 0.5 * w; D += 0.62 * Math.hypot(m.x - c.x, m.z - c.z) * w; }
+      const a = g.yaw, dx = f.x * Math.cos(a) - f.z * Math.sin(a), dz = f.z * Math.cos(a) + f.x * Math.sin(a), h = g.h * U + (g.up || 0) * Math.max(0.35, S.size);
+      return { px: x - dx * D, pz: z - dz * D, py: y + c.mid + h, tx: x + f.x * (g.ahead || 0.1 * U), ty: y + c.mid + 0.05 * U, tz: z + f.z * (g.ahead || 0.1 * U), fov: o.fov + g.fov };
+    }
+    // is the camera somewhere it can see it from? (0: yes; more: how badly it's in the way)
+    blocked(P, S, o) {
+      if (o.solid(P.px, P.pz, SHOTS[S.k].ride ? 0.7 : 0.4) && P.py < o.ground(P.px, P.pz) + 9) return 2;
+      for (let k = 1; k < 7; k++) { const t = k / 7, x = mix(P.px, P.tx, t), z = mix(P.pz, P.tz, t); if (o.ground(x, z) + 0.05 > mix(P.py, P.ty, t)) return 1; }
+      return o.wall && o.wall(P.px, P.pz, P.tx, P.tz) ? 1 : 0;
+    }
+    // a place to stand by the road up ahead, or null
+    stand(S, K, c, o, v) {
+      if (!o.path || c.s === undefined) return false;
+      for (let n = 0; n < 6; n++) {
+        const lead = clamp(v * K.lead * (0.8 + 0.4 * this.rnd()), 16, 95), q = o.path(c.s + lead), sd = (n & 1 ? -1 : 1) * S.side, w = o.W / 2 + mix(K.out[0], K.out[1], this.rnd()), x = q.x - q.tz * sd * w, z = q.z + q.tx * sd * w;
+        if (o.solid(x, z, 2.6)) continue;
+        const g = o.ground(x, z), y = Math.max(g, K.up[0] > 1 ? o.ground(q.x, q.z) - 0.5 : g) + mix(K.up[0], K.up[1], this.rnd()) * (S.size < 0.5 ? 0.5 : 1); let ok = true;
+        // (it has to see the road as it comes up to it, and a bit of the way on past)
+        for (const back of [0.75, 0.45, 0.15, -0.2]) { const r = o.path(c.s + lead * (1 - back)); if (this.blocked({ px: x, py: y, pz: z, tx: r.x, ty: o.ground(r.x, r.z) + c.mid + 0.4, tz: r.z }, S, o)) { ok = false; break; } }
+        if (ok) { S.px = x; S.py = y; S.pz = z; S.at = c.s + lead; return true; }
+      }
+      return false;
+    }
+    // the next shot: whichever suits what's going on, with some luck in it, and not one it's only just used
+    next(c, o, q) {
+      const L = Object.keys(SHOTS).map((k) => { const i = this.last.lastIndexOf(k), ago = i < 0 ? 9 : this.last.length - i; return [k, SHOTS[k].want(q) * (0.35 + this.rnd()) * (ago < 2 ? 0 : ago < 3 ? 0.25 : ago < 5 ? 0.65 : 1) * (this.was && !!SHOTS[this.was].ride === !!SHOTS[k].ride ? 0.8 : 1.15)]; }).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1]);
+      const U = Math.max(c.len, 1.5 * c.high, 0.6), size = clamp(U / 4.7, 0.16, 2.2); let S = null;
+      for (const [k] of L.concat([['chase'], ['orbit']])) {
+        const K = SHOTS[k]; S = { k, t: 0, T: mix(K.T[0], K.T[1], this.rnd()), side: this.rnd() < 0.5 ? -1 : 1, r: this.rnd(), U, size, mate: K.pair ? q.near : null, n: this.rnd() * 50 };
+        if (!K.ride) { if (this.stand(S, K, c, o, q.v)) break; S = null; continue; }
+        if (K.start) K.start(S); this.f.pair = 1;
+        let bad = 0; for (const p of [0, 0.5]) bad += this.blocked(this.lift(this.pose(S, c, o, p), o, S), S, o); if (!bad) break;
+        S.side *= -1; if (K.start) K.start(S); bad = 0; for (const p of [0, 0.5]) bad += this.blocked(this.lift(this.pose(S, c, o, p), o, S), S, o); if (!bad) break;
+        if (k !== 'orbit') S = null;
+      }
+      this.S = S || { k: 'chase', t: 0, T: 4, side: 1, a: 0.2, r: 0, U, size, n: 0 }; this.last.push(this.S.k); if (this.last.length > 8) this.last.shift(); this.was = this.S.k; this.bad = 0;
+    }
+    // off the ground, and up over any car that's where it wants to be
+    lift(P, o, S) {
+      let y = o.ground(P.px, P.pz) + 0.32 * clamp(S.size, 0.45, 1);
+      for (const q of o.cars || []) { const d = Math.hypot(q.x - P.px, q.z - P.pz), r = q.len * 0.5 + 0.5; if (d < r + 2) y = Math.max(y, q.y + (q.high + 0.7) * smooth((r + 2 - d) / 2)); }
+      P.low = y; if (P.py < y) P.py = y; return P;
+    }
+    update(dt, c, o) {
+      const O = this.out, v = Math.hypot(c.vx, c.vz); O.cut = false; this.t += dt;
+      // (the way it's going - not the way it's pointing: a slide has to look like one)
+      const w = clamp((v - 3) / 5, 0, 1), sp = Math.max(v, 0.1); let hx = mix(c.fx, c.vx / sp, w), hz = mix(c.fz, c.vz / sp, w); const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl;
+      const fresh = c.id !== this.id; if (fresh || !this.f) { this.id = c.id; this.f = { x: hx, z: hz, y: c.y, vy: c.vy || 0, pair: 1 }; this.S = null; }
+      // (put back on the road after going off: a new shot, not a leap across to it)
+      else if (Math.hypot(c.x - this.f.cx, c.z - this.f.cz) > v * dt * 3 + 1.2) { this.S = null; Object.assign(this.f, { x: c.fx, z: c.fz, y: c.y, vy: 0 }); }
+      this.f.cx = c.x; this.f.cz = c.z;
+      const f = this.f, kf = 1 - Math.exp(-dt * 3); f.x += (hx - f.x) * kf; f.z += (hz - f.z) * kf; { const l = Math.hypot(f.x, f.z) || 1; f.x /= l; f.z /= l; }
+      f.vy += ((c.vy || 0) - f.vy) * (1 - Math.exp(-dt * 9)); f.y += f.vy * dt + (c.y - f.y) * (1 - Math.exp(-dt * 4.5));
+      // who's it fighting? gap: + they're ahead
+      let near = null, best = FIGHT; for (const q of o.cars || []) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < best) { best = d; near = q; } }
+      const q = { v, slip: c.slip || 0, near, gap: near ? (near.x - c.x) * f.x + (near.z - c.z) * f.z : 0, fresh };
+      let S = this.S; if (S) S.t += dt;
+      const busy = c.air || c.tip || q.slip > 25;              // (never away from it in the middle of something, for a while)
+      if (!S || S.t > S.T + (busy ? 2.5 : 0) || (this.bad > 0.35 && S.t > 0.4)) { this.next(c, o, q); S = this.S; O.cut = true; }
+      let K = SHOTS[S.k], P;
+      if (!K.ride) {
+        // (gone by, and well off up the road: that's that)
+        const d = Math.hypot(c.x - S.px, c.z - S.pz), past = c.s !== undefined && c.s > S.at; if (S.t > 1.2 && ((past && d > 26 + v * 1.1) || (v < 4 && S.t > 3) || d > 170)) { this.next(c, o, Object.assign(q, { fresh: false })); S = this.S; O.cut = true; K = SHOTS[S.k]; }
+      }
+      if (K.ride) {
+        if (K.pair) { const m = S.mate && (o.cars || []).includes(S.mate) && Math.hypot(S.mate.x - c.x, S.mate.z - c.z) < FIGHT * 1.7; f.pair += ((m ? 1 : 0) - f.pair) * (1 - Math.exp(-dt * 2.5)); if (O.cut) f.pair = 1; }
+        P = this.lift(this.pose(S, c, o, clamp(S.t / S.T, 0, 1)), o, S);
+        // (over a bump in the ground it rises and sinks, it doesn't jump)
+        if (O.cut || S.low === undefined) S.low = P.low; S.low += (P.low - S.low) * (1 - Math.exp(-dt * (P.low > S.low ? 14 : 3))); P.py = Math.max(P.py === P.low ? S.low : P.py, S.low, P.low - 0.12);
+      } else {
+        const U = S.U, d = Math.hypot(c.x - S.px, c.y - S.py, c.z - S.pz); P = { px: S.px, py: S.py, pz: S.pz, tx: c.x + c.vx * 0.04, ty: c.y + c.mid, tz: c.z + c.vz * 0.04, fov: clamp(2 * Math.atan(U * K.lens * 0.5 / Math.max(d, 1)) * DEG, K.tight, o.fov + 4) };
+        // (it shakes as it goes by, close)
+        const j = 0.012 * clamp(v / 40, 0, 1) * clamp(1 - (d - 3) / 12, 0, 1) * d; P.ty += j * Math.sin(this.t * 61 + S.n); P.tx += j * Math.sin(this.t * 53);
+      }
+      // (held, not bolted down)
+      const e = 0.006 * Math.hypot(P.tx - P.px, P.tz - P.pz) * clamp(P.fov / 55, 0.25, 1), n = S.n + this.t; P.tx += e * (Math.sin(n * 0.9) + 0.5 * Math.sin(n * 2.3)); P.ty += e * (Math.sin(n * 1.1 + 2) + 0.4 * Math.sin(n * 2.9)); P.tz += e * Math.sin(n * 0.7 + 4);
+      const no = this.blocked(P, S, o); this.bad = no ? this.bad + dt * (no > 1 ? 4 : 1) : Math.max(0, this.bad - dt * 2);
+      O.px = P.px; O.py = P.py; O.pz = P.pz; O.tx = P.tx; O.ty = P.ty; O.tz = P.tz; O.shot = S.k; O.fov = O.cut ? P.fov : O.fov + (P.fov - O.fov) * (1 - Math.exp(-dt * (K.ride ? 3 : 7))); return O;
+    }
+  }
+  const API = { Director, SHOTS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  root.HCDirector = API;
+})(typeof self !== 'undefined' ? self : this);
