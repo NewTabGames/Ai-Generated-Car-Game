@@ -3603,13 +3603,13 @@
           tubeAB(body, V3(sx * 0.4, 1.6, 1.65), V3(sx * 0.4, 2.0, 1.87), 0.02, M.paint, 10);
         } }
       // detail: the wing's gurney lip and its stalks' bolted feet; a red tow eye screwed into the nose beside the intake;
-      // camera mirrors on stalks at the 6's shoulders beside the window; the nose's lift-off panel with its two louvred
+      // the nose's lift-off panel with its two louvred
       // outlets and fasteners; the big single wiper on the canopy's front; the doors' flush handles, the fuel cap
       glo.push(rbox(1.68, 0.028, 0.008, 0.003).translate(0, 2.124, 2.284));
       for (const sx of [-1, 1]) { alu.push(rbox(0.075, 0.012, 0.31, 0.004).translate(sx * 0.4, 1.662, 1.592)); for (const [a, z] of [[-1, 1.45], [1, 1.45], [-1, 1.735], [1, 1.735]]) alu.push(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 6).translate(sx * 0.4 + a * 0.026, 1.672, z)); }
       { const h = hitAt(noseG, V3(0, 0, 1), 0.7, 0.235); if (h) addM(body, [rodG(h.p.clone().add(V3(0, 0, 0.03)), h.p.clone().add(V3(0, 0, -0.024)), 0.009, 10), new THREE.TorusGeometry(0.027, 0.0075, 8, 20).rotateY(Math.PI / 2).translate(h.p.x, h.p.y, h.p.z - 0.05)], new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.5 })); }
       for (const sx of [-1, 1]) {
-        const h = hb(V3(-sx, 0, 0), 1.09, -0.5); if (h) { const b = h.p.clone().add(V3(sx * 0.15, 0.035, 0.01)); sat.push(rodG(h.p, b, 0.009, 8), hitG(cylZ(0.02, 0.022, 0.012, 14), h, 0.003)); glo.push(rbox(0.05, 0.042, 0.12, 0.016).translate(b.x, b.y, b.z - 0.01)); alu.push(cylZ(0.012, 0.012, 0.008, 14).translate(b.x, b.y, b.z + 0.05)); }
+// (the door mirrors below)
         const top = (x, z) => hitAt(noseG, V3(0, -1, 0), x, z), v = top(sx * 0.24, -2.035);
         if (v) { sat.push(hitG(rbox(0.3, 0.13, 0.006, 0.002), v, 0.001)); for (let k = 0; k < 4; k++) sat.push(hitG(new THREE.BoxGeometry(0.28, 0.034, 0.003).rotateX(-0.45).translate(0, 0.045 - k * 0.032, 0.011), v, 0)); }
         for (const z of [-2.14, -1.945]) { const f = top(sx * 0.44, z); if (f) alu.push(hitG(cylZ(0.011, 0.011, 0.006, 14), f, 0.002)); }
@@ -3620,6 +3620,31 @@
       }
       { const h = hb(V3(-1, 0, 0), 1.11, 1.44); if (h) { alu.push(hitG(cylZ(0.05, 0.05, 0.014, 28), h, 0.004), hitG(cylZ(0.022, 0.022, 0.02, 6), h, 0.01)); for (let k = 0; k < 6; k++) glo.push(hitG(cylZ(0.004, 0.004, 0.018, 6).translate(0.039 * Math.cos(k * 1.047), 0.039 * Math.sin(k * 1.047), 0), h, 0.004)); } }
       sat.push(...wiperG(canopyG, [0, 0.755], [-0.4, 0.805], [0.2, 0.8], V3(0, 0, 1)));
+      // ---- the mirrors, and they work (drawn from the driver's seat, one a frame: game.js, drawMirror). A big one each side on two
+      // arms off the 6's shoulder, up level with the window; what they see is on a screen at each end of the dash as well, and what's
+      // behind - there's no seeing out through the 7 - on a wide one along the top, from a camera under the wing
+      P.mirrors = []; P.mirCover = [];
+      {
+        const cam = (x, y, z, yaw, fov, asp) => { const c = new THREE.PerspectiveCamera(fov, asp, 0.2, 700); c.position.set(x, y, z); c.rotation.set(-0.04, Math.PI + yaw, 0); body.add(c); return c; };
+        const live = (parent, w, h, rt, x, y, z, rx, ry) => add(parent, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: rt.texture }), x, y, z, rx || 0, ry || 0, 0, false);
+        const target = (w, h) => { const rt = new THREE.WebGLRenderTarget(w, h); rt.texture.repeat.x = -1; rt.texture.offset.x = 1; return rt; };
+        for (const sx of [-1, 1]) {
+          const w = 0.25, hh = 0.15, g = new THREE.Group(); g.position.set(sx * 0.93, 1.33, -0.62); g.rotation.y = -sx * 0.3; body.add(g);
+          const cap = new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2); cap.rotateX(-Math.PI / 2); cap.scale(w / 2 + 0.018, hh / 2 + 0.018, 0.1);
+          add(g, cap, M.paint, 0, 0, 0); add(g, new THREE.CylinderGeometry(1, 1, 0.03, 36).rotateX(Math.PI / 2).scale(w / 2 + 0.018, hh / 2 + 0.018, 1), M.gloss, 0, 0, 0.012);
+          const oval = new THREE.CircleGeometry(1, 40); oval.scale(w / 2, hh / 2, 1);
+          const rt = target(384, 230), glass = add(g, oval, new THREE.MeshBasicMaterial({ map: rt.texture }), 0, 0, 0.029, 0, 0, 0, false), c = cam(sx * 1.0, 1.33, -0.5, sx * 0.17, 21, w / hh);
+          const cover = add(g, oval.clone(), M.chrome, 0, 0, 0.031, 0, 0, 0, false); P.mirCover.push(cover);          // (from outside: plain mirror glass)
+          for (const [y, z] of [[1.075, -0.56], [1.1, -0.42]]) { const f = hb(V3(-sx, 0, 0), y, z); if (f) { sat.push(rodG(f.p, V3(sx * 0.9, 1.285, -0.63 + (z + 0.56) * 0.3), 0.011, 10), hitG(cylZ(0.024, 0.027, 0.014, 16), f, 0.003)); } }
+          // (its screen at that end of the dash)
+          const x = sx < 0 ? -0.5 : 0.33, sg = new THREE.Group(); sg.position.set(x, 1.0, -0.5); sg.rotation.set(-0.1, sx < 0 ? 0.25 : -0.65, 0); body.add(sg);
+          add(sg, rbox(0.182, 0.115, 0.018, 0.007), M.gloss, 0, 0, -0.011, 0, 0, 0, false); add(sg, new THREE.PlaneGeometry(0.166, 0.0996), glass.material, 0, 0, 0.0005, 0, 0, 0, false); add(sg, rbox(0.03, 0.11, 0.02, 0.006), M.cab, 0, -0.1, -0.02);
+          P.mirrors.push({ mesh: glass, cam: c, rt });
+        }
+        const w = 0.33, h = 0.085, rt = target(640, 165), g = new THREE.Group(); g.position.set(-0.05, 1.415, -0.42); g.rotation.set(0.24, -0.34, 0); body.add(g);
+        add(g, rbox(w + 0.024, h + 0.024, 0.024, 0.01), M.gloss, 0, 0, -0.0135, 0, 0, 0, false); add(g, rbox(0.03, 0.06, 0.03, 0.006), M.cab, 0, 0.075, -0.02);
+        P.mirrors.push({ mesh: live(g, w, h, rt, 0, 0, 0.0005), cam: cam(0, 1.42, 2.1, 0, 17, w / h), rt });
+      }
       // ---- inside the canopy: a carbon tub, two black buckets, the dash, the wheel on the left
       for (const sx of [-1, 1]) { add(body, rbox(0.42, 0.1, 0.46, 0.04), M.cab, sx * 0.3, 0.42, 0.3); add(body, rbox(0.42, 0.62, 0.1, 0.04), M.cab, sx * 0.3, 0.78, 0.53, 0.3, 0, 0); }
       add(body, rbox(1.1, 0.16, 0.36, 0.05), M.cab, 0, 0.82, -0.6);
@@ -5982,18 +6007,25 @@
       // ---- the turbines: a nacelle each, its intake facing forward round a red lip, the fan inside turning with the
       // spool, the case weathered like the body, tapering back to a dark exhaust; on their stalks and pylon
       // (the cowlings: red-orange, worn through to grey, a darker red band behind the intake; v runs along the nacelle)
-      const podTex = canvasTex(512, 256, (g2, w, h) => {
-        g2.fillStyle = '#a0503a'; g2.fillRect(0, 0, w, h);
+      // (in the car's own color once it's been painted another; the film's red-orange with the brown it comes in)
+      const podTex = canvasTex(512, 256, () => {});
+      const podPaint = (hex) => {
+        const own = hex === DEF_PAINT.landspeeder, base = own ? new THREE.Color(0xa0503a) : new THREE.Color(hex), css = (k) => { const c = base.clone().convertLinearToSRGB(), q = (v) => Math.round(clamp(v * k, 0, 1) * 255); return `rgb(${q(c.r)},${q(c.g)},${q(c.b)})`; };
+        const g2 = podTex.image.getContext('2d'), w = 512, h = 256;
+        g2.fillStyle = css(1); g2.fillRect(0, 0, w, h);
         let s2 = 3; const r2 = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };
         for (let k = 0; k < 200; k++) { const x = r2() * w, y = r2() * h, r = 2 + r2() * r2() * 22;
-          g2.fillStyle = r2() < 0.45 ? `rgba(${140 + r2() * 30},${136 + r2() * 26},${128 + r2() * 20},${0.45 + r2() * 0.45})` : r2() < 0.75 ? 'rgba(96,60,44,0.45)' : 'rgba(190,120,80,0.45)';
+          g2.fillStyle = r2() < 0.45 ? `rgba(${140 + r2() * 30},${136 + r2() * 26},${128 + r2() * 20},${0.45 + r2() * 0.45})` : r2() < 0.75 ? (own ? 'rgba(96,60,44,0.45)' : css(0.6)) : own ? 'rgba(190,120,80,0.45)' : css(1.18);
           g2.beginPath(); g2.ellipse(x, y, r * 1.6, r, 0, 0, Math.PI * 2); g2.fill(); }
-        g2.fillStyle = '#6e2219'; g2.fillRect(0, h * (1 - 0.56), w, h * 0.1);
-        for (let k = 0; k < 40; k++) { const x = r2() * w, y = h * (1 - 0.56) + r2() * h * 0.1; g2.fillStyle = 'rgba(160,80,58,0.8)'; g2.fillRect(x, y, 3 + r2() * 10, 2 + r2() * 5); }
-      });
+        g2.fillStyle = own ? '#6e2219' : css(0.5); g2.fillRect(0, h * (1 - 0.56), w, h * 0.1);
+        for (let k = 0; k < 40; k++) { const x = r2() * w, y = h * (1 - 0.56) + r2() * h * 0.1; g2.fillStyle = own ? 'rgba(160,80,58,0.8)' : css(0.95); g2.fillRect(x, y, 3 + r2() * 10, 2 + r2() * 5); }
+        podTex.needsUpdate = true; if (M.lsLip) M.lsLip.color.set(own ? 0xb02a20 : hex);
+      };
       podTex.wrapS = podTex.wrapT = THREE.RepeatWrapping;
       M.lsPod = new THREE.MeshStandardMaterial({ map: podTex, roughness: 0.7, metalness: 0.3 });
       M.lsLip = new THREE.MeshStandardMaterial({ color: 0xb02a20, roughness: 0.55, metalness: 0.2 });
+      podPaint(paintHex); { const deck = P.repaint; P.repaint = (hex) => { deck(hex); podPaint(hex); }; }
+      podPaint(paintHex); { const deck = P.repaint; P.repaint = (hex) => { deck(hex); podPaint(hex); }; }
       M.lsDuct = new THREE.MeshStandardMaterial({ color: 0x1a1816, roughness: 0.8, metalness: 0.3, side: THREE.DoubleSide });
       const latheZ = (pts, seg) => { const g2 = new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), seg || 32); g2.rotateX(Math.PI / 2); return g2; };
       const PL = 0.66, PR = 0.155;
@@ -6524,7 +6556,7 @@
     }
     // cockpit view: the driver goes (the camera sits in their head) and the glass clears, as it does from inside
     function setInteriorVisible(v, cockpit) {
-      driver.visible = !cockpit;
+      driver.visible = !cockpit; if (P.mirCover) for (const m of P.mirCover) m.visible = !cockpit;
       M.tint.opacity = cockpit ? 0.14 : CAR === 'cyber' || CAR === 'sixseven' ? 0.9 : CAR === 'prius' ? 0.7 : CAR === 'ram' ? 0.84 : CAR === 'diesel' ? 0.72 : 0.62; M.glass.opacity = cockpit ? 0.1 : CAR === 'ram' || CAR === 'diesel' ? 0.55 : 0.32;
       // (the Razors Edge's black glass is black only from outside: from the seat you see out through it)
       if (M.smoke && M.smoke.transparent !== !!cockpit) {
@@ -6570,7 +6602,7 @@
     rootG.traverse((o) => { if (o.isMesh && o.material && (o.material.transparent || (Array.isArray(o.material) && false))) o.castShadow = false; });
     return {
       root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW.sw, eye: toRoot(eye),
-      exhaustTips: P.tips, sootTips: P.soot || null, materials: M, headlights: P.spots, tailLens: [], mirrors: [],
+      exhaustTips: P.tips, sootTips: P.soot || null, materials: M, headlights: P.spots, tailLens: [], mirrors: P.mirrors || [],
       setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, jetFire: jetFx, variant: 'cc', cls: CAR,
       setEngine: P.couchTurbo ? setEngine : undefined,
       setTurbo: P.setTurbo,

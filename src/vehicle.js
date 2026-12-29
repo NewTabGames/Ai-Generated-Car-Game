@@ -266,11 +266,11 @@
     // mowers' off-road package: ag bar-lug tyres (the chevron tread of a garden tractor that pulls a plough). They dig into
     // dirt and mud; on grass about the same as turf tyres (the bars tear it up), on pavement they squirm
     mowerBarF: { name: 'Bar-lug 16x6.50-8', short: 'Bar lugs', width: 0.165,
-      muX: 0.78, muY: 0.68, loose: 1.3, looseKx: [1, 1.08, 0.85, 1.18, 1.45, 1], kappaPeak: 0.16, alphaPeak: 0.15, relaxX: 0.14, relaxY: 0.22,
+      muX: 0.78, muY: 0.68, loose: 1.42, looseKx: [1, 1.08, 0.85, 1.18, 1.45, 1], looseKy: [1, 0.76, 0.78, 0.92, 1.2, 1], kappaPeak: 0.16, alphaPeak: 0.15, relaxX: 0.14, relaxY: 0.22,
       B: 1.5, C: 1.35, E: -0.15, heatCap: 2000, cold: 1, coldT: 0, warmT: 1, hotT: 150, overheat: 0.001, prep: 1.0,
       crr: [1.6, 1.3, 1.2, 1.1, 1, 1.6], massAdd: 1.5, inertiaAdd: 0.02 },
     mowerBarR: { name: 'Bar-lug 23x10.50-12', short: 'Bar lugs', width: 0.26,
-      muX: 0.8, muY: 0.74, loose: 1.45, looseKx: [1, 1.08, 0.85, 1.18, 1.45, 1], kappaPeak: 0.16, alphaPeak: 0.15, relaxX: 0.16, relaxY: 0.24,
+      muX: 0.8, muY: 0.76, loose: 1.72, looseKx: [1, 1.08, 0.85, 1.18, 1.45, 1], looseKy: [1, 0.76, 0.78, 0.92, 1.2, 1], kappaPeak: 0.16, alphaPeak: 0.15, relaxX: 0.16, relaxY: 0.24,
       B: 1.5, C: 1.35, E: -0.15, heatCap: 3000, cold: 1, coldT: 0, warmT: 1, hotT: 150, overheat: 0.001, prep: 1.0,
       crr: [1.6, 1.3, 1.2, 1.1, 1, 1.6], massAdd: 3, inertiaAdd: 0.06 },
 
@@ -411,7 +411,7 @@
     // the rally cars' off-road package: mud tyres - big open lugs that bite in grass, dirt and mud (~1 g in the grass, twice
     // the gravel tyre's grip in mud), about the same on gravel, a lot less on tarmac; heavier, and they bite at more slip
     rallyKnob: { name: '205/70R15 rally mud tyre', short: 'Rally mud', width: 0.205, sandKx: 1.05, sandKy: 1.0,
-      muX: 0.9, muY: 0.85, loose: 1.7, looseKx: [1, 1.0, 1.15, 1.08, 1.3, 1], looseKy: [1, 0.95, 1.1, 1.02, 1.25, 1], kappaPeak: 0.15, alphaPeak: 0.16, relaxX: 0.22, relaxY: 0.45,
+      muX: 0.9, muY: 0.85, loose: 1.87, looseKx: [1, 1.0, 1.15, 1.08, 1.3, 1], looseKy: [1, 0.95, 1.1, 1.02, 1.25, 1], kappaPeak: 0.15, alphaPeak: 0.16, relaxX: 0.22, relaxY: 0.45,
       B: 1.5, C: 1.35, E: -0.05, heatCap: 3500, cold: 0.96, coldT: 5, warmT: 30, hotT: 110, overheat: 0.003, prep: 1.0,
       crr: [1.3, 1.1, 1.1, 1.1, 1, 1.3], massAdd: 3, inertiaAdd: 0.15, lift: 0.02, tcTargets: [0.15, 0.18, 0.22] },
     // the Cybertruck's 35 in all-terrains on 20 in wheels: a road-biased AT tread - a truck tyre's grip on tarmac (~0.9 g
@@ -440,6 +440,28 @@
     bikeRaceR: { name: '200/60R17 race slick', short: 'Race slicks', width: 0.2, radius: 0.315,
       muX: 1.5, muY: 1.4, loose: 0.85, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.25,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 2200, cold: 0.88, coldT: 20, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.05 },
+    // the superbike's: sport radials on the road, race slicks on the track; the drag bike's: a sticky front, a fat DOT rear or a slick
+    sbF: { name: '120/70ZR17 supersport front', short: 'Supersport tyres', width: 0.12, radius: 0.3,
+      muX: 1.36, muY: 1.34, loose: 0.9, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.94, coldT: 15, warmT: 45, hotT: 120, overheat: 0.003, prep: 1.02 },
+    sbR: { name: '200/55ZR17 supersport rear', short: 'Supersport tyres', width: 0.2, radius: 0.322,
+      muX: 1.4, muY: 1.34, loose: 0.9, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.94, coldT: 15, warmT: 45, hotT: 120, overheat: 0.003, prep: 1.02 },
+    sbSlickF: { name: '125/70R17 race slick', short: 'Race slicks', width: 0.125, radius: 0.3,
+      muX: 1.62, muY: 1.58, loose: 0.8, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.88, coldT: 15, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.05 },
+    sbSlickR: { name: '200/60R17 race slick', short: 'Race slicks', width: 0.2, radius: 0.322,
+      muX: 1.66, muY: 1.58, loose: 0.8, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.88, coldT: 15, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.05 },
+    dbF: { name: '120/70ZR17 drag front', short: 'Drag radial rear', width: 0.12, radius: 0.3,
+      muX: 1.3, muY: 0.96, loose: 0.85, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.94, coldT: 15, warmT: 40, hotT: 120, overheat: 0.003, prep: 1.05 },
+    dbR: { name: '200/50ZR17 drag radial', short: 'Drag radial rear', width: 0.225, radius: 0.322,
+      muX: 1.85, muY: 0.96, loose: 0.75, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.86, coldT: 15, warmT: 55, hotT: 120, overheat: 0.003, prep: 1.25 },
+    dbSlick: { name: '26x10-17 drag bike slick', short: 'Drag slick rear', width: 0.25, radius: 0.33,
+      muX: 2.25, muY: 0.96, loose: 0.65, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.82, coldT: 15, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.35 },
     // the trophy truck's: BFGoodrich Baja T/A KR3-type 39x13.5R17 desert racing tyres - a stiff 10-ply carcass, big
     // interlocking blocks: they hook on dirt and gravel nearly as well as on tarmac and shrug off rocks at 130 mph
     ttKR3: { name: '39x13.50R17 desert racing (Baja KR3-type)', short: '39 in desert', width: 0.343, radius: 0.495, sandKx: 1.2, sandKy: 1.1,
@@ -574,7 +596,14 @@
   }
   // (Group B's back tyres, gravel and mud: 58 % of the car and most of 530 hp are on them, so they're wider than the fronts, as
   // the real ones were - on the same size all round it hung its tail out at every touch of the gas)
-  for (const [k, from, nm, w] of [['rallyGW', 'rallyG', '225/55R15 gravel rally', 0.225], ['rallyKnobW', 'rallyKnob', '235/60R15 rally mud tyre', 0.235]]) { const t = TIRES[k] = Object.assign({}, TIRES[from], { name: nm, width: w }); for (const q of ['muX', 'muY', 'loose']) t[q] *= 1.15; }
+  for (const [k, from, nm, w] of [['rallyGW', 'rallyG', '225/55R15 gravel rally', 0.225], ['rallyKnobW', 'rallyKnob', '235/60R15 rally mud tyre', 0.235]]) { const t = TIRES[k] = Object.assign({}, TIRES[from], { name: nm, width: w }), K = k === 'rallyKnobW' ? [1.24, 1.24, 1.38] : [1.15, 1.15, 1.15]; ['muX', 'muY', 'loose'].forEach((q, i) => { t[q] *= K[i]; }); }
+  // Road tyres for what's built for the dirt (the rally cars' tarmac tyres on their own wheels, and the like for the ATV, the
+  // buggy and the trophy truck): 'rallyG' gives 'rallyG~T'. A flat, soft, grooved tread: [grip forwards, round a corner]
+  // times what it replaces. (the tall ones only get as much side grip as they can use without going over)
+  const ROAD_K = { rallyG: [1.36, 1.4], rallyGW: [1.36, 1.4], ttKR3: [1.2, 1.1], buggyF: [1.3, 1.22], buggyR: [1.3, 1.22], atvKnobF: [1.4, 1.2], atvKnobR: [1.4, 1.2] };
+  for (const [k, q] of Object.entries(ROAD_K)) TIRES[k + '~T'] = Object.assign({}, TIRES[k], { name: 'Road tyres', short: 'Road tyres', roadOf: k, muX: TIRES[k].muX * q[0], muY: TIRES[k].muY * q[1], loose: 0.95, looseY: undefined,
+    looseKx: [1, 1, 1, 1, 0.7, 1, 0.75], looseKy: [1, 1, 1, 1, 0.7, 1, 0.75], relaxX: TIRES[k].relaxX * 0.8, relaxY: TIRES[k].relaxY * 0.7, crr: [0.95, 1, 1, 1, 1, 0.95, 1.4], cold: 0.94, coldT: 10, warmT: 45, hotT: 115, prep: 1.1 });
+  const ROAD_PKG = (front, rear) => (TIRES[front + '~T'] && TIRES[rear + '~T'] ? { front: front + '~T', rear: rear + '~T' } : null);
   // Drag wheels, for anything with wheels: slicks in the vehicle's own size, made from the tyre they replace ('street' gives
   // 'street~R' and 'street~F'). A soft compound and a fat footprint at the back: ~40 % more bite off the line (less on top of
   // a tyre that's a drag tyre already), ~10 % more round a corner at both ends, so it keeps the balance it had. They want
@@ -584,7 +613,7 @@
   // DRAG_SIDE: tall, narrow things that would tip over before they slid - no more side grip for them; DRAG_BITE: what would
   // go over backwards)
   const DRAG_SIDE = { golf: 1, tiny10: 1.05, scooter10: 1 }, DRAG_BITE = { mowerSlickR: 1.22, kartR: 1.2, scooter10: 1.12 };
-  for (const [k, t] of Object.entries(TIRES)) for (const end of ['F', 'R']) {
+  for (const [k, t] of Object.entries(TIRES)) if (!t.roadOf) for (const end of ['F', 'R']) {
     const R = end === 'R', d = Object.assign({}, t, { name: R ? 'Drag slicks' : 'Front runners', short: R ? 'Drag slicks' : 'Front runners', dragOf: k,
       muX: Math.max(t.muX * 1.12, Math.min(t.muX * (R ? DRAG_BITE[k] || 1.4 : 1.15), 2.25)), muY: t.muY * (DRAG_SIDE[k] || 1.1), loose: t.loose * 0.85, looseY: t.looseY && t.looseY * 0.85,
       width: t.width * (R ? 1.12 : 0.66), prep: Math.max(t.prep || 1, Math.min((t.prep || 1) * 1.15, 1.6)) });
@@ -594,7 +623,7 @@
   }
   // (the tyre a drag wheel stands in for, or null; and who can have them: not what floats, runs on tracks, balances on one
   // wheel, or is on drag slicks to begin with)
-  const DRAG_BASE = (n) => (TIRES[n] && TIRES[n].dragOf) || null;
+  const DRAG_BASE = (n) => (TIRES[n] && (TIRES[n].dragOf || TIRES[n].roadOf)) || null;
   const DRAG_OK = (car) => !['tank', 'sandcrawler', 'landspeeder', 'unicycle', 'dragster', 'dragpak'].includes(car);
   const DRAG_PKG = (front, rear) => ({ front: (DRAG_BASE(front) || front) + '~F', rear: (DRAG_BASE(rear) || rear) + '~R' });
   // the off-road package each vehicle gets (road cars: the KO2s + lift; the More Cars: what suits each of them).
@@ -614,7 +643,7 @@
     if (car === 'mower') return { front: 'mowerBarF', rear: 'mowerBarR' };
     if (car === 'rally') return { front: 'rallyKnob', rear: cls === 'gb' ? 'rallyKnobW' : 'rallyKnob' };
     if (car === 'tank') return { front: 'trackGrouser', rear: 'trackGrouser' };
-    if (car === 'bike') return { front: 'ccKnob', rear: 'ccKnob' };
+    if (car === 'bike' || car === 'superbike' || car === 'dragbike') return { front: 'ccKnob', rear: 'ccKnob' };
     if (car === 'atv') return kind === 'knobby' ? { front: 'atvKnobF', rear: 'atvKnobR' } : { front: 'atvRib', rear: 'atvPaddle' };
     if (CARS[car] && CARS[car].cc) return { front: 'ccKnob', rear: 'ccKnob' };
     return { front: 'offroad', rear: 'offroad' };
@@ -1573,7 +1602,9 @@
         const v = Math.abs(vFwd), ramp = clamp((v - Bk.vMin) / 2.5, 0, 1);
         // (the turn the rider is steering - its yaw rate - and the one it's making, + to the right)
         const rK = vFwd * Math.tan(this.steerAngle + (this.steerSelf || 0)) / s.wheelbase, rR = -wy;
-        const target = clamp(Math.atan2(vFwd * vFwd * Math.tan(this.steerAngle) / s.wheelbase, 9.81), -Bk.maxLean, Bk.maxLean) * ramp;
+        let target = clamp(Math.atan2(vFwd * vFwd * Math.tan(this.steerAngle) / s.wheelbase, 9.81), -Bk.maxLean, Bk.maxLean) * ramp;
+        // (leanAid: nobody lies a bike over further than it's turning, but for the bit that gets a turn started)
+        if (Bk.leanAid) { const q = Math.abs(Math.atan(v * rR / 9.81)) + 0.3; target = clamp(target, -q, q); }
         this.leanT = (this.leanT || 0) + (target - (this.leanT || 0)) * Math.min(1, h / 0.06);
         const kp = Bk.kp * (1 + 2 * (1 - ramp)), kd = Bk.kd * (1 + (1 - ramp));
         const Tr = s.Iroll * (kp * (this.leanT - lean) - kd * rollRate);
@@ -1923,7 +1954,9 @@
       this.retardT = ret;
       for (let i = 0; i < 4; i++) {
         const w = W[i];
-        const maxT = w.front ? s.brakeTorqueF : s.brakeTorqueR;
+        // (leanAid: cornering ABS - the further it's leaned, the less of the tyre there is left to brake with)
+        const lA = s.bike && s.bike.leanAid ? Math.sqrt(Math.max(0.03, 1 - Math.pow(Math.tan(Math.min(1.2, Math.abs(this.lean || 0))) / (Math.tan(s.bike.maxLean) * 1.05), 2))) : 1;
+        const maxT = (w.front ? s.brakeTorqueF : s.brakeTorqueR) * lA;
         let T;
         if (this.launchHold) {
           T = (w.front ? s.brakeTorqueF : s.brakeTorqueR) * 1.5;
@@ -2328,7 +2361,8 @@
       const Te = this.Te;
       const lsdCap = s.lsdPreload + s.lsdRamp * Math.abs(this.lastTin);
       const dW = wl.omega - wr.omega;
-      const Tb = -lsdCap * Math.tanh(dW / 2.5);
+      // (oneWheel: the two back wheels are really one - the new bikes: just the torque that has them turning together)
+      const Tb = s.oneWheel ? -(dW * Ir / h + TL - TR) / 2 : -lsdCap * Math.tanh(dW / 2.5);
       const mode = this._coupling(this.eOmega - wc0 * G);
       if (mode !== 2) this.locked = false;
 
@@ -3111,6 +3145,10 @@
     dampKnee: 0.3, bumpStopK: 400000, fzMax: 30000, handbrakeTorque: 150,
     // (traction control is a game aid here: slip from the solid rear axle's mean speed against the body's)
     tcRefBody: true, tcAxleMean: true,
+    // (and so's the steering that catches the tail by itself; off with traction control Off)
+    gyro: 0.15,
+    // (the driver hangs off the inside of a turn, the way mower racers do: it's what keeps these on four wheels)
+    riderShift: { m: 78, k: 0.7, max: 0.38, tau: 0.14 },
     bodyK: 80000, bodyC: 4000, bodyMu: 0.5,
   } };
   CARS.mower.classes = {
@@ -3120,8 +3158,8 @@
     // motorcycle discs on the rear axle (and small ones up front - rear-only it stopped at 0.37 g), turf tyres. 265 kg
     // with the driver; ~80 mph flat out
     bp: { name: 'B-Prepared Racing Mower', short: 'B-Prepared', car: 'BP 810', hp: 38, tq: 36, spec: {
-      mass: 265, Ipitch: 80, Iyaw: 92, Iroll: 32, cgHeight: 0.42, wheelbase: 1.22, frontWeight: 0.44,
-      trackF: 0.82, trackR: 0.78, wheelRadius: 0.254, wheelRadiusF: 0.19, wheelRadiusR: 0.254, wheelInertiaF: 0.08, wheelInertiaR: 0.25,
+      mass: 265, Ipitch: 80, Iyaw: 92, Iroll: 32, cgHeight: 0.36, wheelbase: 1.22, frontWeight: 0.44,
+      trackF: 0.92, trackR: 0.9, wheelRadius: 0.254, wheelRadiusF: 0.19, wheelRadiusR: 0.254, wheelInertiaF: 0.08, wheelInertiaR: 0.25,
       frontTire: 'mowerTurfF', rearTire: 'mowerTurfR', brakeTorqueF: 70, brakeTorqueR: 150,
       springF: 38000, springR: 48000, dampBumpF: 700, dampRebF: 700, dampBumpR: 900, dampRebR: 900,
       arbF: 0, arbR: 0, travelUp: 0.035, travelDown: 0.02, suspS0: 0.05,
@@ -3134,7 +3172,7 @@
       dragClutch: { rpm0: 1900, rpm1: 3200, kc: 0.00045, rev: 12, base: [[0, 20]], muSlip: 0.2, slipRef: 150 },
       CdA: 0.75,
       bodyHalfW: 0.52, bodyFront: -1.07, bodyRear: 0.78, bodyBottom: -0.34, bodyTop: 1.03,
-      bodyPts: mowerPts(0.42, 0.44, 1.22, mowerBox([[0.35, 0.28, -1.0], [0.3, 0.62, -0.95], [0.3, 0.72, -0.35], [0.52, 0.12, -0.45], [0.52, 0.12, 0.25],
+      bodyPts: mowerPts(0.36, 0.44, 1.22, mowerBox([[0.35, 0.28, -1.0], [0.3, 0.62, -0.95], [0.3, 0.72, -0.35], [0.52, 0.12, -0.45], [0.52, 0.12, 0.25],
         [0.5, 0.6, 0.6], [0.35, 0.3, 0.85], [0.25, 1.2, 0.3]]).concat([[0, 0.95, 0.45], [0, 0.95, -0.35], [0, 1.45, 0.25]])),
     } },
     // Factory Experimental (single): a hand-built tube chassis under a lawn tractor's hood and fenders, the deck a shell, a
@@ -3142,7 +3180,7 @@
     // to a solid axle, go-kart dirt tyres, a pinned front axle, hydraulic brakes all round. 205 kg (the 450 lb minimum)
     // with the driver; ~88 mph
     fx: { name: 'FX Racing Mower', short: 'FX single', car: 'FXS 459', hp: 34, tq: 26.5, spec: {
-      mass: 205, Ipitch: 55, Iyaw: 66, Iroll: 20, cgHeight: 0.36, wheelbase: 1.22, frontWeight: 0.42,
+      mass: 205, Ipitch: 55, Iyaw: 66, Iroll: 20, cgHeight: 0.32, wheelbase: 1.22, frontWeight: 0.42,
       trackF: 0.86, trackR: 0.82, wheelRadius: 0.165, wheelRadiusF: 0.14, wheelRadiusR: 0.165, wheelInertiaF: 0.03, wheelInertiaR: 0.07,
       frontTire: 'mowerDirtF', rearTire: 'mowerDirtR', brakeTorqueF: 110, brakeTorqueR: 160,
       springF: 50000, springR: 60000, dampBumpF: 650, dampRebF: 650, dampBumpR: 850, dampRebR: 850,
@@ -3156,7 +3194,7 @@
       dragClutch: { rpm0: 2800, rpm1: 4200, kc: 0.00023, rev: 10, base: [[0, 10]], muSlip: 0.2, slipRef: 180 },
       CdA: 0.55,
       bodyHalfW: 0.5, bodyFront: -1.0, bodyRear: 0.8, bodyBottom: -0.3, bodyTop: 0.98,
-      bodyPts: mowerPts(0.36, 0.42, 1.22, mowerBox([[0.32, 0.22, -0.98], [0.28, 0.52, -0.9], [0.28, 0.6, -0.35], [0.5, 0.1, -0.4], [0.5, 0.1, 0.25],
+      bodyPts: mowerPts(0.32, 0.42, 1.22, mowerBox([[0.32, 0.22, -0.98], [0.28, 0.52, -0.9], [0.28, 0.6, -0.35], [0.5, 0.1, -0.4], [0.5, 0.1, 0.25],
         [0.48, 0.45, 0.6], [0.35, 0.22, 0.85], [0.24, 1.08, 0.3]]).concat([[0, 0.8, 0.45], [0, 0.85, -0.3], [0, 1.33, 0.25]])),
     } },
     // Land-speed record mower (built like the 150 mph record holders): a lawn tractor's body in carbon over a T45 steel
@@ -3164,7 +3202,7 @@
     // 18x7.5-10 racing slicks, short-travel suspension, big discs all round. ~140 kg + the rider; 0-100 mph in ~6.3 s
     // (the record), ~150 mph
     rec: { name: 'Land-Speed Record Mower', short: 'Record', car: '1000 SUPERBIKE', hp: 189, tq: 85.6, spec: {
-      mass: 225, Ipitch: 75, Iyaw: 95, Iroll: 26, cgHeight: 0.42, wheelbase: 1.38, frontWeight: 0.42,
+      mass: 225, Ipitch: 75, Iyaw: 95, Iroll: 26, cgHeight: 0.38, wheelbase: 1.38, frontWeight: 0.42,
       trackF: 1.12, trackR: 1.16, wheelRadius: 0.229, wheelRadiusF: 0.229, wheelRadiusR: 0.229, wheelInertiaF: 0.12, wheelInertiaR: 0.14,
       frontTire: 'mowerSlickF', rearTire: 'mowerSlickR', brakeTorqueF: 260, brakeTorqueR: 260,
       springF: 30000, springR: 36000, dampBumpF: 1400, dampRebF: 1800, dampBumpR: 1700, dampRebR: 2200,
@@ -3180,7 +3218,7 @@
       dragClutch: { rpm0: 3500, rpm1: 7000, kc: 0.00012, rev: 30, base: [[0, 50]], muSlip: 0.25, slipRef: 220 },
       CdA: 0.58,
       bodyHalfW: 0.66, bodyFront: -1.4, bodyRear: 1.2, bodyBottom: -0.34, bodyTop: 1.0,
-      bodyPts: mowerPts(0.42, 0.42, 1.38, mowerBox([[0.4, 0.2, -1.3], [0.36, 0.6, -1.2], [0.36, 0.72, -0.45], [0.62, 0.12, -0.5], [0.62, 0.12, 0.35],
+      bodyPts: mowerPts(0.38, 0.42, 1.38, mowerBox([[0.4, 0.2, -1.3], [0.36, 0.6, -1.2], [0.36, 0.72, -0.45], [0.62, 0.12, -0.5], [0.62, 0.12, 0.35],
         [0.62, 0.55, 0.7], [0.45, 0.3, 1.25], [0.25, 1.15, 0.35]]).concat([[0, 0.95, 0.5], [0, 0.95, -0.4], [0, 1.42, 0.3]])),
     } },
   };
@@ -3588,11 +3626,11 @@
   // 67: a custom supercar whose body is the numerals - a big rounded 6 at the front (its bowl over the front wheels, the
   // hook curling back over the cabin) and a 7 behind it (its bar the roof, its stroke slanting down ahead of the rear
   // wheels), the glass between them, a wing on two stalks. Under it a carbon tub with a 6.7 L twin-turbo V8 behind the
-  // seats - 670 hp from 5,250 to 6,400 and 670 lb-ft from 3,000 - a 7-speed dual-clutch, rear drive. 1,670 kg, 42 / 58;
+  // seats - 670 hp from 5,250 to 6,400 and 670 lb-ft from 3,000 - a 7-speed dual-clutch, rear drive. 1,754 kg, 42 / 58;
   // the numerals are no shape for the wind (~200 mph)
   CARS.sixseven = { name: '67', short: '67', car: '6.7 TWIN-TURBO V8', hp: 670, tq: 670, cc: true, kbLat: 7, spec: {
     name: '67',
-    mass: 1670, Ipitch: 2300, Iyaw: 2600, Iroll: 640, cgHeight: 0.52, wheelbase: 2.94, frontWeight: 0.42,
+    mass: 1754, Ipitch: 2415, Iyaw: 2730, Iroll: 672, cgHeight: 0.52, wheelbase: 2.94, frontWeight: 0.42,
     trackF: 1.7, trackR: 1.68, wheelRadius: 0.35, wheelInertiaF: 1.4, wheelInertiaR: 1.7,
     frontTire: 'street', rearTire: 'street',
     springF: 62000, springR: 70000, dampBumpF: 3600, dampRebF: 5600, dampBumpR: 4000, dampRebR: 6200,
@@ -4026,8 +4064,8 @@
     base.engines = Object.assign({ [bk]: { label: baseLabel || 'Electric' } }, alts);
     base.make = (key) => {
       const a = alts[key];
-      if (!a) return Object.assign({}, base, { engine: bk });
-      return Object.assign({}, base, a, { engine: key, spec: Object.assign({}, base.spec, a.ev || !base.spec.electric ? {} : ICE, a.spec) });
+      if (!a) return Object.assign({}, base, { engine: bk, cls: bk });
+      return Object.assign({}, base, a, { engine: key, cls: key, spec: Object.assign({}, base.spec, a.ev || !base.spec.electric ? {} : ICE, a.spec) });
     };
   }
   // Mini Dookie with the Fiat 0.9 TwinAir turbo twin (the Pongo was a Fiat): 85 hp at 5,500, 145 Nm at 1,900, mounted
@@ -4275,6 +4313,87 @@
       rearTire: 'bikeRaceR', CdA: 0.6,
     } },
   }, 'stock', 'Stock 117');
+
+  // The superbike: a modern 1,100 cc 90-degree V4 track bike, ~280 kg with its rider in leathers, 1.47 m between the wheels. 216 hp
+  // at 13,500 as it's sold; the track one a race pipe, slicks and 20 kg less (240 hp); and a supercharged one, ~310 hp. What
+  // holds it back is its front wheel: past ~1.1 g it's in the air, and wheelie control trims the power to keep it just off that
+  CARS.superbike = { name: 'Superbike', short: 'Superbike', car: '1,103 CC V4', hp: 216, tq: 91, cc: true, kbLat: 9, spec: {
+    name: 'Superbike',
+    mass: 280, Ipitch: 92, Iyaw: 96, Iroll: 25, cgHeight: 0.6, wheelbase: 1.47, frontWeight: 0.52,
+    trackF: 0.02, trackR: 0.02, wheelRadius: 0.322, wheelRadiusF: 0.3, wheelRadiusR: 0.322, wheelInertiaF: 0.17, wheelInertiaR: 0.24,
+    frontTire: 'sbF', rearTire: 'sbR', Fz0: 800, loadSens: 0.07,
+    springF: 15000, springR: 19000, dampBumpF: 800, dampRebF: 1250, dampBumpR: 950, dampRebR: 1450,
+    arbF: 0, arbR: 0, travelUp: 0.075, travelDown: 0.055, suspS0: 0.18,
+    // (as much front brake as it can take without standing on its nose: ~1.1 g)
+    brakeTorqueF: 400, brakeTorqueR: 75, handbrakeTorque: 220, noESC: true, cpuTrust: 0.74,
+    maxSteer: 0.45, steerRate: 4.5, steerRatio: 1, ackermann: 0, rearToe: 0,
+    bike: { kp: 180, kd: 36, vMin: 1.5, maxLean: 0.93, yawK: 30, alignK: 20, selfK: 1, leanAid: 1 },
+    idleRpm: 1500, limiterRpm: 14500, redlineRpm: 14000, shiftRpm: 13800, engineInertia: 0.022, fricA: 3, fricB: 1.6, starterTorque: 30,
+    // (lb-ft: 91 at 11,300, 216 hp at 13,500)
+    torqueCurve: [[0, 25], [3000, 52], [5000, 66], [7000, 77], [9000, 86], [11000, 91], [12000, 89.5], [13000, 86], [13500, 84], [14500, 70], [15500, 42]],
+    boostMax: 0, popScale: 1.6,
+    autoRatios: [2.2, 1.7, 1.4, 1.21, 1.09, 1.0], autoRev: 2.2, autoFinal: 5.65, shiftTimeWOT: 0.04, shiftTimePart: 0.1, shiftCutDepth: 0.35,
+    launchRpm: 8000, engineTc: true, tcCombined: true, wheelieCtl: 3,
+    dragClutch: { rpm0: 5500, rpm1: 10500, kc: 0, base: [[0, 200]], muSlip: 0.22, slipRef: 220, rev: 60 },
+    // (one back wheel, run as two: turning together, or a hard launch spun them against each other)
+    oneWheel: true, lsdPreload: 300, lsdRamp: 0, driveEff: 0.92,
+    CdA: 0.34,
+    bodyHalfW: 0.36, bodyFront: -1.02, bodyRear: 0.98, bodyBottom: -0.48, bodyTop: 0.72,
+    // (the pegs and the belly's edges: where it touches down, leaned right over)
+    bodyPts: ccPts(0.6, 0.52, 1.47, [[-0.24, 0.45, 0.3], [0.24, 0.45, 0.3], [-0.1, 0.14, 0], [0.1, 0.14, 0], [0, 0.85, -0.95], [0, 1.18, -0.5], [0, 1.32, -0.2], [0, 1.0, 0.75], [-0.32, 0.92, -0.4], [0.32, 0.92, -0.4]]),
+  } };
+  ccEngines('superbike', {
+    track: { label: 'Track bike', car: '1,103 CC V4 · RACE KIT', hp: 240, tq: 97, kbLat: 10.5, spec: {
+      mass: 260, Ipitch: 85, Iyaw: 88, Iroll: 23, frontTire: 'sbSlickF', rearTire: 'sbSlickR', brakeTorqueF: 385,
+      bike: { kp: 190, kd: 36, vMin: 1.5, maxLean: 1.02, yawK: 30, alignK: 20, selfK: 1, leanAid: 1 }, limiterRpm: 15000, redlineRpm: 14600, shiftRpm: 14400,
+      torqueCurve: [[0, 25], [3000, 52], [5000, 68], [7000, 80], [9000, 90], [11000, 97], [12000, 96], [13000, 94], [13500, 93], [14500, 83], [15500, 55]], popScale: 2.4, autoFinal: 5.75, CdA: 0.32,
+    } },
+    sc: { label: 'Supercharged', car: '998 CC SUPERCHARGED FOUR', hp: 310, tq: 122, kbLat: 10.5, spec: {
+      mass: 298, Ipitch: 98, Iyaw: 102, Iroll: 26, frontTire: 'sbSlickF', rearTire: 'sbSlickR', brakeTorqueF: 440,
+      bike: { kp: 185, kd: 36, vMin: 1.5, maxLean: 1.0, yawK: 30, alignK: 20, selfK: 1, leanAid: 1 }, limiterRpm: 14500, redlineRpm: 14000, shiftRpm: 13900,
+      torqueCurve: [[0, 28], [3000, 58], [5000, 78], [7000, 96], [9000, 110], [11000, 119], [12500, 122], [13500, 120.5], [14000, 116], [14500, 104], [15500, 60]], boostMax: 20, popScale: 1.8,
+      autoFinal: 4.95, dragClutch: { rpm0: 5500, rpm1: 10500, kc: 0, base: [[0, 260]], muSlip: 0.22, slipRef: 220, rev: 60 }, CdA: 0.33,
+    } },
+  }, 'street', 'V4');
+  // The drag bike: a street-shaped one built for the quarter - the swingarm stretched to 1.78 m between the wheels, everything
+  // slammed as low as it goes, the rider lying along it: what lets it use ~1.7 g off the line before the front comes up, with no
+  // wheelie bars. A big-bore 1,640 cc four, ~230 hp on motor; ~450 hp with a turbo; ~700 hp on the slick, a Pro Street bike. It
+  // leans, but not far: long, low, and next to nothing for a front end
+  CARS.dragbike = { name: 'Drag Bike', short: 'Drag Bike', car: '1,640 CC FOUR', hp: 230, tq: 118, cc: true, kbLat: 5, spec: {
+    name: 'Drag Bike',
+    mass: 300, Ipitch: 135, Iyaw: 142, Iroll: 24, cgHeight: 0.43, wheelbase: 1.78, frontWeight: 0.52,
+    trackF: 0.02, trackR: 0.02, wheelRadius: 0.322, wheelRadiusF: 0.3, wheelRadiusR: 0.322, wheelInertiaF: 0.17, wheelInertiaR: 0.3,
+    frontTire: 'dbF', rearTire: 'dbR', Fz0: 900, loadSens: 0.06,
+    springF: 17000, springR: 24000, dampBumpF: 900, dampRebF: 1350, dampBumpR: 1150, dampRebR: 1750,
+    arbF: 0, arbR: 0, travelUp: 0.05, travelDown: 0.05, suspS0: 0.14,
+    brakeTorqueF: 520, brakeTorqueR: 130, handbrakeTorque: 260, noESC: true,
+    maxSteer: 0.4, steerRate: 4, steerRatio: 1, ackermann: 0, rearToe: 0,
+    bike: { kp: 170, kd: 36, vMin: 1.5, maxLean: 0.62, yawK: 32, alignK: 24, selfK: 1, leanAid: 1 },
+    idleRpm: 1500, limiterRpm: 11800, redlineRpm: 11500, shiftRpm: 11200, engineInertia: 0.032, fricA: 4.5, fricB: 2.2, starterTorque: 40,
+    torqueCurve: [[0, 45], [3000, 84], [5000, 102], [7000, 114], [8500, 118], [10000, 117], [10500, 115], [11500, 100], [12500, 60]],
+    boostMax: 0, popScale: 1.5,
+    autoRatios: [2.15, 1.65, 1.36, 1.17, 1.06, 1.0], autoRev: 2.15, autoFinal: 4.7, shiftTimeWOT: 0.03, shiftTimePart: 0.1, shiftCutDepth: 0.3,
+    launchRpm: 7000, engineTc: true, tcCombined: true, wheelieCtl: 4,
+    dragClutch: { rpm0: 5000, rpm1: 9000, kc: 0, base: [[0, 270]], muSlip: 0.22, slipRef: 220, rev: 80 },
+    oneWheel: true, lsdPreload: 400, lsdRamp: 0, driveEff: 0.92,
+    CdA: 0.36,
+    bodyHalfW: 0.34, bodyFront: -1.1, bodyRear: 1.25, bodyBottom: -0.36, bodyTop: 0.62,
+    bodyPts: ccPts(0.43, 0.52, 1.78, [[-0.25, 0.42, 0.5], [0.25, 0.42, 0.5], [-0.11, 0.13, 0], [0.11, 0.13, 0], [0, 0.7, -1.06], [0, 1.02, -0.66], [0, 1.1, -0.3], [0, 1.06, 1.2], [-0.32, 0.8, -0.6], [0.32, 0.8, -0.6]]),
+  } };
+  ccEngines('dragbike', {
+    turbo: { label: 'Turbo', car: '1,640 CC TURBO FOUR', hp: 450, tq: 235, spec: {
+      mass: 312, torqueCurve: [[0, 45], [3000, 95], [5000, 170], [6500, 222], [8000, 235], [10000, 235], [10500, 228], [11500, 195], [12500, 110]],
+      turbo: { lag: 0.22, base: 0.55, rpm0: 3500, rpm1: 6000 }, boostMax: 18, popScale: 3, autoFinal: 4.1,
+      dragClutch: { rpm0: 5000, rpm1: 9000, kc: 0, base: [[0, 480]], muSlip: 0.22, slipRef: 220, rev: 100 },
+    } },
+    pro: { label: 'Pro Street', car: '1,640 CC TURBO FOUR · 40 PSI', hp: 700, tq: 350, spec: {
+      mass: 318, wheelbase: 1.83, wheelRadius: 0.33, wheelRadiusR: 0.33, rearTire: 'dbSlick', frontWeight: 0.53, cgHeight: 0.42, wheelInertiaR: 0.36,
+      torqueCurve: [[0, 45], [3000, 110], [5000, 230], [6500, 325], [8000, 350], [10000, 350], [10500, 349], [11500, 300], [12500, 170]],
+      turbo: { lag: 0.18, base: 0.6, rpm0: 3500, rpm1: 6000 }, boostMax: 40, popScale: 4, autoFinal: 3.75,
+      dragClutch: { rpm0: 5000, rpm1: 9000, kc: 0, base: [[0, 720]], muSlip: 0.22, slipRef: 220, rev: 120 }, CdA: 0.35,
+      bodyPts: ccPts(0.42, 0.53, 1.83, [[-0.25, 0.42, 0.5], [0.25, 0.42, 0.5], [-0.11, 0.13, 0], [0.11, 0.13, 0], [0, 0.7, -1.06], [0, 1.02, -0.66], [0, 1.1, -0.3], [0, 1.06, 1.2], [-0.32, 0.8, -0.6], [0.32, 0.8, -0.6]]),
+    } },
+  }, 'street', 'Big-bore four');
 
   // Trophy truck, built like a Baja 1000 Trophy Truck: a chromoly tube chassis under a fiberglass pickup body, ~900 hp
   // big-block V8 behind the front axle, a 3-speed Turbo 400 automatic, 39 in desert tyres, and the whole point of it:
@@ -4613,7 +4732,7 @@
   }
   Vehicle.slipstream = slipstream; Vehicle.cdaOf = cdaOf;
 
-  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, DRAG_BASE, DRAG_OK };
+  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, ROAD_PKG, DRAG_BASE, DRAG_OK };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HCVehicle = API;
 })(typeof self !== 'undefined' ? self : this);

@@ -387,7 +387,8 @@
     if (!REC) { const y = BP ? 0.47 : 0.36, x = BP ? -0.348 : -0.31, r = BP ? 0.061 : 0.056; add(eng, mergeGeos(Array.from({ length: 20 }, (_, k) => gAt(gBox(BP ? 0.1 : 0.09, 0.005, 0.007, x, r, 0), 0, y, -0.86, k * Math.PI / 10))), M.cast, 0, 0, 0, 0, 0, 0, false); }     // (the pod filter's pleats)
 
     // ---------------------------------------------------------------- driver
-    const driver = new THREE.Group(); model.add(driver);
+    // (it leans off the inside of a turn about the seat: seat, a group at the hips; the driver's own parts keep model space)
+    const seat = new THREE.Group(), driver = new THREE.Group(); model.add(seat); seat.add(driver); seat.position.y = sY; driver.position.y = -sY;
     {
       // (lean: + = reclined, the shoulders behind the hips; the kart-style FX seat lies back, the others sit up a
       // little forward over the wheel)
@@ -545,6 +546,9 @@
     function setPaint(name) { const c = PAINTS[name]; if (c === undefined) return; M.paint.color.setHex(c); }
     function setLights() {}
     function setInteriorVisible(v, cockpit) { driver.visible = !cockpit; }
+    // (riderD: the physics' weight shift, m, + to the right. The hands stay by the wheel, so it's mostly the hips and a tilt)
+    let riderD = 0;
+    function setRider(speed, veh) { riderD += ((veh && veh.riderD || 0) - riderD) * 0.3; seat.rotation.z = -riderD * 0.45; }
     function setTransmission() {}
     function setTires(front, rear) {
       for (const w of wheels) {
@@ -558,7 +562,7 @@
     return {
       root: rootG, model, exterior: model, interior: model, wheels, steerWheel, eye: toRoot(eye),
       exhaustTips: tips, materials: M, headlights: [], tailLens: [], mirrors: [],
-      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, afterWheels, variant: 'mower', cls: CLS,
+      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setRider, afterWheels, variant: 'mower', cls: CLS,
     };
   }
 

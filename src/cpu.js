@@ -17,11 +17,11 @@
   // makes it give up and reset. foul: how likely it is, each time you're in reach, to have a go at you - getting in your way, or a PIT manoeuvre. edge: that much more grip and power than yours (from Hard up). hold: the most grip its car can have, times yours, and bite: how much of its edge goes into that. less: both of them, the power and the grip, times this. exit: how much of the gas it dares use while still turning. want: how badly it wants to win - what it finds extra, and how much later it brakes, with somebody just ahead to beat (God has its own plans). From Hard up it only reverses or resets when there's no other way to get going again
   const LEVELS = {
     baby: { name: 'Baby', corner: 0.83, brake: 0.55, gas: 0.86, cap: 0.92, line: 0, rt: [0.55, 1.2], red: 0.11, warm: 0, strip: 0.83, slips: 3.7, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 0.9, once: 0, sulk: 0.28 },
-    easy: { name: 'Easy', want: 0.3, edge: 1.05, corner: 0.96, brake: 0.72, gas: 1, cap: 1.04, line: 0.55, rt: [0.21, 0.44], red: 0.02, warm: 0.6, strip: 0.99, slips: 0.9, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
-    medium: { name: 'Medium', want: 0.6, foul: 0.4, edge: 1.2, corner: 1.02, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
-    hard: { name: 'Hard', path: 0.6, gear: 0.6, less: 0.8667, want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
-    impossible: { name: 'Impossible', path: 1, gear: 0.75, less: 0.8216, want: 1, foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
-    god: { name: 'God', foul: 1, drift: 0.35, edge: 2.2, hold: 2, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.4, rt: [0.05, 0.12], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    easy: { name: 'Easy', want: 0.3, edge: 1.02, corner: 0.96, brake: 0.72, gas: 1, cap: 1.04, line: 0.55, rt: [0.21, 0.44], red: 0.02, warm: 0.6, strip: 0.99, slips: 0.9, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
+    medium: { name: 'Medium', want: 0.6, foul: 0.4, edge: 1.05, corner: 1.02, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
+    hard: { name: 'Hard', path: 0.6, gear: 0.6, tidy: 0.8, want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.1, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
+    impossible: { name: 'Impossible', path: 1, gear: 0.75, tidy: 0.6, want: 1, foul: 0.8, drift: 0.35, edge: 1.2, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    god: { name: 'God', tidy: 0.45, foul: 1, drift: 0.35, edge: 2.2, hold: 2, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.4, rt: [0.05, 0.12], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
   const BUMPY = 0.25;       // (m of jump in 2 m that's as much as a long-travel truck wants at those speeds)
@@ -198,7 +198,6 @@
       this.most = Math.max(1, 0.8 * this.stand / mu0); 
       // (and a better driver gets more out of it than that all the same, a tall or a heavy one too: low - what of it doesn't tip it)
       this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1)))));
-      if (this.lv.less) { this.edge0 = v.edge *= this.lv.less; this.edgeG0 = v.edgeG *= this.lv.less; }
       this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
       this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards)
       this.more = 0; this.moreG = 1; this.g = {};
@@ -217,7 +216,7 @@
       this.rwd = this.T && this.lv.drift && !s.awd && !s.bike && !s.tracks && v.wheels.length === 4 ? 1.25 : 1;
       this.rnd = o.rnd || Math.random;
       this.nerve = this.lv.foul === 1 ? 1 : this.lv.want || 0;        // (over jumps: God's as brave as they come)
-      this.trust = this.tmax = this.can0 = s.bike && !s.uni ? 0.88 : 0.97; this.resets = 0; this.reverses = 0; this.hits = 0; this.hitV = 0; this.g = {}; this.p = {}; this.surf = 0;
+      this.trust = this.tmax = this.can0 = s.cpuTrust || (s.bike && !s.uni ? 0.88 : 0.97); this.resets = 0; this.reverses = 0; this.hits = 0; this.hitV = 0; this.g = {}; this.p = {}; this.surf = 0;
       if (this.T) this.line = racingLine(this.T, Math.max(0, this.T.W / 2 - this.hw - 0.4), this.lv.line);
       this.line0 = this.line; this.ways = []; if (this.T && this.T.kind === 'offroad') this.findWays();
       if (this.T) this.survey();
@@ -310,7 +309,7 @@
     // God won't be beaten: gap - how far ahead of it you are, m (- behind). The longer you're ahead, the more its car has; once
     // it's past you and clear, that goes again
     chase(dt, gap, lead, rate) {
-      const v = this.v, k = rate || 1; this.straight = k > 5; if (this.more > 0.3) this.trust = Math.max(this.trust, 0.9); if (gap > -lead) this.more = Math.min(k > 5 ? 12 : 6, this.more + dt * k * (0.08 + 0.25 * clamp((gap + lead) / 40, 0, 1))); else this.more = Math.max(0, this.more - dt * k * 0.35);
+      const v = this.v, k = rate || 1; this.straight = k > 5; if (this.more > 0.3) this.trust = Math.max(this.trust, Math.min(0.9, (this.v.spec.cpuTrust || 1) + 0.04)); if (gap > -lead) this.more = Math.min(k > 5 ? 12 : 6, this.more + dt * k * (0.08 + 0.25 * clamp((gap + lead) / 40, 0, 1))); else this.more = Math.max(0, this.more - dt * k * 0.35);
       this.juice();
       // (a straight line, its engine and gears already giving all they've got: a shove in the back)
       if (this.straight && this.more > 1 && v.wheels[2].contact) { const f = Math.min(9, (this.more - 1) * 2) * v.spec.mass * dt, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)); v.pushAt(fx * f, fz * f, v.px, v.pz); }
@@ -422,7 +421,7 @@
     // it brakes, which side of the road it likes, how it works the gas - and good and bad moments that come and go. The
     // better the driver, the less of all that
     habits() {
-      const r = () => this.rnd() * 2 - 1, c = this.lv.corner, k = this.lv.edge > 1.9 ? 0.45 : this.lv.edge > 1.6 ? 0.6 : this.lv.edge > 1.2 ? 0.8 : c > 0.95 ? 1 : 1.4;
+      const r = () => this.rnd() * 2 - 1, c = this.lv.corner, k = this.lv.tidy || (c > 0.95 ? 1 : 1.4);
       this.me1 = { k, corner: r(), brake: r(), side: r(), band: 0.5 + 0.5 * r(), ph: 6.3 * this.rnd(), rate: 0.75 + 0.5 * this.rnd() }; this.mood = r() * 0.5; this.pace = 1; this.go1 = true;
     }
     human(dt) {
@@ -856,7 +855,7 @@
       const may = this.clk - this.resetAt >= RESET_S || this.fly > 0.3, far = Math.abs(me.sd) - T.W / 2 - (T.kind === 'rally' ? 13 : T.kind === 'offroad' ? 15 : uni ? 7 : 9);
       // (a hard landing counts as an impact too, but it isn't hitting anything: that has no place)
       if (v.events.impact > 0.8 && v.events.impactX !== null) {
-        this.hitV = v.events.impact;
+        this.hitV = v.events.impact; this.bang = Math.max(this.bang || 0, this.hitV);          // (bang: for auto-spectate, which sets it back)
         if (this.hitT <= 0) { this.hits++; if (lv.sulk && this.rnd() < lv.sulk) this.sulkT = 1 + this.rnd(); }
         this.hitT = 1;
       }

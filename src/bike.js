@@ -11,18 +11,9 @@
   'use strict';
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
-  function build(THREE, opts) {
-    opts = opts || {};
-    const VER = opts.engine || 'stock', RACE = VER === 'race', TURBO = VER === 'turbo';
-    const cgH = opts.cgHeight || 0.66, zOff = opts.zOff || 0;
-    const cgToFront = opts.cgToFront || 0.8, cgToRear = opts.cgToRear || 0.8;
-    const L = cgToFront + cgToRear, zB = -(L - 1.625) / 2, zF = -0.8125, zR = L / 2 - zB;
-    const RF = opts.wheelRadiusF || 0.335, RR = opts.wheelRadiusR || 0.33;
-    const PAINTS = (root.HCCarModel && root.HCCarModel.PAINTS) || {};
-    const rootG = new THREE.Group(); rootG.name = 'bike';
-    const model = new THREE.Group(); model.position.set(0, -cgH, zOff); rootG.add(model);
+  // what a motorcycle's built out of: boxes, tubes, lofts, shells, limbs (the sport bikes use it too: sportbike.js)
+  function kit(THREE) {
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-    const toRoot = (v) => v.clone().add(V3(0, -cgH, zOff + zB));
     const add = (parent, geo, mat, x, y, z, rx, ry, rz, cast) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x || 0, y || 0, z || 0);
@@ -106,6 +97,20 @@
       return e;
     }
 
+    return { V3, add, rbox, cylX, tubeAB, pipe, put, putN, rodG, wire, bx, mergeG, hbOn, onLoft, loft, shell, outlineOf, limb };
+  }
+
+  function build(THREE, opts) {
+    opts = opts || {};
+    const VER = opts.engine || 'stock', RACE = VER === 'race', TURBO = VER === 'turbo';
+    const cgH = opts.cgHeight || 0.66, zOff = opts.zOff || 0;
+    const cgToFront = opts.cgToFront || 0.8, cgToRear = opts.cgToRear || 0.8;
+    const L = cgToFront + cgToRear, zB = -(L - 1.625) / 2, zF = -0.8125, zR = L / 2 - zB;
+    const RF = opts.wheelRadiusF || 0.335, RR = opts.wheelRadiusR || 0.33;
+    const PAINTS = (root.HCCarModel && root.HCCarModel.PAINTS) || {};
+    const rootG = new THREE.Group(); rootG.name = 'bike';
+    const model = new THREE.Group(); model.position.set(0, -cgH, zOff); rootG.add(model);
+    const { V3, add, rbox, cylX, tubeAB, pipe, put, putN, rodG, wire, bx, mergeG, hbOn, onLoft, loft, shell, outlineOf, limb } = kit(THREE), toRoot = (v) => v.clone().add(V3(0, -cgH, zOff + zB));
     // ---------------------------------------------------------------- materials
     const paintHex = PAINTS[opts.paint] !== undefined ? PAINTS[opts.paint] : 0x2f3b42;
     const M = {};
@@ -487,5 +492,5 @@
     };
   }
 
-  root.HCBike = { build };
+  root.HCBike = { build, kit };
 })(typeof self !== 'undefined' ? self : this);

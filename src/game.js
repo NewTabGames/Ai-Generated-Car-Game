@@ -23,12 +23,15 @@
     miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
     trans: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
     viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
-    map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
+    map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, autoSpec: false, specLeast: 10, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
+  const BIKES = ['bike', 'superbike', 'dragbike'];
   let S;
   try { S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('hc_settings')) || {}); } catch (e) { S = Object.assign({}, DEFAULTS); }
   if (!S.rsCrab) { if (S.rsMode === 'auto') S.rsMode = 'crab'; S.rsCrab = true; }       // (the monster trucks start in crab now: once, for those still on the old default)
   if (S.ver !== DEFAULTS.ver) { S.tcMode = DEFAULTS.tcMode; S.ver = DEFAULTS.ver; }
+  // (once: the racing mowers used to start with traction control Off; and CPU cars' versions go by their level now, so the ones dealt before that)
+  if (!S.fixA) { S.fixA = 1; if (S.car === 'mower' && S.tcMode > 1) S.tcMode = 1; for (const L of [S.cpus, S.champ && S.champ.field]) if (Array.isArray(L)) for (const e of L) if (e) delete e.o; }
   const saveS = () => { try { localStorage.setItem('hc_settings', JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
   // (the game modes' generated race tracks - Offroad Racing's courses, the Road Course's circuits and Unicycle Racing's BMX tracks: where their
   // settings are kept, their course codes)
@@ -50,7 +53,7 @@
   // yours is kept here till you've stopped watching. seat: { c: what was asked for, id: the car that is, opt: your own car's version, own: your settings })
   function ownBack() { if (S.seat) { const o = S.seat.own; for (const k in o) if (o[k] === null) delete S[k]; else S[k] = o[k]; delete S.seat; } }
   if (S.seat && !(S.cpuWatch && S.cpu && S.cpu !== 'off' && S.map !== 'uni' && !S.netOwn && S.seat.id === S.car)) ownBack();
-  const SEAT = S.seat || null; let seatTyres = null;
+  const SEAT = S.seat || null; let seatTyres = null, handTyres = false; const tyreSet = () => JSON.stringify([S.offroad && S.offroad[S.car], S.rearTire, S.dpRear, S.ccTyre && S.ccTyre[S.car]]);
 
   // ------------------------------------------------------------------ renderer / scene
   const canvas = $('gl');
@@ -246,6 +249,42 @@
           trans: '4-speed sequential',
           snd: { nEng: 1, cyl: 8, fmul: 1.05, deep: 0.25, loud: 0.7, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 6500, race: 0.8, rough: 0.2 } },
       } },
+    superbike: { btn: 'SUPERBIKE', sub: 'A litre-class V4 track bike · 216 hp at 13,500 · full fairing, winglets, gold forks · leans past 50 degrees · a slick-shod track version and a 310 hp supercharged one', paint: 'TorRed', tc: 1, cam: [0.85, 1.0],
+      hint: 'Superbike: shift up (E) for DRIVE - a 1,103 cc V4, 216 hp, 280 kg with you on it. Steer and it leans; it leans a long way. Wheelie control keeps the front down in the low gears: squeeze it on. Brake before the turn, not in it. ~190 mph.',
+      info: 'A modern litre-class superbike: a 1,103 cc 90-degree V4, 216 hp at 13,500 and 91 lb-ft at 11,000 · a 6-speed with a quickshifter · upside-down forks, radial brakes, winglets, the exhaust in the belly · 120/70 and 200/55 supersport tyres · ~280 kg with the rider · 0-60 ~2.4 s, ~190 mph',
+      trans: '6-speed · quickshifter', tyres: 'Supersport tyres',
+      snd: { nEng: 1, cyl: 4, vt: 90, fmul: 1.2, deep: 0.12, loud: 0.65, open: 1, whK: 0.155, whPure: 0, whine: 0.15, rpmRef: 13500, race: 0.9, rough: 0.2 },
+      optKey: 'sbVer', optLabel: 'Version', options: [
+        ['street', 'V4', '1,103 cc V4 · 216 hp · supersport tyres, mirrors · 0-60 ~2.4 s · ~190 mph'],
+        ['track', 'Track bike', 'A race pipe and slicks, 20 kg lighter · 240 hp · leans 58 degrees · ~195 mph'],
+        ['sc', 'Supercharged', 'A supercharged 998 cc four, ~310 hp · slicks · as fast as you can keep the front wheel down · ~215 mph'],
+      ],
+      eng: {
+        track: { hint: 'Track superbike: shift up (E) for DRIVE - 240 hp, slicks, 260 kg with you on it. It leans 58 degrees. Get the slicks warm before you believe them.',
+          info: 'The V4 as a track bike: a race pipe and mapping (~240 hp at 14,000), race slicks, no lights or mirrors to carry, ~20 kg lighter · 0-60 ~2.4 s, ~195 mph',
+          trans: '6-speed · quickshifter', tyres: 'Race slicks', snd: { nEng: 1, cyl: 4, vt: 90, fmul: 1.15, deep: 0.1, loud: 0.95, open: 1, whK: 0.155, whPure: 0, whine: 0.1, rpmRef: 14400, race: 1, rough: 0.2 } },
+        sc: { hint: 'Supercharged superbike: shift up (E) for DRIVE - ~310 hp from a blown 998 cc four. In the first four gears the only thing in its way is the front wheel. Listen to it chirp when you shut the gas.',
+          info: 'A track-only supercharged superbike: a 998 cc inline-four with a gear-driven centrifugal blower, ~310 hp at 14,000 and 122 lb-ft · slicks · ~298 kg with the rider · 0-60 ~2.4 s, ~215 mph',
+          trans: '6-speed · quickshifter', tyres: 'Race slicks', snd: { nEng: 1, cyl: 4, fmul: 1.6, deep: 0, loud: 0.75, open: 1, whK: 0.155, whPure: 1, whine: 1.5, rpmRef: 14000, race: 0.9, rough: 0.08, surge: 1 } },
+      } },
+    dragbike: { btn: 'DRAG BIKE', sub: 'A stretched street-shaped drag bike · 1,640 cc four · trellis frame, long swingarm, a tail like a spear · 230 hp on motor, 450 with a turbo, 700 as a Pro Street bike', paint: 'Pitch Black', tc: 1, map: 'drag', cam: [0.95, 0.9],
+      hint: 'Drag Bike: shift up (E) for DRIVE - a 1,640 cc four in a swingarm stretched to 1.78 m. Do a burnout to warm the tyre (hold B), then hold SPACE, floor it, let go. It goes round corners when it has to. ¼ mile in ~8.9 s.',
+      info: 'A street-shaped drag bike: a big-bore 1,640 cc inline-four, ~230 hp and 118 lb-ft on motor · an air-shifted 6-speed · the swingarm stretched to 1.78 m, slammed front and back, the rider lying along it with their feet back · a 200/50 drag radial · ~300 kg with the rider · 0-60 ~2.1 s, ¼ mile ~8.9 s @ 161 mph',
+      trans: '6-speed · air shifter', tyres: 'Drag radial rear',
+      snd: { nEng: 1, cyl: 4, fmul: 1.35, deep: 0.2, loud: 0.85, open: 1, whK: 0.155, whPure: 0, whine: 0, rpmRef: 11000, race: 0.9, rough: 0.22 },
+      optKey: 'dbVer', optLabel: 'Version', options: [
+        ['street', 'Big-bore', '1,640 cc four on motor · ~230 hp · drag radial · ¼ mile ~8.9 s @ 161 mph'],
+        ['turbo', 'Turbo', 'The same motor on 18 psi · ~450 hp · ¼ mile ~7.5 s @ 199 mph on a prepped strip'],
+        ['pro', 'Pro Street', '40 psi, ~700 hp and a slick · 0-60 in 1.5 s · ¼ mile ~7.1 s @ 221 mph on a prepped strip'],
+      ],
+      eng: {
+        turbo: { hint: 'Turbo drag bike: shift up (E) for DRIVE - ~450 hp. Burnout first (hold B), then hold SPACE, floor it, let go: it leaves on boost, and wheelie control holds the front just off the ground.',
+          info: 'The 1,640 cc four with a turbo in front of it on 18 psi: ~450 hp, 235 lb-ft · a drag radial, wheelie control · ~312 kg with the rider · ¼ mile ~7.5 s @ 199 mph on a prepped strip',
+          trans: '6-speed · air shifter', tyres: 'Drag radial rear', snd: { nEng: 1, cyl: 4, fmul: 1.3, deep: 0.2, loud: 0.85, open: 1, whK: 0.45, whPure: 1, whine: 1.0, rpmRef: 11000, race: 0.9, rough: 0.2, surge: 1, turbo: 1, tsz: 0.9 } },
+        pro: { hint: 'Pro Street drag bike: shift up (E) for DRIVE - ~700 hp on two wheels. Warm the slick (hold B), hold SPACE, floor it, let go. Then hold on.',
+          info: 'A Pro Street bike: 40 psi through a 1,640 cc four, ~700 hp and 350 lb-ft · a drag slick on a 1.83 m wheelbase, no wheelie bars, wheelie control · ~318 kg with the rider · ¼ mile ~7.1 s @ 221 mph on a prepped strip',
+          trans: '6-speed · air shifter', tyres: 'Drag slick rear', snd: { nEng: 1, cyl: 4, fmul: 1.25, deep: 0.25, loud: 1, open: 1, whK: 0.45, whPure: 1, whine: 1.2, rpmRef: 11000, race: 1, rough: 0.2, surge: 1, turbo: 1, tsz: 1.1 } },
+      } },
     bike: { btn: 'TOURING BAGGER', sub: 'A Street Glide-type touring bike · 117 ci V-twin · batwing fairing, hard bags · leans into the turns · stock, a 190 hp race bagger and a 400 hp turbo drag bagger', paint: 'Smoke Show', tc: 1, cam: [0.95, 1.25],
       hint: 'Touring Bagger: shift up (E) for DRIVE - a 117 ci V-twin, 105 hp and 130 lb-ft through a 6-speed (it shifts for you, or E / Q). You ride it like a bike: steer and it leans into the turn, and a foot goes down when you stop. Lean it too far and the floorboards scrape. ~125 mph.',
       info: 'Built like a Street Glide: a 117 ci (1,923 cc) 45-degree V-twin, 105 hp at 5,020, 130 lb-ft at 3,500 · a 6-speed and a belt final drive · the batwing fairing on the forks with its short smoked screen and LED headlamp · hard saddlebags, floorboards, black pipes · 130/60B19 front, 180/55B18 rear · 368 kg wet + the rider · leans ~32 degrees before the floorboards touch · 0-60 ~4.0 s, ~125 mph',
@@ -365,7 +404,7 @@
       snd: { nEng: 1, cyl: 4, fmul: 1.12, deep: 0, loud: 0.15, open: 0, whK: 0.6, whPure: 1, whine: 0.5, rpmRef: 5200, race: 0, rough: 0.12 } },
     sixseven: { btn: '67', sub: 'A custom supercar shaped like the numerals 6 and 7 · a 6.7 L twin-turbo V8, 670 hp and 670 lb-ft · 7-speed dual-clutch · rear drive · a big wing', paint: 'Liquid Silver', tc: 0, cam: [1.05, 1.15], road: true,
       hint: '67: shift up (E) for DRIVE - a 6.7 L twin-turbo V8 behind the seats, 670 hp and 670 lb-ft through a 7-speed dual-clutch to the back wheels: 0-60 in ~3 s. Launch control: hold SPACE, floor it, let go. The numerals are no shape for the wind - it tops out near 185 mph. Stability control is on (Street).',
-      info: 'A custom supercar whose body is the numerals 6 and 7, side on - the 6 over the front wheels, its counter a black oval in the flank, its hook curling back into the roof; the 7\'s bar the rest of the roof, its stroke slanting down ahead of the rear wheels - satin silver over a carbon chassis, a smoked canopy between the numerals, a wing on two pairs of stalks · 6.7 L twin-turbo V8, 670 hp from 5,250 to 6,400, 670 lb-ft from 3,000 · 7-speed dual-clutch, rear drive · 20 in black ten-spokes round red calipers · ~1,670 kg · 0-60 ~3.1 s, ~185 mph',
+      info: 'A custom supercar whose body is the numerals 6 and 7, side on - the 6 over the front wheels, its counter a black oval in the flank, its hook curling back into the roof; the 7\'s bar the rest of the roof, its stroke slanting down ahead of the rear wheels - satin silver over a carbon chassis, a smoked canopy between the numerals, a wing on two pairs of stalks · 6.7 L twin-turbo V8, 670 hp from 5,250 to 6,400, 670 lb-ft from 3,000 · 7-speed dual-clutch, rear drive · 20 in black ten-spokes round red calipers · ~1,754 kg · 0-60 ~3.1 s, ~185 mph',
       trans: '7-speed dual-clutch · RWD', tyres: '275/40ZR20 performance',
       snd: { nEng: 1, cyl: 8, fmul: 0.95, deep: 0.35, loud: 0.85, open: 0.6, whK: 0.118, whPure: 1, whine: 1.3, rpmRef: 7200, race: 0.6, rough: 0.1, turbo: 1, surge: 1, tsz: 1.1, tn: 2 } },
     silverbullet: { btn: 'SILVER BULLET', sub: 'Sunbeam\'s 1930 land-speed car · a 24 L V12 with two superchargers, ~960 hp · built to beat 231 mph', paint: 'Racing Silver', tc: 2, map: 'straight', cam: [1.35, 0.95],
@@ -525,7 +564,9 @@
   // (the dune buggy has two packages: its dune tyres - true - or off-road knobbies - 'knobby')
   // (or drag wheels - 'drag' - which go on anything with wheels)
   const DRAGW = () => VEH.DRAG_OK(S.car) && !!S.offroad && S.offroad[S.car] === 'drag';
-  const OFFROAD = () => !(CC && CCD.noPkg) && !!(S.offroad && S.offroad[S.car]) && S.offroad[S.car] !== 'drag';
+  // (or road tyres - 'road' - for the ones built for the dirt)
+  const roadPkg = () => VEH.ROAD_PKG(carSpec.frontTire, carSpec.rearTire), ROADW = () => !!S.offroad && S.offroad[S.car] === 'road' && !!roadPkg();
+  const OFFROAD = () => !(CC && CCD.noPkg) && !!(S.offroad && S.offroad[S.car]) && S.offroad[S.car] !== 'drag' && S.offroad[S.car] !== 'road';
   // (the trophy truck too: its mud-terrains - true - or sand paddles - 'paddle')
   const PKG_KIND = () => { const v = S.offroad && S.offroad[S.car]; return typeof v === 'string' ? v : null; };
   const pkg = () => VEH.OFFROAD_PKG(S.car, CARDEF.cls, PKG_KIND());
@@ -540,7 +581,7 @@
     : S.car === 'trophy' ? ['40 in mud-terrains', '40 in mud-terrains', '40x13.5R17 mud-terrains in place of the desert tyres: open lugs that dig into mud and grass, a touch more height, less grip on tarmac and a bit less in the gravel']
     : S.car === 'buggy' ? ['Sand paddles', 'Sand paddles + rib fronts', 'Dune tyres: paddles on the back (rubber scoops across a smooth carcass - huge bite in sand, dirt and mud, next to none on pavement) and ribbed sand fronts']
     : S.car === 'atv' ? ['Sand paddles', 'Sand paddles + rib fronts', 'ATV dune tyres: paddles on the back (rubber scoops across a smooth carcass - huge bite in sand, dirt and mud, next to none on pavement) and ribbed sand fronts that steer in the sand. Take it to the Sand Dunes']
-    : S.car === 'bike' ? ['Knobbies', 'Dual-sport knobbies', 'Dual-sport knobby tyres: they bite in dirt, gravel and grass where the touring tyres just slide, and give up a lot of grip (and lean) on pavement']
+    : BIKES.includes(S.car) ? ['Knobbies', 'Dual-sport knobbies', 'Dual-sport knobby tyres: they bite in dirt, gravel and grass where road tyres just slide, and give up a lot of grip (and lean) on pavement']
     : S.car === 'tank' ? ['Steel grousers', 'Bare steel grousers', 'The rubber pads off the track shoes: bare steel grousers dig into dirt, mud and grass for more bite, and slide on pavement (and chew it up)']
     : S.car === 'rally' ? ['Mud tyres', 'Rally mud tyres', 'Rally mud tyres (205/70R15): big, open knobs that bite in grass, dirt and mud - ~1 g round a corner in the grass against ~0.75 g on the gravel tyres, '
       + 'and nearly twice the grip in mud - about the same on gravel, where the gravel tyres are made for it, and a lot less on tarmac. Heavier, and a touch of lift']
@@ -552,8 +593,8 @@
   // (a Car Crushers car with a choice of tyres - the RC truck's knobbies or slicks: S.ccTyre[car], the first the stock ones)
   const ccTyre = () => (CC && CCD.tyreOpts && S.ccTyre && CCD.tyreOpts.find((t) => t[0] === S.ccTyre[S.car])) || null;
   const dragW = () => VEH.DRAG_PKG(ccTyre() ? ccTyre()[0] : FIXED ? carSpec.frontTire || VEH.SPEC.frontTire : 'street', ccTyre() ? ccTyre()[0] : FIXED ? carSpec.rearTire || VEH.SPEC.rearTire : 'street');
-  const tireF = () => (seatTyres ? seatTyres.front : DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
-  const tireR = () => (seatTyres ? seatTyres.rear : DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
+  const tireF = () => (seatTyres ? seatTyres.front : ROADW() ? roadPkg().front : DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
+  const tireR = () => (seatTyres ? seatTyres.rear : ROADW() ? roadPkg().rear : DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
   veh.setTires(tireF(), tireR());
   veh.tcMode = S.tcMode; veh.absOn = S.abs;
   const DRAGMAP = S.map === 'drag' || S.map === 'dirtdrag', DIRTSTRIP = S.map === 'dirtdrag', ARENAMAP = S.map === 'arena', MOWTRACK = S.map === 'mowtrack';
@@ -738,7 +779,7 @@
   // play are built by the same
   // (bolts and the like: too small for the shadow map to show, so they aren't drawn into it)
   const smallParts = (m) => { m.root.updateMatrixWorld(true); m.root.traverse((o) => { if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.035) o.castShadow = false; }); };
-  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(buildModelOf(id, def, s, paint)))); smallParts(m); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: id === 'bike' }) : m; };   // (its leather, rubber, castings ... given their normal maps)
+  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(buildModelOf(id, def, s, paint)))); smallParts(m); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: BIKES.includes(id) }) : m; };   // (its leather, rubber, castings ... given their normal maps)
   function buildModelOf(id, def, s, paint) {
     const o = { variant: id === 'dragpak' ? 'dragpak' : id === 'demon' ? 'demon' : 'hellcat', paint, cgHeight: s.cgHeight, zOff: (s.cgToRear - s.cgToFront) / 2, cgToFront: s.cgToFront, cgToRear: s.cgToRear, trackF: s.trackF, trackR: s.trackR };
     if (id === 'tank') return TANKM.build(THREE, Object.assign(o, { wheelRadius: s.wheelRadius }));
@@ -746,6 +787,7 @@
     if (id === 'trophy' || id === 'buggy') return OFFR.build(THREE, Object.assign(o, { car: id, engine: def.engine, wheelRadiusF: s.wheelRadiusF || s.wheelRadius, wheelRadiusR: s.wheelRadiusR || s.wheelRadius }));
     if (id === 'atv') return ATVM.build(THREE, Object.assign(o, { engine: def.engine || 'sport', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'unicycle') return UNIM.build(THREE, Object.assign(o, { engine: def.engine || 'pedal', wheelRadiusF: s.wheelRadiusF || s.wheelRadius }));
+    if (id === 'superbike' || id === 'dragbike') return window.HCSportBike.build(THREE, Object.assign(o, { car: id, engine: def.engine || 'street', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'bike') return BIKEM.build(THREE, Object.assign(o, { engine: def.engine || 'stock', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     return id === 'puller' ? PULL.build(THREE, Object.assign(o, { engine: def.engine })) : id === 'dragster' ? DRAGM.build(THREE, Object.assign(o, { cls: def.cls }))
       : id === 'monster' || id === 'avenger' || id === 'firetruck' ? MON.build(THREE, Object.assign(o, { body: id })) : id === 'kart' ? KRT.build(THREE, Object.assign(o, { cls: def.cls }))
@@ -775,6 +817,7 @@
     if (id === 'dragpak') { add(f0, 'etdrag'); add(f0, 'etdragpro'); }
     if (cc && cc.tyreOpts) for (const t of cc.tyreOpts) add(t[0], t[0]);
     if (VEH.DRAG_OK(id)) { const d = VEH.DRAG_PKG(f0, r0); add(d.front, d.rear); }
+    { const d = VEH.ROAD_PKG(f0, r0); if (d) add(d.front, d.rear); }
     if (!(cc && cc.noPkg)) for (const k of id === 'trophy' ? [null, 'paddle'] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [null, 'knobby'] : [null]) { const p = VEH.OFFROAD_PKG(id, def.cls, k); add(p.front, p.rear); }
     return out;
   }
@@ -863,6 +906,7 @@
     if (DRAGMAP) dragReset();
   }
   function applyVehicleSettings() {
+    if (seatTyres && seatTyres.key && seatTyres.key !== tyreSet()) { seatTyres = null; handTyres = true; }          // (others picked by hand since: those, for this race)
     veh.tcMode = S.tcMode; veh.absOn = S.abs;
     if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); ownDrop(); car.setTransmission(S.trans); }
     ownDrop(); veh.setTires(tireF(), tireR()); car.setTires(tireF(), tireR());
@@ -991,11 +1035,11 @@
     { id: 'mower', name: 'RACING MOWERS', paint: 'Sublime', map: 'mowtrack',
       sub: 'B-Prepared garden tractor, FX single and a 150 mph land-speed record mower · blades out, deck on · turf, kart dirt and slick tyres',
       desc: 'Lawn mower racing, built to the US association\'s classes. The B-Prepared is a real garden tractor on its factory frame and body with the V-twin built inside to ~38 hp, the mower\'s own 5-speed transaxle re-geared, turf tyres and the deck still hung underneath - ~80 mph, sliding on turf tyres. The FX is a tube chassis under a tractor hood: a 459 cc single on pump gas, a centrifugal clutch and kart dirt tyres, ~88 mph. The record mower is built like the 150 mph land-speed holders: a superbike four, a quickshifter and racing slicks - 0-100 mph in ~6.3 s.',
-      btn: 'RACING MOWER', tc: 3, optKey: 'mowerClass', options: [
+      btn: 'RACING MOWER', tc: 1, optKey: 'mowerClass', options: [
         ['bp', 'B-Prepared', 'Garden tractor · built 810 cc V-twin · ~38 hp · 5-speed transaxle · turf tyres · 265 kg · ~80 mph', 'Sublime'],
         ['fx', 'FX single', 'Tube chassis · 459 cc single · ~34 hp · centrifugal clutch, 3-speed · kart dirt tyres · 205 kg · ~88 mph', 'B5 Blue'],
         // (5th: its traction-control mode; 6th: its home map - a record run wants a long straight, and slicks hate dirt)
-        ['rec', 'Record mower', '999 cc superbike four · 189 hp · 6-speed + quickshifter · racing slicks · 0-100 mph in ~6.3 s · ~150 mph', 'TorRed', 2, 'straight'],
+        ['rec', 'Record mower', '999 cc superbike four · 189 hp · 6-speed + quickshifter · racing slicks · 0-100 mph in ~6.3 s · ~150 mph', 'TorRed', 1, 'straight'],
       ] },
     { id: 'monster', name: 'MONSTER TRUCK', paint: 'Go Mango', map: 'arena',
       sub: '12,000 lb · 1,500 hp blown 540 · 66 in tyres · 30 in of travel · 4-wheel drive & 4-wheel steering · its own stadium',
@@ -1065,7 +1109,7 @@
   }
   // (the kinds of vehicle, to find one without scrolling past them all)
   const CAR_CATS = [['all', 'All'], ['road', 'Road & muscle'], ['drag', 'Drag'], ['dirt', 'Offroad'], ['big', 'Big & heavy'], ['small', 'Small & silly']];
-  const CAT_OF = { gtr: 'road', viper: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', bluebird: 'road',
+  const CAT_OF = { gtr: 'road', viper: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', superbike: 'road', dragbike: 'drag', bluebird: 'road',
     dragster: 'drag', puller: 'drag', razor: 'drag', rally: 'dirt', trophy: 'dirt', buggy: 'dirt', ram: 'dirt', atv: 'dirt', diesel: 'dirt', landspeeder: 'dirt',
     monster: 'big', avenger: 'big', tank: 'big', coach: 'big', busderby: 'big', firetruck: 'big', sandcrawler: 'big' };
   function openMoreCars() {
@@ -1329,31 +1373,37 @@
       }
       if (!FIXED) add(row('Transmission', 'TorqueFlite 8HP90 8-speed automatic with paddles, or Tremec TR-6060 6-speed manual', seg([['auto', '8-speed auto'], ['manual', '6-speed manual']], S.trans, (v) => { if (carLocked()) return; S.trans = v; applyVehicleSettings(); })));
       if (!FIXED) add(row('Manual clutch', input.hasClutchPedal ? 'Use your clutch pedal (can stall!) or let the car work the clutch for you' : 'Map a clutch pedal in Controls → Wheel setup to use it', seg([[false, 'Auto-clutch'], [true, 'Clutch pedal']], S.clutchPedal, (v) => { S.clutchPedal = v; })));
+      if (seatTyres && !SEAT) add(row('Best tyres for the course: ' + esc(VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name), 'Fitted for this race. Pick others below if you\'d rather have them, until the next one', el('<span></span>')));
       if (VEH.DRAG_OK(S.car)) add(row('Drag wheels', 'Fat slicks on polished beadlock wheels at the back, skinny front runners up front, in this vehicle\'s own size: a lot more grip off the line and a bit more in the corners, '
         + 'best once they\'re warm (do a burnout: hold B) · on dirt, grass and gravel they skate. They take the place of the off-road tyres',
         seg([[false, 'Off'], [true, 'Drag wheels']], DRAGW(), (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'drag' : false }); applyVehicleSettings();
         })));
+      if (roadPkg()) add(row('Road tyres', 'A flat, grooved tread on road wheels, in place of its dirt tyres: a lot more grip on tarmac, and very little anywhere else',
+        seg([[false, 'Off'], [true, 'Road tyres']], ROADW(), (v) => {
+          if (carLocked()) return;
+          S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'road' : false }); applyVehicleSettings();
+        })));
       if (S.car === 'buggy') add(row('Tyres', 'Buggy tyres: a narrow bias front, a fat street-tread rear · Sand paddles: rubber scoops across a smooth rear carcass and ribbed fronts - made for the dunes: '
         + 'huge bite in sand (and dirt and mud), they float over it, next to none on pavement · Off-road knobbies: 27 in fronts, 31 in rears - they bite in dirt, gravel, grass and mud and hold their own in sand, less grip on pavement',
-        seg([[false, 'Buggy tyres'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() ? 'drag' : (S.offroad && S.offroad.buggy) || false, (v) => {
+        seg([[false, 'Buggy tyres'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() || ROADW() ? 'drag' : (S.offroad && S.offroad.buggy) || false, (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { buggy: v }); applyVehicleSettings();
         })));
       else if (S.car === 'atv') add(row('Tyres', 'As it comes: knobbies, or the drag quad\'s slicks · Sand paddles: ' + PKG_UI[2] + ' · Off-road knobbies: square knobs front and back, for dirt, grass and gravel - what the drag quad wants off the pavement',
-        seg([[false, 'As it comes'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() ? 'drag' : (S.offroad && S.offroad.atv) || false, (v) => {
+        seg([[false, 'As it comes'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() || ROADW() ? 'drag' : (S.offroad && S.offroad.atv) || false, (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { atv: v }); applyVehicleSettings();
         })));
       else if (S.car === 'dragster') add(row('Tyres', 'Slicks: for the strip · Sand paddles: ' + PKG_UI[2] + ' · Dirt knobbies: square knobs across the same big tyre, for dirt, grass and gravel - less shove than the paddles, but it holds the road round a corner',
-        seg([[false, 'Slicks'], [true, 'Sand paddles'], ['knobby', 'Dirt knobbies']], DRAGW() ? 'drag' : (S.offroad && S.offroad.dragster) || false, (v) => {
+        seg([[false, 'Slicks'], [true, 'Sand paddles'], ['knobby', 'Dirt knobbies']], DRAGW() || ROADW() ? 'drag' : (S.offroad && S.offroad.dragster) || false, (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { dragster: v }); applyVehicleSettings();
         })));
       else if (S.car === 'trophy') add(row('Tyres', 'Desert tyres: 39 in, interlocking blocks - made for the rough stuff at speed · Sand paddles: 39 in paddles on the back, ribbed fronts - '
         + 'the dune buggy\'s sand tyres in the truck\'s size: huge bite in sand (and dirt and mud), they float over it, next to none on pavement · Mud-terrains: 40 in, open lugs for mud and grass',
-        seg([[false, 'Desert tyres'], ['paddle', 'Sand paddles'], [true, '40 in mud-terrains']], DRAGW() ? 'drag' : (S.offroad && S.offroad.trophy) || false, (v) => {
+        seg([[false, 'Desert tyres'], ['paddle', 'Sand paddles'], [true, '40 in mud-terrains']], DRAGW() || ROADW() ? 'drag' : (S.offroad && S.offroad.trophy) || false, (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { trophy: v }); applyVehicleSettings();
         })));
@@ -1605,7 +1655,7 @@
     if (CPU.auto) {        // (you're only watching: the cameras, the lights and starting again are yours)
       G.horn = false; G.lookBack = !!A.lookBack; if (P.lights) G.lightsOn = !G.lightsOn;
       if (P.reset) { cpuAgain(); return; }
-      { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) watchNext(d); }
+      { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) { SPOT.byHand(2 * specLeast()); watchNext(d); } }
       autoDrive(dt); return;
     }
     if (P.shiftUp) veh.shiftUp();
@@ -1803,7 +1853,7 @@
 
   // ------------------------------------------------------------------ the tank's turret: it turns to wherever the camera
   // looks (drag the mouse to look round) at a real turret's ~40 deg/s, and the gun lifts with the view (-9 to +20 deg)
-  const TANK = S.car === 'tank', BIKE = S.car === 'bike' || S.car === 'unicycle', _Z = new THREE.Vector3(0, 0, 1);
+  const TANK = S.car === 'tank', BIKE = BIKES.includes(S.car) || S.car === 'unicycle', _Z = new THREE.Vector3(0, 0, 1);
   const TUR = { yaw: 0, elev: 0 }, _tq = new THREE.Quaternion(), _td = new THREE.Vector3();
   function turretFollow(dt) {
     _td.set(0, 0, -1).applyQuaternion(camera.quaternion).applyQuaternion(_tq.set(veh.qx, veh.qy, veh.qz, veh.qw).invert());
@@ -1815,8 +1865,10 @@
   // ------------------------------------------------------------------ per-frame: car visuals
   G.me = veh;
   function updateCarVisual(dt) {
-    { const g = !!(CPU.auto && CPU.auto.gone); if (g !== !!G.carGone) { G.carGone = g; car.root.visible = !g; } }        // (knocked out: off the course)
-    car.root.position.set(veh.px, veh.py, veh.pz);
+    { const g = !!(CPU.auto && CPU.auto.gone); if (g !== !!G.carGone) G.carGone = g; }
+    // (knocked out: off the course, far down out of sight. Not hidden: that took its lights out of the scene, and with a light more or
+    // less every material there is gets its shader made again - the race stood still for seven seconds)
+    car.root.position.set(veh.px, G.carGone ? -5000 : veh.py, veh.pz);
     car.root.quaternion.set(veh.qx, veh.qy, veh.qz, veh.qw);
     // a grip tune drops the CG inside the body: draw the body (and wheels) where they really are around it
     const cd = sp.cgDrop || 0;
@@ -2114,7 +2166,7 @@
       { html: '<b>' + CARDEF.short + '</b>' + (DEMON ? ' · ' + (S.fuel === 'e10' ? '91 oct' : 'E85') : DRAGPAK ? ' · race gas' : MONSTER || KART || MOWER || CC ? ' · ' + CARDEF.car : PULLER ? ' · ' + VEH.CARS.puller.engines[CARDEF.engine].short : DRAGSTER ? (NITRO ? ' · nitro' : ' · methanol') : '') },
       { html: CC ? CCD.trans : MOWER ? (CARDEF.cls === 'bp' ? '5-speed transaxle · foot clutch' : CARDEF.cls === 'fx' ? 'Centrifugal clutch · 3-speed · chain' : '6-speed + quickshifter · chain')
         : KART ? (CARDEF.cls === 'kz' ? '6-speed sequential · chain drive' : CARDEF.cls === 'sc' ? '6-speed + quickshifter · chain drive' : 'Centrifugal clutch · chain drive') : MONSTER ? '2-speed · 4x4 · lockers' : PULLER ? 'Slider clutch · 3-speed planetary' : DRAGSTER ? (NITRO ? 'Direct drive · 6-disc clutch' : '2-speed · 5-disc clutch') : veh.transType === 'auto' ? (DRAGPAK ? '3-speed race auto' : '8HP90 auto') : 'TR-6060 manual' + (veh.useClutchPedal ? ' · pedal' : '') },
-      { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
+      { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : ROADW() ? 'Road tyres' : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
       { html: input.source === 'wheel' ? 'Wheel' : 'Keyboard' },
     ];
     if (MONSTER) chips.push({ html: '4WS <b>' + S.rsMode.toUpperCase() + '</b>' });
@@ -3001,8 +3053,8 @@
   }
   const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'road', 'uni'];
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
-    medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has up to 30% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind',
-    impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 52% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. It plays along for most of the race, then its car has twice the grip and power of yours, and more for as long as you\'re ahead. You won\'t beat it' };
+    medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has up to 10% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind',
+    impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 20% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. It plays along for most of the race, then its car has twice the grip and power of yours, and more for as long as you\'re ahead. You won\'t beat it' };
   const CPU_MAX = 60, stripNew = () => ({ st: 'wait', side: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 }), NOSTRIP = stripNew();
   // (list: the computer's cars. auto: the driver in yours, when you're only watching. g, v, d, fin, strip: the first one's)
   const CPU = { bunch: window.HCCpu.bunch, list: [], auto: null, eye: null, built: false, begun: false, over: false, winT: 0, me: {},
@@ -3012,8 +3064,8 @@
   function cpuOn() { return !!cpuLevel() && !inRoom() && !S.netRoom && (COURSE || DRAGMAP); }
   // each one's own settings: { l: level, c: car } and, only where they're not as it comes, o: which version of it, t: its tyres,
   // p: its color, w: its power and g: its grip, times stock. (one with a car like yours has your version, tyres and tune)
-  const CPU_TYRES = [['', 'Best for the ground'], ['stock', 'As it comes'], ['off', 'Off-road'], ['paddle', 'Sand paddles'], ['radial', 'Drag radials'], ['pro', 'Drag Pro radials'], ['drag', 'Drag wheels']],
-    tyreFits = (t, id) => (t === 'drag' ? id === 'random' || VEH.DRAG_OK(id) : t === 'paddle' ? ['trophy', 'buggy', 'dragster', 'atv'].includes(id) : t === 'radial' ? id === 'hellcat' || id === 'demon' : t === 'pro' ? id === 'dragpak' : true), optsOf = (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options : null; };
+  const CPU_TYRES = [['', 'Best for the ground'], ['stock', 'As it comes'], ['road', 'Road tyres'], ['off', 'Off-road'], ['paddle', 'Sand paddles'], ['radial', 'Drag radials'], ['pro', 'Drag Pro radials'], ['drag', 'Drag wheels']],
+    tyreFits = (t, id) => (t === 'road' ? ['rally', 'trophy', 'buggy', 'atv'].includes(id) : t === 'drag' ? id === 'random' || VEH.DRAG_OK(id) : t === 'paddle' ? ['trophy', 'buggy', 'dragster', 'atv'].includes(id) : t === 'radial' ? id === 'hellcat' || id === 'demon' : t === 'pro' ? id === 'dragpak' : true), optsOf = (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options : null; };
   // u: the rest of its tune, only what's been changed: what the Tune tab has, with the least and the most of each. (rel: goes for
   // any car, so a surprise one can have it too - the others are in rpm, psi, kg)
   const CPU_U = { boost: [0, 120], turboSize: [1, 1.55, 'rel'], stretch: [0.7, 5, 'rel'], limiter: [800, 30000], nolimit: ['rel'], idle: [200, 3000], inertia: [0.3, 2, 'rel'], nos: [0, 1000, 'rel'], pops: [0, 6, 'rel'], finalAuto: [0.3, 30], shiftTime: [0.05, 2], launch: [500, 9000], gov: ['rel'],
@@ -3021,7 +3073,7 @@
   const cpuU = (u, any) => { const q = {}; for (const k in CPU_U) { const R = CPU_U[k], v = u && u[k]; if (v === undefined || v === null || (any && !R.includes('rel'))) continue; if (R.length < 2) q[k] = !!v; else if (Number.isFinite(+v)) q[k] = +clamp(+v, R[0], R[1]).toFixed(3); } return Object.keys(q).length ? q : null; };
   function cpuEnt(e) {
     const q = { l: e.l, c: e.c || 'same' }, own = q.c !== 'same', V = optsOf(q.c), k = (x) => clamp(Math.round((+x || 1) * 20) / 20, 0.5, 3);
-    if (own && V && e.o && V.some((o) => o[0] === e.o) && e.o !== V[0][0]) q.o = e.o;
+    if (own && V && e.o && V.some((o) => o[0] === e.o)) q.o = e.o;
     if (own && e.t && CPU_TYRES.some((t) => t[0] === e.t) && tyreFits(e.t, q.c)) q.t = e.t;
     if (e.p && CAR.PAINTS[e.p] !== undefined) q.p = e.p;
     if (own && k(e.w) !== 1) q.w = k(e.w);
@@ -3039,6 +3091,7 @@
     if (e.t === 'stock') return stock;
     if (e.t === 'radial' || e.t === 'pro') return { front: stock.front, rear: e.t === 'pro' ? 'etdragpro' : 'drag' };
     if (e.t === 'paddle') { const p = VEH.OFFROAD_PKG(id, def.cls, 'paddle'); if (ok(p)) return p; }
+    if (e.t === 'road') { const p = VEH.ROAD_PKG(stock.front, stock.rear); if (ok(p)) return p; }
     if (e.t === 'drag' && VEH.DRAG_OK(id)) { const p = VEH.DRAG_PKG(stock.front, stock.rear); if (ok(p)) return p; }
     if (e.t === 'off' && !(def.cc && def.cc.noPkg)) { const p = VEH.OFFROAD_PKG(id, def.cls, id === 'buggy' || id === 'dragster' || id === 'atv' ? 'knobby' : null); if (ok(p)) return p; }
     return cpuTyres(id, def);
@@ -3074,7 +3127,24 @@
     watchCar(now);
   }
   // the car you're watching is home: on to whoever's furthest on of those still racing
+  // auto-spectate (spotter.js): the camera goes to whoever's in the thick of it by itself, staying with each for a while. (one you
+  // pick yourself it leaves alone for twice as long)
+  const SPOT = new window.HCSpotter.Spotter(), specLeast = () => clamp(+S.specLeast || 10, 4, 40);
+  function spotCar(R, id) {
+    const v = R ? R.v : veh, d = R ? R.d : CPU.auto.d, a = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), b = 2 * (v.qx * v.qz - v.qy * v.qw), up = 1 - 2 * (v.qx * v.qx + v.qz * v.qz), bang = (d && d.bang) || 0; if (d) d.bang = 0;
+    const bike = !!v.spec.bike;
+    return { id, R, dist: R ? R.d.dist : ORACE.dist, v: Math.hypot(v.vx, v.vz), slip: Math.abs(Math.atan2(v.vx * a + v.vz * b, Math.abs(v.forwardSpeed))) * 57.3, air: v.wheels.every((w) => !w.contact), tip: up < (bike ? 0.35 : 0.7), bang };
+  }
+  function autoSpec(dt) {
+    if (!S.autoSpec || !CPU.auto || !COURSE || !ORACE.on || CPU.over || G.menu) return;
+    const L = []; if (!CPU.auto.gone && !eyeDone(null)) L.push(spotCar(null, -1)); CPU.list.forEach((R) => { if (R.d && R.v && !R.gone && !eyeDone(R)) L.push(spotCar(R, R.num)); });
+    if (L.length < 2) return;
+    const E = elimOn(), lead = Math.max(...L.map((c) => c.dist)), now = CPU.eye, id = SPOT.update(dt, L, now ? now.num : -1, specLeast(), { end: raceLaps() * CRS_T.L, out: E ? E.out : 0, cut: E ? (E.warm + ORACE.eRound + 1) * CRS_T.L - lead : 0 });
+    if (id === undefined) return;
+    const c = L.find((q) => q.id === id), w = SPOT.why; watchCar(c.R, w && w[1] ? w[1] + (w[2] ? (w[2].R ? w[2].R.n : CPU.auto.n) : '') : '');
+  }
   function watchOn(dt) {
+    autoSpec(dt);
     if (!CPU.auto || CPU.over || !eyeDone(CPU.eye)) { CPU.eyeT = 0; return; }
     if ((CPU.eyeT = (CPU.eyeT || 0) + dt) < 1.5) return;          // (a moment to see it cross the line)
     let to, far = -1e9; for (const R of [null, ...CPU.list]) { if (eyeDone(R)) continue; const d = R ? R.d.dist : ORACE.dist; if (d > far) { far = d; to = R; } }
@@ -3086,10 +3156,10 @@
     const me = CPU.auto || CPU.me, key = (R) => (R === me ? (ORACE.out ? -1e9 : ORACE.fin ? 1e9 - ORACE.fin : ORACE.dist) : R.out ? -1e9 : R.fin ? 1e9 - R.fin : R.d ? R.d.dist : -1e9);
     let b = me; for (const R of CPU.list) if (key(R) > key(b)) b = R; return b;
   }
-  function watchCar(now) {
+  function watchCar(now, why) {
     const was = CPU.eye; if (now === was) return; CPU.eyeT = 0;
     CPU.eye = now; cam.init = false; if (!cam.hold) cam.orbitYaw = cam.orbitPitch = 0;
-    hud.toast('Watching ' + (now ? now.n + ' · ' + carLabel(now.prof.c, now.prof.o) : CPU.auto.n + ' · ' + carLabel(S.car, optOf())), 1.8);
+    hud.toast('Watching ' + (now ? now.n + ' · ' + carLabel(now.prof.c, now.prof.o) : CPU.auto.n + ' · ' + carLabel(S.car, optOf())) + (why ? ' · ' + why : ''), why ? 2.6 : 1.8);
   }
   function eyeOff() { cam.zoom = clamp(cam.zoom, 0.6, 2.2); if (cam.hold) { cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; } CPU.eye = null; cam.init = false; }
   // into the driver's seat of one of the others, and out again: its cockpit and its dials drawn, all its parts as they were
@@ -3101,7 +3171,7 @@
     AO.mark();
   }
   function seatCamera(R, dt) {
-    const v = R.v, g = R.g, m = g.model, id = g.prof.c, mini = (CC_CARS[id] && CC_CARS[id].scale) || 1, bike = id === 'bike' || id === 'unicycle';
+    const v = R.v, g = R.g, m = g.model, id = g.prof.c, mini = (CC_CARS[id] && CC_CARS[id].scale) || 1, bike = BIKES.includes(id) || id === 'unicycle';
     if (!cam.dragging && cam.orbitT > 0) cam.orbitT -= dt;
     if (!cam.dragging && !cam.hold && cam.orbitT <= 0) { cam.orbitYaw *= Math.exp(-dt * 3); cam.orbitPitch *= Math.exp(-dt * 3); }
     camera.near = 0.02 * Math.max(mini, 0.2);
@@ -3133,12 +3203,21 @@
     camera.fov = S.chaseFov + clamp(Math.abs(spd) * 0.09, 0, 13); camera.updateProjectionMatrix();
     G.shake = 0; car.setInteriorVisible(true, false);
   }
+  // the best tyres for the course on your own car too: all through a championship, and whenever it's only being watched (any you
+  // pick by hand on the Tune tab stay on till the next race)
+  function ownBest() {
+    if (SEAT || handTyres) return;
+    const on = cpuOn() && (champLive() || watching()), T = on ? cpuTyres(S.car, defOf(S.car, optOf())) : null;
+    if (T ? seatTyres && seatTyres.front === T.front && seatTyres.rear === T.rear : !seatTyres) return;
+    seatTyres = T && { front: T.front, rear: T.rear, key: tyreSet() }; applyVehicleSettings();
+  }
   // your car back in your own hands
   function autoOff() {
-    if (!CPU.auto) return;
+    if (!CPU.auto) { ownBest(); return; }
     if (seatTyres && !SEAT) { seatTyres = null; applyVehicleSettings(); }
     eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = veh.edgeR = 1; veh.low = veh.keen = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
     if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); ownDrop(); car.setTransmission(S.trans); }
+    ownBest();
   }
   function cpuGone() {
     for (const R of CPU.list) ghostRemove(R.uid, false);
@@ -3148,16 +3227,23 @@
   // (what "Surprise me" picks from: any car, bike, kart or mower there is, but nothing insane - the giants, the tracked, the
   // tiny, the jets and the machines built for one straight line. Those you can still pick for them yourself)
   const INSANE = ['unicycle', 'sandcrawler', 'tank', 'coach', 'busderby', 'firetruck', 'puller', 'dragster', 'bluebird', 'silverbullet', 'potty', 'rc', 'golf'];
-  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => !INSANE.includes(k) && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
+  // (the drag bike only on a strip)
+  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => !INSANE.includes(k) && (k !== 'dragbike' || map === 'drag') && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
   // n of them for a race on that map: no two alike till there are none left, and none of those in not if there's any other way
   function cpuDeal(map, n, not) {
     const all = cpuPool(map), out = []; let bag = all.filter((q) => !(not || []).includes(q));
     while (out.length < n) { if (!bag.length) bag = all.filter((q) => !out.slice(-3).includes(q)); out.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]); }
     return out;
   }
-  // (the little ones it picks come in their strongest version: '' for anything else, as it comes)
-  const LITTLE = ['atv', 'kart', 'mower', 'mini', 'scooter', 'razor', 'golf', 'rc', 'bike', 'buggy'];
-  const cpuBest = (id) => { const V = LITTLE.includes(id) && optsOf(id); return V ? V.map((o) => [o[0], defOf(id, o[0]).hp || 0]).reduce((a, b) => (b[1] > a[1] ? b : a))[0] : ''; };
+  // which version of a car a CPU gets, unless one's been picked for it: that goes by its level. Impossible (and God) has the most
+  // powerful one there is, Hard the next one down, Medium the one below that, and so on. (a jet's in no horsepower: above the rest)
+  const VER_AT = { god: 0, impossible: 0, hard: 1, medium: 2, easy: 3, baby: 4 }, verKept = {};
+  function cpuBest(id, l) {
+    const V = optsOf(id); if (!V) return '';
+    const L = verKept[id] || (verKept[id] = V.map((o, i) => { const d = defOf(id, o[0]); return [o[0], d.spec.jet ? 1e5 + i : d.hp || 0]; }).sort((a, b) => b[1] - a[1]).map((o) => o[0]));
+    return L[Math.min(L.length - 1, VER_AT[l] === undefined ? 2 : VER_AT[l])];
+  }
+  const verOf = (e, id) => (id === e.c && e.o) || cpuBest(id, e.l);
   // another course, the same cars: which surprise each of them got, and its color, kept over the reload ('New cars' picks again)
   let KEEP = null; try { KEEP = JSON.parse(sessionStorage.getItem('hc_cars') || 'null'); sessionStorage.removeItem('hc_cars'); } catch (e) { KEEP = null; }
   function keepCars() {
@@ -3170,8 +3256,8 @@
     const name = (k) => (all ? '#' + (k + 1) + ' ' : 'CPU · ') + CPUM.LEVELS[F[k].l].name;
     if (w) { if (!CPU.auto) CPU.auto = { auto: true, v: veh, same: true, strip: stripNew() }; Object.assign(CPU.auto, { lvl: F[0].l, n: name(0), def: CARDEF, tc: S.tcMode, h: SEAT ? F[0].h : undefined, d: null }); if (!FIXED && veh.transType !== 'auto') { veh.setTransmission('auto'); car.setTransmission('auto'); }
       if (SEAT && !seatTyres) { const m = MORE_CARS.find((x) => x.id === S.car); seatTyres = cpuTyrePick(F[0], S.car, defOf(S.car, optOf())); applyVehicleSettings(); CPU.auto.tc = m && m.tc !== undefined ? m.tc : 1; veh.tcMode = cpuTc(CPU.auto); }
-      // (your own car, only being watched: on a road course it's on the tyres for it too, like everyone else)
-      else if (!SEAT && S.map === 'road') { seatTyres = cpuTyres(S.car, defOf(S.car, optOf())); applyVehicleSettings(); } } else autoOff();
+    } else autoOff();
+    ownBest();
     const kept = KEEP || {}, was = Object.values(kept).filter((q) => q.r).map((q) => q.c); KEEP = null;
     let bag = [], k0 = 0; CPU.list = []; if (w) { eyeOff(); if (!input.still) { input.stopRumble(); input.still = true; } }          // (nobody's hands on the wheel: no shaking the controller)
     // (a color nobody else in the race has, till they've all been had)
@@ -3185,7 +3271,7 @@
       else if (id === 'random') { if (!bag.length) { bag = cpuPool(S.map).filter((q) => !was.includes(q)); if (!bag.length) bag = cpuPool(S.map); if (SEAT && !k0) { k0 = 1; bag = bag.filter((q) => q !== S.car); } } id = bag.splice(Math.floor(Math.random() * bag.length), 1)[0]; }
       if (UNIMODE || id === 'same' || !(id === 'hellcat' || id === 'demon' || id === 'dragpak' || MORE_IDS.includes(id))) id = 'same';
       const mine = id === 'same' && SEAT && !UNIMODE; if (mine) id = SEAT.own.car;       // (yours, while the first of them has another)
-      const same = id === 'same', m = MORE_CARS.find((x) => x.id === id), opt = same ? optOf() : mine ? SEAT.opt : m && m.options ? (id === e.c && e.o) || (e.c === 'random' && cpuBest(id)) || m.options[0][0] : '';
+      const same = id === 'same', m = MORE_CARS.find((x) => x.id === id), opt = same ? optOf() : mine ? SEAT.opt : m && m.options ? verOf(e, id) : '';
       if (same) id = S.car;
       const n = CPU.list.length, R = { uid: 'cpu' + (n ? n + 1 : ''), k: n, num: k, lvl: e.l, n: name(k), same, w: same || mine ? 1 : e.w || 1, ent: same || mine ? {} : e, h: same || mine ? undefined : e.h, def: same ? CARDEF : defOf(id, opt), tc: same ? S.tcMode : m && m.tc !== undefined ? m.tc : 1,
         g: null, v: null, d: null, going: false, wait: 0, fin: 0, out: 0, gone: false, smk: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]), strip: stripNew(), rv: {}, box: null, others: [] };
@@ -3218,7 +3304,7 @@
     let sum = 0; for (const q in mix) sum += mix[q]; const sandy = (mix[6] || 0) > 0.4 * sum;
     // (road: road tyres on plain asphalt, drag wheels where it's prepped)
     if ((mix[5] || 0) > 0.6 * sum && VEH.DRAG_OK(id)) return (tyreKept[key] = VEH.DRAG_PKG(stock.front, stock.rear));
-    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock]; if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
+    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock], flat = paved && VEH.ROAD_PKG(stock.front, stock.rear); if (flat) sets.push(flat); if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
     let best = stock, top = -1, all = 0; for (const q in mix) all += mix[q];
     for (const p of sets) {
       if (!TIRE_OK(p.front) || !TIRE_OK(p.rear)) continue;
@@ -3446,7 +3532,7 @@
     if (audio.ready) { raceBeep(true); audio.master.gain.setTargetAtTime(0.35, audio.ctx.currentTime, 0.2); }
   }
   const raceNext = () => { const C = champLive() ? S.champ : null, over = C && C.done.length >= C.races.length;
-    return C ? [over ? ['champnew', 'New championship'] : ['next', 'Next: ' + champRace(C.done.length)], ['season', over ? 'The whole season' : 'Championship'], ['roam', 'Free roam']]
+    return C ? [over ? ['champnew', 'New championship'] : ['next', 'Next: ' + champRace(C.done.length)], ...(over ? [] : [['car', 'Change car']]), ['season', over ? 'The whole season' : 'Championship'], ['roam', 'Free roam']]
       : [['again', 'Race again'], ...(OFFMODE ? [['new', 'New course']] : []), ['set', 'Change settings'], ['roam', 'Free roam']]; };
   // ---- the championship: a season of races against the same CPUs, points for each. S.champ: { races (cup.js: schedule), done: each race's
   // finishing order, by who they are - 'me' or the CPU's number - at: the one being raced, field: the CPUs, who: their names and cars, live: racing it now }
@@ -3471,8 +3557,9 @@
   // on to a race of it (k: which)
   function champGo(k) {
     const C = champ(); if (!C || !C.races[k]) return; const r = C.races[k]; C.at = k; C.live = true;
-    if (C.cars === 'new' && C.dealt !== k && k > 0) { const D = cpuDeal(r.map, C.field.length, C.field.map((e) => e.c).concat(S.seat ? S.seat.own.car : S.car)); C.field.forEach((e, i) => { const p = e.p; for (const q in e) if (q !== 'l') delete e[q]; e.c = D[i]; if (p) e.p = p; const o = cpuBest(D[i]); if (o) e.o = o; }); C.dealt = k; }
-    PLAN = null; const P = plan(); Object.assign(P, { who: 'cpu', kind: 'champ', map: r.map, mapSet: true, watch: !!C.watch, laps: r.laps, ko: CUP.elimNorm(C.ko), cpus: C.field.map((e) => Object.assign({}, e)) });
+    if (C.cars === 'new' && C.dealt !== k && k > 0) { const D = cpuDeal(r.map, C.field.length, C.field.map((e) => e.c).concat(S.seat ? S.seat.own.car : S.car)); C.field.forEach((e, i) => { const p = e.p; for (const q in e) if (q !== 'l') delete e[q]; e.c = D[i]; if (p) e.p = p; }); C.dealt = k; }
+    const was = PLAN; PLAN = null; const P = plan(); if (was) for (const q of ['car', 'fuel', 'tog']) P[q] = was[q];          // (the car you've just picked comes along)
+    Object.assign(P, { who: 'cpu', kind: 'champ', map: r.map, mapSet: true, watch: !!C.watch, laps: r.laps, ko: CUP.elimNorm(C.ko), cpus: C.field.map((e) => Object.assign({}, e)) });
     if (r.cfg) { P.cfg = GMODES[r.map].norm(r.cfg); draftBox(r.map).d = Object.assign({}, P.cfg); }
     saveS(); planGo();
   }
@@ -3866,6 +3953,7 @@
     else if (a === 'watch') watchRest();
     else if (a === 'next') champGo(S.champ.done.length);
     else if (a === 'season' || a === 'champnew') { if (a === 'champnew') delete S.champ; S.raceTab = 'champ'; saveS(); curTab = 'Play'; PLAN = null; openMenu(true); }
+    else if (a === 'car') { curTab = 'Car'; PLAN = null; openMenu(true); }
     else if (a === 'new') offApply(Object.assign({}, GM.cfg(), { seed: offSeed() }), S.map);
     else if (a === 'set') { curTab = 'Play'; PLAN = null; openMenu(true); }
     else if (a === 'roam') { if (OFFMODE) offLeave(); else { cpuSet('off'); PLAN = null; G.paused = G.menu; } }
@@ -3985,7 +4073,7 @@
     return F;
   }
   // every CPU another car, picked for it
-  function randomize() { const P = plan(), D = cpuDeal(P.map, P.cpus.length, P.cpus.map((e) => e.c).concat(S.car)); P.cpus.forEach((e, k) => { for (const q in e) if (q !== 'l' && q !== 'p') delete e[q]; e.c = D[k]; const o = cpuBest(D[k]); if (o) e.o = o; }); S.cpuRnd = true; }
+  function randomize() { const P = plan(), D = cpuDeal(P.map, P.cpus.length, P.cpus.map((e) => e.c).concat(S.car)); P.cpus.forEach((e, k) => { for (const q in e) if (q !== 'l' && q !== 'p') delete e[q]; e.c = D[k]; }); S.cpuRnd = true; }
   function plan() {
     if (!PLAN) PLAN = { who: inRoom() ? 'friends' : cpuOn() ? 'cpu' : 'solo', map: S.map, mapSet: false, car: null, fuel: null, tog: null, cfg: null,
       cpus: dealt(cpuField()), watch: !!S.cpuWatch, laps: raceLapsSet(), join: '',
@@ -3997,7 +4085,7 @@
   const loadedOpt = () => { const m = MORE_CARS.find((x) => x.id === S.car); return m && m.options ? optOf() || S[m.optKey] || m.options[0][0] : ''; };
   // (the car it would be: a BMX track puts you on its unicycle)
   const seatWant = () => { const P = plan(); return planLevel() !== 'off' && P.watch && P.map !== 'uni' ? P.cpus[0].c : 'same'; }, seatNow = () => (SEAT ? (SEAT.c === 'random' ? SEAT.id : SEAT.c) : 'same');
-  const seatSet = () => (seatWant() === 'same' ? '' : entSet(plan().cpus[0]));
+  const seatSet = () => { if (seatWant() === 'same') return ''; const e = cpuEnt(plan().cpus[0]), t = entSet(e), q = t ? JSON.parse(t) : {}, o = e.c === 'random' ? '' : cpuBest(e.c, e.l); if (o) q.o = e.o || o; if (e.c === 'random') q.v = VER_AT[e.l]; return Object.keys(q).length ? JSON.stringify(q) : ''; };
   function plannedCar() {
     const P = plan();
     if (P.map === 'uni') return { id: 'unicycle', opt: guestHere() ? loadedOpt() : UNI_D.d.ver };
@@ -4058,7 +4146,7 @@
     if (seat !== 'same') {
       const o = MORE_CARS.find((x) => x.id === S.car), own = S.car, opt = o && o.options ? S[o.optKey] || o.options[0][0] : '', pool = cpuPool(P.map).filter((k) => k !== lastSeat), id = seat === 'random' && sameCars && lastSeat && SEAT.c === 'random' ? lastSeat : seat === 'random' ? pool[Math.floor(Math.random() * pool.length)] : seat, m = MORE_CARS.find((x) => x.id === id);
       const keep = { car: own, paint: S.paint, tcMode: S.tcMode, tcModePrev: S.tcModePrev === undefined ? null : S.tcModePrev }; if (m && m.optKey) keep[m.optKey] = S[m.optKey] === undefined ? null : S[m.optKey];
-      const e0 = cpuEnt(P.cpus[0]); applyPick(id, m && m.options ? (id === e0.c && e0.o) || m.options[0][0] : ''); if (e0.p) S.paint = e0.p; S.seat = { c: seat, id: S.car, opt, own: keep, set: seatSet() };
+      const e0 = cpuEnt(P.cpus[0]); applyPick(id, m && m.options ? verOf(e0, id) : ''); if (e0.p) S.paint = e0.p; S.seat = { c: seat, id: S.car, opt, own: keep, set: seatSet() };
     }
     saveS();
   }
@@ -4115,9 +4203,11 @@
   }
   const planElimLaps = () => { const P = plan(); return CUP.elimLaps(P.cpus.length + (P.watch ? 0 : 1), P.ko.out, P.ko.warm); };
   // (the season's: on with the race you're in, or the next one)
+  const ownPicked = () => { const P = plan(); return !!P.car || !!P.fuel || !!P.tog; };
   function champButtons() {
     const C = champ(), next = C ? C.done.length : 0; if (!C) return [['Start championship', champNew], ['Randomize everything', () => { S.champSet = CUP.setupRandom(); randomize(); renderMenu(); }, 'How many races, where, what kind and which cars: all left to chance']];
     if (next >= C.races.length) return [['New championship', () => { delete S.champ; saveS(); PLAN = null; renderMenu(); }]];
+    if (champLive() && raceOn() && !C.done[C.at] && ownPicked()) return [['Restart in ' + plannedLabel(), () => champGo(C.at), 'This race again from the start, in the car you\'ve picked'], ['Resume', () => { PLAN = null; enterGame(); }]];
     if (champLive() && raceOn() && !C.done[C.at]) return [['Resume', enterGame], ['Restart race', () => { PLAN = null; enterGame(); offRestart(); }]];
     return [[(next ? 'Next: ' : 'Start: ') + champRace(next), () => champGo(next)]];
   }
@@ -4201,6 +4291,10 @@
         if (season) { renderSeason(add, season); return; }
         sect(many ? 'The CPUs · ' + Q.length : 'The CPU');
         add(row('You', P.watch ? 'Just watching, from CPU 1 to start with: every camera works on that one. The bumpers, paddles or E / Q switch to the others. Reset starts it again' : 'In the race, in your own car', seg([['race', 'Race them'], ['watch', 'Just watch']], P.watch ? 'watch' : 'race', (v) => { P.watch = v === 'watch'; if (P.watch && P.cpus.length < 2) P.cpus.push(another(P.cpus[0])); })));
+        if (P.watch && P.map !== 'uni' && !/drag/.test(P.map)) {
+          add(row('Auto-spectate', 'The camera picks who to watch by itself: whoever\'s fighting for a place, sliding, crashing or about to be knocked out. Switch cars yourself and it leaves that one on for a while', seg([[false, 'Off'], [true, 'On']], !!S.autoSpec, (v) => { S.autoSpec = v; SPOT.reset(); })));
+          if (S.autoSpec) add(row('Stay with each car', 'At least this long before it goes to another', slider(4, 30, 1, specLeast(), (v) => v + ' s', (v) => { S.specLeast = v; }, 10)));
+        }
         add(row(many ? 'Everyone\'s level' : 'Level', one ? CPU_TXT[Q[0].l] : 'A mix: set each one below, or pick a level for all of them', seg(many ? LV.concat([['mix', 'Mixed']]) : LV, one ? Q[0].l : 'mix', (v) => { P.cpus.forEach((e, k) => { e.l = v === 'mix' ? LV[LV.length - 1 - k % LV.length][0] : v; }); })));
         if (P.map !== 'uni' && !many) add(row('It drives', Q[0].c === 'same' ? 'Your car with your tune, so it comes down to the driving' : 'As it comes, on its own tyres', dice(pick(CARS, Q[0].c, (v) => setCar(P.cpus[0], v)))));
         if (P.map !== 'uni' && many) add(row('Everyone\'s car', 'Randomize gives each one a different car. Or set them below', dice(pick([['', Q.every((e) => e.c === Q[0].c) ? 'All the same' : 'A mix'], ...CARS], Q.every((e) => e.c === Q[0].c) ? Q[0].c : '', (v) => { if (v) P.cpus.forEach((e) => setCar(e, v)); }))));
@@ -4215,13 +4309,13 @@
             color(); const c = plannedCar(), b = el('<button class="btn small">Give it its own</button>'); b.addEventListener('click', () => { bare(e); e.c = c.id; if (c.opt) e.o = c.opt; renderMenu(); });
             put(row('The rest', P.watch && !k ? 'It\'s your own car: its color, tyres and tune are on the Car and Tune tabs' : 'It has your version, tyres and tune. Give it a car of its own, the same kind, to set it up by itself', b)); return;
           }
-          const b = any ? STOCK : cpuStock(e.c, V ? e.o || V[0][0] : ''), base = cpuTuneOf(b, { w: e.w, g: e.g }), now = Object.assign({}, base, cpuU(e.u, any) || {}), jet = !any && !!b.jet, ev = jet || (!any && !!b.electric), th = (x) => Math.round(x).toLocaleString();
+          const b = any ? STOCK : cpuStock(e.c, V ? verOf(e, e.c) : ''), base = cpuTuneOf(b, { w: e.w, g: e.g }), now = Object.assign({}, base, cpuU(e.u, any) || {}), jet = !any && !!b.jet, ev = jet || (!any && !!b.electric), th = (x) => Math.round(x).toLocaleString();
           const U = (q) => (v) => { const u = Object.assign({}, e.u); if (v === base[q]) delete u[q]; else u[q] = v; if (Object.keys(u).length) e.u = u; else delete e.u; renderPlayBar(); };
           const T = (q, t, d, lo, hi, st, f) => { if (!any || CPU_U[q].includes('rel')) put(row(t, d, slider(lo, hi, st, now[q], f, U(q), base[q]))); }, B = (q, t, d, off, on) => put(row(t, d, seg([[false, off], [true, on]], !!now[q], U(q))));
           const PG = ['Car', jet ? 'Jet' : ev ? 'Motor' : 'Engine', ...(jet ? [] : ['Drivetrain']), 'Handling', 'Just for fun'], at = PG.includes(CPU_PAGE) ? CPU_PAGE : ['Engine', 'Motor', 'Jet'].includes(CPU_PAGE) ? PG[1] : 'Car';
           const pages = seg(PG.map((x) => [x, x]), at, (v) => { CPU_PAGE = v; }); pages.classList.add('pages'); put(pages);
           if (at === 'Car') {
-            if (V) put(row('Version', (V.find((o) => o[0] === (e.o || V[0][0])) || [])[2] || '', pick(V.map((o) => [o[0], o[1]]), e.o || V[0][0], (v) => { const p = e.p; bare(e); e.p = p; e.o = v; })));
+            if (V) put(row('Version', (V.find((o) => o[0] === verOf(e, e.c)) || [])[2] || '', pick([['', 'By its level: ' + (V.find((o) => o[0] === cpuBest(e.c, e.l)) || [])[1]], ...V.map((o) => [o[0], o[1]])], e.o || '', (v) => { const p = e.p; bare(e); e.p = p; if (v) e.o = v; })));
             color();
             put(row('Tyres', '', pick(CPU_TYRES.filter((t) => tyreFits(t[0], e.c)), e.t || '', set('t'))));
             if (e.c === 'demon') put(row('Fuel', '', seg([['', 'E85: 1,025 hp'], ['e10', '91 octane: 900 hp']], e.f || '', set('f'))));
@@ -4324,6 +4418,8 @@
     const over = C.done.length >= C.races.length, w = C.who || {};
     add(el(`<div class="sect">${over ? 'How it ended' : 'The table'}</div>`));
     add(C.done.length ? el('<div class="season">' + champTable(60) + '</div>') : el('<div class="note">No races done yet.</div>'));
+    if (!over) { const b = el('<button class="btn small">Change it</button>'); b.addEventListener('click', () => { curTab = 'Car'; renderMenu(); });
+      add(row('Your car: ' + esc(plannedLabel()), C.watch ? 'Any car you like, race by race. You\'re watching: it\'s in the race if CPU 1 drives your car' : 'Any car you like, race by race. It gets the best tyres for each course', b)); }
     add(el('<div class="sect">The races</div>'));
     C.races.forEach((r, k) => { const d = C.done[k], laps = r.kind === 'elim' ? 'elimination' : r.laps + (r.laps > 1 ? ' laps' : ' lap'), won = d && (w[d[0]] || ['CPU'])[0];
       add(row((k + 1) + '. ' + CUP.COURSES[r.c][0], [laps, r.cfg ? r.cfg.len + ', ' + r.cfg.twist : ''].filter(Boolean).join(' · '), el(`<b>${d ? esc(won === 'You' ? 'You won' : won + ' won') : k === C.done.length ? 'Next' : ''}</b>`))); });

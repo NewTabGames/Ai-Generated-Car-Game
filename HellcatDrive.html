@@ -3345,11 +3345,11 @@
     // mowers' off-road package: ag bar-lug tyres (the chevron tread of a garden tractor that pulls a plough). They dig into
     // dirt and mud; on grass about the same as turf tyres (the bars tear it up), on pavement they squirm
     mowerBarF: { name: 'Bar-lug 16x6.50-8', short: 'Bar lugs', width: 0.165,
-      muX: 0.78, muY: 0.68, loose: 1.3, looseKx: [1, 1.08, 0.85, 1.18, 1.45, 1], kappaPeak: 0.16, alphaPeak: 0.15, relaxX: 0.14, relaxY: 0.22,
+      muX: 0.78, muY: 0.68, loose: 1.42, looseKx: [1, 1.08, 0.85, 1.18, 1.45, 1], looseKy: [1, 0.76, 0.78, 0.92, 1.2, 1], kappaPeak: 0.16, alphaPeak: 0.15, relaxX: 0.14, relaxY: 0.22,
       B: 1.5, C: 1.35, E: -0.15, heatCap: 2000, cold: 1, coldT: 0, warmT: 1, hotT: 150, overheat: 0.001, prep: 1.0,
       crr: [1.6, 1.3, 1.2, 1.1, 1, 1.6], massAdd: 1.5, inertiaAdd: 0.02 },
     mowerBarR: { name: 'Bar-lug 23x10.50-12', short: 'Bar lugs', width: 0.26,
-      muX: 0.8, muY: 0.74, loose: 1.45, looseKx: [1, 1.08, 0.85, 1.18, 1.45, 1], kappaPeak: 0.16, alphaPeak: 0.15, relaxX: 0.16, relaxY: 0.24,
+      muX: 0.8, muY: 0.76, loose: 1.72, looseKx: [1, 1.08, 0.85, 1.18, 1.45, 1], looseKy: [1, 0.76, 0.78, 0.92, 1.2, 1], kappaPeak: 0.16, alphaPeak: 0.15, relaxX: 0.16, relaxY: 0.24,
       B: 1.5, C: 1.35, E: -0.15, heatCap: 3000, cold: 1, coldT: 0, warmT: 1, hotT: 150, overheat: 0.001, prep: 1.0,
       crr: [1.6, 1.3, 1.2, 1.1, 1, 1.6], massAdd: 3, inertiaAdd: 0.06 },
 
@@ -3490,7 +3490,7 @@
     // the rally cars' off-road package: mud tyres - big open lugs that bite in grass, dirt and mud (~1 g in the grass, twice
     // the gravel tyre's grip in mud), about the same on gravel, a lot less on tarmac; heavier, and they bite at more slip
     rallyKnob: { name: '205/70R15 rally mud tyre', short: 'Rally mud', width: 0.205, sandKx: 1.05, sandKy: 1.0,
-      muX: 0.9, muY: 0.85, loose: 1.7, looseKx: [1, 1.0, 1.15, 1.08, 1.3, 1], looseKy: [1, 0.95, 1.1, 1.02, 1.25, 1], kappaPeak: 0.15, alphaPeak: 0.16, relaxX: 0.22, relaxY: 0.45,
+      muX: 0.9, muY: 0.85, loose: 1.87, looseKx: [1, 1.0, 1.15, 1.08, 1.3, 1], looseKy: [1, 0.95, 1.1, 1.02, 1.25, 1], kappaPeak: 0.15, alphaPeak: 0.16, relaxX: 0.22, relaxY: 0.45,
       B: 1.5, C: 1.35, E: -0.05, heatCap: 3500, cold: 0.96, coldT: 5, warmT: 30, hotT: 110, overheat: 0.003, prep: 1.0,
       crr: [1.3, 1.1, 1.1, 1.1, 1, 1.3], massAdd: 3, inertiaAdd: 0.15, lift: 0.02, tcTargets: [0.15, 0.18, 0.22] },
     // the Cybertruck's 35 in all-terrains on 20 in wheels: a road-biased AT tread - a truck tyre's grip on tarmac (~0.9 g
@@ -3519,6 +3519,28 @@
     bikeRaceR: { name: '200/60R17 race slick', short: 'Race slicks', width: 0.2, radius: 0.315,
       muX: 1.5, muY: 1.4, loose: 0.85, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.25,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 2200, cold: 0.88, coldT: 20, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.05 },
+    // the superbike's: sport radials on the road, race slicks on the track; the drag bike's: a sticky front, a fat DOT rear or a slick
+    sbF: { name: '120/70ZR17 supersport front', short: 'Supersport tyres', width: 0.12, radius: 0.3,
+      muX: 1.36, muY: 1.34, loose: 0.9, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.94, coldT: 15, warmT: 45, hotT: 120, overheat: 0.003, prep: 1.02 },
+    sbR: { name: '200/55ZR17 supersport rear', short: 'Supersport tyres', width: 0.2, radius: 0.322,
+      muX: 1.4, muY: 1.34, loose: 0.9, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.94, coldT: 15, warmT: 45, hotT: 120, overheat: 0.003, prep: 1.02 },
+    sbSlickF: { name: '125/70R17 race slick', short: 'Race slicks', width: 0.125, radius: 0.3,
+      muX: 1.62, muY: 1.58, loose: 0.8, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.88, coldT: 15, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.05 },
+    sbSlickR: { name: '200/60R17 race slick', short: 'Race slicks', width: 0.2, radius: 0.322,
+      muX: 1.66, muY: 1.58, loose: 0.8, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.88, coldT: 15, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.05 },
+    dbF: { name: '120/70ZR17 drag front', short: 'Drag radial rear', width: 0.12, radius: 0.3,
+      muX: 1.3, muY: 0.96, loose: 0.85, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.94, coldT: 15, warmT: 40, hotT: 120, overheat: 0.003, prep: 1.05 },
+    dbR: { name: '200/50ZR17 drag radial', short: 'Drag radial rear', width: 0.225, radius: 0.322,
+      muX: 1.85, muY: 0.96, loose: 0.75, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.86, coldT: 15, warmT: 55, hotT: 120, overheat: 0.003, prep: 1.25 },
+    dbSlick: { name: '26x10-17 drag bike slick', short: 'Drag slick rear', width: 0.25, radius: 0.33,
+      muX: 2.25, muY: 0.96, loose: 0.65, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.82, coldT: 15, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.35 },
     // the trophy truck's: BFGoodrich Baja T/A KR3-type 39x13.5R17 desert racing tyres - a stiff 10-ply carcass, big
     // interlocking blocks: they hook on dirt and gravel nearly as well as on tarmac and shrug off rocks at 130 mph
     ttKR3: { name: '39x13.50R17 desert racing (Baja KR3-type)', short: '39 in desert', width: 0.343, radius: 0.495, sandKx: 1.2, sandKy: 1.1,
@@ -3653,7 +3675,14 @@
   }
   // (Group B's back tyres, gravel and mud: 58 % of the car and most of 530 hp are on them, so they're wider than the fronts, as
   // the real ones were - on the same size all round it hung its tail out at every touch of the gas)
-  for (const [k, from, nm, w] of [['rallyGW', 'rallyG', '225/55R15 gravel rally', 0.225], ['rallyKnobW', 'rallyKnob', '235/60R15 rally mud tyre', 0.235]]) { const t = TIRES[k] = Object.assign({}, TIRES[from], { name: nm, width: w }); for (const q of ['muX', 'muY', 'loose']) t[q] *= 1.15; }
+  for (const [k, from, nm, w] of [['rallyGW', 'rallyG', '225/55R15 gravel rally', 0.225], ['rallyKnobW', 'rallyKnob', '235/60R15 rally mud tyre', 0.235]]) { const t = TIRES[k] = Object.assign({}, TIRES[from], { name: nm, width: w }), K = k === 'rallyKnobW' ? [1.24, 1.24, 1.38] : [1.15, 1.15, 1.15]; ['muX', 'muY', 'loose'].forEach((q, i) => { t[q] *= K[i]; }); }
+  // Road tyres for what's built for the dirt (the rally cars' tarmac tyres on their own wheels, and the like for the ATV, the
+  // buggy and the trophy truck): 'rallyG' gives 'rallyG~T'. A flat, soft, grooved tread: [grip forwards, round a corner]
+  // times what it replaces. (the tall ones only get as much side grip as they can use without going over)
+  const ROAD_K = { rallyG: [1.36, 1.4], rallyGW: [1.36, 1.4], ttKR3: [1.2, 1.1], buggyF: [1.3, 1.22], buggyR: [1.3, 1.22], atvKnobF: [1.4, 1.2], atvKnobR: [1.4, 1.2] };
+  for (const [k, q] of Object.entries(ROAD_K)) TIRES[k + '~T'] = Object.assign({}, TIRES[k], { name: 'Road tyres', short: 'Road tyres', roadOf: k, muX: TIRES[k].muX * q[0], muY: TIRES[k].muY * q[1], loose: 0.95, looseY: undefined,
+    looseKx: [1, 1, 1, 1, 0.7, 1, 0.75], looseKy: [1, 1, 1, 1, 0.7, 1, 0.75], relaxX: TIRES[k].relaxX * 0.8, relaxY: TIRES[k].relaxY * 0.7, crr: [0.95, 1, 1, 1, 1, 0.95, 1.4], cold: 0.94, coldT: 10, warmT: 45, hotT: 115, prep: 1.1 });
+  const ROAD_PKG = (front, rear) => (TIRES[front + '~T'] && TIRES[rear + '~T'] ? { front: front + '~T', rear: rear + '~T' } : null);
   // Drag wheels, for anything with wheels: slicks in the vehicle's own size, made from the tyre they replace ('street' gives
   // 'street~R' and 'street~F'). A soft compound and a fat footprint at the back: ~40 % more bite off the line (less on top of
   // a tyre that's a drag tyre already), ~10 % more round a corner at both ends, so it keeps the balance it had. They want
@@ -3663,7 +3692,7 @@
   // DRAG_SIDE: tall, narrow things that would tip over before they slid - no more side grip for them; DRAG_BITE: what would
   // go over backwards)
   const DRAG_SIDE = { golf: 1, tiny10: 1.05, scooter10: 1 }, DRAG_BITE = { mowerSlickR: 1.22, kartR: 1.2, scooter10: 1.12 };
-  for (const [k, t] of Object.entries(TIRES)) for (const end of ['F', 'R']) {
+  for (const [k, t] of Object.entries(TIRES)) if (!t.roadOf) for (const end of ['F', 'R']) {
     const R = end === 'R', d = Object.assign({}, t, { name: R ? 'Drag slicks' : 'Front runners', short: R ? 'Drag slicks' : 'Front runners', dragOf: k,
       muX: Math.max(t.muX * 1.12, Math.min(t.muX * (R ? DRAG_BITE[k] || 1.4 : 1.15), 2.25)), muY: t.muY * (DRAG_SIDE[k] || 1.1), loose: t.loose * 0.85, looseY: t.looseY && t.looseY * 0.85,
       width: t.width * (R ? 1.12 : 0.66), prep: Math.max(t.prep || 1, Math.min((t.prep || 1) * 1.15, 1.6)) });
@@ -3673,7 +3702,7 @@
   }
   // (the tyre a drag wheel stands in for, or null; and who can have them: not what floats, runs on tracks, balances on one
   // wheel, or is on drag slicks to begin with)
-  const DRAG_BASE = (n) => (TIRES[n] && TIRES[n].dragOf) || null;
+  const DRAG_BASE = (n) => (TIRES[n] && (TIRES[n].dragOf || TIRES[n].roadOf)) || null;
   const DRAG_OK = (car) => !['tank', 'sandcrawler', 'landspeeder', 'unicycle', 'dragster', 'dragpak'].includes(car);
   const DRAG_PKG = (front, rear) => ({ front: (DRAG_BASE(front) || front) + '~F', rear: (DRAG_BASE(rear) || rear) + '~R' });
   // the off-road package each vehicle gets (road cars: the KO2s + lift; the More Cars: what suits each of them).
@@ -3693,7 +3722,7 @@
     if (car === 'mower') return { front: 'mowerBarF', rear: 'mowerBarR' };
     if (car === 'rally') return { front: 'rallyKnob', rear: cls === 'gb' ? 'rallyKnobW' : 'rallyKnob' };
     if (car === 'tank') return { front: 'trackGrouser', rear: 'trackGrouser' };
-    if (car === 'bike') return { front: 'ccKnob', rear: 'ccKnob' };
+    if (car === 'bike' || car === 'superbike' || car === 'dragbike') return { front: 'ccKnob', rear: 'ccKnob' };
     if (car === 'atv') return kind === 'knobby' ? { front: 'atvKnobF', rear: 'atvKnobR' } : { front: 'atvRib', rear: 'atvPaddle' };
     if (CARS[car] && CARS[car].cc) return { front: 'ccKnob', rear: 'ccKnob' };
     return { front: 'offroad', rear: 'offroad' };
@@ -4652,7 +4681,9 @@
         const v = Math.abs(vFwd), ramp = clamp((v - Bk.vMin) / 2.5, 0, 1);
         // (the turn the rider is steering - its yaw rate - and the one it's making, + to the right)
         const rK = vFwd * Math.tan(this.steerAngle + (this.steerSelf || 0)) / s.wheelbase, rR = -wy;
-        const target = clamp(Math.atan2(vFwd * vFwd * Math.tan(this.steerAngle) / s.wheelbase, 9.81), -Bk.maxLean, Bk.maxLean) * ramp;
+        let target = clamp(Math.atan2(vFwd * vFwd * Math.tan(this.steerAngle) / s.wheelbase, 9.81), -Bk.maxLean, Bk.maxLean) * ramp;
+        // (leanAid: nobody lies a bike over further than it's turning, but for the bit that gets a turn started)
+        if (Bk.leanAid) { const q = Math.abs(Math.atan(v * rR / 9.81)) + 0.3; target = clamp(target, -q, q); }
         this.leanT = (this.leanT || 0) + (target - (this.leanT || 0)) * Math.min(1, h / 0.06);
         const kp = Bk.kp * (1 + 2 * (1 - ramp)), kd = Bk.kd * (1 + (1 - ramp));
         const Tr = s.Iroll * (kp * (this.leanT - lean) - kd * rollRate);
@@ -5002,7 +5033,9 @@
       this.retardT = ret;
       for (let i = 0; i < 4; i++) {
         const w = W[i];
-        const maxT = w.front ? s.brakeTorqueF : s.brakeTorqueR;
+        // (leanAid: cornering ABS - the further it's leaned, the less of the tyre there is left to brake with)
+        const lA = s.bike && s.bike.leanAid ? Math.sqrt(Math.max(0.03, 1 - Math.pow(Math.tan(Math.min(1.2, Math.abs(this.lean || 0))) / (Math.tan(s.bike.maxLean) * 1.05), 2))) : 1;
+        const maxT = (w.front ? s.brakeTorqueF : s.brakeTorqueR) * lA;
         let T;
         if (this.launchHold) {
           T = (w.front ? s.brakeTorqueF : s.brakeTorqueR) * 1.5;
@@ -5407,7 +5440,8 @@
       const Te = this.Te;
       const lsdCap = s.lsdPreload + s.lsdRamp * Math.abs(this.lastTin);
       const dW = wl.omega - wr.omega;
-      const Tb = -lsdCap * Math.tanh(dW / 2.5);
+      // (oneWheel: the two back wheels are really one - the new bikes: just the torque that has them turning together)
+      const Tb = s.oneWheel ? -(dW * Ir / h + TL - TR) / 2 : -lsdCap * Math.tanh(dW / 2.5);
       const mode = this._coupling(this.eOmega - wc0 * G);
       if (mode !== 2) this.locked = false;
 
@@ -6190,6 +6224,10 @@
     dampKnee: 0.3, bumpStopK: 400000, fzMax: 30000, handbrakeTorque: 150,
     // (traction control is a game aid here: slip from the solid rear axle's mean speed against the body's)
     tcRefBody: true, tcAxleMean: true,
+    // (and so's the steering that catches the tail by itself; off with traction control Off)
+    gyro: 0.15,
+    // (the driver hangs off the inside of a turn, the way mower racers do: it's what keeps these on four wheels)
+    riderShift: { m: 78, k: 0.7, max: 0.38, tau: 0.14 },
     bodyK: 80000, bodyC: 4000, bodyMu: 0.5,
   } };
   CARS.mower.classes = {
@@ -6199,8 +6237,8 @@
     // motorcycle discs on the rear axle (and small ones up front - rear-only it stopped at 0.37 g), turf tyres. 265 kg
     // with the driver; ~80 mph flat out
     bp: { name: 'B-Prepared Racing Mower', short: 'B-Prepared', car: 'BP 810', hp: 38, tq: 36, spec: {
-      mass: 265, Ipitch: 80, Iyaw: 92, Iroll: 32, cgHeight: 0.42, wheelbase: 1.22, frontWeight: 0.44,
-      trackF: 0.82, trackR: 0.78, wheelRadius: 0.254, wheelRadiusF: 0.19, wheelRadiusR: 0.254, wheelInertiaF: 0.08, wheelInertiaR: 0.25,
+      mass: 265, Ipitch: 80, Iyaw: 92, Iroll: 32, cgHeight: 0.36, wheelbase: 1.22, frontWeight: 0.44,
+      trackF: 0.92, trackR: 0.9, wheelRadius: 0.254, wheelRadiusF: 0.19, wheelRadiusR: 0.254, wheelInertiaF: 0.08, wheelInertiaR: 0.25,
       frontTire: 'mowerTurfF', rearTire: 'mowerTurfR', brakeTorqueF: 70, brakeTorqueR: 150,
       springF: 38000, springR: 48000, dampBumpF: 700, dampRebF: 700, dampBumpR: 900, dampRebR: 900,
       arbF: 0, arbR: 0, travelUp: 0.035, travelDown: 0.02, suspS0: 0.05,
@@ -6213,7 +6251,7 @@
       dragClutch: { rpm0: 1900, rpm1: 3200, kc: 0.00045, rev: 12, base: [[0, 20]], muSlip: 0.2, slipRef: 150 },
       CdA: 0.75,
       bodyHalfW: 0.52, bodyFront: -1.07, bodyRear: 0.78, bodyBottom: -0.34, bodyTop: 1.03,
-      bodyPts: mowerPts(0.42, 0.44, 1.22, mowerBox([[0.35, 0.28, -1.0], [0.3, 0.62, -0.95], [0.3, 0.72, -0.35], [0.52, 0.12, -0.45], [0.52, 0.12, 0.25],
+      bodyPts: mowerPts(0.36, 0.44, 1.22, mowerBox([[0.35, 0.28, -1.0], [0.3, 0.62, -0.95], [0.3, 0.72, -0.35], [0.52, 0.12, -0.45], [0.52, 0.12, 0.25],
         [0.5, 0.6, 0.6], [0.35, 0.3, 0.85], [0.25, 1.2, 0.3]]).concat([[0, 0.95, 0.45], [0, 0.95, -0.35], [0, 1.45, 0.25]])),
     } },
     // Factory Experimental (single): a hand-built tube chassis under a lawn tractor's hood and fenders, the deck a shell, a
@@ -6221,7 +6259,7 @@
     // to a solid axle, go-kart dirt tyres, a pinned front axle, hydraulic brakes all round. 205 kg (the 450 lb minimum)
     // with the driver; ~88 mph
     fx: { name: 'FX Racing Mower', short: 'FX single', car: 'FXS 459', hp: 34, tq: 26.5, spec: {
-      mass: 205, Ipitch: 55, Iyaw: 66, Iroll: 20, cgHeight: 0.36, wheelbase: 1.22, frontWeight: 0.42,
+      mass: 205, Ipitch: 55, Iyaw: 66, Iroll: 20, cgHeight: 0.32, wheelbase: 1.22, frontWeight: 0.42,
       trackF: 0.86, trackR: 0.82, wheelRadius: 0.165, wheelRadiusF: 0.14, wheelRadiusR: 0.165, wheelInertiaF: 0.03, wheelInertiaR: 0.07,
       frontTire: 'mowerDirtF', rearTire: 'mowerDirtR', brakeTorqueF: 110, brakeTorqueR: 160,
       springF: 50000, springR: 60000, dampBumpF: 650, dampRebF: 650, dampBumpR: 850, dampRebR: 850,
@@ -6235,7 +6273,7 @@
       dragClutch: { rpm0: 2800, rpm1: 4200, kc: 0.00023, rev: 10, base: [[0, 10]], muSlip: 0.2, slipRef: 180 },
       CdA: 0.55,
       bodyHalfW: 0.5, bodyFront: -1.0, bodyRear: 0.8, bodyBottom: -0.3, bodyTop: 0.98,
-      bodyPts: mowerPts(0.36, 0.42, 1.22, mowerBox([[0.32, 0.22, -0.98], [0.28, 0.52, -0.9], [0.28, 0.6, -0.35], [0.5, 0.1, -0.4], [0.5, 0.1, 0.25],
+      bodyPts: mowerPts(0.32, 0.42, 1.22, mowerBox([[0.32, 0.22, -0.98], [0.28, 0.52, -0.9], [0.28, 0.6, -0.35], [0.5, 0.1, -0.4], [0.5, 0.1, 0.25],
         [0.48, 0.45, 0.6], [0.35, 0.22, 0.85], [0.24, 1.08, 0.3]]).concat([[0, 0.8, 0.45], [0, 0.85, -0.3], [0, 1.33, 0.25]])),
     } },
     // Land-speed record mower (built like the 150 mph record holders): a lawn tractor's body in carbon over a T45 steel
@@ -6243,7 +6281,7 @@
     // 18x7.5-10 racing slicks, short-travel suspension, big discs all round. ~140 kg + the rider; 0-100 mph in ~6.3 s
     // (the record), ~150 mph
     rec: { name: 'Land-Speed Record Mower', short: 'Record', car: '1000 SUPERBIKE', hp: 189, tq: 85.6, spec: {
-      mass: 225, Ipitch: 75, Iyaw: 95, Iroll: 26, cgHeight: 0.42, wheelbase: 1.38, frontWeight: 0.42,
+      mass: 225, Ipitch: 75, Iyaw: 95, Iroll: 26, cgHeight: 0.38, wheelbase: 1.38, frontWeight: 0.42,
       trackF: 1.12, trackR: 1.16, wheelRadius: 0.229, wheelRadiusF: 0.229, wheelRadiusR: 0.229, wheelInertiaF: 0.12, wheelInertiaR: 0.14,
       frontTire: 'mowerSlickF', rearTire: 'mowerSlickR', brakeTorqueF: 260, brakeTorqueR: 260,
       springF: 30000, springR: 36000, dampBumpF: 1400, dampRebF: 1800, dampBumpR: 1700, dampRebR: 2200,
@@ -6259,7 +6297,7 @@
       dragClutch: { rpm0: 3500, rpm1: 7000, kc: 0.00012, rev: 30, base: [[0, 50]], muSlip: 0.25, slipRef: 220 },
       CdA: 0.58,
       bodyHalfW: 0.66, bodyFront: -1.4, bodyRear: 1.2, bodyBottom: -0.34, bodyTop: 1.0,
-      bodyPts: mowerPts(0.42, 0.42, 1.38, mowerBox([[0.4, 0.2, -1.3], [0.36, 0.6, -1.2], [0.36, 0.72, -0.45], [0.62, 0.12, -0.5], [0.62, 0.12, 0.35],
+      bodyPts: mowerPts(0.38, 0.42, 1.38, mowerBox([[0.4, 0.2, -1.3], [0.36, 0.6, -1.2], [0.36, 0.72, -0.45], [0.62, 0.12, -0.5], [0.62, 0.12, 0.35],
         [0.62, 0.55, 0.7], [0.45, 0.3, 1.25], [0.25, 1.15, 0.35]]).concat([[0, 0.95, 0.5], [0, 0.95, -0.4], [0, 1.42, 0.3]])),
     } },
   };
@@ -6667,11 +6705,11 @@
   // 67: a custom supercar whose body is the numerals - a big rounded 6 at the front (its bowl over the front wheels, the
   // hook curling back over the cabin) and a 7 behind it (its bar the roof, its stroke slanting down ahead of the rear
   // wheels), the glass between them, a wing on two stalks. Under it a carbon tub with a 6.7 L twin-turbo V8 behind the
-  // seats - 670 hp from 5,250 to 6,400 and 670 lb-ft from 3,000 - a 7-speed dual-clutch, rear drive. 1,670 kg, 42 / 58;
+  // seats - 670 hp from 5,250 to 6,400 and 670 lb-ft from 3,000 - a 7-speed dual-clutch, rear drive. 1,754 kg, 42 / 58;
   // the numerals are no shape for the wind (~200 mph)
   CARS.sixseven = { name: '67', short: '67', car: '6.7 TWIN-TURBO V8', hp: 670, tq: 670, cc: true, kbLat: 7, spec: {
     name: '67',
-    mass: 1670, Ipitch: 2300, Iyaw: 2600, Iroll: 640, cgHeight: 0.52, wheelbase: 2.94, frontWeight: 0.42,
+    mass: 1754, Ipitch: 2415, Iyaw: 2730, Iroll: 672, cgHeight: 0.52, wheelbase: 2.94, frontWeight: 0.42,
     trackF: 1.7, trackR: 1.68, wheelRadius: 0.35, wheelInertiaF: 1.4, wheelInertiaR: 1.7,
     frontTire: 'street', rearTire: 'street',
     springF: 62000, springR: 70000, dampBumpF: 3600, dampRebF: 5600, dampBumpR: 4000, dampRebR: 6200,
@@ -7105,8 +7143,8 @@
     base.engines = Object.assign({ [bk]: { label: baseLabel || 'Electric' } }, alts);
     base.make = (key) => {
       const a = alts[key];
-      if (!a) return Object.assign({}, base, { engine: bk });
-      return Object.assign({}, base, a, { engine: key, spec: Object.assign({}, base.spec, a.ev || !base.spec.electric ? {} : ICE, a.spec) });
+      if (!a) return Object.assign({}, base, { engine: bk, cls: bk });
+      return Object.assign({}, base, a, { engine: key, cls: key, spec: Object.assign({}, base.spec, a.ev || !base.spec.electric ? {} : ICE, a.spec) });
     };
   }
   // Mini Dookie with the Fiat 0.9 TwinAir turbo twin (the Pongo was a Fiat): 85 hp at 5,500, 145 Nm at 1,900, mounted
@@ -7354,6 +7392,87 @@
       rearTire: 'bikeRaceR', CdA: 0.6,
     } },
   }, 'stock', 'Stock 117');
+
+  // The superbike: a modern 1,100 cc 90-degree V4 track bike, ~280 kg with its rider in leathers, 1.47 m between the wheels. 216 hp
+  // at 13,500 as it's sold; the track one a race pipe, slicks and 20 kg less (240 hp); and a supercharged one, ~310 hp. What
+  // holds it back is its front wheel: past ~1.1 g it's in the air, and wheelie control trims the power to keep it just off that
+  CARS.superbike = { name: 'Superbike', short: 'Superbike', car: '1,103 CC V4', hp: 216, tq: 91, cc: true, kbLat: 9, spec: {
+    name: 'Superbike',
+    mass: 280, Ipitch: 92, Iyaw: 96, Iroll: 25, cgHeight: 0.6, wheelbase: 1.47, frontWeight: 0.52,
+    trackF: 0.02, trackR: 0.02, wheelRadius: 0.322, wheelRadiusF: 0.3, wheelRadiusR: 0.322, wheelInertiaF: 0.17, wheelInertiaR: 0.24,
+    frontTire: 'sbF', rearTire: 'sbR', Fz0: 800, loadSens: 0.07,
+    springF: 15000, springR: 19000, dampBumpF: 800, dampRebF: 1250, dampBumpR: 950, dampRebR: 1450,
+    arbF: 0, arbR: 0, travelUp: 0.075, travelDown: 0.055, suspS0: 0.18,
+    // (as much front brake as it can take without standing on its nose: ~1.1 g)
+    brakeTorqueF: 400, brakeTorqueR: 75, handbrakeTorque: 220, noESC: true, cpuTrust: 0.74,
+    maxSteer: 0.45, steerRate: 4.5, steerRatio: 1, ackermann: 0, rearToe: 0,
+    bike: { kp: 180, kd: 36, vMin: 1.5, maxLean: 0.93, yawK: 30, alignK: 20, selfK: 1, leanAid: 1 },
+    idleRpm: 1500, limiterRpm: 14500, redlineRpm: 14000, shiftRpm: 13800, engineInertia: 0.022, fricA: 3, fricB: 1.6, starterTorque: 30,
+    // (lb-ft: 91 at 11,300, 216 hp at 13,500)
+    torqueCurve: [[0, 25], [3000, 52], [5000, 66], [7000, 77], [9000, 86], [11000, 91], [12000, 89.5], [13000, 86], [13500, 84], [14500, 70], [15500, 42]],
+    boostMax: 0, popScale: 1.6,
+    autoRatios: [2.2, 1.7, 1.4, 1.21, 1.09, 1.0], autoRev: 2.2, autoFinal: 5.65, shiftTimeWOT: 0.04, shiftTimePart: 0.1, shiftCutDepth: 0.35,
+    launchRpm: 8000, engineTc: true, tcCombined: true, wheelieCtl: 3,
+    dragClutch: { rpm0: 5500, rpm1: 10500, kc: 0, base: [[0, 200]], muSlip: 0.22, slipRef: 220, rev: 60 },
+    // (one back wheel, run as two: turning together, or a hard launch spun them against each other)
+    oneWheel: true, lsdPreload: 300, lsdRamp: 0, driveEff: 0.92,
+    CdA: 0.34,
+    bodyHalfW: 0.36, bodyFront: -1.02, bodyRear: 0.98, bodyBottom: -0.48, bodyTop: 0.72,
+    // (the pegs and the belly's edges: where it touches down, leaned right over)
+    bodyPts: ccPts(0.6, 0.52, 1.47, [[-0.24, 0.45, 0.3], [0.24, 0.45, 0.3], [-0.1, 0.14, 0], [0.1, 0.14, 0], [0, 0.85, -0.95], [0, 1.18, -0.5], [0, 1.32, -0.2], [0, 1.0, 0.75], [-0.32, 0.92, -0.4], [0.32, 0.92, -0.4]]),
+  } };
+  ccEngines('superbike', {
+    track: { label: 'Track bike', car: '1,103 CC V4 · RACE KIT', hp: 240, tq: 97, kbLat: 10.5, spec: {
+      mass: 260, Ipitch: 85, Iyaw: 88, Iroll: 23, frontTire: 'sbSlickF', rearTire: 'sbSlickR', brakeTorqueF: 385,
+      bike: { kp: 190, kd: 36, vMin: 1.5, maxLean: 1.02, yawK: 30, alignK: 20, selfK: 1, leanAid: 1 }, limiterRpm: 15000, redlineRpm: 14600, shiftRpm: 14400,
+      torqueCurve: [[0, 25], [3000, 52], [5000, 68], [7000, 80], [9000, 90], [11000, 97], [12000, 96], [13000, 94], [13500, 93], [14500, 83], [15500, 55]], popScale: 2.4, autoFinal: 5.75, CdA: 0.32,
+    } },
+    sc: { label: 'Supercharged', car: '998 CC SUPERCHARGED FOUR', hp: 310, tq: 122, kbLat: 10.5, spec: {
+      mass: 298, Ipitch: 98, Iyaw: 102, Iroll: 26, frontTire: 'sbSlickF', rearTire: 'sbSlickR', brakeTorqueF: 440,
+      bike: { kp: 185, kd: 36, vMin: 1.5, maxLean: 1.0, yawK: 30, alignK: 20, selfK: 1, leanAid: 1 }, limiterRpm: 14500, redlineRpm: 14000, shiftRpm: 13900,
+      torqueCurve: [[0, 28], [3000, 58], [5000, 78], [7000, 96], [9000, 110], [11000, 119], [12500, 122], [13500, 120.5], [14000, 116], [14500, 104], [15500, 60]], boostMax: 20, popScale: 1.8,
+      autoFinal: 4.95, dragClutch: { rpm0: 5500, rpm1: 10500, kc: 0, base: [[0, 260]], muSlip: 0.22, slipRef: 220, rev: 60 }, CdA: 0.33,
+    } },
+  }, 'street', 'V4');
+  // The drag bike: a street-shaped one built for the quarter - the swingarm stretched to 1.78 m between the wheels, everything
+  // slammed as low as it goes, the rider lying along it: what lets it use ~1.7 g off the line before the front comes up, with no
+  // wheelie bars. A big-bore 1,640 cc four, ~230 hp on motor; ~450 hp with a turbo; ~700 hp on the slick, a Pro Street bike. It
+  // leans, but not far: long, low, and next to nothing for a front end
+  CARS.dragbike = { name: 'Drag Bike', short: 'Drag Bike', car: '1,640 CC FOUR', hp: 230, tq: 118, cc: true, kbLat: 5, spec: {
+    name: 'Drag Bike',
+    mass: 300, Ipitch: 135, Iyaw: 142, Iroll: 24, cgHeight: 0.43, wheelbase: 1.78, frontWeight: 0.52,
+    trackF: 0.02, trackR: 0.02, wheelRadius: 0.322, wheelRadiusF: 0.3, wheelRadiusR: 0.322, wheelInertiaF: 0.17, wheelInertiaR: 0.3,
+    frontTire: 'dbF', rearTire: 'dbR', Fz0: 900, loadSens: 0.06,
+    springF: 17000, springR: 24000, dampBumpF: 900, dampRebF: 1350, dampBumpR: 1150, dampRebR: 1750,
+    arbF: 0, arbR: 0, travelUp: 0.05, travelDown: 0.05, suspS0: 0.14,
+    brakeTorqueF: 520, brakeTorqueR: 130, handbrakeTorque: 260, noESC: true,
+    maxSteer: 0.4, steerRate: 4, steerRatio: 1, ackermann: 0, rearToe: 0,
+    bike: { kp: 170, kd: 36, vMin: 1.5, maxLean: 0.62, yawK: 32, alignK: 24, selfK: 1, leanAid: 1 },
+    idleRpm: 1500, limiterRpm: 11800, redlineRpm: 11500, shiftRpm: 11200, engineInertia: 0.032, fricA: 4.5, fricB: 2.2, starterTorque: 40,
+    torqueCurve: [[0, 45], [3000, 84], [5000, 102], [7000, 114], [8500, 118], [10000, 117], [10500, 115], [11500, 100], [12500, 60]],
+    boostMax: 0, popScale: 1.5,
+    autoRatios: [2.15, 1.65, 1.36, 1.17, 1.06, 1.0], autoRev: 2.15, autoFinal: 4.7, shiftTimeWOT: 0.03, shiftTimePart: 0.1, shiftCutDepth: 0.3,
+    launchRpm: 7000, engineTc: true, tcCombined: true, wheelieCtl: 4,
+    dragClutch: { rpm0: 5000, rpm1: 9000, kc: 0, base: [[0, 270]], muSlip: 0.22, slipRef: 220, rev: 80 },
+    oneWheel: true, lsdPreload: 400, lsdRamp: 0, driveEff: 0.92,
+    CdA: 0.36,
+    bodyHalfW: 0.34, bodyFront: -1.1, bodyRear: 1.25, bodyBottom: -0.36, bodyTop: 0.62,
+    bodyPts: ccPts(0.43, 0.52, 1.78, [[-0.25, 0.42, 0.5], [0.25, 0.42, 0.5], [-0.11, 0.13, 0], [0.11, 0.13, 0], [0, 0.7, -1.06], [0, 1.02, -0.66], [0, 1.1, -0.3], [0, 1.06, 1.2], [-0.32, 0.8, -0.6], [0.32, 0.8, -0.6]]),
+  } };
+  ccEngines('dragbike', {
+    turbo: { label: 'Turbo', car: '1,640 CC TURBO FOUR', hp: 450, tq: 235, spec: {
+      mass: 312, torqueCurve: [[0, 45], [3000, 95], [5000, 170], [6500, 222], [8000, 235], [10000, 235], [10500, 228], [11500, 195], [12500, 110]],
+      turbo: { lag: 0.22, base: 0.55, rpm0: 3500, rpm1: 6000 }, boostMax: 18, popScale: 3, autoFinal: 4.1,
+      dragClutch: { rpm0: 5000, rpm1: 9000, kc: 0, base: [[0, 480]], muSlip: 0.22, slipRef: 220, rev: 100 },
+    } },
+    pro: { label: 'Pro Street', car: '1,640 CC TURBO FOUR · 40 PSI', hp: 700, tq: 350, spec: {
+      mass: 318, wheelbase: 1.83, wheelRadius: 0.33, wheelRadiusR: 0.33, rearTire: 'dbSlick', frontWeight: 0.53, cgHeight: 0.42, wheelInertiaR: 0.36,
+      torqueCurve: [[0, 45], [3000, 110], [5000, 230], [6500, 325], [8000, 350], [10000, 350], [10500, 349], [11500, 300], [12500, 170]],
+      turbo: { lag: 0.18, base: 0.6, rpm0: 3500, rpm1: 6000 }, boostMax: 40, popScale: 4, autoFinal: 3.75,
+      dragClutch: { rpm0: 5000, rpm1: 9000, kc: 0, base: [[0, 720]], muSlip: 0.22, slipRef: 220, rev: 120 }, CdA: 0.35,
+      bodyPts: ccPts(0.42, 0.53, 1.83, [[-0.25, 0.42, 0.5], [0.25, 0.42, 0.5], [-0.11, 0.13, 0], [0.11, 0.13, 0], [0, 0.7, -1.06], [0, 1.02, -0.66], [0, 1.1, -0.3], [0, 1.06, 1.2], [-0.32, 0.8, -0.6], [0.32, 0.8, -0.6]]),
+    } },
+  }, 'street', 'Big-bore four');
 
   // Trophy truck, built like a Baja 1000 Trophy Truck: a chromoly tube chassis under a fiberglass pickup body, ~900 hp
   // big-block V8 behind the front axle, a 3-speed Turbo 400 automatic, 39 in desert tyres, and the whole point of it:
@@ -7692,7 +7811,7 @@
   }
   Vehicle.slipstream = slipstream; Vehicle.cdaOf = cdaOf;
 
-  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, DRAG_BASE, DRAG_OK };
+  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, ROAD_PKG, DRAG_BASE, DRAG_OK };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HCVehicle = API;
 })(typeof self !== 'undefined' ? self : this);
@@ -7928,11 +8047,11 @@
   // makes it give up and reset. foul: how likely it is, each time you're in reach, to have a go at you - getting in your way, or a PIT manoeuvre. edge: that much more grip and power than yours (from Hard up). hold: the most grip its car can have, times yours, and bite: how much of its edge goes into that. less: both of them, the power and the grip, times this. exit: how much of the gas it dares use while still turning. want: how badly it wants to win - what it finds extra, and how much later it brakes, with somebody just ahead to beat (God has its own plans). From Hard up it only reverses or resets when there's no other way to get going again
   const LEVELS = {
     baby: { name: 'Baby', corner: 0.83, brake: 0.55, gas: 0.86, cap: 0.92, line: 0, rt: [0.55, 1.2], red: 0.11, warm: 0, strip: 0.83, slips: 3.7, kinds: [0.46, 0.2, 0.22, 0.12], off: 4, wob: 0.9, once: 0, sulk: 0.28 },
-    easy: { name: 'Easy', want: 0.3, edge: 1.05, corner: 0.96, brake: 0.72, gas: 1, cap: 1.04, line: 0.55, rt: [0.21, 0.44], red: 0.02, warm: 0.6, strip: 0.99, slips: 0.9, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
-    medium: { name: 'Medium', want: 0.6, foul: 0.4, edge: 1.2, corner: 1.02, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
-    hard: { name: 'Hard', path: 0.6, gear: 0.6, less: 0.8667, want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.5, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
-    impossible: { name: 'Impossible', path: 1, gear: 0.75, less: 0.8216, want: 1, foul: 0.8, drift: 0.35, edge: 1.85, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
-    god: { name: 'God', foul: 1, drift: 0.35, edge: 2.2, hold: 2, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.4, rt: [0.05, 0.12], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    easy: { name: 'Easy', want: 0.3, edge: 1.02, corner: 0.96, brake: 0.72, gas: 1, cap: 1.04, line: 0.55, rt: [0.21, 0.44], red: 0.02, warm: 0.6, strip: 0.99, slips: 0.9, kinds: [0.5, 0.36, 0.14, 0], off: 1.9, wob: 0.3, once: 0, sulk: 0.05 },
+    medium: { name: 'Medium', want: 0.6, foul: 0.4, edge: 1.05, corner: 1.02, brake: 0.79, gas: 1, cap: 1.09, line: 0.85, exit: 1.43, rt: [0.08, 0.2], red: 0.01, warm: 0.95, strip: 1, slips: 0.22, kinds: [0.55, 0.45, 0, 0], off: 0.6, wob: 0.1, once: 1, sulk: 0 },
+    hard: { name: 'Hard', path: 0.6, gear: 0.6, tidy: 0.8, want: 0.85, foul: 0.65, drift: 0.6, hold: 1.65, bite: 0.7, corner: 1.06, brake: 0.8, gas: 1, cap: 1.2, line: 0.9, exit: 1.45, edge: 1.1, rt: [0.025, 0.08], red: 0, warm: 1, strip: 1, slips: 0.05, kinds: [0.4, 0.6, 0, 0], off: 0.2, wob: 0, once: 0, sulk: 0 },
+    impossible: { name: 'Impossible', path: 1, gear: 0.75, tidy: 0.6, want: 1, foul: 0.8, drift: 0.35, edge: 1.2, hold: 1.9, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.45, rt: [0.01, 0.03], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
+    god: { name: 'God', tidy: 0.45, foul: 1, drift: 0.35, edge: 2.2, hold: 2, bite: 0.9, corner: 1.12, brake: 0.8, gas: 1, cap: 1.3, line: 0.9, exit: 1.4, rt: [0.05, 0.12], red: 0, warm: 1, strip: 1, slips: 0, wob: 0, once: 0, sulk: 0 },
   };
   // (what's comfortable over each kind of offroad course for a long-travel truck, m/s; short-travel cars take less of it)
   const BUMPY = 0.25;       // (m of jump in 2 m that's as much as a long-travel truck wants at those speeds)
@@ -8109,7 +8228,6 @@
       this.most = Math.max(1, 0.8 * this.stand / mu0); 
       // (and a better driver gets more out of it than that all the same, a tall or a heavy one too: low - what of it doesn't tip it)
       this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1)))));
-      if (this.lv.less) { this.edge0 = v.edge *= this.lv.less; this.edgeG0 = v.edgeG *= this.lv.less; }
       this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
       this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards)
       this.more = 0; this.moreG = 1; this.g = {};
@@ -8128,7 +8246,7 @@
       this.rwd = this.T && this.lv.drift && !s.awd && !s.bike && !s.tracks && v.wheels.length === 4 ? 1.25 : 1;
       this.rnd = o.rnd || Math.random;
       this.nerve = this.lv.foul === 1 ? 1 : this.lv.want || 0;        // (over jumps: God's as brave as they come)
-      this.trust = this.tmax = this.can0 = s.bike && !s.uni ? 0.88 : 0.97; this.resets = 0; this.reverses = 0; this.hits = 0; this.hitV = 0; this.g = {}; this.p = {}; this.surf = 0;
+      this.trust = this.tmax = this.can0 = s.cpuTrust || (s.bike && !s.uni ? 0.88 : 0.97); this.resets = 0; this.reverses = 0; this.hits = 0; this.hitV = 0; this.g = {}; this.p = {}; this.surf = 0;
       if (this.T) this.line = racingLine(this.T, Math.max(0, this.T.W / 2 - this.hw - 0.4), this.lv.line);
       this.line0 = this.line; this.ways = []; if (this.T && this.T.kind === 'offroad') this.findWays();
       if (this.T) this.survey();
@@ -8221,7 +8339,7 @@
     // God won't be beaten: gap - how far ahead of it you are, m (- behind). The longer you're ahead, the more its car has; once
     // it's past you and clear, that goes again
     chase(dt, gap, lead, rate) {
-      const v = this.v, k = rate || 1; this.straight = k > 5; if (this.more > 0.3) this.trust = Math.max(this.trust, 0.9); if (gap > -lead) this.more = Math.min(k > 5 ? 12 : 6, this.more + dt * k * (0.08 + 0.25 * clamp((gap + lead) / 40, 0, 1))); else this.more = Math.max(0, this.more - dt * k * 0.35);
+      const v = this.v, k = rate || 1; this.straight = k > 5; if (this.more > 0.3) this.trust = Math.max(this.trust, Math.min(0.9, (this.v.spec.cpuTrust || 1) + 0.04)); if (gap > -lead) this.more = Math.min(k > 5 ? 12 : 6, this.more + dt * k * (0.08 + 0.25 * clamp((gap + lead) / 40, 0, 1))); else this.more = Math.max(0, this.more - dt * k * 0.35);
       this.juice();
       // (a straight line, its engine and gears already giving all they've got: a shove in the back)
       if (this.straight && this.more > 1 && v.wheels[2].contact) { const f = Math.min(9, (this.more - 1) * 2) * v.spec.mass * dt, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)); v.pushAt(fx * f, fz * f, v.px, v.pz); }
@@ -8333,7 +8451,7 @@
     // it brakes, which side of the road it likes, how it works the gas - and good and bad moments that come and go. The
     // better the driver, the less of all that
     habits() {
-      const r = () => this.rnd() * 2 - 1, c = this.lv.corner, k = this.lv.edge > 1.9 ? 0.45 : this.lv.edge > 1.6 ? 0.6 : this.lv.edge > 1.2 ? 0.8 : c > 0.95 ? 1 : 1.4;
+      const r = () => this.rnd() * 2 - 1, c = this.lv.corner, k = this.lv.tidy || (c > 0.95 ? 1 : 1.4);
       this.me1 = { k, corner: r(), brake: r(), side: r(), band: 0.5 + 0.5 * r(), ph: 6.3 * this.rnd(), rate: 0.75 + 0.5 * this.rnd() }; this.mood = r() * 0.5; this.pace = 1; this.go1 = true;
     }
     human(dt) {
@@ -8767,7 +8885,7 @@
       const may = this.clk - this.resetAt >= RESET_S || this.fly > 0.3, far = Math.abs(me.sd) - T.W / 2 - (T.kind === 'rally' ? 13 : T.kind === 'offroad' ? 15 : uni ? 7 : 9);
       // (a hard landing counts as an impact too, but it isn't hitting anything: that has no place)
       if (v.events.impact > 0.8 && v.events.impactX !== null) {
-        this.hitV = v.events.impact;
+        this.hitV = v.events.impact; this.bang = Math.max(this.bang || 0, this.hitV);          // (bang: for auto-spectate, which sets it back)
         if (this.hitT <= 0) { this.hits++; if (lv.sulk && this.rnd() < lv.sulk) this.sulkT = 1 + this.rnd(); }
         this.hitT = 1;
       }
@@ -9156,6 +9274,333 @@
   const API = { STEP, Rec, Play, Store, pack, unpack, body };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.HCGhost = API;
 })(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* src/spotter.js */
+/* Hellcat Drive — auto-spectate: who's worth watching. It keeps a score for every car still racing - fights for a place, slides,
+   hits, jumps, somebody about to be knocked out, the finish - and moves the camera to the best of them, but never before
+   it's stayed with a car for as long as it's been told to. Plain numbers in, a car out: nothing in here draws or drives. */
+(function (root) {
+  'use strict';
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const NEAR = 24, SOFT = 1.2, MORE = 0.8, REST = 30;       // (m that still count as a fight; s its scores are smoothed over; how much better another has to be; s a car it's just left is less of a draw)
+
+  // one car's score and the biggest reason for it. c: { id, dist (m gone), v (m/s), slip (deg), air, tip, bang (m/s, a hit since last time) }, L: all of
+  // those still racing, furthest on first; o: { end: m the whole race is, cut: m the first of them has to the next line that knocks somebody out, out: how many it takes }
+  function score(c, L, o, mem) {
+    const i = L.indexOf(c), n = L.length, why = [];
+    // the fight: whoever's within reach, more for closing in fast
+    let f = 0, k = 0, with_ = null, best = 0;
+    for (const q of L) { if (q === c) continue; const d = Math.abs(q.dist - c.dist), near = Math.max(0, 1 - d / NEAR); if (near > best) { best = near; with_ = q; } if (near > 0 && k < 3) { f += near * (k ? 0.5 : 1); k++; }
+      const shut = (q.dist > c.dist ? c.v - q.v : q.v - c.v); if (d > NEAR * 0.4 && d < 45 && shut > 1.5) f += 0.3 * Math.min(1, shut / 6); }
+    f *= 2.1 * clamp(c.v / 8, 0.35, 1); why.push([f, with_ && 'fighting with ', with_]);
+    mem.bang = Math.max(clamp((c.bang || 0) / 4, 0, 1), mem.bang); why.push([2 * mem.bang, 'just hit something']);
+    why.push([c.v > 6 ? 1.3 * clamp((c.slip - 16) / 30, 0, 1) : 0, 'sideways']); why.push([c.air ? 0.8 : 0, 'in the air']); why.push([c.tip ? 1.5 : 0, 'going over']);
+    // at the front it matters more, and most of all with the flag in sight
+    const late = o.end ? clamp((c.dist / o.end - 0.85) / 0.1, 0, 1) : 0; why.push([(i === 0 ? 0.5 : i === 1 ? 0.35 : i === 2 ? 0.2 : 0) + late * (i === 0 ? 1.6 : i === 1 ? 1.2 : i === 2 ? 0.6 : 0), late > 0.3 ? 'near the flag' : i === 0 ? 'in the lead' : '']);
+    // an elimination: the ones either side of the drop, more the nearer the line is
+    if (o.out && n > 1) { const edge = n - o.out, by = i >= edge ? i - edge : edge - 1 - i; if (by < 2) { const g = i >= edge ? (L[edge - 1] ? L[edge - 1].dist - c.dist : 99) : (L[edge] ? c.dist - L[edge].dist : 99); why.push([(1 - by * 0.4) * clamp(1.2 - Math.max(0, o.cut) / 700, 0.15, 1) * clamp(1.5 - g / 60, 0.2, 1) * 2, 'about to be knocked out']); } }
+    let s = 0, top = why[0]; for (const w of why) { s += w[0]; if (w[0] > top[0]) top = w; }
+    return [s, top[0] > 0.25 ? top : null];
+  }
+  class Spotter {
+    constructor() { this.reset(); }
+    reset() { this.mem = new Map(); this.on = 0; this.cur = undefined; this.hold = 0; this.why = null; }
+    // picked by hand: it stays there for a good while
+    byHand(s) { this.on = 0; this.hold = s; }
+    // cars: all still racing; cur: the id being watched; least: s on each at the very least. The id to go to, or undefined to stay
+    update(dt, cars, cur, least, o) {
+      if (cur !== this.cur) { this.cur = cur; this.on = 0; } this.on += dt; this.hold = Math.max(0, this.hold - dt);
+      const L = cars.slice().sort((a, b) => b.dist - a.dist); const me = L.find((c) => c.id === cur); let to, top = -1e9, here = -1e9, w = null;
+      for (const c of L) {
+        let m = this.mem.get(c.id); if (!m) this.mem.set(c.id, (m = { hot: 0, bang: 0, ago: 1e9 }));
+        m.bang *= Math.exp(-dt / 2.5); m.ago = c.id === cur || (me && Math.abs(me.dist - c.dist) < NEAR) ? 0 : m.ago + dt;         // (whoever's right by it has been on screen as well)
+        const [s, why] = score(c, L, o || {}, m); m.hot += (s - m.hot) * (1 - Math.exp(-dt / SOFT));
+        if (c.id === cur) { here = m.hot - 0.7 * Math.max(0, this.on / least - 1.6) - 0.8 * (m.dull || 0); m.dull = Math.min(3, (m.dull || 0) + dt / (2.5 * least)); continue; }          // (it's been here a while: somebody else's turn)
+        m.dull = me && Math.abs(me.dist - c.dist) < NEAR ? Math.min(3, (m.dull || 0) + dt / (2.5 * least)) : Math.max(0, (m.dull || 0) - dt / 40);          // (the same fight on screen for ages: less and less of a draw, till it's been off for a while)
+        const v = m.hot - 1.1 * Math.max(0, 1 - m.ago / REST) - 0.8 * m.dull; if (v > top) { top = v; to = c.id; w = why; }
+      }
+      if (to === undefined || this.on < least || this.hold > 0) return undefined;
+      if (top < here + MORE) return undefined;
+      this.why = w; return to;
+    }
+  }
+  const API = { Spotter, score };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  root.HCSpotter = API;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>/* src/sportbike.js */
+/* Hellcat Drive — two more motorcycles, by their pictures (no badges on either).
+   superbike: a modern litre-class V4 track bike - the sharp nose with its two slit lamps and winglets, the full fairing
+     with its belly pan, gold upside-down forks, a clear screen, a short up-swept tail, the pipes out of the belly - and
+     its rider tucked in behind the screen, in leathers to match.
+   dragbike: a street-shaped drag bike - a long stretched swingarm, a trellis frame round a bare big four with its round
+     clutch cover, a pod filter out of the side of the nose, low clip-ons, a low pad to sit on and a long tail pointing
+     up over the back tyre. The rider lies along it, feet back.
+   The front end turns about the raked steering head with the front wheel; the physics runs two wheels side by side at
+   each axle, one tyre is drawn at each. Model space as bike.js. Returns the same as HCCarModel.build, plus afterWheels()
+   and setRider(speed). */
+(function (root) {
+  'use strict';
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+
+  function build(THREE, opts) {
+    opts = opts || {};
+    const DRAG = opts.car === 'dragbike', VER = opts.engine || 'street', TURBO = DRAG && VER !== 'street', TRACK = !DRAG && VER !== 'street', SC = !DRAG && VER === 'sc', PRO = DRAG && VER === 'pro';
+    const cgH = opts.cgHeight || 0.6, zOff = opts.zOff || 0, L = (opts.cgToFront || 0.73) + (opts.cgToRear || 0.73), zF = -L / 2, zR = L / 2;
+    const RF = opts.wheelRadiusF || 0.3, RR = opts.wheelRadiusR || 0.32, WF = 0.12, WR = PRO ? 0.25 : DRAG ? 0.225 : 0.2;
+    const PAINTS = (root.HCCarModel && root.HCCarModel.PAINTS) || {}, K = root.HCBike.kit(THREE);
+    const { V3, add, rbox, cylX, tubeAB, pipe, put, putN, rodG, wire, bx, mergeG, hbOn, onLoft, loft, shell, outlineOf, limb } = K;
+    const rootG = new THREE.Group(); rootG.name = opts.car || 'superbike';
+    const model = new THREE.Group(); model.position.set(0, -cgH, zOff); rootG.add(model);
+    const body = new THREE.Group(); model.add(body);
+    const toRoot = (v) => v.clone().add(V3(0, -cgH, zOff));
+
+    // ---------------------------------------------------------------- materials
+    const hex = PAINTS[opts.paint] !== undefined ? PAINTS[opts.paint] : DRAG ? 0x0a0a0c : 0xc4100e, M = {}, std = (o) => new THREE.MeshStandardMaterial(o);
+    M.paint = new THREE.MeshPhysicalMaterial({ color: hex, metalness: DRAG ? 0.5 : 0.25, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.05, side: THREE.DoubleSide });
+    M.black = std({ color: 0x121214, roughness: 0.5, metalness: 0.4 }); M.blackD = std({ color: 0x0e0e10, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide });
+    M.gloss = new THREE.MeshPhysicalMaterial({ color: 0x0b0b0d, roughness: 0.15, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.05 });
+    M.alu = std({ color: 0xa8acb2, roughness: 0.3, metalness: 0.9 }); M.steel = std({ color: 0x5b5f64, roughness: 0.42, metalness: 0.85 }); M.gold = std({ color: 0xc8922c, roughness: 0.25, metalness: 0.95 });
+    M.blue = std({ color: 0x1f58c8, roughness: 0.3, metalness: 0.8 }); M.rubber = std({ color: 0x151515, roughness: 0.92 }); M.seat = std({ color: DRAG ? 0x8f9398 : 0x141414, roughness: 0.8 });
+    M.disc = std({ color: 0x9a9da2, roughness: 0.35, metalness: 0.85 }); M.white = std({ color: 0xf0f0ee, roughness: 0.4, side: THREE.DoubleSide }); M.ti = std({ color: 0x8d8496, roughness: 0.28, metalness: 1, side: THREE.DoubleSide });
+    M.screen = new THREE.MeshPhysicalMaterial({ color: DRAG ? 0x0b0d10 : 0x3a444c, roughness: 0.05, metalness: 0.1, transparent: true, opacity: DRAG ? 0.82 : 0.42, side: THREE.DoubleSide, depthWrite: false });
+    M.head = std({ color: 0xf2f4f8, emissive: 0xeef4ff, emissiveIntensity: 1.4, roughness: 0.2 }); M.tail = std({ color: 0x5a0808, emissive: 0xff1a10, emissiveIntensity: 0.4, roughness: 0.3 });
+    M.suit = std({ color: DRAG ? 0x17181a : 0x1a1a1d, roughness: 0.55 }); M.panel = std({ color: hex, roughness: 0.45 });
+    if (!DRAG) { const q = M.suit; M.suit = M.panel; M.panel = q; }          // (its rider's leathers: the bike's colour, dark panels)
+    M.helmet = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.2, clearcoat: 1 }); M.visor = std({ color: 0x0b0d10, roughness: 0.05, metalness: 0.8 });
+    M.grid = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#0b0c0d'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#3c4044'; for (let y = 0; y < 64; y += 8) g.fillRect(0, y, 64, 3); g.fillStyle = '#1c1f22'; for (let x = 0; x < 64; x += 16) g.fillRect(x, 0, 2, 64);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return std({ map: t, roughness: 0.6, metalness: 0.4 }); })();
+    const tips = [], spots = [], mix = (a, b, t) => a.clone().lerp(b, t);
+    // (a panel on the bike's side: its outline in (z, y), pushed out to x = out(z, y, r); r: 0 in the middle, 1 on its edge)
+    const flank = (sx, pts, out, mat, parent) => { const g = shell(outlineOf(pts, 72), (z, y, r) => out(z, y, r), pts.reduce((a, q) => a + q[0], 0) / pts.length, pts.reduce((a, q) => a + q[1], 0) / pts.length, false, 10), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setXYZ(i, sx * p.getZ(i), p.getY(i), p.getX(i)); if (sx > 0) { const id = g.index; for (let i = 0; i < id.count; i += 3) { const t = id.getX(i + 1); id.setX(i + 1, id.getX(i + 2)); id.setX(i + 2, t); } } g.computeVertexNormals(); return add(parent || body, g, mat, 0, 0, 0); };
+    // (a line laid on a panel's outside, along points (z, y))
+    const stripe = (sx, pts, r, mat) => { const p = pts.map(([z, y]) => { const h = hbOn(body, V3(-sx, 0, 0), y, z); return h ? h.p.addScaledVector(h.n, 0.0005) : null; }).filter(Boolean); if (p.length > 2) add(body, wire(p, r, 4, p.length * 4), mat, 0, 0, 0, 0, 0, 0, false); };
+
+    // ---------------------------------------------------------------- the front end: turns about the steering head
+    const RAKE = (DRAG ? 25 : 24) * Math.PI / 180, yH = DRAG ? 0.74 : 0.86, head = V3(0, yH, zF + (yH - RF) * Math.tan(RAKE) + 0.02), axis = V3(0, Math.cos(RAKE), Math.sin(RAKE));
+    const front = new THREE.Group(); front.position.copy(head); body.add(front); const slide = new THREE.Group(); front.add(slide);
+    const at = (x, y, z) => V3(x - head.x, y - head.y, z - head.z), up = (y) => zF + (y - RF) * Math.tan(RAKE), fx = 0.1;
+    { const s = [], h = [], k = [], a = [];
+      for (const sx of [-1, 1]) {
+        // (upside down: fat outer tubes up in the clamps, the thin sliders below them, the axle's foot with the caliper on it)
+        tubeAB(front, at(sx * fx, RF + 0.2, up(RF + 0.2)), at(sx * fx, yH + 0.07, up(yH + 0.07)), 0.0275, DRAG ? M.black : M.gold, 20);
+        s.push(rodG(at(sx * fx, RF, up(RF)), at(sx * fx, RF + 0.24, up(RF + 0.24)), 0.0215, 16)); h.push(rodG(at(sx * fx, RF + 0.2, up(RF + 0.2)), at(sx * fx, RF + 0.215, up(RF + 0.215)), 0.031, 20));
+        k.push(put(bx(0.045, 0.1, 0.07, 0.012), ...at(sx * fx, RF + 0.01, zF + 0.005).toArray()), put(bx(0.05, 0.11, 0.06, 0.012), ...at(sx * 0.082, RF + 0.1, zF + 0.125).toArray(), -0.55));
+        a.push(put(cylX(0.021, 0.021, 0.03, 6), ...at(sx * (fx + 0.03), RF, zF).toArray())); for (const d of [-0.022, 0.022]) a.push(put(cylX(0.007, 0.007, 0.056, 6), ...at(sx * 0.082, RF + 0.1 + d, zF + 0.125 + d * 0.6).toArray()));
+        h.push(put(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 8), ...at(sx * fx, yH + 0.078, up(yH + 0.078)).toArray(), RAKE));
+        add(front, wire([at(sx * 0.075, RF + 0.15, zF + 0.13), at(sx * 0.09, RF + 0.3, up(RF + 0.3) + 0.05), at(sx * 0.05, yH, up(yH) + 0.04)], 0.004, 6, 20), M.rubber, 0, 0, 0);
+      }
+      add(slide, mergeG(s), DRAG ? M.steel : M.alu, 0, 0, 0); add(slide, mergeG(k), M.black, 0, 0, 0); add(slide, mergeG(a), M.alu, 0, 0, 0); add(front, mergeG(h), DRAG ? M.alu : M.black, 0, 0, 0);
+      add(slide, put(cylX(0.012, 0.012, 0.24, 12), ...at(0, RF, zF).toArray()), M.steel, 0, 0, 0);
+      add(front, mergeG([yH + 0.045, yH - 0.13].map((y) => put(bx(0.25, 0.03, 0.075, 0.012), ...at(0, y, up(y) + 0.012).toArray(), RAKE))), M.black, 0, 0, 0); }
+    // the fender: a slim blade over the tyre, its skirts down to the fork's feet
+    { const N = 26, J = 8, pos = [], idx = [], a0 = 0.35, a1 = 2.45; for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N, t = i / N, w = 0.072 * (0.55 + 0.45 * Math.sin(Math.PI * clamp(t * 1.1, 0, 1))); for (let j = 0; j <= J; j++) { const q = (j / J * 2 - 1), r = RF + 0.018 - 0.05 * Math.pow(Math.abs(q), 2.4); pos.push(q * w, Math.sin(a) * r, -Math.cos(a) * r); } }
+      for (let i = 0; i < N; i++) for (let j = 0; j < J; j++) { const a = i * (J + 1) + j, b = a + 1, c = a + J + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); add(slide, g, DRAG ? M.paint : M.blackD, ...at(0, RF, zF).toArray());
+      add(slide, mergeG([-1, 1].map((sx) => rodG(at(sx * fx, RF + 0.1, up(RF + 0.1)), at(sx * 0.062, RF + 0.24, zF + 0.09), 0.007, 6))), M.black, 0, 0, 0); }
+    // the clip-ons: short bars off the fork tubes under the top clamp, levers, reservoirs, the switches
+    const gy = DRAG ? 0.76 : 0.875, gz = DRAG ? 0.06 : 0.075, grip = (sx) => at(sx * 0.305, gy, up(gy) + gz);
+    { const b = [], k = [], c = [], r = []; for (const sx of [-1, 1]) { const g = grip(sx), f = at(sx * fx, gy + 0.012, up(gy)); b.push(rodG(f, g.clone().add(V3(sx * 0.05, -0.006, 0.02)), 0.011, 12)); r.push(rodG(mix(f, g, 0.68), g.clone().add(V3(sx * 0.055, -0.007, 0.022)), 0.0175, 14)); c.push(put(new THREE.CylinderGeometry(0.036, 0.036, 0.035, 20), f.x, f.y, f.z, RAKE));
+        k.push(rodG(mix(f, g, 0.55).add(V3(0, 0.004, -0.04)), g.clone().add(V3(sx * 0.055, -0.014, -0.05)), 0.006, 8), put(bx(0.045, 0.035, 0.045, 0.008), ...mix(f, g, 0.5).toArray()), put(new THREE.CylinderGeometry(0.017, 0.015, 0.045, 14), ...mix(f, g, 0.42).add(V3(0, 0.05, -0.02)).toArray())); }
+      add(front, mergeG(b), M.black, 0, 0, 0); add(front, mergeG(c), M.black, 0, 0, 0); add(front, mergeG(k), M.steel, 0, 0, 0); add(front, mergeG(r), M.rubber, 0, 0, 0); }
+    const SW = new THREE.Group(); front.add(SW);
+
+    // ---------------------------------------------------------------- the engine and what's round it
+    const eng = [], alu = [], blk = [], stl = [], gun = [], blu = [], gld = [], ex = [];
+    const cover = (sx, x, y, z, R, d) => { blk.push(put(cylX(R, R * 0.94, d, 32), sx * x, y, z)); alu.push(put(new THREE.TorusGeometry(R * 0.86, 0.004, 6, 36).rotateY(Math.PI / 2), sx * (x + d / 2), y, z)); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; alu.push(put(cylX(0.006, 0.006, 0.01, 6), sx * (x + d / 2 + 0.002), y + Math.cos(a) * R * 0.93, z + Math.sin(a) * R * 0.93)); } };
+    let pivot;
+    if (!DRAG) {
+      pivot = V3(0, 0.39, 0.23);
+      eng.push(put(bx(0.32, 0.24, 0.36, 0.04), 0, 0.33, 0.0), put(bx(0.3, 0.26, 0.17, 0.02), 0, 0.42, -0.2, -0.95), put(bx(0.3, 0.26, 0.17, 0.02), 0, 0.56, 0.02, 0.45), put(bx(0.24, 0.09, 0.3, 0.03), 0, 0.2, 0.02));
+      for (let k = 0; k < 5; k++) gun.push(put(bx(0.312, 0.008, 0.18, 0.002), 0, 0.5 + k * 0.03, -0.005 + k * 0.014, 0.45));
+      cover(1, 0.165, 0.33, 0.05, 0.085, 0.045); cover(-1, 0.165, 0.33, -0.05, 0.075, 0.04);
+      // (the frame: two short spars from the head back over the engine to the swingarm's pivot; the seat's subframe)
+      for (const sx of [-1, 1]) { blk.push(rodG(V3(sx * 0.07, 0.83, head.z + 0.05), V3(sx * 0.15, 0.68, -0.14), 0.034, 12), rodG(V3(sx * 0.15, 0.68, -0.14), V3(sx * 0.14, 0.4, 0.24), 0.03, 12)); stl.push(rodG(V3(sx * 0.12, 0.66, 0.06), V3(sx * 0.08, 0.86, 0.6), 0.012, 8), rodG(V3(sx * 0.13, 0.46, 0.22), V3(sx * 0.08, 0.84, 0.5), 0.011, 8)); }
+      add(body, bx(0.34, 0.3, 0.03, 0.006), M.grid, 0, 0.55, -0.315, -0.18, 0, 0); add(body, bx(0.26, 0.13, 0.03, 0.006), M.grid, 0, 0.29, -0.31, 0.12, 0, 0);
+      // (the pipes: back under the engine into the silencer in the belly, two short outlets each side of the tyre)
+      ex.push(put(bx(0.24, 0.1, 0.28, 0.04), 0, 0.185, 0.18)); for (const sx of [1]) for (const y of [0.165, 0.215]) { const a = V3(sx * 0.11, y, 0.26), b = V3(sx * 0.155, y + 0.012, 0.4); ex.push(rodG(a, b, 0.026, 18)); blk.push(rodG(mix(a, b, 0.9), mix(a, b, 1.004), 0.0205, 16)); tips.push(toRoot(b.clone())); }
+      blk.push(put(bx(0.05, 0.16, 0.05, 0.01), 0, 0.5, 0.29, 0.3)); gld.push(rodG(V3(0, 0.44, 0.3), V3(0, 0.62, 0.24), 0.024, 14)); alu.push(put(new THREE.TorusGeometry(0.03, 0.006, 6, 18).rotateX(Math.PI / 2), 0, 0.5, 0.28), put(new THREE.TorusGeometry(0.03, 0.006, 6, 18).rotateX(Math.PI / 2), 0, 0.53, 0.27), put(new THREE.TorusGeometry(0.03, 0.006, 6, 18).rotateX(Math.PI / 2), 0, 0.56, 0.26));
+    } else {
+      pivot = V3(0, 0.36, 0.27);
+      // the big four: the block leaned forward, its finned head, the crankcase and sump
+      eng.push(put(bx(0.38, 0.26, 0.44, 0.04), 0, 0.33, 0.0), put(bx(0.42, 0.2, 0.2, 0.02), 0, 0.5, -0.17, -0.35), put(bx(0.24, 0.08, 0.3, 0.03), 0, 0.185, -0.02)); gun.push(put(bx(0.44, 0.09, 0.22, 0.03), 0, 0.625, -0.215, -0.35)); for (let k = 0; k < 6; k++) alu.push(put(bx(0.436, 0.007, 0.214, 0.002), 0, 0.42 + k * 0.029, -0.14 - k * 0.0105, -0.35));
+      cover(1, 0.2, 0.34, 0.02, 0.105, 0.05); cover(-1, 0.2, 0.34, -0.12, 0.08, 0.045); alu.push(put(cylX(0.036, 0.036, 0.012, 24), 0.228, 0.34, 0.02), put(cylX(0.05, 0.05, 0.02, 24), 0.2, 0.46, 0.17)); blk.push(put(cylX(0.028, 0.028, 0.03, 18), 0.2, 0.46, 0.17));
+      // the trellis: rails and struts, head to pivot, both sides
+      for (const sx of [-1, 1]) { const H = V3(sx * 0.06, 0.8, head.z + 0.04), H2 = V3(sx * 0.07, 0.62, head.z - 0.01), A = V3(sx * 0.2, 0.74, -0.26), B = V3(sx * 0.2, 0.6, 0.06), C = V3(sx * 0.16, 0.38, 0.26), D = V3(sx * 0.2, 0.58, -0.32), E = V3(sx * 0.2, 0.68, -0.08), S = V3(sx * 0.13, 0.62, 0.3), T = V3(sx * 0.1, 0.82, 0.42);
+        for (const [a, b, r] of [[H, A, 0.016], [A, E, 0.016], [E, B, 0.016], [B, C, 0.016], [H2, D, 0.015], [D, B, 0.013], [D, A, 0.012], [A, H2, 0.011], [D, E, 0.011], [B, S, 0.012], [S, T, 0.011], [C, S, 0.011], [C, T, 0.009]]) gun.push(rodG(a, b, r, 10)); for (const q of [A, B, D, E, S]) gun.push(put(new THREE.SphereGeometry(0.017, 10, 8), q.x, q.y, q.z)); alu.push(put(bx(0.012, 0.1, 0.12, 0.006), sx * 0.155, 0.36, 0.26)); }
+      // the pod filter out of the side of the nose, its cap and clamp
+      { const a = V3(0.17, 0.3, zF + 0.46), b = V3(0.31, 0.27, zF + 0.42), n = b.clone().sub(a).normalize(); const pl = [], N = 30; add(body, rodG(a, b, 0.074, 30), M.rubber, 0, 0, 0); for (let k = 0; k < N; k++) { const g = new THREE.BoxGeometry(0.004, b.distanceTo(a) * 0.86, 0.006); g.translate(Math.cos(k * 2 * Math.PI / N) * 0.0745, 0, Math.sin(k * 2 * Math.PI / N) * 0.0745); pl.push(putN(g, mix(a, b, 0.5), n)); }
+        stl.push(...pl); blk.push(rodG(mix(a, b, 0.95), mix(a, b, 1.06), 0.078, 30)); alu.push(rodG(mix(a, b, -0.06), mix(a, b, 0.02), 0.0765, 30), rodG(V3(0.08, 0.36, zF + 0.52), a, 0.04, 18)); }
+      if (TURBO) { // the turbo in front of the engine: its snail, the turbine housing, the charge pipe over to the plenum, the dump out of the left
+        const z = -0.4; alu.push(put(new THREE.TorusGeometry(0.062, 0.03, 12, 30).rotateY(Math.PI / 2), 0.05, 0.36, z), put(cylX(0.05, 0.05, 0.06, 24), 0.075, 0.36, z)); stl.push(put(new THREE.TorusGeometry(0.056, 0.03, 12, 30).rotateY(Math.PI / 2), -0.05, 0.36, z), put(cylX(0.03, 0.03, 0.06, 16), 0, 0.36, z));
+        ex.push(wire([V3(-0.08, 0.36, z), V3(-0.18, 0.33, z + 0.02), V3(-0.25, 0.26, z + 0.12)], 0.032, 14, 24)); tips.push(toRoot(V3(-0.25, 0.26, z + 0.12))); blu.push(wire([V3(0.05, 0.43, z), V3(0.12, 0.53, z + 0.02), V3(0.16, 0.66, z + 0.14), V3(0.1, 0.72, z + 0.3)], 0.027, 14, 30));
+      } else { ex.push(wire([V3(0.08, 0.5, -0.32), V3(0.1, 0.34, -0.4), V3(0.1, 0.17, -0.28), V3(0.14, 0.14, 0.02), V3(0.2, 0.16, 0.2)], 0.028, 14, 44), rodG(V3(0.2, 0.16, 0.2), V3(0.235, 0.19, 0.46), 0.046, 22)); blk.push(rodG(V3(0.2345, 0.1897, 0.455), V3(0.2352, 0.1902, 0.462), 0.037, 20)); tips.push(toRoot(V3(0.235, 0.19, 0.46))); }
+      for (const x of [-0.15, -0.05, 0.05, 0.15]) ex.push(wire([V3(x, 0.56, -0.32), V3(x * 0.9, 0.5, -0.4), V3(x * 0.5, 0.4, -0.4)], 0.017, 10, 16));
+      // (the air shifter's bottle, the battery box, hoses in red and blue)
+      blu.push(put(new THREE.CapsuleGeometry(0.028, 0.14, 6, 16).rotateX(Math.PI / 2), -0.17, 0.5, 0.3)); blk.push(put(bx(0.16, 0.1, 0.16, 0.012), 0, 0.5, 0.26)); add(body, wire([V3(-0.17, 0.5, 0.2), V3(-0.21, 0.42, 0.08), V3(-0.2, 0.35, 0.0)], 0.006, 8, 18), M.tail, 0, 0, 0);
+    }
+    for (const [l, m] of [[eng, M.black], [alu, M.alu], [blk, M.gloss], [stl, M.steel], [gun, DRAG ? M.black : M.steel], [blu, M.blue], [gld, M.gold], [ex, M.ti]]) if (l.length) add(body, mergeG(l), m, 0, 0, 0);
+    // (the pegs and the levers by them)
+    const pegY = DRAG ? 0.42 : 0.43, pegZ = DRAG ? 0.52 : 0.31; add(body, mergeG([-1, 1].flatMap((sx) => [rodG(V3(sx * 0.13, pegY, pegZ), V3(sx * 0.25, pegY, pegZ), 0.011, 10), rodG(V3(sx * 0.13, DRAG ? 0.38 : 0.52, pegZ - (DRAG ? 0.24 : 0.02)), V3(sx * 0.15, pegY, pegZ), 0.012, 8), rodG(V3(sx * 0.19, pegY - 0.01, pegZ - 0.14), V3(sx * 0.16, pegY, pegZ), 0.006, 8)])), M.alu, 0, 0, 0);
+
+    // ---------------------------------------------------------------- the bodywork
+    let dash, tailZ, screenS;
+    if (!DRAG) {
+      // the nose: sharp in plan and in profile; the flanks run back and down from it to the belly
+      const nose = [{ z: -0.925, w: 0.05, yb: 0.785, yt: 0.835, n: 2.2 }, { z: -0.905, w: 0.115, yb: 0.76, yt: 0.875, n: 2.4 }, { z: -0.86, w: 0.165, yb: 0.735, yt: 0.925, n: 2.6 }, { z: -0.78, w: 0.2, yb: 0.725, yt: 0.975, n: 2.7 }, { z: -0.66, w: 0.222, yb: 0.735, yt: 1.02, n: 2.6 }, { z: -0.54, w: 0.235, yb: 0.76, yt: 1.03, n: 2.7 }, { z: -0.5, w: 0.232, yb: 0.79, yt: 1.0, n: 2.8 }];
+      add(body, loft(nose, 44), M.paint, 0, 0, 0); add(body, rbox(0.38, 0.17, 0.02, 0.03), M.black, 0, 0.89, -0.494);
+      const out = (z, y, r) => 0.236 - 0.125 * Math.pow(clamp((0.56 - y) / 0.42, 0, 1), 1.6) - 0.07 * Math.pow(clamp((-z - 0.5) / 0.32, 0, 1), 1.4) - 0.045 * Math.pow(clamp((z + 0.02) / 0.25, 0, 1), 1.5) - 0.018 * Math.pow(r, 7);
+      for (const sx of [-1, 1]) {
+        flank(sx, [[-0.79, 0.86], [-0.66, 0.74], [-0.53, 0.635], [-0.425, 0.52], [-0.385, 0.38], [-0.36, 0.24], [-0.28, 0.15], [-0.1, 0.125], [0.12, 0.13], [0.24, 0.17], [0.2, 0.25], [0.04, 0.32], [-0.035, 0.42], [-0.02, 0.56], [0.045, 0.68], [-0.02, 0.76], [-0.2, 0.83], [-0.42, 0.93], [-0.62, 0.95]], out, M.paint);
+        // (the hot air's way out: two dark gills in the flank; white lines along the nose and down the side)
+        for (const [z, y, l] of [[-0.31, 0.6, 0.16], [-0.27, 0.53, 0.14]]) { const p = [0, 0.33, 0.66, 1].map((t) => { const h = hbOn(body, V3(-sx, 0, 0), y + 0.05 - t * l * 0.6, z + t * l * 0.8); return h && h.p.addScaledVector(h.n, 0.001); }).filter(Boolean); if (p.length === 4) { const g = wire(p, 0.011, 6, 14); add(body, g, M.black, 0, 0, 0, 0, 0, 0, false); } }
+        stripe(sx, [[-0.86, 0.87], [-0.8, 0.885], [-0.74, 0.895], [-0.66, 0.9], [-0.58, 0.895]], 0.004, M.white); stripe(sx, [[-0.36, 0.22], [-0.26, 0.17], [-0.12, 0.158], [0.04, 0.16], [0.18, 0.18]], 0.005, M.white);
+        // the lamps: a slit under each brow, the dark intake below it
+        { const pt = (x, y) => { const h = hbOn(body, V3(0, 0, 1), sx * x, y); return h ? h.p.addScaledVector(h.n, 0.002) : null; }, l = [[0.045, 0.84], [0.085, 0.856], [0.125, 0.878], [0.155, 0.905]].map((q) => pt(...q)).filter(Boolean), d = [[0.03, 0.808], [0.065, 0.82], [0.105, 0.838], [0.14, 0.864]].map((q) => pt(...q)).filter(Boolean);
+          if (d.length > 2) add(body, wire(d, 0.024, 10, 18), M.gloss, 0, 0, 0); if (l.length > 2) add(body, wire(l, 0.0065, 6, 18), M.head, 0, 0, 0, 0, 0, 0, false); }
+        { const v = [[0.03, -0.875], [0.06, -0.82], [0.088, -0.76], [0.11, -0.7]].map(([x, z]) => { const h = hbOn(body, V3(0, -1, 0), sx * x, z); return h && h.p.addScaledVector(h.n, 0.001); }).filter(Boolean); if (v.length > 2) add(body, wire(v, 0.0045, 6, 16), M.white, 0, 0, 0, 0, 0, 0, false); }
+        // the winglets: two blades each side, the lower one shorter, a plate joining their tips
+        { const w = []; for (const [y, l, z] of [[0.86, 0.135, -0.77], [0.785, 0.115, -0.735]]) { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(l, 0.05); s.lineTo(l, 0.125); s.lineTo(0, 0.17); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2 }); g.rotateX(Math.PI / 2); if (sx < 0) { g.scale(-1, 1, 1); const q = g.attributes.position, m = g.attributes.normal; for (let i = 0; i < q.count; i += 3) for (const at2 of [q, m]) { const a = [at2.getX(i + 1), at2.getY(i + 1), at2.getZ(i + 1)]; at2.setXYZ(i + 1, at2.getX(i + 2), at2.getY(i + 2), at2.getZ(i + 2)); at2.setXYZ(i + 2, ...a); } }
+            w.push(put(g, sx * 0.165, y, z, 0.12, 0, -sx * 0.16)); } w.push(put(bx(0.007, 0.105, 0.09, 0.003), sx * 0.29, 0.8, -0.665, 0.1, 0, sx * 0.1)); add(body, mergeG(w), M.paint, 0, 0, 0); }
+        if (!TRACK) { const m = V3(sx * 0.3, 1.04, -0.62); add(body, rodG(V3(sx * 0.17, 0.985, -0.7), m, 0.008, 8), M.black, 0, 0, 0); const c = add(body, new THREE.SphereGeometry(0.05, 18, 12), M.gloss, m.x + sx * 0.02, m.y + 0.005, m.z); c.scale.set(1.35, 0.75, 0.5); const gl = add(body, new THREE.CircleGeometry(0.044, 24), M.mirror || (M.mirror = std({ color: 0x8fa4b4, roughness: 0.03, metalness: 1 })), m.x + sx * 0.02, m.y + 0.005, m.z + 0.0255); gl.scale.set(1.35, 0.72, 1); }
+      }
+      // the belly pan joining them, its keel between the pipes
+      add(body, loft([{ z: -0.34, w: 0.06, yb: 0.15, yt: 0.24, n: 2.6 }, { z: -0.24, w: 0.11, yb: 0.115, yt: 0.21, n: 3 }, { z: -0.02, w: 0.13, yb: 0.105, yt: 0.18, n: 3 }, { z: 0.18, w: 0.12, yb: 0.115, yt: 0.17, n: 3 }], 32), M.paint, 0, 0, 0);
+      // the screen: a bubble off the nose's brow
+      screenS = [{ z: -0.86, w: 0.05, yb: 0.92, yt: 0.945, n: 2.2 }, { z: -0.78, w: 0.115, yb: 0.95, yt: 1.03, n: 2.2 }, { z: -0.68, w: 0.15, yb: 0.97, yt: 1.11, n: 2.2 }, { z: -0.58, w: 0.162, yb: 0.98, yt: 1.165, n: 2.3 }, { z: -0.52, w: 0.16, yb: 0.985, yt: 1.185, n: 2.3 }];
+      dash = { parent: body, pos: V3(0, 1.0, -0.545), w: 0.15, h: 0.085, rx: -0.5 };
+      // the tank: broad and high in front, cut in for the knees; the seat, and the tail up to its point
+      const tank = [{ z: -0.42, w: 0.1, yb: 0.76, yt: 0.9, n: 2.6 }, { z: -0.36, w: 0.165, yb: 0.72, yt: 0.985, n: 2.6 }, { z: -0.24, w: 0.195, yb: 0.7, yt: 1.02, n: 2.5 }, { z: -0.1, w: 0.18, yb: 0.69, yt: 1.0, n: 2.4 }, { z: 0.02, w: 0.13, yb: 0.69, yt: 0.93, n: 2.4 }, { z: 0.12, w: 0.095, yb: 0.7, yt: 0.855, n: 2.4 }];
+      add(body, loft(tank, 40), M.paint, 0, 0, 0); { const h = hbOn(body, V3(0, -1, 0), 0, -0.27); if (h) add(body, mergeG([putN(new THREE.CylinderGeometry(0.042, 0.046, 0.012, 28), h.p, h.n, 0.004), putN(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 6), h.p, h.n, 0.012)]), M.black, 0, 0, 0); }
+      add(body, loft([{ z: 0.06, w: 0.085, yb: 0.76, yt: 0.83, n: 3 }, { z: 0.16, w: 0.125, yb: 0.76, yt: 0.835, n: 3 }, { z: 0.3, w: 0.145, yb: 0.77, yt: 0.855, n: 3 }, { z: 0.38, w: 0.13, yb: 0.79, yt: 0.89, n: 3 }], 28), M.seat, 0, 0, 0);
+      const tl = [{ z: 0.24, w: 0.12, yb: 0.735, yt: 0.8, n: 2.6 }, { z: 0.36, w: 0.14, yb: 0.77, yt: 0.915, n: 2.6 }, { z: 0.46, w: 0.13, yb: 0.81, yt: 0.955, n: 2.6 }, { z: 0.6, w: 0.095, yb: 0.87, yt: 0.985, n: 2.5 }, { z: 0.74, w: 0.045, yb: 0.935, yt: 1.0, n: 2.4 }, { z: 0.78, w: 0.02, yb: 0.965, yt: 1.0, n: 2.3 }]; add(body, loft(tl, 36), M.paint, 0, 0, 0); tailZ = [0.755, 0.95];
+      for (const sx of [-1, 1]) { stripe(sx, [[0.4, 0.88], [0.5, 0.905], [0.6, 0.935], [0.68, 0.96]], 0.004, M.white); add(body, bx(0.02, 0.018, 0.12, 0.006), M.tail, sx * 0.052, 0.935, 0.69, -0.45, -sx * 0.32, 0, false); }
+      add(body, bx(0.03, 0.014, 0.02, 0.004), M.tail, 0, 0.956, 0.77, 0, 0, 0, false);
+      if (SC) { for (const sx of [-1, 1]) { const h = hbOn(body, V3(0, 0, 1), sx * 0.075, 0.775); if (h) add(body, putN(new THREE.CylinderGeometry(0.02, 0.024, 0.014, 20), h.p, h.n, 0), M.black, 0, 0, 0); } }
+    } else {
+      const N0 = zF - 0.17;          // (the nose's tip)
+      const nose = [[0.05, 0.05, 0.645, 0.715], [0.068, 0.115, 0.625, 0.755], [0.12, 0.162, 0.605, 0.8], [0.24, 0.192, 0.6, 0.835], [0.36, 0.205, 0.61, 0.835], [0.44, 0.2, 0.64, 0.81]].map(([z, w, yb, yt]) => ({ z: N0 + z, w, yb, yt, n: 2.5 })); add(body, loft(nose, 44), M.paint, 0, 0, 0); add(body, rbox(0.33, 0.13, 0.02, 0.03), M.black, 0, 0.72, N0 + 0.446);
+      // the flank: from the nose down behind the wheel and under the front of the engine - the engine itself is bare
+      const q = (z) => N0 + z, out = (z, y, r) => 0.225 - 0.085 * Math.pow(clamp((0.5 - y) / 0.36, 0, 1), 1.5) - 0.07 * Math.pow(clamp((q(0.3) - z) / 0.25, 0, 1), 1.4) - 0.016 * Math.pow(r, 7);
+      for (const sx of [-1, 1]) {
+        flank(sx, [[q(0.14), 0.73], [q(0.24), 0.625], [q(0.4), 0.56], [q(0.485), 0.45], [q(0.525), 0.3], [q(0.6), 0.17], [q(0.78), 0.135], [q(0.96), 0.15], [q(0.93), 0.22], [q(0.8), 0.27], [q(0.77), 0.4], [q(0.7), 0.54], [q(0.62), 0.64], [q(0.52), 0.735], [q(0.34), 0.8]], out, M.paint);
+        stripe(sx, [[q(0.2), 0.7], [q(0.34), 0.655], [q(0.46), 0.6], [q(0.56), 0.5], [q(0.62), 0.38]], 0.0035, M.steel);
+        { const pt = (x, y) => { const h = hbOn(body, V3(0, 0, 1), sx * x, y); return h ? h.p.addScaledVector(h.n, 0.002) : null; }, l = [[0.04, 0.705], [0.08, 0.72], [0.12, 0.745]].map((a) => pt(...a)).filter(Boolean); if (l.length > 2) add(body, wire(l, 0.012, 8, 14), M.gloss, 0, 0, 0); }
+      }
+      add(body, loft([{ z: q(0.6), w: 0.07, yb: 0.15, yt: 0.22, n: 3 }, { z: q(0.7), w: 0.13, yb: 0.11, yt: 0.18, n: 3 }, { z: q(0.95), w: 0.13, yb: 0.115, yt: 0.17, n: 3 }], 28), M.paint, 0, 0, 0);
+      for (const s of [[0.02, 0.66]]) { const h = hbOn(body, V3(0, 0, 1), 0, s[1] + 0.02); if (h) add(body, put(new THREE.SphereGeometry(0.02, 14, 10), h.p.x, h.p.y, h.p.z), M.head, 0, 0, 0, 0, 0, 0, false); }
+      screenS = [{ z: q(0.13), w: 0.06, yb: 0.77, yt: 0.8, n: 2.2 }, { z: q(0.2), w: 0.12, yb: 0.79, yt: 0.89, n: 2.2 }, { z: q(0.29), w: 0.15, yb: 0.8, yt: 0.985, n: 2.3 }, { z: q(0.36), w: 0.155, yb: 0.8, yt: 1.045, n: 2.3 }, { z: q(0.4), w: 0.15, yb: 0.8, yt: 1.07, n: 2.3 }];
+      dash = { parent: body, pos: V3(0, 0.845, q(0.42)), w: 0.13, h: 0.07, rx: -0.45 };
+      const tank = [{ z: -0.46, w: 0.09, yb: 0.72, yt: 0.83, n: 2.8 }, { z: -0.41, w: 0.155, yb: 0.69, yt: 0.905, n: 2.8 }, { z: -0.3, w: 0.18, yb: 0.68, yt: 0.935, n: 2.7 }, { z: -0.16, w: 0.17, yb: 0.67, yt: 0.915, n: 2.6 }, { z: -0.06, w: 0.13, yb: 0.66, yt: 0.83, n: 2.6 }, { z: -0.01, w: 0.09, yb: 0.65, yt: 0.74, n: 2.6 }];
+      add(body, loft(tank, 40), M.paint, 0, 0, 0); { const h = hbOn(body, V3(0, -1, 0), 0, -0.3); if (h) add(body, putN(new THREE.CylinderGeometry(0.038, 0.042, 0.014, 28), h.p, h.n, 0.004), M.alu, 0, 0, 0); }
+      // the low pad, and the tail: up from behind the rider to a point far out over the tyre
+      add(body, loft([{ z: -0.02, w: 0.09, yb: 0.6, yt: 0.65, n: 3.4 }, { z: 0.08, w: 0.135, yb: 0.595, yt: 0.645, n: 3.4 }, { z: 0.3, w: 0.145, yb: 0.6, yt: 0.665, n: 3.4 }], 28), M.seat, 0, 0, 0);
+      const e = zR + 0.36, tl = [{ z: 0.26, w: 0.13, yb: 0.6, yt: 0.68, n: 3 }, { z: 0.34, w: 0.155, yb: 0.64, yt: 0.83, n: 2.8 }, { z: 0.44, w: 0.158, yb: 0.69, yt: 0.95, n: 2.7 }, { z: 0.6, w: 0.145, yb: 0.76, yt: 0.99, n: 2.7 }, { z: 0.85, w: 0.118, yb: 0.85, yt: 1.035, n: 2.7 }, { z: 1.08, w: 0.09, yb: 0.935, yt: 1.072, n: 2.7 }, { z: e - 0.04, w: 0.066, yb: 1.01, yt: 1.1, n: 2.8 }, { z: e, w: 0.058, yb: 1.04, yt: 1.1, n: 2.8 }]; add(body, loft(tl, 40), M.paint, 0, 0, 0); tailZ = [e, 1.07];
+      for (const sx of [-1, 1]) { stripe(sx, [[0.5, 0.88], [0.7, 0.925], [0.9, 0.97], [1.08, 1.01], [e - 0.08, 1.05]], 0.0035, M.steel); } add(body, bx(0.07, 0.02, 0.01, 0.004), M.tail, 0, 1.07, e + 0.004, 0, 0, 0, false);
+      add(body, rbox(0.22, 0.13, 0.03, 0.012), M.seat, 0, 0.74, 0.315, 0.35, 0, 0);
+      if (PRO) { for (const sx of [-1, 1]) add(body, rodG(V3(sx * 0.07, 0.9, 0.62), V3(sx * 0.07, 0.62, 0.5), 0.01, 8), M.black, 0, 0, 0); }
+    }
+    { const g = loft(screenS, 40); add(body, g, M.screen, 0, 0, 0, 0, 0, 0, false); }
+    for (const sx of [-1, 1]) { const sl = new THREE.SpotLight(0xf2f4ff, 0, 70, 0.45, 0.45, 1.4); sl.position.copy(toRoot(V3(sx * 0.05, yH, zF - 0.24))); sl.target.position.copy(toRoot(V3(sx * 0.3, 0, zF - 40))); rootG.add(sl); rootG.add(sl.target); sl.visible = false; spots.push(sl); }
+
+    // ---------------------------------------------------------------- the wheels: one tyre drawn at each axle
+    function wheelGeo(g, R, W, rim, isF) {
+      // (a round tyre, its crown right out to its edges: the way a leaned bike's has to be)
+      const pts = [], n = 18, hW = W / 2; for (let k = 0; k <= n; k++) { const a = (k / n - 0.5) * Math.PI, x = Math.sin(a) * hW, y = rim + (R - rim) * Math.pow(Math.cos(a), 0.62); pts.push(new THREE.Vector2(Math.max(rim, y), x)); }
+      const carcass = new THREE.LatheGeometry(pts, 64).rotateZ(-Math.PI / 2), stock = [add(g, carcass, M.tyre || (M.tyre = Object.assign(M.rubber.clone(), { side: THREE.DoubleSide })), 0, 0, 0)];
+      if (!(TRACK || PRO)) { const c = []; for (let k = 0; k < 22; k++) for (const s of [-1, 1]) { const a = (k + (s > 0 ? 0.5 : 0)) * 2 * Math.PI / 22, p = [0.15, 0.35, 0.55, 0.72].map((t, i) => { const b = t * Math.PI / 2, r = rim + (R - rim) * Math.pow(Math.cos(b), 0.62) + 0.0006, an = a + i * 0.045; return V3(s * Math.sin(b) * hW, Math.cos(an) * r, Math.sin(an) * r); }); c.push(wire(p, 0.0022, 4, 8)); } stock.push(add(g, mergeG(c), M.gloss, 0, 0, 0, 0, 0, 0, false)); }
+      // knobbies, for the dirt
+      const kn = [], N = Math.round(2 * Math.PI * R / 0.05); for (let k = 0; k < N; k++) for (const t of (k & 1 ? [-0.62, -0.2, 0.2, 0.62] : [-0.42, 0, 0.42])) { const b = t * Math.PI / 2, r = rim + (R - rim) * Math.pow(Math.cos(b), 0.62) - 0.02, q = new THREE.BoxGeometry(W * 0.15, 0.036, 0.026); q.rotateZ(-b * 0.8); q.translate(Math.sin(b) * hW * 0.92, r, 0); q.rotateX(k * 2 * Math.PI / N); kn.push(q); }
+      const lo = carcass.clone(); lo.scale(0.9, 0.955, 0.955); const pkg = [add(g, lo, M.tyre, 0, 0, 0), add(g, mergeG(kn), M.rubber, 0, 0, 0)]; for (const m of pkg) m.visible = false;
+      // the rim, five forked spokes, the hub; the discs
+      add(g, new THREE.CylinderGeometry(rim, rim, W * 0.74, 48, 1, true).rotateZ(Math.PI / 2), M.blackD, 0, 0, 0);
+      const s = [], d = [], a = [], h = []; for (const sx of [-1, 1]) s.push(put(new THREE.TorusGeometry(rim + 0.004, 0.007, 8, 48).rotateY(Math.PI / 2), sx * W * 0.37, 0, 0));
+      for (let k = 0; k < 5; k++) for (const f of [-1, 1]) { const A = k * 2 * Math.PI / 5; s.push(rodG(V3(f * 0.012, Math.cos(A) * 0.04, Math.sin(A) * 0.04), V3(f * W * 0.12, Math.cos(A + f * 0.24) * rim, Math.sin(A + f * 0.24) * rim), 0.0115, 8)); }
+      s.push(put(cylX(0.045, 0.045, isF ? 0.13 : 0.15, 24), 0, 0, 0)); h.push(put(cylX(0.02, 0.02, isF ? 0.15 : 0.2, 14), 0, 0, 0));
+      const rd = isF ? 0.16 : 0.11; for (const x of isF ? [-0.068, 0.068] : [0.075]) { const sh = new THREE.Shape(); sh.absarc(0, 0, rd, 0, Math.PI * 2, false); const o = new THREE.Path(); o.absarc(0, 0, rd * 0.66, 0, Math.PI * 2, true); sh.holes.push(o); for (let k = 0; k < 20; k++) { const p = new THREE.Path(), b = k * Math.PI / 10; p.absarc(Math.cos(b) * rd * (k & 1 ? 0.77 : 0.89), Math.sin(b) * rd * (k & 1 ? 0.77 : 0.89), 0.005, 0, Math.PI * 2, true); sh.holes.push(p); }
+        d.push(put(new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: false, curveSegments: 40 }).rotateY(Math.PI / 2), x - 0.0025, 0, 0)); for (let k = 0; k < 6; k++) { const b = k * Math.PI / 3; (DRAG ? h : a).push(rodG(V3(x, Math.cos(b) * 0.035, Math.sin(b) * 0.035), V3(x, Math.cos(b) * rd * 0.72, Math.sin(b) * rd * 0.72), 0.008, 6)); } }
+      if (!isF) { a.push(put(cylX(0.095, 0.095, 0.006, 40), -0.085, 0, 0)); }
+      add(g, mergeG(s), M.black, 0, 0, 0); add(g, mergeG(d), M.disc, 0, 0, 0); if (a.length) add(g, mergeG(a), DRAG ? M.alu : M.gold, 0, 0, 0); add(g, mergeG(h), M.alu, 0, 0, 0);
+      return { stock, pkg };
+    }
+    const wheels = [];
+    for (let i = 0; i < 4; i++) {
+      const F = i < 2, left = (i & 1) === 0, side = left ? -1 : 1, corner = new THREE.Group(); corner.position.set(side * 0.01, (F ? RF : RR) - cgH, F ? -opts.cgToFront : opts.cgToRear); rootG.add(corner);
+      const flip = new THREE.Group(); corner.add(flip); const spin = new THREE.Group(); spin.position.x = -side * 0.01; flip.add(spin);
+      const T = left ? wheelGeo(spin, F ? RF : RR, F ? WF : WR, F ? 0.218 : 0.222, F) : { stock: [], pkg: [] };
+      wheels.push({ corner, flip, spin, left: false, front: F, side, stock: T.stock, pkg: T.pkg });
+    }
+    // the swingarm: pivots in the frame and follows the back axle; the chain round its two sprockets
+    const swing = new THREE.Group(); swing.position.copy(pivot); body.add(swing);
+    const ay = RR - pivot.y, az = zR - pivot.z, swLen = Math.hypot(ay, az), swAng = Math.atan2(ay, az), arm = WR / 2 + 0.03;
+    { const b = [], a = [], c = [], x0 = 0.1; for (const sx of [-1, 1]) {
+        const P = (t, h) => V3(sx * (x0 + (arm - x0) * Math.min(1, t * 1.6)), ay * t + h, az * t), bar = (t0, t1, h0, h1, w) => { const p = P(t0, 0), q = P(t1, 0), l = p.distanceTo(q), g = bx(w, (h0 + h1) / 2, l + 0.01, 0.01), m = put(g, 0, 0, 0); m.lookAt ? 0 : 0; const o = new THREE.Object3D(); o.position.copy(p).lerp(q, 0.5); o.lookAt(q); o.updateMatrix(); m.applyMatrix4(o.matrix); return m; };
+        b.push(bar(0, 0.62, 0.1, 0.085, 0.034), bar(0.6, 0.94, 0.08, 0.06, 0.032)); a.push(put(bx(0.012, DRAG ? 0.075 : 0.06, DRAG ? 0.17 : 0.11, 0.006), sx * (arm + 0.014), ay, az - 0.01)); c.push(put(cylX(0.02, 0.02, 0.02, 6), sx * (arm + 0.026), ay, az)); if (DRAG) for (const z of [-0.06, 0.035]) c.push(put(cylX(0.016, 0.016, 0.004, 18), sx * (arm + 0.0205), ay, az + z));
+        if (DRAG) { a.push(rodG(P(0.18, -0.08), P(0.86, -0.03), 0.01, 10)); b.push(rodG(P(0.18, -0.08), P(0.1, -0.02), 0.012, 8)); }
+      }
+      b.push(put(bx(0.2, 0.07, 0.07, 0.015), 0, ay * 0.2, az * 0.2), put(bx(0.05, 0.08, 0.1, 0.01), 0.075 + 0.0, ay + 0.02 + 0.09, az - 0.05)); add(swing, mergeG(b), M.black, 0, 0, 0); add(swing, mergeG(a), M.alu, 0, 0, 0); add(swing, mergeG(c), DRAG ? M.black : M.steel, 0, 0, 0);
+      const p = [], r0 = 0.036, r1 = 0.097, sl = Math.asin((r1 - r0) / swLen); for (let k = 0; k <= 8; k++) { const t = Math.PI / 2 + sl + (Math.PI - 2 * sl) * k / 8; p.push(V3(0, Math.sin(t) * r0, Math.cos(t) * r0)); } for (let k = 0; k <= 14; k++) { const t = -Math.PI / 2 - sl + (Math.PI + 2 * sl) * k / 14; p.push(V3(0, Math.sin(t) * r1, swLen + Math.cos(t) * r1)); }
+      const ch = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, true, 'catmullrom', 0.1), 90, 0.0065, 6, true); add(swing, mergeG([put(ch, -0.085, 0, 0, -swAng), put(cylX(0.034, 0.034, 0.01, 18), -0.085, 0, 0)]), DRAG ? M.steel : M.gold, 0, 0, 0);
+      if (!DRAG) { const hg = new THREE.TorusGeometry(RR + 0.012, 0.012, 6, 20, 1.3).rotateY(Math.PI / 2); hg.scale(6.4, 1, 1); add(swing, hg, M.blackD, 0, ay, az, -1.25, 0, 0); } }
+
+    // ---------------------------------------------------------------- the rider, lying along the tank
+    const rider = new THREE.Group(); body.add(rider);
+    const hip = DRAG ? V3(0, 0.75, 0.2) : V3(0, 0.935, 0.27), LEAN = DRAG ? 1.2 : 1.27, up2 = (h, f) => V3(0, hip.y + h * Math.cos(LEAN) + f * Math.sin(LEAN), hip.z - h * Math.sin(LEAN) + f * Math.cos(LEAN));   // (h up the spine, f out of the back)
+    { const T = [[-0.07, 0.15, 0.09, 0.13], [0.1, 0.15, 0.09, 0.11], [0.28, 0.17, 0.1, 0.105], [0.42, 0.2, 0.09, 0.11], [0.5, 0.185, 0.07, 0.1], [0.56, 0.08, 0.05, 0.06]], g = loft(T.map(([h, w, dF, dB]) => ({ z: h, w, yb: -dB, yt: dF, n: 2.6 })), 30); g.rotateX(-Math.PI / 2); const t = new THREE.Group(); t.position.copy(hip); t.rotation.x = -LEAN; rider.add(t); add(t, g, M.suit, 0, 0, 0);
+      // (the aero hump, the coloured yoke across the shoulders and the panels down the ribs, the zip)
+      const hump = new THREE.SphereGeometry(1, 20, 14); hump.scale(0.085, 0.16, 0.075); add(t, hump, M.panel, 0, 0.4, 0.09); add(t, loft([[0.33, 0.186, 0.098, 0.112], [0.42, 0.205, 0.094, 0.114], [0.49, 0.19, 0.075, 0.104]].map(([h, w, dF, dB]) => ({ z: h, w, yb: -dB, yt: dF, n: 2.6 })), 30).rotateX(-Math.PI / 2), M.panel, 0, 0, 0);
+      for (const sx of [-1, 1]) add(t, rbox(0.012, 0.22, 0.09, 0.005), M.panel, sx * 0.158, 0.17, 0, 0, 0, -sx * 0.07); }
+    const hd = up2(0.66, DRAG ? 0.05 : 0.045);
+    { const h = new THREE.Group(); h.position.copy(hd); h.rotation.x = -0.12; rider.add(h); add(h, new THREE.SphereGeometry(0.135, 30, 20), M.helmet, 0, 0, 0).scale.set(0.94, 1, 1.1); add(h, new THREE.SphereGeometry(0.1382, 26, 12, -Math.PI / 2 - 0.95, 1.9, 1.15, 0.55), M.visor, 0, 0, 0, 0, 0, 0, false).scale.set(0.94, 1, 1.1);
+      add(h, new THREE.TorusGeometry(0.1, 0.022, 8, 22, Math.PI).rotateX(-Math.PI / 2).scale(0.96, 1.7, 1.2), M.helmet, 0, -0.07, -0.006); const sp = new THREE.SphereGeometry(1, 16, 10); sp.scale(0.05, 0.03, 0.09); add(h, sp, M.gloss, 0, 0.075, 0.115, -0.5, 0, 0); add(h, new THREE.TorusGeometry(0.1355, 0.004, 6, 40).rotateY(Math.PI / 2).scale(1, 1, 1.1), M.white, 0, 0, 0, 0, 0, 0, false);
+      add(rider, new THREE.CylinderGeometry(0.055, 0.07, 0.12, 14), M.suit, ...up2(0.57, 0.01).toArray(), -LEAN * 0.7, 0, 0); }
+    for (const sx of [-1, 1]) { const sh = up2(0.47, 0.0).add(V3(sx * 0.19, 0, 0)), hand = grip(sx).add(head); add(rider, new THREE.SphereGeometry(0.062, 14, 10), M.panel, sh.x, sh.y, sh.z); limb(rider, sh, hand, 0.29, 0.27, V3(sx * 1, -0.35, 0.35), 0.052, 0.045, 0.037, M.suit); add(rider, rbox(0.075, 0.06, 0.1, 0.022), M.black, hand.x, hand.y, hand.z); }
+    const legs = (down) => { const g = new THREE.Group(); rider.add(g);
+      for (const sx of [-1, 1]) { const put1 = down && sx < 0, hp = V3(sx * 0.1, hip.y - 0.02, hip.z), ank = put1 ? V3(sx * (DRAG ? 0.42 : 0.33), 0.1, hip.z - 0.05) : V3(sx * 0.215, pegY + 0.075, pegZ + 0.05);
+        limb(g, hp, ank, 0.43, 0.42, put1 ? V3(sx * 0.8, 0.3, -1) : V3(sx * (DRAG ? 0.45 : 0.5), 0.1, -1), 0.08, 0.06, 0.045, M.suit); const bt = add(g, rbox(0.085, 0.09, 0.26, 0.032), M.black, ank.x, ank.y - 0.05, ank.z - 0.055); if (!put1) bt.rotation.x = -0.35;
+        const kn = add(g, new THREE.SphereGeometry(0.05, 12, 8), M.panel, 0, 0, 0); { const d = ank.clone().sub(hp), l = Math.min(d.length(), 0.849), u = d.normalize(), x = (0.43 * 0.43 - 0.42 * 0.42 + l * l) / (2 * l), q = Math.sqrt(Math.max(0, 0.43 * 0.43 - x * x)), po = put1 ? V3(sx * 0.8, 0.3, -1) : V3(sx * (DRAG ? 0.45 : 0.5), 0.1, -1), pp = po.sub(u.clone().multiplyScalar(po.dot(u))).normalize(); kn.position.copy(hp).addScaledVector(u, x).addScaledVector(pp, q + 0.022).add(V3(sx * 0.02, 0, 0)); } }
+      return g; };
+    const legsRide = legs(false), legsDown = legs(true); legsDown.visible = false;
+    const eye = toRoot(V3(hd.x, hd.y + 0.05, hd.z + 0.03));
+
+    // ---------------------------------------------------------------- the dash: a colour screen behind the windscreen
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const cTex = new THREE.CanvasTexture(cv); cTex.colorSpace = THREE.SRGBColorSpace, void 0;
+    { const g = new THREE.Group(); g.position.copy(dash.pos); g.rotation.x = dash.rx; dash.parent.add(g); add(g, rbox(dash.w + 0.022, dash.h + 0.02, 0.02, 0.008), M.black, 0, 0, -0.0115); add(g, new THREE.PlaneGeometry(dash.w, dash.h), new THREE.MeshBasicMaterial({ map: cTex, toneMapped: false }), 0, 0, 0.0005, 0, 0, 0, false); add(g, rbox(0.03, 0.09, 0.03, 0.006), M.black, 0, -0.06, -0.03); }
+    const cg = cv.getContext('2d', { willReadFrequently: true });
+    function drawCluster(t) {
+      cg.fillStyle = '#07090b'; cg.fillRect(0, 0, 512, 256); const r = clamp(t.rpm / (t.redline || 14000), 0, 1.08);
+      for (let k = 0; k < 24; k++) { const on = r > (k + 0.5) / 24, h = 26 + 34 * Math.pow(k / 23, 1.6); cg.fillStyle = on ? (k < 16 ? '#e8f0f4' : k < 21 ? '#ffd21a' : '#ff2a1a') : '#1b1f22'; cg.fillRect(14 + k * 20.3, 74 - h, 16, h); }
+      cg.fillStyle = '#ffffff'; cg.font = 'bold 150px Arial'; cg.textAlign = 'center'; cg.textBaseline = 'middle'; cg.fillText(t.gear.replace(/^[DM](?=\d)/, '') || 'N', 256, 170);
+      cg.font = 'bold 74px Arial'; cg.textAlign = 'left'; cg.fillText(String(Math.round(t.speedMph)), 16, 150); cg.font = 'bold 28px Arial'; cg.fillStyle = '#8fb2c6'; cg.fillText('MPH', 20, 206); cg.textAlign = 'right'; cg.fillText(Math.round(t.rpm) + ' RPM', 498, 150); cTex.needsUpdate = true;
+    }
+
+    // ---------------------------------------------------------------- per frame (as bike.js has it)
+    const _q = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), AX = at(0, RF, zF);
+    function afterWheels() {
+      _q.setFromAxisAngle(axis, Math.atan(Math.tan(wheels[0].corner.rotation.y) / Math.cos(RAKE))); front.quaternion.copy(_q);
+      const dF = wheels[0].corner.position.y - (RF - cgH), dR = wheels[2].corner.position.y - (RR - cgH);
+      slide.position.set(0, dF, dF * Math.tan(RAKE)); swing.rotation.x = -(Math.asin(clamp((RR - pivot.y + dR) / swLen, -1, 1)) - swAng);
+      _a.copy(AX).add(_b.set(0, dF, dF * Math.tan(RAKE))); _b.copy(_a).applyQuaternion(_q).sub(_a); _b.z += dF * Math.tan(RAKE);
+      for (const w of [wheels[0], wheels[1]]) { w.corner.quaternion.copy(_q); w.corner.position.add(_b); }
+    }
+    function setRider(speed) { const down = Math.abs(speed) < 1.2; legsRide.visible = !down; legsDown.visible = down; }
+    function setPaint(name) { const c = PAINTS[name]; if (c === undefined) return; for (const m of [M.paint, DRAG ? M.panel : M.suit, M.helmet]) m.color.setHex(c); }
+    function setLights(o) { M.tail.emissiveIntensity = o.brake ? 4 : (o.headlights ? 1.4 : 0.4); M.head.emissiveIntensity = o.headlights ? 3.5 : 1.4; for (const s of spots) { s.visible = !!o.headlights; s.intensity = o.headlights ? 160 : 0; } }
+    function setInteriorVisible(v, cockpit) { rider.visible = !cockpit; M.screen.opacity = cockpit ? 0.16 : DRAG ? 0.82 : 0.42; }
+    const noop = () => {};
+    return {
+      root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW, eye, exhaustTips: tips, materials: M, headlights: spots, tailLens: [], mirrors: [],
+      setPaint, setLights, setInteriorVisible,
+      setTires(f, r) { const T = (root.HCVehicle && root.HCVehicle.TIRES) || {}; for (const w of wheels) { const n = w.front ? f : r, on = n === 'ccKnob', r0 = w.front ? RF : RR; for (const m of w.stock) m.visible = !on; for (const m of w.pkg) m.visible = on; w.spin.scale.setScalar(((T[n] && T[n].radius) || r0) / r0); } },
+      setTransmission: noop, drawCluster, drawScreen: noop, setChute: noop, afterWheels, setRider, variant: 'bike', cls: VER,
+    };
+  }
+  root.HCSportBike = { build };
+})(typeof self !== 'undefined' ? self : this);
 
 </script>
 <script>/* src/audio.js */
@@ -16437,7 +16882,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     if (!REC) { const y = BP ? 0.47 : 0.36, x = BP ? -0.348 : -0.31, r = BP ? 0.061 : 0.056; add(eng, mergeGeos(Array.from({ length: 20 }, (_, k) => gAt(gBox(BP ? 0.1 : 0.09, 0.005, 0.007, x, r, 0), 0, y, -0.86, k * Math.PI / 10))), M.cast, 0, 0, 0, 0, 0, 0, false); }     // (the pod filter's pleats)
 
     // ---------------------------------------------------------------- driver
-    const driver = new THREE.Group(); model.add(driver);
+    // (it leans off the inside of a turn about the seat: seat, a group at the hips; the driver's own parts keep model space)
+    const seat = new THREE.Group(), driver = new THREE.Group(); model.add(seat); seat.add(driver); seat.position.y = sY; driver.position.y = -sY;
     {
       // (lean: + = reclined, the shoulders behind the hips; the kart-style FX seat lies back, the others sit up a
       // little forward over the wheel)
@@ -16595,6 +17041,9 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     function setPaint(name) { const c = PAINTS[name]; if (c === undefined) return; M.paint.color.setHex(c); }
     function setLights() {}
     function setInteriorVisible(v, cockpit) { driver.visible = !cockpit; }
+    // (riderD: the physics' weight shift, m, + to the right. The hands stay by the wheel, so it's mostly the hips and a tilt)
+    let riderD = 0;
+    function setRider(speed, veh) { riderD += ((veh && veh.riderD || 0) - riderD) * 0.3; seat.rotation.z = -riderD * 0.45; }
     function setTransmission() {}
     function setTires(front, rear) {
       for (const w of wheels) {
@@ -16608,7 +17057,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     return {
       root: rootG, model, exterior: model, interior: model, wheels, steerWheel, eye: toRoot(eye),
       exhaustTips: tips, materials: M, headlights: [], tailLens: [], mirrors: [],
-      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, afterWheels, variant: 'mower', cls: CLS,
+      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setRider, afterWheels, variant: 'mower', cls: CLS,
     };
   }
 
@@ -20222,13 +20671,13 @@ registerProcessor('hellcat-synth', HellcatProcessor);
           tubeAB(body, V3(sx * 0.4, 1.6, 1.65), V3(sx * 0.4, 2.0, 1.87), 0.02, M.paint, 10);
         } }
       // detail: the wing's gurney lip and its stalks' bolted feet; a red tow eye screwed into the nose beside the intake;
-      // camera mirrors on stalks at the 6's shoulders beside the window; the nose's lift-off panel with its two louvred
+      // the nose's lift-off panel with its two louvred
       // outlets and fasteners; the big single wiper on the canopy's front; the doors' flush handles, the fuel cap
       glo.push(rbox(1.68, 0.028, 0.008, 0.003).translate(0, 2.124, 2.284));
       for (const sx of [-1, 1]) { alu.push(rbox(0.075, 0.012, 0.31, 0.004).translate(sx * 0.4, 1.662, 1.592)); for (const [a, z] of [[-1, 1.45], [1, 1.45], [-1, 1.735], [1, 1.735]]) alu.push(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 6).translate(sx * 0.4 + a * 0.026, 1.672, z)); }
       { const h = hitAt(noseG, V3(0, 0, 1), 0.7, 0.235); if (h) addM(body, [rodG(h.p.clone().add(V3(0, 0, 0.03)), h.p.clone().add(V3(0, 0, -0.024)), 0.009, 10), new THREE.TorusGeometry(0.027, 0.0075, 8, 20).rotateY(Math.PI / 2).translate(h.p.x, h.p.y, h.p.z - 0.05)], new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.5 })); }
       for (const sx of [-1, 1]) {
-        const h = hb(V3(-sx, 0, 0), 1.09, -0.5); if (h) { const b = h.p.clone().add(V3(sx * 0.15, 0.035, 0.01)); sat.push(rodG(h.p, b, 0.009, 8), hitG(cylZ(0.02, 0.022, 0.012, 14), h, 0.003)); glo.push(rbox(0.05, 0.042, 0.12, 0.016).translate(b.x, b.y, b.z - 0.01)); alu.push(cylZ(0.012, 0.012, 0.008, 14).translate(b.x, b.y, b.z + 0.05)); }
+// (the door mirrors below)
         const top = (x, z) => hitAt(noseG, V3(0, -1, 0), x, z), v = top(sx * 0.24, -2.035);
         if (v) { sat.push(hitG(rbox(0.3, 0.13, 0.006, 0.002), v, 0.001)); for (let k = 0; k < 4; k++) sat.push(hitG(new THREE.BoxGeometry(0.28, 0.034, 0.003).rotateX(-0.45).translate(0, 0.045 - k * 0.032, 0.011), v, 0)); }
         for (const z of [-2.14, -1.945]) { const f = top(sx * 0.44, z); if (f) alu.push(hitG(cylZ(0.011, 0.011, 0.006, 14), f, 0.002)); }
@@ -20239,6 +20688,31 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       }
       { const h = hb(V3(-1, 0, 0), 1.11, 1.44); if (h) { alu.push(hitG(cylZ(0.05, 0.05, 0.014, 28), h, 0.004), hitG(cylZ(0.022, 0.022, 0.02, 6), h, 0.01)); for (let k = 0; k < 6; k++) glo.push(hitG(cylZ(0.004, 0.004, 0.018, 6).translate(0.039 * Math.cos(k * 1.047), 0.039 * Math.sin(k * 1.047), 0), h, 0.004)); } }
       sat.push(...wiperG(canopyG, [0, 0.755], [-0.4, 0.805], [0.2, 0.8], V3(0, 0, 1)));
+      // ---- the mirrors, and they work (drawn from the driver's seat, one a frame: game.js, drawMirror). A big one each side on two
+      // arms off the 6's shoulder, up level with the window; what they see is on a screen at each end of the dash as well, and what's
+      // behind - there's no seeing out through the 7 - on a wide one along the top, from a camera under the wing
+      P.mirrors = []; P.mirCover = [];
+      {
+        const cam = (x, y, z, yaw, fov, asp) => { const c = new THREE.PerspectiveCamera(fov, asp, 0.2, 700); c.position.set(x, y, z); c.rotation.set(-0.04, Math.PI + yaw, 0); body.add(c); return c; };
+        const live = (parent, w, h, rt, x, y, z, rx, ry) => add(parent, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: rt.texture }), x, y, z, rx || 0, ry || 0, 0, false);
+        const target = (w, h) => { const rt = new THREE.WebGLRenderTarget(w, h); rt.texture.repeat.x = -1; rt.texture.offset.x = 1; return rt; };
+        for (const sx of [-1, 1]) {
+          const w = 0.25, hh = 0.15, g = new THREE.Group(); g.position.set(sx * 0.93, 1.33, -0.62); g.rotation.y = -sx * 0.3; body.add(g);
+          const cap = new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2); cap.rotateX(-Math.PI / 2); cap.scale(w / 2 + 0.018, hh / 2 + 0.018, 0.1);
+          add(g, cap, M.paint, 0, 0, 0); add(g, new THREE.CylinderGeometry(1, 1, 0.03, 36).rotateX(Math.PI / 2).scale(w / 2 + 0.018, hh / 2 + 0.018, 1), M.gloss, 0, 0, 0.012);
+          const oval = new THREE.CircleGeometry(1, 40); oval.scale(w / 2, hh / 2, 1);
+          const rt = target(384, 230), glass = add(g, oval, new THREE.MeshBasicMaterial({ map: rt.texture }), 0, 0, 0.029, 0, 0, 0, false), c = cam(sx * 1.0, 1.33, -0.5, sx * 0.17, 21, w / hh);
+          const cover = add(g, oval.clone(), M.chrome, 0, 0, 0.031, 0, 0, 0, false); P.mirCover.push(cover);          // (from outside: plain mirror glass)
+          for (const [y, z] of [[1.075, -0.56], [1.1, -0.42]]) { const f = hb(V3(-sx, 0, 0), y, z); if (f) { sat.push(rodG(f.p, V3(sx * 0.9, 1.285, -0.63 + (z + 0.56) * 0.3), 0.011, 10), hitG(cylZ(0.024, 0.027, 0.014, 16), f, 0.003)); } }
+          // (its screen at that end of the dash)
+          const x = sx < 0 ? -0.5 : 0.33, sg = new THREE.Group(); sg.position.set(x, 1.0, -0.5); sg.rotation.set(-0.1, sx < 0 ? 0.25 : -0.65, 0); body.add(sg);
+          add(sg, rbox(0.182, 0.115, 0.018, 0.007), M.gloss, 0, 0, -0.011, 0, 0, 0, false); add(sg, new THREE.PlaneGeometry(0.166, 0.0996), glass.material, 0, 0, 0.0005, 0, 0, 0, false); add(sg, rbox(0.03, 0.11, 0.02, 0.006), M.cab, 0, -0.1, -0.02);
+          P.mirrors.push({ mesh: glass, cam: c, rt });
+        }
+        const w = 0.33, h = 0.085, rt = target(640, 165), g = new THREE.Group(); g.position.set(-0.05, 1.415, -0.42); g.rotation.set(0.24, -0.34, 0); body.add(g);
+        add(g, rbox(w + 0.024, h + 0.024, 0.024, 0.01), M.gloss, 0, 0, -0.0135, 0, 0, 0, false); add(g, rbox(0.03, 0.06, 0.03, 0.006), M.cab, 0, 0.075, -0.02);
+        P.mirrors.push({ mesh: live(g, w, h, rt, 0, 0, 0.0005), cam: cam(0, 1.42, 2.1, 0, 17, w / h), rt });
+      }
       // ---- inside the canopy: a carbon tub, two black buckets, the dash, the wheel on the left
       for (const sx of [-1, 1]) { add(body, rbox(0.42, 0.1, 0.46, 0.04), M.cab, sx * 0.3, 0.42, 0.3); add(body, rbox(0.42, 0.62, 0.1, 0.04), M.cab, sx * 0.3, 0.78, 0.53, 0.3, 0, 0); }
       add(body, rbox(1.1, 0.16, 0.36, 0.05), M.cab, 0, 0.82, -0.6);
@@ -22601,18 +23075,25 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       // ---- the turbines: a nacelle each, its intake facing forward round a red lip, the fan inside turning with the
       // spool, the case weathered like the body, tapering back to a dark exhaust; on their stalks and pylon
       // (the cowlings: red-orange, worn through to grey, a darker red band behind the intake; v runs along the nacelle)
-      const podTex = canvasTex(512, 256, (g2, w, h) => {
-        g2.fillStyle = '#a0503a'; g2.fillRect(0, 0, w, h);
+      // (in the car's own color once it's been painted another; the film's red-orange with the brown it comes in)
+      const podTex = canvasTex(512, 256, () => {});
+      const podPaint = (hex) => {
+        const own = hex === DEF_PAINT.landspeeder, base = own ? new THREE.Color(0xa0503a) : new THREE.Color(hex), css = (k) => { const c = base.clone().convertLinearToSRGB(), q = (v) => Math.round(clamp(v * k, 0, 1) * 255); return `rgb(${q(c.r)},${q(c.g)},${q(c.b)})`; };
+        const g2 = podTex.image.getContext('2d'), w = 512, h = 256;
+        g2.fillStyle = css(1); g2.fillRect(0, 0, w, h);
         let s2 = 3; const r2 = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };
         for (let k = 0; k < 200; k++) { const x = r2() * w, y = r2() * h, r = 2 + r2() * r2() * 22;
-          g2.fillStyle = r2() < 0.45 ? `rgba(${140 + r2() * 30},${136 + r2() * 26},${128 + r2() * 20},${0.45 + r2() * 0.45})` : r2() < 0.75 ? 'rgba(96,60,44,0.45)' : 'rgba(190,120,80,0.45)';
+          g2.fillStyle = r2() < 0.45 ? `rgba(${140 + r2() * 30},${136 + r2() * 26},${128 + r2() * 20},${0.45 + r2() * 0.45})` : r2() < 0.75 ? (own ? 'rgba(96,60,44,0.45)' : css(0.6)) : own ? 'rgba(190,120,80,0.45)' : css(1.18);
           g2.beginPath(); g2.ellipse(x, y, r * 1.6, r, 0, 0, Math.PI * 2); g2.fill(); }
-        g2.fillStyle = '#6e2219'; g2.fillRect(0, h * (1 - 0.56), w, h * 0.1);
-        for (let k = 0; k < 40; k++) { const x = r2() * w, y = h * (1 - 0.56) + r2() * h * 0.1; g2.fillStyle = 'rgba(160,80,58,0.8)'; g2.fillRect(x, y, 3 + r2() * 10, 2 + r2() * 5); }
-      });
+        g2.fillStyle = own ? '#6e2219' : css(0.5); g2.fillRect(0, h * (1 - 0.56), w, h * 0.1);
+        for (let k = 0; k < 40; k++) { const x = r2() * w, y = h * (1 - 0.56) + r2() * h * 0.1; g2.fillStyle = own ? 'rgba(160,80,58,0.8)' : css(0.95); g2.fillRect(x, y, 3 + r2() * 10, 2 + r2() * 5); }
+        podTex.needsUpdate = true; if (M.lsLip) M.lsLip.color.set(own ? 0xb02a20 : hex);
+      };
       podTex.wrapS = podTex.wrapT = THREE.RepeatWrapping;
       M.lsPod = new THREE.MeshStandardMaterial({ map: podTex, roughness: 0.7, metalness: 0.3 });
       M.lsLip = new THREE.MeshStandardMaterial({ color: 0xb02a20, roughness: 0.55, metalness: 0.2 });
+      podPaint(paintHex); { const deck = P.repaint; P.repaint = (hex) => { deck(hex); podPaint(hex); }; }
+      podPaint(paintHex); { const deck = P.repaint; P.repaint = (hex) => { deck(hex); podPaint(hex); }; }
       M.lsDuct = new THREE.MeshStandardMaterial({ color: 0x1a1816, roughness: 0.8, metalness: 0.3, side: THREE.DoubleSide });
       const latheZ = (pts, seg) => { const g2 = new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), seg || 32); g2.rotateX(Math.PI / 2); return g2; };
       const PL = 0.66, PR = 0.155;
@@ -23143,7 +23624,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     }
     // cockpit view: the driver goes (the camera sits in their head) and the glass clears, as it does from inside
     function setInteriorVisible(v, cockpit) {
-      driver.visible = !cockpit;
+      driver.visible = !cockpit; if (P.mirCover) for (const m of P.mirCover) m.visible = !cockpit;
       M.tint.opacity = cockpit ? 0.14 : CAR === 'cyber' || CAR === 'sixseven' ? 0.9 : CAR === 'prius' ? 0.7 : CAR === 'ram' ? 0.84 : CAR === 'diesel' ? 0.72 : 0.62; M.glass.opacity = cockpit ? 0.1 : CAR === 'ram' || CAR === 'diesel' ? 0.55 : 0.32;
       // (the Razors Edge's black glass is black only from outside: from the seat you see out through it)
       if (M.smoke && M.smoke.transparent !== !!cockpit) {
@@ -23189,7 +23670,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     rootG.traverse((o) => { if (o.isMesh && o.material && (o.material.transparent || (Array.isArray(o.material) && false))) o.castShadow = false; });
     return {
       root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW.sw, eye: toRoot(eye),
-      exhaustTips: P.tips, sootTips: P.soot || null, materials: M, headlights: P.spots, tailLens: [], mirrors: [],
+      exhaustTips: P.tips, sootTips: P.soot || null, materials: M, headlights: P.spots, tailLens: [], mirrors: P.mirrors || [],
       setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, jetFire: jetFx, variant: 'cc', cls: CAR,
       setEngine: P.couchTurbo ? setEngine : undefined,
       setTurbo: P.setTurbo,
@@ -24009,18 +24490,9 @@ registerProcessor('hellcat-synth', HellcatProcessor);
   'use strict';
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
-  function build(THREE, opts) {
-    opts = opts || {};
-    const VER = opts.engine || 'stock', RACE = VER === 'race', TURBO = VER === 'turbo';
-    const cgH = opts.cgHeight || 0.66, zOff = opts.zOff || 0;
-    const cgToFront = opts.cgToFront || 0.8, cgToRear = opts.cgToRear || 0.8;
-    const L = cgToFront + cgToRear, zB = -(L - 1.625) / 2, zF = -0.8125, zR = L / 2 - zB;
-    const RF = opts.wheelRadiusF || 0.335, RR = opts.wheelRadiusR || 0.33;
-    const PAINTS = (root.HCCarModel && root.HCCarModel.PAINTS) || {};
-    const rootG = new THREE.Group(); rootG.name = 'bike';
-    const model = new THREE.Group(); model.position.set(0, -cgH, zOff); rootG.add(model);
+  // what a motorcycle's built out of: boxes, tubes, lofts, shells, limbs (the sport bikes use it too: sportbike.js)
+  function kit(THREE) {
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-    const toRoot = (v) => v.clone().add(V3(0, -cgH, zOff + zB));
     const add = (parent, geo, mat, x, y, z, rx, ry, rz, cast) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x || 0, y || 0, z || 0);
@@ -24104,6 +24576,20 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       return e;
     }
 
+    return { V3, add, rbox, cylX, tubeAB, pipe, put, putN, rodG, wire, bx, mergeG, hbOn, onLoft, loft, shell, outlineOf, limb };
+  }
+
+  function build(THREE, opts) {
+    opts = opts || {};
+    const VER = opts.engine || 'stock', RACE = VER === 'race', TURBO = VER === 'turbo';
+    const cgH = opts.cgHeight || 0.66, zOff = opts.zOff || 0;
+    const cgToFront = opts.cgToFront || 0.8, cgToRear = opts.cgToRear || 0.8;
+    const L = cgToFront + cgToRear, zB = -(L - 1.625) / 2, zF = -0.8125, zR = L / 2 - zB;
+    const RF = opts.wheelRadiusF || 0.335, RR = opts.wheelRadiusR || 0.33;
+    const PAINTS = (root.HCCarModel && root.HCCarModel.PAINTS) || {};
+    const rootG = new THREE.Group(); rootG.name = 'bike';
+    const model = new THREE.Group(); model.position.set(0, -cgH, zOff); rootG.add(model);
+    const { V3, add, rbox, cylX, tubeAB, pipe, put, putN, rodG, wire, bx, mergeG, hbOn, onLoft, loft, shell, outlineOf, limb } = kit(THREE), toRoot = (v) => v.clone().add(V3(0, -cgH, zOff + zB));
     // ---------------------------------------------------------------- materials
     const paintHex = PAINTS[opts.paint] !== undefined ? PAINTS[opts.paint] : 0x2f3b42;
     const M = {};
@@ -24485,7 +24971,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     };
   }
 
-  root.HCBike = { build };
+  root.HCBike = { build, kit };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -26363,7 +26849,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 <script>/* src/dragwheels.js */
 /* Hellcat Drive — drag wheels, for anything with wheels: fat smooth slicks on deep polished beadlocks at the back, tall
    skinny front runners at the front. Built to each vehicle's own wheels (their radius, width and place), so the physics' tyres
-   (vehicle.js: DRAG_PKG) and what's drawn agree. Made the first time they're put on; the stock wheels are hidden, not lost. */
+   (vehicle.js: DRAG_PKG) and what's drawn agree. And road wheels for what's built for the dirt (ROAD_PKG): the same size all
+   round, a flat grooved tread on a satin five-spoke. Made the first time they're put on; the stock wheels are hidden, not lost. */
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2;
@@ -26391,8 +26878,15 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     for (let k = 0; k < 4; k++) { g.save(); g.translate(256 + k * 512, 72); g.scale(k & 1 ? 1.25 : 1.5, 1); g.fillText(k & 1 ? 'SLICK' : 'DRAG', 0, 0); g.restore(); }
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping; map.anisotropy = 8;
     const D = THREE.DoubleSide;
+    // the road tyre: four grooves round it, slanted cuts across the blocks between them
+    const c2 = document.createElement('canvas'); c2.width = 2048; c2.height = 512; const q = c2.getContext('2d');
+    q.fillStyle = '#1f1f21'; q.fillRect(0, 0, 2048, 512); q.fillStyle = '#29292b'; q.fillRect(0, 176, 2048, 160);
+    q.strokeStyle = '#0b0b0c'; q.lineWidth = 3; for (let x = -40; x < 2100; x += 32) { q.beginPath(); q.moveTo(x, 172); q.lineTo(x + 20, 214); q.moveTo(x + 8, 236); q.lineTo(x + 20, 276); q.moveTo(x + 20, 298); q.lineTo(x, 340); q.stroke(); }
+    q.fillStyle = '#060607'; for (const y of [206, 240, 272, 306]) q.fillRect(0, y - 5, 2048, 9);
+    const map2 = new THREE.CanvasTexture(c2); map2.colorSpace = THREE.SRGBColorSpace; map2.wrapS = THREE.RepeatWrapping; map2.anisotropy = 8;
     return (shared = {
-      tyre: new THREE.MeshStandardMaterial({ map, roughness: 0.86, metalness: 0 }),
+      tyre: new THREE.MeshStandardMaterial({ map, roughness: 0.86, metalness: 0 }), tyreT: new THREE.MeshStandardMaterial({ map: map2, roughness: 0.84, metalness: 0 }),
+      polishT: new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.42, metalness: 0.55, side: D }),
       polish: new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.2, metalness: 0.88, side: D }),
       dark: new THREE.MeshStandardMaterial({ color: 0x121315, roughness: 0.42, metalness: 0.55, side: D }),
     });
@@ -26400,10 +26894,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 
   // one wheel, its outer face at +x. R, W: the tyre; rear: the slick on its beadlock; round: a bike's (it leans)
   const cache = new Map();
-  function wheelGeos(THREE, R, W, rear, round) {
-    const key = [R.toFixed(3), W.toFixed(3), rear, round].join();
+  function wheelGeos(THREE, R, W, rear, round, road) {
+    const key = [R.toFixed(3), W.toFixed(3), rear, round, !!road].join();
     if (cache.has(key)) return cache.get(key);
-    const h = W / 2, rr = R * (rear ? 0.55 : 0.7), S = R - rr, rh = h * (rear ? 0.86 : 0.8);
+    const h = W / 2, rr = R * (road ? 0.69 : rear ? 0.55 : 0.7), S = R - rr, rh = h * (rear || road ? 0.86 : 0.8);
     const X = (geo, x, y, z) => geo.translate(x, y, z), cyl = (r0, r1, w, n, open) => new THREE.CylinderGeometry(r0, r1, w, n, 1, !!open).rotateZ(-Math.PI / 2);
     // tyre: bead, the wall bulging out over the rim, a square shoulder, the flat tread (a bike's crowned right over)
     const pts = [], wall = [[rr - 0.004 * R, rh * 0.96, 0], [rr + S * 0.1, rh * 1.05, 0.06], [rr + S * 0.32, h * 0.99, 0.13], [rr + S * 0.55, h, 0.2], [rr + S * 0.78, h * 0.97, 0.27]];
@@ -26416,12 +26910,12 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       // (the faces wound the way the normals point)
       const A = id.getX(0), B = id.getX(1), C = id.getX(2), v = (q) => new THREE.Vector3().fromBufferAttribute(p, q), f = v(B).sub(v(A)).cross(v(C).sub(v(A)));
       const m = new THREE.Vector3().fromBufferAttribute(n, A); if (f.lengthSq() > 0 ? f.dot(m) < 0 : false) for (let i = 0; i < id.count; i += 3) { const t = id.getX(i + 1); id.setX(i + 1, id.getX(i + 2)); id.setX(i + 2, t); } }
-    const pol = [], drk = [], T = R * 0.012, face = rh * (rear ? 0.3 : 0.42);
+    const pol = [], drk = [], T = R * 0.012, face = rh * (road ? 0.62 : rear ? 0.3 : 0.42);
     // the barrel, stepped down to a deep dish, and its lips
     pol.push(cyl(rr * 0.985, rr * 0.985, rh * 2, 48, true));
     for (const s of [1, -1]) pol.push(X(new THREE.TorusGeometry(rr * 0.995, T, 8, 56).rotateY(Math.PI / 2), s * rh, 0, 0));
     pol.push(X(new THREE.TorusGeometry(rr * 0.9, T * 0.9, 6, 48).rotateY(Math.PI / 2), face + T * 1.5, 0, 0));
-    if (rear) {          // the beadlock: a black ring clamping the bead, its bolts all the way round
+    if (rear && !road) {          // the beadlock: a black ring clamping the bead, its bolts all the way round
       drk.push(X(new THREE.RingGeometry(rr * 0.97, rr * 1.13, 56).rotateY(Math.PI / 2), rh * 1.05 + T * 1.6, 0, 0), X(cyl(rr * 1.13, rr * 1.13, T * 2.4, 56, true), rh * 1.05 + T * 0.4, 0, 0));
       for (let k = 0; k < 20; k++) { const a = (k + 0.5) * TAU / 20; pol.push(X(cyl(T * 0.95, T * 0.95, T * 1.6, 6), rh * 1.05 + T * 2.1, Math.cos(a) * rr * 1.055, Math.sin(a) * rr * 1.055)); }
     }
@@ -26462,22 +26956,23 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const f = V.DRAG_BASE(front), r = V.DRAG_BASE(rear);
       own.call(model, f || front, r || rear);
       for (const w of model.wheels) {
-        const name = w.front ? front : rear, on = !!V.DRAG_BASE(name);
+        const name = w.front ? front : rear, on = !!V.DRAG_BASE(name), road = on && !!V.TIRES[name].roadOf, q0 = road ? 't' : 'g';
         for (const holder of [w.spin, w.tag]) {
           if (!holder) continue;
           let k = kit.find((x) => x.holder === holder);
           if (!k && !on) continue;
-          if (!k) {
+          if (!k || (on && !k[q0])) {
             // (the stock wheel into a group of its own, to hide as one)
-            const m = measure(THREE, holder), T = V.TIRES[V.DRAG_BASE(name)], stock = new THREE.Group(); for (const c of holder.children.slice()) stock.add(c); holder.add(stock);
+            const T = V.TIRES[V.DRAG_BASE(name)]; if (!k) { const m = measure(THREE, holder), stock = new THREE.Group(); for (const c of holder.children.slice()) stock.add(c); holder.add(stock); k = { holder, stock, m }; kit.push(k); }
+            const m = k.m;
             const R = T && T.radius ? T.radius / holder.scale.x : opts && opts.radius ? opts.radius(w.front) : m.R, W0 = m.W;
-            const W = w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
-            const G = wheelGeos(THREE, R, W, !w.front, round), M = mats(THREE), g = new THREE.Group();
-            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], M[q]); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
+            const W = road ? W0 : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
+            const G = wheelGeos(THREE, R, W, !w.front, round, road), M = mats(THREE), g = new THREE.Group();
+            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], M[road && q !== 'dark' ? q + 'T' : q]); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
             g.position.x = w.front ? 0 : round ? 0 : -(W - W0) * 0.25;      // (most of the extra width goes inboard)
-            holder.add(g); k = { holder, stock, g }; kit.push(k);
+            holder.add(g); k[q0] = g;
           }
-          k.stock.visible = !on; k.g.visible = on;
+          k.stock.visible = !on; if (k.g) k.g.visible = on && !road; if (k.t) k.t.visible = road;
         }
       }
     };
@@ -29805,12 +30300,15 @@ void main(){ float r = length(vP), age = vQ.x;
     miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
     trans: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
     viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
-    map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
+    map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, autoSpec: false, specLeast: 10, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
+  const BIKES = ['bike', 'superbike', 'dragbike'];
   let S;
   try { S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('hc_settings')) || {}); } catch (e) { S = Object.assign({}, DEFAULTS); }
   if (!S.rsCrab) { if (S.rsMode === 'auto') S.rsMode = 'crab'; S.rsCrab = true; }       // (the monster trucks start in crab now: once, for those still on the old default)
   if (S.ver !== DEFAULTS.ver) { S.tcMode = DEFAULTS.tcMode; S.ver = DEFAULTS.ver; }
+  // (once: the racing mowers used to start with traction control Off; and CPU cars' versions go by their level now, so the ones dealt before that)
+  if (!S.fixA) { S.fixA = 1; if (S.car === 'mower' && S.tcMode > 1) S.tcMode = 1; for (const L of [S.cpus, S.champ && S.champ.field]) if (Array.isArray(L)) for (const e of L) if (e) delete e.o; }
   const saveS = () => { try { localStorage.setItem('hc_settings', JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
   // (the game modes' generated race tracks - Offroad Racing's courses, the Road Course's circuits and Unicycle Racing's BMX tracks: where their
   // settings are kept, their course codes)
@@ -29832,7 +30330,7 @@ void main(){ float r = length(vP), age = vQ.x;
   // yours is kept here till you've stopped watching. seat: { c: what was asked for, id: the car that is, opt: your own car's version, own: your settings })
   function ownBack() { if (S.seat) { const o = S.seat.own; for (const k in o) if (o[k] === null) delete S[k]; else S[k] = o[k]; delete S.seat; } }
   if (S.seat && !(S.cpuWatch && S.cpu && S.cpu !== 'off' && S.map !== 'uni' && !S.netOwn && S.seat.id === S.car)) ownBack();
-  const SEAT = S.seat || null; let seatTyres = null;
+  const SEAT = S.seat || null; let seatTyres = null, handTyres = false; const tyreSet = () => JSON.stringify([S.offroad && S.offroad[S.car], S.rearTire, S.dpRear, S.ccTyre && S.ccTyre[S.car]]);
 
   // ------------------------------------------------------------------ renderer / scene
   const canvas = $('gl');
@@ -30028,6 +30526,42 @@ void main(){ float r = length(vP), age = vQ.x;
           trans: '4-speed sequential',
           snd: { nEng: 1, cyl: 8, fmul: 1.05, deep: 0.25, loud: 0.7, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 6500, race: 0.8, rough: 0.2 } },
       } },
+    superbike: { btn: 'SUPERBIKE', sub: 'A litre-class V4 track bike · 216 hp at 13,500 · full fairing, winglets, gold forks · leans past 50 degrees · a slick-shod track version and a 310 hp supercharged one', paint: 'TorRed', tc: 1, cam: [0.85, 1.0],
+      hint: 'Superbike: shift up (E) for DRIVE - a 1,103 cc V4, 216 hp, 280 kg with you on it. Steer and it leans; it leans a long way. Wheelie control keeps the front down in the low gears: squeeze it on. Brake before the turn, not in it. ~190 mph.',
+      info: 'A modern litre-class superbike: a 1,103 cc 90-degree V4, 216 hp at 13,500 and 91 lb-ft at 11,000 · a 6-speed with a quickshifter · upside-down forks, radial brakes, winglets, the exhaust in the belly · 120/70 and 200/55 supersport tyres · ~280 kg with the rider · 0-60 ~2.4 s, ~190 mph',
+      trans: '6-speed · quickshifter', tyres: 'Supersport tyres',
+      snd: { nEng: 1, cyl: 4, vt: 90, fmul: 1.2, deep: 0.12, loud: 0.65, open: 1, whK: 0.155, whPure: 0, whine: 0.15, rpmRef: 13500, race: 0.9, rough: 0.2 },
+      optKey: 'sbVer', optLabel: 'Version', options: [
+        ['street', 'V4', '1,103 cc V4 · 216 hp · supersport tyres, mirrors · 0-60 ~2.4 s · ~190 mph'],
+        ['track', 'Track bike', 'A race pipe and slicks, 20 kg lighter · 240 hp · leans 58 degrees · ~195 mph'],
+        ['sc', 'Supercharged', 'A supercharged 998 cc four, ~310 hp · slicks · as fast as you can keep the front wheel down · ~215 mph'],
+      ],
+      eng: {
+        track: { hint: 'Track superbike: shift up (E) for DRIVE - 240 hp, slicks, 260 kg with you on it. It leans 58 degrees. Get the slicks warm before you believe them.',
+          info: 'The V4 as a track bike: a race pipe and mapping (~240 hp at 14,000), race slicks, no lights or mirrors to carry, ~20 kg lighter · 0-60 ~2.4 s, ~195 mph',
+          trans: '6-speed · quickshifter', tyres: 'Race slicks', snd: { nEng: 1, cyl: 4, vt: 90, fmul: 1.15, deep: 0.1, loud: 0.95, open: 1, whK: 0.155, whPure: 0, whine: 0.1, rpmRef: 14400, race: 1, rough: 0.2 } },
+        sc: { hint: 'Supercharged superbike: shift up (E) for DRIVE - ~310 hp from a blown 998 cc four. In the first four gears the only thing in its way is the front wheel. Listen to it chirp when you shut the gas.',
+          info: 'A track-only supercharged superbike: a 998 cc inline-four with a gear-driven centrifugal blower, ~310 hp at 14,000 and 122 lb-ft · slicks · ~298 kg with the rider · 0-60 ~2.4 s, ~215 mph',
+          trans: '6-speed · quickshifter', tyres: 'Race slicks', snd: { nEng: 1, cyl: 4, fmul: 1.6, deep: 0, loud: 0.75, open: 1, whK: 0.155, whPure: 1, whine: 1.5, rpmRef: 14000, race: 0.9, rough: 0.08, surge: 1 } },
+      } },
+    dragbike: { btn: 'DRAG BIKE', sub: 'A stretched street-shaped drag bike · 1,640 cc four · trellis frame, long swingarm, a tail like a spear · 230 hp on motor, 450 with a turbo, 700 as a Pro Street bike', paint: 'Pitch Black', tc: 1, map: 'drag', cam: [0.95, 0.9],
+      hint: 'Drag Bike: shift up (E) for DRIVE - a 1,640 cc four in a swingarm stretched to 1.78 m. Do a burnout to warm the tyre (hold B), then hold SPACE, floor it, let go. It goes round corners when it has to. ¼ mile in ~8.9 s.',
+      info: 'A street-shaped drag bike: a big-bore 1,640 cc inline-four, ~230 hp and 118 lb-ft on motor · an air-shifted 6-speed · the swingarm stretched to 1.78 m, slammed front and back, the rider lying along it with their feet back · a 200/50 drag radial · ~300 kg with the rider · 0-60 ~2.1 s, ¼ mile ~8.9 s @ 161 mph',
+      trans: '6-speed · air shifter', tyres: 'Drag radial rear',
+      snd: { nEng: 1, cyl: 4, fmul: 1.35, deep: 0.2, loud: 0.85, open: 1, whK: 0.155, whPure: 0, whine: 0, rpmRef: 11000, race: 0.9, rough: 0.22 },
+      optKey: 'dbVer', optLabel: 'Version', options: [
+        ['street', 'Big-bore', '1,640 cc four on motor · ~230 hp · drag radial · ¼ mile ~8.9 s @ 161 mph'],
+        ['turbo', 'Turbo', 'The same motor on 18 psi · ~450 hp · ¼ mile ~7.5 s @ 199 mph on a prepped strip'],
+        ['pro', 'Pro Street', '40 psi, ~700 hp and a slick · 0-60 in 1.5 s · ¼ mile ~7.1 s @ 221 mph on a prepped strip'],
+      ],
+      eng: {
+        turbo: { hint: 'Turbo drag bike: shift up (E) for DRIVE - ~450 hp. Burnout first (hold B), then hold SPACE, floor it, let go: it leaves on boost, and wheelie control holds the front just off the ground.',
+          info: 'The 1,640 cc four with a turbo in front of it on 18 psi: ~450 hp, 235 lb-ft · a drag radial, wheelie control · ~312 kg with the rider · ¼ mile ~7.5 s @ 199 mph on a prepped strip',
+          trans: '6-speed · air shifter', tyres: 'Drag radial rear', snd: { nEng: 1, cyl: 4, fmul: 1.3, deep: 0.2, loud: 0.85, open: 1, whK: 0.45, whPure: 1, whine: 1.0, rpmRef: 11000, race: 0.9, rough: 0.2, surge: 1, turbo: 1, tsz: 0.9 } },
+        pro: { hint: 'Pro Street drag bike: shift up (E) for DRIVE - ~700 hp on two wheels. Warm the slick (hold B), hold SPACE, floor it, let go. Then hold on.',
+          info: 'A Pro Street bike: 40 psi through a 1,640 cc four, ~700 hp and 350 lb-ft · a drag slick on a 1.83 m wheelbase, no wheelie bars, wheelie control · ~318 kg with the rider · ¼ mile ~7.1 s @ 221 mph on a prepped strip',
+          trans: '6-speed · air shifter', tyres: 'Drag slick rear', snd: { nEng: 1, cyl: 4, fmul: 1.25, deep: 0.25, loud: 1, open: 1, whK: 0.45, whPure: 1, whine: 1.2, rpmRef: 11000, race: 1, rough: 0.2, surge: 1, turbo: 1, tsz: 1.1 } },
+      } },
     bike: { btn: 'TOURING BAGGER', sub: 'A Street Glide-type touring bike · 117 ci V-twin · batwing fairing, hard bags · leans into the turns · stock, a 190 hp race bagger and a 400 hp turbo drag bagger', paint: 'Smoke Show', tc: 1, cam: [0.95, 1.25],
       hint: 'Touring Bagger: shift up (E) for DRIVE - a 117 ci V-twin, 105 hp and 130 lb-ft through a 6-speed (it shifts for you, or E / Q). You ride it like a bike: steer and it leans into the turn, and a foot goes down when you stop. Lean it too far and the floorboards scrape. ~125 mph.',
       info: 'Built like a Street Glide: a 117 ci (1,923 cc) 45-degree V-twin, 105 hp at 5,020, 130 lb-ft at 3,500 · a 6-speed and a belt final drive · the batwing fairing on the forks with its short smoked screen and LED headlamp · hard saddlebags, floorboards, black pipes · 130/60B19 front, 180/55B18 rear · 368 kg wet + the rider · leans ~32 degrees before the floorboards touch · 0-60 ~4.0 s, ~125 mph',
@@ -30147,7 +30681,7 @@ void main(){ float r = length(vP), age = vQ.x;
       snd: { nEng: 1, cyl: 4, fmul: 1.12, deep: 0, loud: 0.15, open: 0, whK: 0.6, whPure: 1, whine: 0.5, rpmRef: 5200, race: 0, rough: 0.12 } },
     sixseven: { btn: '67', sub: 'A custom supercar shaped like the numerals 6 and 7 · a 6.7 L twin-turbo V8, 670 hp and 670 lb-ft · 7-speed dual-clutch · rear drive · a big wing', paint: 'Liquid Silver', tc: 0, cam: [1.05, 1.15], road: true,
       hint: '67: shift up (E) for DRIVE - a 6.7 L twin-turbo V8 behind the seats, 670 hp and 670 lb-ft through a 7-speed dual-clutch to the back wheels: 0-60 in ~3 s. Launch control: hold SPACE, floor it, let go. The numerals are no shape for the wind - it tops out near 185 mph. Stability control is on (Street).',
-      info: 'A custom supercar whose body is the numerals 6 and 7, side on - the 6 over the front wheels, its counter a black oval in the flank, its hook curling back into the roof; the 7\'s bar the rest of the roof, its stroke slanting down ahead of the rear wheels - satin silver over a carbon chassis, a smoked canopy between the numerals, a wing on two pairs of stalks · 6.7 L twin-turbo V8, 670 hp from 5,250 to 6,400, 670 lb-ft from 3,000 · 7-speed dual-clutch, rear drive · 20 in black ten-spokes round red calipers · ~1,670 kg · 0-60 ~3.1 s, ~185 mph',
+      info: 'A custom supercar whose body is the numerals 6 and 7, side on - the 6 over the front wheels, its counter a black oval in the flank, its hook curling back into the roof; the 7\'s bar the rest of the roof, its stroke slanting down ahead of the rear wheels - satin silver over a carbon chassis, a smoked canopy between the numerals, a wing on two pairs of stalks · 6.7 L twin-turbo V8, 670 hp from 5,250 to 6,400, 670 lb-ft from 3,000 · 7-speed dual-clutch, rear drive · 20 in black ten-spokes round red calipers · ~1,754 kg · 0-60 ~3.1 s, ~185 mph',
       trans: '7-speed dual-clutch · RWD', tyres: '275/40ZR20 performance',
       snd: { nEng: 1, cyl: 8, fmul: 0.95, deep: 0.35, loud: 0.85, open: 0.6, whK: 0.118, whPure: 1, whine: 1.3, rpmRef: 7200, race: 0.6, rough: 0.1, turbo: 1, surge: 1, tsz: 1.1, tn: 2 } },
     silverbullet: { btn: 'SILVER BULLET', sub: 'Sunbeam\'s 1930 land-speed car · a 24 L V12 with two superchargers, ~960 hp · built to beat 231 mph', paint: 'Racing Silver', tc: 2, map: 'straight', cam: [1.35, 0.95],
@@ -30307,7 +30841,9 @@ void main(){ float r = length(vP), age = vQ.x;
   // (the dune buggy has two packages: its dune tyres - true - or off-road knobbies - 'knobby')
   // (or drag wheels - 'drag' - which go on anything with wheels)
   const DRAGW = () => VEH.DRAG_OK(S.car) && !!S.offroad && S.offroad[S.car] === 'drag';
-  const OFFROAD = () => !(CC && CCD.noPkg) && !!(S.offroad && S.offroad[S.car]) && S.offroad[S.car] !== 'drag';
+  // (or road tyres - 'road' - for the ones built for the dirt)
+  const roadPkg = () => VEH.ROAD_PKG(carSpec.frontTire, carSpec.rearTire), ROADW = () => !!S.offroad && S.offroad[S.car] === 'road' && !!roadPkg();
+  const OFFROAD = () => !(CC && CCD.noPkg) && !!(S.offroad && S.offroad[S.car]) && S.offroad[S.car] !== 'drag' && S.offroad[S.car] !== 'road';
   // (the trophy truck too: its mud-terrains - true - or sand paddles - 'paddle')
   const PKG_KIND = () => { const v = S.offroad && S.offroad[S.car]; return typeof v === 'string' ? v : null; };
   const pkg = () => VEH.OFFROAD_PKG(S.car, CARDEF.cls, PKG_KIND());
@@ -30322,7 +30858,7 @@ void main(){ float r = length(vP), age = vQ.x;
     : S.car === 'trophy' ? ['40 in mud-terrains', '40 in mud-terrains', '40x13.5R17 mud-terrains in place of the desert tyres: open lugs that dig into mud and grass, a touch more height, less grip on tarmac and a bit less in the gravel']
     : S.car === 'buggy' ? ['Sand paddles', 'Sand paddles + rib fronts', 'Dune tyres: paddles on the back (rubber scoops across a smooth carcass - huge bite in sand, dirt and mud, next to none on pavement) and ribbed sand fronts']
     : S.car === 'atv' ? ['Sand paddles', 'Sand paddles + rib fronts', 'ATV dune tyres: paddles on the back (rubber scoops across a smooth carcass - huge bite in sand, dirt and mud, next to none on pavement) and ribbed sand fronts that steer in the sand. Take it to the Sand Dunes']
-    : S.car === 'bike' ? ['Knobbies', 'Dual-sport knobbies', 'Dual-sport knobby tyres: they bite in dirt, gravel and grass where the touring tyres just slide, and give up a lot of grip (and lean) on pavement']
+    : BIKES.includes(S.car) ? ['Knobbies', 'Dual-sport knobbies', 'Dual-sport knobby tyres: they bite in dirt, gravel and grass where road tyres just slide, and give up a lot of grip (and lean) on pavement']
     : S.car === 'tank' ? ['Steel grousers', 'Bare steel grousers', 'The rubber pads off the track shoes: bare steel grousers dig into dirt, mud and grass for more bite, and slide on pavement (and chew it up)']
     : S.car === 'rally' ? ['Mud tyres', 'Rally mud tyres', 'Rally mud tyres (205/70R15): big, open knobs that bite in grass, dirt and mud - ~1 g round a corner in the grass against ~0.75 g on the gravel tyres, '
       + 'and nearly twice the grip in mud - about the same on gravel, where the gravel tyres are made for it, and a lot less on tarmac. Heavier, and a touch of lift']
@@ -30334,8 +30870,8 @@ void main(){ float r = length(vP), age = vQ.x;
   // (a Car Crushers car with a choice of tyres - the RC truck's knobbies or slicks: S.ccTyre[car], the first the stock ones)
   const ccTyre = () => (CC && CCD.tyreOpts && S.ccTyre && CCD.tyreOpts.find((t) => t[0] === S.ccTyre[S.car])) || null;
   const dragW = () => VEH.DRAG_PKG(ccTyre() ? ccTyre()[0] : FIXED ? carSpec.frontTire || VEH.SPEC.frontTire : 'street', ccTyre() ? ccTyre()[0] : FIXED ? carSpec.rearTire || VEH.SPEC.rearTire : 'street');
-  const tireF = () => (seatTyres ? seatTyres.front : DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
-  const tireR = () => (seatTyres ? seatTyres.rear : DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
+  const tireF = () => (seatTyres ? seatTyres.front : ROADW() ? roadPkg().front : DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
+  const tireR = () => (seatTyres ? seatTyres.rear : ROADW() ? roadPkg().rear : DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
   veh.setTires(tireF(), tireR());
   veh.tcMode = S.tcMode; veh.absOn = S.abs;
   const DRAGMAP = S.map === 'drag' || S.map === 'dirtdrag', DIRTSTRIP = S.map === 'dirtdrag', ARENAMAP = S.map === 'arena', MOWTRACK = S.map === 'mowtrack';
@@ -30520,7 +31056,7 @@ void main(){ float r = length(vP), age = vQ.x;
   // play are built by the same
   // (bolts and the like: too small for the shadow map to show, so they aren't drawn into it)
   const smallParts = (m) => { m.root.updateMatrixWorld(true); m.root.traverse((o) => { if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.035) o.castShadow = false; }); };
-  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(buildModelOf(id, def, s, paint)))); smallParts(m); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: id === 'bike' }) : m; };   // (its leather, rubber, castings ... given their normal maps)
+  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(buildModelOf(id, def, s, paint)))); smallParts(m); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: BIKES.includes(id) }) : m; };   // (its leather, rubber, castings ... given their normal maps)
   function buildModelOf(id, def, s, paint) {
     const o = { variant: id === 'dragpak' ? 'dragpak' : id === 'demon' ? 'demon' : 'hellcat', paint, cgHeight: s.cgHeight, zOff: (s.cgToRear - s.cgToFront) / 2, cgToFront: s.cgToFront, cgToRear: s.cgToRear, trackF: s.trackF, trackR: s.trackR };
     if (id === 'tank') return TANKM.build(THREE, Object.assign(o, { wheelRadius: s.wheelRadius }));
@@ -30528,6 +31064,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (id === 'trophy' || id === 'buggy') return OFFR.build(THREE, Object.assign(o, { car: id, engine: def.engine, wheelRadiusF: s.wheelRadiusF || s.wheelRadius, wheelRadiusR: s.wheelRadiusR || s.wheelRadius }));
     if (id === 'atv') return ATVM.build(THREE, Object.assign(o, { engine: def.engine || 'sport', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'unicycle') return UNIM.build(THREE, Object.assign(o, { engine: def.engine || 'pedal', wheelRadiusF: s.wheelRadiusF || s.wheelRadius }));
+    if (id === 'superbike' || id === 'dragbike') return window.HCSportBike.build(THREE, Object.assign(o, { car: id, engine: def.engine || 'street', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'bike') return BIKEM.build(THREE, Object.assign(o, { engine: def.engine || 'stock', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     return id === 'puller' ? PULL.build(THREE, Object.assign(o, { engine: def.engine })) : id === 'dragster' ? DRAGM.build(THREE, Object.assign(o, { cls: def.cls }))
       : id === 'monster' || id === 'avenger' || id === 'firetruck' ? MON.build(THREE, Object.assign(o, { body: id })) : id === 'kart' ? KRT.build(THREE, Object.assign(o, { cls: def.cls }))
@@ -30557,6 +31094,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (id === 'dragpak') { add(f0, 'etdrag'); add(f0, 'etdragpro'); }
     if (cc && cc.tyreOpts) for (const t of cc.tyreOpts) add(t[0], t[0]);
     if (VEH.DRAG_OK(id)) { const d = VEH.DRAG_PKG(f0, r0); add(d.front, d.rear); }
+    { const d = VEH.ROAD_PKG(f0, r0); if (d) add(d.front, d.rear); }
     if (!(cc && cc.noPkg)) for (const k of id === 'trophy' ? [null, 'paddle'] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [null, 'knobby'] : [null]) { const p = VEH.OFFROAD_PKG(id, def.cls, k); add(p.front, p.rear); }
     return out;
   }
@@ -30645,6 +31183,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (DRAGMAP) dragReset();
   }
   function applyVehicleSettings() {
+    if (seatTyres && seatTyres.key && seatTyres.key !== tyreSet()) { seatTyres = null; handTyres = true; }          // (others picked by hand since: those, for this race)
     veh.tcMode = S.tcMode; veh.absOn = S.abs;
     if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); ownDrop(); car.setTransmission(S.trans); }
     ownDrop(); veh.setTires(tireF(), tireR()); car.setTires(tireF(), tireR());
@@ -30773,11 +31312,11 @@ void main(){ float r = length(vP), age = vQ.x;
     { id: 'mower', name: 'RACING MOWERS', paint: 'Sublime', map: 'mowtrack',
       sub: 'B-Prepared garden tractor, FX single and a 150 mph land-speed record mower · blades out, deck on · turf, kart dirt and slick tyres',
       desc: 'Lawn mower racing, built to the US association\'s classes. The B-Prepared is a real garden tractor on its factory frame and body with the V-twin built inside to ~38 hp, the mower\'s own 5-speed transaxle re-geared, turf tyres and the deck still hung underneath - ~80 mph, sliding on turf tyres. The FX is a tube chassis under a tractor hood: a 459 cc single on pump gas, a centrifugal clutch and kart dirt tyres, ~88 mph. The record mower is built like the 150 mph land-speed holders: a superbike four, a quickshifter and racing slicks - 0-100 mph in ~6.3 s.',
-      btn: 'RACING MOWER', tc: 3, optKey: 'mowerClass', options: [
+      btn: 'RACING MOWER', tc: 1, optKey: 'mowerClass', options: [
         ['bp', 'B-Prepared', 'Garden tractor · built 810 cc V-twin · ~38 hp · 5-speed transaxle · turf tyres · 265 kg · ~80 mph', 'Sublime'],
         ['fx', 'FX single', 'Tube chassis · 459 cc single · ~34 hp · centrifugal clutch, 3-speed · kart dirt tyres · 205 kg · ~88 mph', 'B5 Blue'],
         // (5th: its traction-control mode; 6th: its home map - a record run wants a long straight, and slicks hate dirt)
-        ['rec', 'Record mower', '999 cc superbike four · 189 hp · 6-speed + quickshifter · racing slicks · 0-100 mph in ~6.3 s · ~150 mph', 'TorRed', 2, 'straight'],
+        ['rec', 'Record mower', '999 cc superbike four · 189 hp · 6-speed + quickshifter · racing slicks · 0-100 mph in ~6.3 s · ~150 mph', 'TorRed', 1, 'straight'],
       ] },
     { id: 'monster', name: 'MONSTER TRUCK', paint: 'Go Mango', map: 'arena',
       sub: '12,000 lb · 1,500 hp blown 540 · 66 in tyres · 30 in of travel · 4-wheel drive & 4-wheel steering · its own stadium',
@@ -30847,7 +31386,7 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   // (the kinds of vehicle, to find one without scrolling past them all)
   const CAR_CATS = [['all', 'All'], ['road', 'Road & muscle'], ['drag', 'Drag'], ['dirt', 'Offroad'], ['big', 'Big & heavy'], ['small', 'Small & silly']];
-  const CAT_OF = { gtr: 'road', viper: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', bluebird: 'road',
+  const CAT_OF = { gtr: 'road', viper: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', superbike: 'road', dragbike: 'drag', bluebird: 'road',
     dragster: 'drag', puller: 'drag', razor: 'drag', rally: 'dirt', trophy: 'dirt', buggy: 'dirt', ram: 'dirt', atv: 'dirt', diesel: 'dirt', landspeeder: 'dirt',
     monster: 'big', avenger: 'big', tank: 'big', coach: 'big', busderby: 'big', firetruck: 'big', sandcrawler: 'big' };
   function openMoreCars() {
@@ -31111,31 +31650,37 @@ void main(){ float r = length(vP), age = vQ.x;
       }
       if (!FIXED) add(row('Transmission', 'TorqueFlite 8HP90 8-speed automatic with paddles, or Tremec TR-6060 6-speed manual', seg([['auto', '8-speed auto'], ['manual', '6-speed manual']], S.trans, (v) => { if (carLocked()) return; S.trans = v; applyVehicleSettings(); })));
       if (!FIXED) add(row('Manual clutch', input.hasClutchPedal ? 'Use your clutch pedal (can stall!) or let the car work the clutch for you' : 'Map a clutch pedal in Controls → Wheel setup to use it', seg([[false, 'Auto-clutch'], [true, 'Clutch pedal']], S.clutchPedal, (v) => { S.clutchPedal = v; })));
+      if (seatTyres && !SEAT) add(row('Best tyres for the course: ' + esc(VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name), 'Fitted for this race. Pick others below if you\'d rather have them, until the next one', el('<span></span>')));
       if (VEH.DRAG_OK(S.car)) add(row('Drag wheels', 'Fat slicks on polished beadlock wheels at the back, skinny front runners up front, in this vehicle\'s own size: a lot more grip off the line and a bit more in the corners, '
         + 'best once they\'re warm (do a burnout: hold B) · on dirt, grass and gravel they skate. They take the place of the off-road tyres',
         seg([[false, 'Off'], [true, 'Drag wheels']], DRAGW(), (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'drag' : false }); applyVehicleSettings();
         })));
+      if (roadPkg()) add(row('Road tyres', 'A flat, grooved tread on road wheels, in place of its dirt tyres: a lot more grip on tarmac, and very little anywhere else',
+        seg([[false, 'Off'], [true, 'Road tyres']], ROADW(), (v) => {
+          if (carLocked()) return;
+          S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'road' : false }); applyVehicleSettings();
+        })));
       if (S.car === 'buggy') add(row('Tyres', 'Buggy tyres: a narrow bias front, a fat street-tread rear · Sand paddles: rubber scoops across a smooth rear carcass and ribbed fronts - made for the dunes: '
         + 'huge bite in sand (and dirt and mud), they float over it, next to none on pavement · Off-road knobbies: 27 in fronts, 31 in rears - they bite in dirt, gravel, grass and mud and hold their own in sand, less grip on pavement',
-        seg([[false, 'Buggy tyres'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() ? 'drag' : (S.offroad && S.offroad.buggy) || false, (v) => {
+        seg([[false, 'Buggy tyres'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() || ROADW() ? 'drag' : (S.offroad && S.offroad.buggy) || false, (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { buggy: v }); applyVehicleSettings();
         })));
       else if (S.car === 'atv') add(row('Tyres', 'As it comes: knobbies, or the drag quad\'s slicks · Sand paddles: ' + PKG_UI[2] + ' · Off-road knobbies: square knobs front and back, for dirt, grass and gravel - what the drag quad wants off the pavement',
-        seg([[false, 'As it comes'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() ? 'drag' : (S.offroad && S.offroad.atv) || false, (v) => {
+        seg([[false, 'As it comes'], [true, 'Sand paddles'], ['knobby', 'Off-road knobbies']], DRAGW() || ROADW() ? 'drag' : (S.offroad && S.offroad.atv) || false, (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { atv: v }); applyVehicleSettings();
         })));
       else if (S.car === 'dragster') add(row('Tyres', 'Slicks: for the strip · Sand paddles: ' + PKG_UI[2] + ' · Dirt knobbies: square knobs across the same big tyre, for dirt, grass and gravel - less shove than the paddles, but it holds the road round a corner',
-        seg([[false, 'Slicks'], [true, 'Sand paddles'], ['knobby', 'Dirt knobbies']], DRAGW() ? 'drag' : (S.offroad && S.offroad.dragster) || false, (v) => {
+        seg([[false, 'Slicks'], [true, 'Sand paddles'], ['knobby', 'Dirt knobbies']], DRAGW() || ROADW() ? 'drag' : (S.offroad && S.offroad.dragster) || false, (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { dragster: v }); applyVehicleSettings();
         })));
       else if (S.car === 'trophy') add(row('Tyres', 'Desert tyres: 39 in, interlocking blocks - made for the rough stuff at speed · Sand paddles: 39 in paddles on the back, ribbed fronts - '
         + 'the dune buggy\'s sand tyres in the truck\'s size: huge bite in sand (and dirt and mud), they float over it, next to none on pavement · Mud-terrains: 40 in, open lugs for mud and grass',
-        seg([[false, 'Desert tyres'], ['paddle', 'Sand paddles'], [true, '40 in mud-terrains']], DRAGW() ? 'drag' : (S.offroad && S.offroad.trophy) || false, (v) => {
+        seg([[false, 'Desert tyres'], ['paddle', 'Sand paddles'], [true, '40 in mud-terrains']], DRAGW() || ROADW() ? 'drag' : (S.offroad && S.offroad.trophy) || false, (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { trophy: v }); applyVehicleSettings();
         })));
@@ -31387,7 +31932,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (CPU.auto) {        // (you're only watching: the cameras, the lights and starting again are yours)
       G.horn = false; G.lookBack = !!A.lookBack; if (P.lights) G.lightsOn = !G.lightsOn;
       if (P.reset) { cpuAgain(); return; }
-      { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) watchNext(d); }
+      { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) { SPOT.byHand(2 * specLeast()); watchNext(d); } }
       autoDrive(dt); return;
     }
     if (P.shiftUp) veh.shiftUp();
@@ -31585,7 +32130,7 @@ void main(){ float r = length(vP), age = vQ.x;
 
   // ------------------------------------------------------------------ the tank's turret: it turns to wherever the camera
   // looks (drag the mouse to look round) at a real turret's ~40 deg/s, and the gun lifts with the view (-9 to +20 deg)
-  const TANK = S.car === 'tank', BIKE = S.car === 'bike' || S.car === 'unicycle', _Z = new THREE.Vector3(0, 0, 1);
+  const TANK = S.car === 'tank', BIKE = BIKES.includes(S.car) || S.car === 'unicycle', _Z = new THREE.Vector3(0, 0, 1);
   const TUR = { yaw: 0, elev: 0 }, _tq = new THREE.Quaternion(), _td = new THREE.Vector3();
   function turretFollow(dt) {
     _td.set(0, 0, -1).applyQuaternion(camera.quaternion).applyQuaternion(_tq.set(veh.qx, veh.qy, veh.qz, veh.qw).invert());
@@ -31597,8 +32142,10 @@ void main(){ float r = length(vP), age = vQ.x;
   // ------------------------------------------------------------------ per-frame: car visuals
   G.me = veh;
   function updateCarVisual(dt) {
-    { const g = !!(CPU.auto && CPU.auto.gone); if (g !== !!G.carGone) { G.carGone = g; car.root.visible = !g; } }        // (knocked out: off the course)
-    car.root.position.set(veh.px, veh.py, veh.pz);
+    { const g = !!(CPU.auto && CPU.auto.gone); if (g !== !!G.carGone) G.carGone = g; }
+    // (knocked out: off the course, far down out of sight. Not hidden: that took its lights out of the scene, and with a light more or
+    // less every material there is gets its shader made again - the race stood still for seven seconds)
+    car.root.position.set(veh.px, G.carGone ? -5000 : veh.py, veh.pz);
     car.root.quaternion.set(veh.qx, veh.qy, veh.qz, veh.qw);
     // a grip tune drops the CG inside the body: draw the body (and wheels) where they really are around it
     const cd = sp.cgDrop || 0;
@@ -31896,7 +32443,7 @@ void main(){ float r = length(vP), age = vQ.x;
       { html: '<b>' + CARDEF.short + '</b>' + (DEMON ? ' · ' + (S.fuel === 'e10' ? '91 oct' : 'E85') : DRAGPAK ? ' · race gas' : MONSTER || KART || MOWER || CC ? ' · ' + CARDEF.car : PULLER ? ' · ' + VEH.CARS.puller.engines[CARDEF.engine].short : DRAGSTER ? (NITRO ? ' · nitro' : ' · methanol') : '') },
       { html: CC ? CCD.trans : MOWER ? (CARDEF.cls === 'bp' ? '5-speed transaxle · foot clutch' : CARDEF.cls === 'fx' ? 'Centrifugal clutch · 3-speed · chain' : '6-speed + quickshifter · chain')
         : KART ? (CARDEF.cls === 'kz' ? '6-speed sequential · chain drive' : CARDEF.cls === 'sc' ? '6-speed + quickshifter · chain drive' : 'Centrifugal clutch · chain drive') : MONSTER ? '2-speed · 4x4 · lockers' : PULLER ? 'Slider clutch · 3-speed planetary' : DRAGSTER ? (NITRO ? 'Direct drive · 6-disc clutch' : '2-speed · 5-disc clutch') : veh.transType === 'auto' ? (DRAGPAK ? '3-speed race auto' : '8HP90 auto') : 'TR-6060 manual' + (veh.useClutchPedal ? ' · pedal' : '') },
-      { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
+      { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : ROADW() ? 'Road tyres' : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
       { html: input.source === 'wheel' ? 'Wheel' : 'Keyboard' },
     ];
     if (MONSTER) chips.push({ html: '4WS <b>' + S.rsMode.toUpperCase() + '</b>' });
@@ -32783,8 +33330,8 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'road', 'uni'];
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
-    medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has up to 30% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind',
-    impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 52% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. It plays along for most of the race, then its car has twice the grip and power of yours, and more for as long as you\'re ahead. You won\'t beat it' };
+    medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has up to 10% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind',
+    impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 20% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. It plays along for most of the race, then its car has twice the grip and power of yours, and more for as long as you\'re ahead. You won\'t beat it' };
   const CPU_MAX = 60, stripNew = () => ({ st: 'wait', side: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 }), NOSTRIP = stripNew();
   // (list: the computer's cars. auto: the driver in yours, when you're only watching. g, v, d, fin, strip: the first one's)
   const CPU = { bunch: window.HCCpu.bunch, list: [], auto: null, eye: null, built: false, begun: false, over: false, winT: 0, me: {},
@@ -32794,8 +33341,8 @@ void main(){ float r = length(vP), age = vQ.x;
   function cpuOn() { return !!cpuLevel() && !inRoom() && !S.netRoom && (COURSE || DRAGMAP); }
   // each one's own settings: { l: level, c: car } and, only where they're not as it comes, o: which version of it, t: its tyres,
   // p: its color, w: its power and g: its grip, times stock. (one with a car like yours has your version, tyres and tune)
-  const CPU_TYRES = [['', 'Best for the ground'], ['stock', 'As it comes'], ['off', 'Off-road'], ['paddle', 'Sand paddles'], ['radial', 'Drag radials'], ['pro', 'Drag Pro radials'], ['drag', 'Drag wheels']],
-    tyreFits = (t, id) => (t === 'drag' ? id === 'random' || VEH.DRAG_OK(id) : t === 'paddle' ? ['trophy', 'buggy', 'dragster', 'atv'].includes(id) : t === 'radial' ? id === 'hellcat' || id === 'demon' : t === 'pro' ? id === 'dragpak' : true), optsOf = (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options : null; };
+  const CPU_TYRES = [['', 'Best for the ground'], ['stock', 'As it comes'], ['road', 'Road tyres'], ['off', 'Off-road'], ['paddle', 'Sand paddles'], ['radial', 'Drag radials'], ['pro', 'Drag Pro radials'], ['drag', 'Drag wheels']],
+    tyreFits = (t, id) => (t === 'road' ? ['rally', 'trophy', 'buggy', 'atv'].includes(id) : t === 'drag' ? id === 'random' || VEH.DRAG_OK(id) : t === 'paddle' ? ['trophy', 'buggy', 'dragster', 'atv'].includes(id) : t === 'radial' ? id === 'hellcat' || id === 'demon' : t === 'pro' ? id === 'dragpak' : true), optsOf = (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options : null; };
   // u: the rest of its tune, only what's been changed: what the Tune tab has, with the least and the most of each. (rel: goes for
   // any car, so a surprise one can have it too - the others are in rpm, psi, kg)
   const CPU_U = { boost: [0, 120], turboSize: [1, 1.55, 'rel'], stretch: [0.7, 5, 'rel'], limiter: [800, 30000], nolimit: ['rel'], idle: [200, 3000], inertia: [0.3, 2, 'rel'], nos: [0, 1000, 'rel'], pops: [0, 6, 'rel'], finalAuto: [0.3, 30], shiftTime: [0.05, 2], launch: [500, 9000], gov: ['rel'],
@@ -32803,7 +33350,7 @@ void main(){ float r = length(vP), age = vQ.x;
   const cpuU = (u, any) => { const q = {}; for (const k in CPU_U) { const R = CPU_U[k], v = u && u[k]; if (v === undefined || v === null || (any && !R.includes('rel'))) continue; if (R.length < 2) q[k] = !!v; else if (Number.isFinite(+v)) q[k] = +clamp(+v, R[0], R[1]).toFixed(3); } return Object.keys(q).length ? q : null; };
   function cpuEnt(e) {
     const q = { l: e.l, c: e.c || 'same' }, own = q.c !== 'same', V = optsOf(q.c), k = (x) => clamp(Math.round((+x || 1) * 20) / 20, 0.5, 3);
-    if (own && V && e.o && V.some((o) => o[0] === e.o) && e.o !== V[0][0]) q.o = e.o;
+    if (own && V && e.o && V.some((o) => o[0] === e.o)) q.o = e.o;
     if (own && e.t && CPU_TYRES.some((t) => t[0] === e.t) && tyreFits(e.t, q.c)) q.t = e.t;
     if (e.p && CAR.PAINTS[e.p] !== undefined) q.p = e.p;
     if (own && k(e.w) !== 1) q.w = k(e.w);
@@ -32821,6 +33368,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (e.t === 'stock') return stock;
     if (e.t === 'radial' || e.t === 'pro') return { front: stock.front, rear: e.t === 'pro' ? 'etdragpro' : 'drag' };
     if (e.t === 'paddle') { const p = VEH.OFFROAD_PKG(id, def.cls, 'paddle'); if (ok(p)) return p; }
+    if (e.t === 'road') { const p = VEH.ROAD_PKG(stock.front, stock.rear); if (ok(p)) return p; }
     if (e.t === 'drag' && VEH.DRAG_OK(id)) { const p = VEH.DRAG_PKG(stock.front, stock.rear); if (ok(p)) return p; }
     if (e.t === 'off' && !(def.cc && def.cc.noPkg)) { const p = VEH.OFFROAD_PKG(id, def.cls, id === 'buggy' || id === 'dragster' || id === 'atv' ? 'knobby' : null); if (ok(p)) return p; }
     return cpuTyres(id, def);
@@ -32856,7 +33404,24 @@ void main(){ float r = length(vP), age = vQ.x;
     watchCar(now);
   }
   // the car you're watching is home: on to whoever's furthest on of those still racing
+  // auto-spectate (spotter.js): the camera goes to whoever's in the thick of it by itself, staying with each for a while. (one you
+  // pick yourself it leaves alone for twice as long)
+  const SPOT = new window.HCSpotter.Spotter(), specLeast = () => clamp(+S.specLeast || 10, 4, 40);
+  function spotCar(R, id) {
+    const v = R ? R.v : veh, d = R ? R.d : CPU.auto.d, a = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), b = 2 * (v.qx * v.qz - v.qy * v.qw), up = 1 - 2 * (v.qx * v.qx + v.qz * v.qz), bang = (d && d.bang) || 0; if (d) d.bang = 0;
+    const bike = !!v.spec.bike;
+    return { id, R, dist: R ? R.d.dist : ORACE.dist, v: Math.hypot(v.vx, v.vz), slip: Math.abs(Math.atan2(v.vx * a + v.vz * b, Math.abs(v.forwardSpeed))) * 57.3, air: v.wheels.every((w) => !w.contact), tip: up < (bike ? 0.35 : 0.7), bang };
+  }
+  function autoSpec(dt) {
+    if (!S.autoSpec || !CPU.auto || !COURSE || !ORACE.on || CPU.over || G.menu) return;
+    const L = []; if (!CPU.auto.gone && !eyeDone(null)) L.push(spotCar(null, -1)); CPU.list.forEach((R) => { if (R.d && R.v && !R.gone && !eyeDone(R)) L.push(spotCar(R, R.num)); });
+    if (L.length < 2) return;
+    const E = elimOn(), lead = Math.max(...L.map((c) => c.dist)), now = CPU.eye, id = SPOT.update(dt, L, now ? now.num : -1, specLeast(), { end: raceLaps() * CRS_T.L, out: E ? E.out : 0, cut: E ? (E.warm + ORACE.eRound + 1) * CRS_T.L - lead : 0 });
+    if (id === undefined) return;
+    const c = L.find((q) => q.id === id), w = SPOT.why; watchCar(c.R, w && w[1] ? w[1] + (w[2] ? (w[2].R ? w[2].R.n : CPU.auto.n) : '') : '');
+  }
   function watchOn(dt) {
+    autoSpec(dt);
     if (!CPU.auto || CPU.over || !eyeDone(CPU.eye)) { CPU.eyeT = 0; return; }
     if ((CPU.eyeT = (CPU.eyeT || 0) + dt) < 1.5) return;          // (a moment to see it cross the line)
     let to, far = -1e9; for (const R of [null, ...CPU.list]) { if (eyeDone(R)) continue; const d = R ? R.d.dist : ORACE.dist; if (d > far) { far = d; to = R; } }
@@ -32868,10 +33433,10 @@ void main(){ float r = length(vP), age = vQ.x;
     const me = CPU.auto || CPU.me, key = (R) => (R === me ? (ORACE.out ? -1e9 : ORACE.fin ? 1e9 - ORACE.fin : ORACE.dist) : R.out ? -1e9 : R.fin ? 1e9 - R.fin : R.d ? R.d.dist : -1e9);
     let b = me; for (const R of CPU.list) if (key(R) > key(b)) b = R; return b;
   }
-  function watchCar(now) {
+  function watchCar(now, why) {
     const was = CPU.eye; if (now === was) return; CPU.eyeT = 0;
     CPU.eye = now; cam.init = false; if (!cam.hold) cam.orbitYaw = cam.orbitPitch = 0;
-    hud.toast('Watching ' + (now ? now.n + ' · ' + carLabel(now.prof.c, now.prof.o) : CPU.auto.n + ' · ' + carLabel(S.car, optOf())), 1.8);
+    hud.toast('Watching ' + (now ? now.n + ' · ' + carLabel(now.prof.c, now.prof.o) : CPU.auto.n + ' · ' + carLabel(S.car, optOf())) + (why ? ' · ' + why : ''), why ? 2.6 : 1.8);
   }
   function eyeOff() { cam.zoom = clamp(cam.zoom, 0.6, 2.2); if (cam.hold) { cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; } CPU.eye = null; cam.init = false; }
   // into the driver's seat of one of the others, and out again: its cockpit and its dials drawn, all its parts as they were
@@ -32883,7 +33448,7 @@ void main(){ float r = length(vP), age = vQ.x;
     AO.mark();
   }
   function seatCamera(R, dt) {
-    const v = R.v, g = R.g, m = g.model, id = g.prof.c, mini = (CC_CARS[id] && CC_CARS[id].scale) || 1, bike = id === 'bike' || id === 'unicycle';
+    const v = R.v, g = R.g, m = g.model, id = g.prof.c, mini = (CC_CARS[id] && CC_CARS[id].scale) || 1, bike = BIKES.includes(id) || id === 'unicycle';
     if (!cam.dragging && cam.orbitT > 0) cam.orbitT -= dt;
     if (!cam.dragging && !cam.hold && cam.orbitT <= 0) { cam.orbitYaw *= Math.exp(-dt * 3); cam.orbitPitch *= Math.exp(-dt * 3); }
     camera.near = 0.02 * Math.max(mini, 0.2);
@@ -32915,12 +33480,21 @@ void main(){ float r = length(vP), age = vQ.x;
     camera.fov = S.chaseFov + clamp(Math.abs(spd) * 0.09, 0, 13); camera.updateProjectionMatrix();
     G.shake = 0; car.setInteriorVisible(true, false);
   }
+  // the best tyres for the course on your own car too: all through a championship, and whenever it's only being watched (any you
+  // pick by hand on the Tune tab stay on till the next race)
+  function ownBest() {
+    if (SEAT || handTyres) return;
+    const on = cpuOn() && (champLive() || watching()), T = on ? cpuTyres(S.car, defOf(S.car, optOf())) : null;
+    if (T ? seatTyres && seatTyres.front === T.front && seatTyres.rear === T.rear : !seatTyres) return;
+    seatTyres = T && { front: T.front, rear: T.rear, key: tyreSet() }; applyVehicleSettings();
+  }
   // your car back in your own hands
   function autoOff() {
-    if (!CPU.auto) return;
+    if (!CPU.auto) { ownBest(); return; }
     if (seatTyres && !SEAT) { seatTyres = null; applyVehicleSettings(); }
     eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = veh.edgeR = 1; veh.low = veh.keen = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
     if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); ownDrop(); car.setTransmission(S.trans); }
+    ownBest();
   }
   function cpuGone() {
     for (const R of CPU.list) ghostRemove(R.uid, false);
@@ -32930,16 +33504,23 @@ void main(){ float r = length(vP), age = vQ.x;
   // (what "Surprise me" picks from: any car, bike, kart or mower there is, but nothing insane - the giants, the tracked, the
   // tiny, the jets and the machines built for one straight line. Those you can still pick for them yourself)
   const INSANE = ['unicycle', 'sandcrawler', 'tank', 'coach', 'busderby', 'firetruck', 'puller', 'dragster', 'bluebird', 'silverbullet', 'potty', 'rc', 'golf'];
-  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => !INSANE.includes(k) && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
+  // (the drag bike only on a strip)
+  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => !INSANE.includes(k) && (k !== 'dragbike' || map === 'drag') && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
   // n of them for a race on that map: no two alike till there are none left, and none of those in not if there's any other way
   function cpuDeal(map, n, not) {
     const all = cpuPool(map), out = []; let bag = all.filter((q) => !(not || []).includes(q));
     while (out.length < n) { if (!bag.length) bag = all.filter((q) => !out.slice(-3).includes(q)); out.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]); }
     return out;
   }
-  // (the little ones it picks come in their strongest version: '' for anything else, as it comes)
-  const LITTLE = ['atv', 'kart', 'mower', 'mini', 'scooter', 'razor', 'golf', 'rc', 'bike', 'buggy'];
-  const cpuBest = (id) => { const V = LITTLE.includes(id) && optsOf(id); return V ? V.map((o) => [o[0], defOf(id, o[0]).hp || 0]).reduce((a, b) => (b[1] > a[1] ? b : a))[0] : ''; };
+  // which version of a car a CPU gets, unless one's been picked for it: that goes by its level. Impossible (and God) has the most
+  // powerful one there is, Hard the next one down, Medium the one below that, and so on. (a jet's in no horsepower: above the rest)
+  const VER_AT = { god: 0, impossible: 0, hard: 1, medium: 2, easy: 3, baby: 4 }, verKept = {};
+  function cpuBest(id, l) {
+    const V = optsOf(id); if (!V) return '';
+    const L = verKept[id] || (verKept[id] = V.map((o, i) => { const d = defOf(id, o[0]); return [o[0], d.spec.jet ? 1e5 + i : d.hp || 0]; }).sort((a, b) => b[1] - a[1]).map((o) => o[0]));
+    return L[Math.min(L.length - 1, VER_AT[l] === undefined ? 2 : VER_AT[l])];
+  }
+  const verOf = (e, id) => (id === e.c && e.o) || cpuBest(id, e.l);
   // another course, the same cars: which surprise each of them got, and its color, kept over the reload ('New cars' picks again)
   let KEEP = null; try { KEEP = JSON.parse(sessionStorage.getItem('hc_cars') || 'null'); sessionStorage.removeItem('hc_cars'); } catch (e) { KEEP = null; }
   function keepCars() {
@@ -32952,8 +33533,8 @@ void main(){ float r = length(vP), age = vQ.x;
     const name = (k) => (all ? '#' + (k + 1) + ' ' : 'CPU · ') + CPUM.LEVELS[F[k].l].name;
     if (w) { if (!CPU.auto) CPU.auto = { auto: true, v: veh, same: true, strip: stripNew() }; Object.assign(CPU.auto, { lvl: F[0].l, n: name(0), def: CARDEF, tc: S.tcMode, h: SEAT ? F[0].h : undefined, d: null }); if (!FIXED && veh.transType !== 'auto') { veh.setTransmission('auto'); car.setTransmission('auto'); }
       if (SEAT && !seatTyres) { const m = MORE_CARS.find((x) => x.id === S.car); seatTyres = cpuTyrePick(F[0], S.car, defOf(S.car, optOf())); applyVehicleSettings(); CPU.auto.tc = m && m.tc !== undefined ? m.tc : 1; veh.tcMode = cpuTc(CPU.auto); }
-      // (your own car, only being watched: on a road course it's on the tyres for it too, like everyone else)
-      else if (!SEAT && S.map === 'road') { seatTyres = cpuTyres(S.car, defOf(S.car, optOf())); applyVehicleSettings(); } } else autoOff();
+    } else autoOff();
+    ownBest();
     const kept = KEEP || {}, was = Object.values(kept).filter((q) => q.r).map((q) => q.c); KEEP = null;
     let bag = [], k0 = 0; CPU.list = []; if (w) { eyeOff(); if (!input.still) { input.stopRumble(); input.still = true; } }          // (nobody's hands on the wheel: no shaking the controller)
     // (a color nobody else in the race has, till they've all been had)
@@ -32967,7 +33548,7 @@ void main(){ float r = length(vP), age = vQ.x;
       else if (id === 'random') { if (!bag.length) { bag = cpuPool(S.map).filter((q) => !was.includes(q)); if (!bag.length) bag = cpuPool(S.map); if (SEAT && !k0) { k0 = 1; bag = bag.filter((q) => q !== S.car); } } id = bag.splice(Math.floor(Math.random() * bag.length), 1)[0]; }
       if (UNIMODE || id === 'same' || !(id === 'hellcat' || id === 'demon' || id === 'dragpak' || MORE_IDS.includes(id))) id = 'same';
       const mine = id === 'same' && SEAT && !UNIMODE; if (mine) id = SEAT.own.car;       // (yours, while the first of them has another)
-      const same = id === 'same', m = MORE_CARS.find((x) => x.id === id), opt = same ? optOf() : mine ? SEAT.opt : m && m.options ? (id === e.c && e.o) || (e.c === 'random' && cpuBest(id)) || m.options[0][0] : '';
+      const same = id === 'same', m = MORE_CARS.find((x) => x.id === id), opt = same ? optOf() : mine ? SEAT.opt : m && m.options ? verOf(e, id) : '';
       if (same) id = S.car;
       const n = CPU.list.length, R = { uid: 'cpu' + (n ? n + 1 : ''), k: n, num: k, lvl: e.l, n: name(k), same, w: same || mine ? 1 : e.w || 1, ent: same || mine ? {} : e, h: same || mine ? undefined : e.h, def: same ? CARDEF : defOf(id, opt), tc: same ? S.tcMode : m && m.tc !== undefined ? m.tc : 1,
         g: null, v: null, d: null, going: false, wait: 0, fin: 0, out: 0, gone: false, smk: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]), strip: stripNew(), rv: {}, box: null, others: [] };
@@ -33000,7 +33581,7 @@ void main(){ float r = length(vP), age = vQ.x;
     let sum = 0; for (const q in mix) sum += mix[q]; const sandy = (mix[6] || 0) > 0.4 * sum;
     // (road: road tyres on plain asphalt, drag wheels where it's prepped)
     if ((mix[5] || 0) > 0.6 * sum && VEH.DRAG_OK(id)) return (tyreKept[key] = VEH.DRAG_PKG(stock.front, stock.rear));
-    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock]; if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
+    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock], flat = paved && VEH.ROAD_PKG(stock.front, stock.rear); if (flat) sets.push(flat); if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
     let best = stock, top = -1, all = 0; for (const q in mix) all += mix[q];
     for (const p of sets) {
       if (!TIRE_OK(p.front) || !TIRE_OK(p.rear)) continue;
@@ -33228,7 +33809,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (audio.ready) { raceBeep(true); audio.master.gain.setTargetAtTime(0.35, audio.ctx.currentTime, 0.2); }
   }
   const raceNext = () => { const C = champLive() ? S.champ : null, over = C && C.done.length >= C.races.length;
-    return C ? [over ? ['champnew', 'New championship'] : ['next', 'Next: ' + champRace(C.done.length)], ['season', over ? 'The whole season' : 'Championship'], ['roam', 'Free roam']]
+    return C ? [over ? ['champnew', 'New championship'] : ['next', 'Next: ' + champRace(C.done.length)], ...(over ? [] : [['car', 'Change car']]), ['season', over ? 'The whole season' : 'Championship'], ['roam', 'Free roam']]
       : [['again', 'Race again'], ...(OFFMODE ? [['new', 'New course']] : []), ['set', 'Change settings'], ['roam', 'Free roam']]; };
   // ---- the championship: a season of races against the same CPUs, points for each. S.champ: { races (cup.js: schedule), done: each race's
   // finishing order, by who they are - 'me' or the CPU's number - at: the one being raced, field: the CPUs, who: their names and cars, live: racing it now }
@@ -33253,8 +33834,9 @@ void main(){ float r = length(vP), age = vQ.x;
   // on to a race of it (k: which)
   function champGo(k) {
     const C = champ(); if (!C || !C.races[k]) return; const r = C.races[k]; C.at = k; C.live = true;
-    if (C.cars === 'new' && C.dealt !== k && k > 0) { const D = cpuDeal(r.map, C.field.length, C.field.map((e) => e.c).concat(S.seat ? S.seat.own.car : S.car)); C.field.forEach((e, i) => { const p = e.p; for (const q in e) if (q !== 'l') delete e[q]; e.c = D[i]; if (p) e.p = p; const o = cpuBest(D[i]); if (o) e.o = o; }); C.dealt = k; }
-    PLAN = null; const P = plan(); Object.assign(P, { who: 'cpu', kind: 'champ', map: r.map, mapSet: true, watch: !!C.watch, laps: r.laps, ko: CUP.elimNorm(C.ko), cpus: C.field.map((e) => Object.assign({}, e)) });
+    if (C.cars === 'new' && C.dealt !== k && k > 0) { const D = cpuDeal(r.map, C.field.length, C.field.map((e) => e.c).concat(S.seat ? S.seat.own.car : S.car)); C.field.forEach((e, i) => { const p = e.p; for (const q in e) if (q !== 'l') delete e[q]; e.c = D[i]; if (p) e.p = p; }); C.dealt = k; }
+    const was = PLAN; PLAN = null; const P = plan(); if (was) for (const q of ['car', 'fuel', 'tog']) P[q] = was[q];          // (the car you've just picked comes along)
+    Object.assign(P, { who: 'cpu', kind: 'champ', map: r.map, mapSet: true, watch: !!C.watch, laps: r.laps, ko: CUP.elimNorm(C.ko), cpus: C.field.map((e) => Object.assign({}, e)) });
     if (r.cfg) { P.cfg = GMODES[r.map].norm(r.cfg); draftBox(r.map).d = Object.assign({}, P.cfg); }
     saveS(); planGo();
   }
@@ -33648,6 +34230,7 @@ void main(){ float r = length(vP), age = vQ.x;
     else if (a === 'watch') watchRest();
     else if (a === 'next') champGo(S.champ.done.length);
     else if (a === 'season' || a === 'champnew') { if (a === 'champnew') delete S.champ; S.raceTab = 'champ'; saveS(); curTab = 'Play'; PLAN = null; openMenu(true); }
+    else if (a === 'car') { curTab = 'Car'; PLAN = null; openMenu(true); }
     else if (a === 'new') offApply(Object.assign({}, GM.cfg(), { seed: offSeed() }), S.map);
     else if (a === 'set') { curTab = 'Play'; PLAN = null; openMenu(true); }
     else if (a === 'roam') { if (OFFMODE) offLeave(); else { cpuSet('off'); PLAN = null; G.paused = G.menu; } }
@@ -33767,7 +34350,7 @@ void main(){ float r = length(vP), age = vQ.x;
     return F;
   }
   // every CPU another car, picked for it
-  function randomize() { const P = plan(), D = cpuDeal(P.map, P.cpus.length, P.cpus.map((e) => e.c).concat(S.car)); P.cpus.forEach((e, k) => { for (const q in e) if (q !== 'l' && q !== 'p') delete e[q]; e.c = D[k]; const o = cpuBest(D[k]); if (o) e.o = o; }); S.cpuRnd = true; }
+  function randomize() { const P = plan(), D = cpuDeal(P.map, P.cpus.length, P.cpus.map((e) => e.c).concat(S.car)); P.cpus.forEach((e, k) => { for (const q in e) if (q !== 'l' && q !== 'p') delete e[q]; e.c = D[k]; }); S.cpuRnd = true; }
   function plan() {
     if (!PLAN) PLAN = { who: inRoom() ? 'friends' : cpuOn() ? 'cpu' : 'solo', map: S.map, mapSet: false, car: null, fuel: null, tog: null, cfg: null,
       cpus: dealt(cpuField()), watch: !!S.cpuWatch, laps: raceLapsSet(), join: '',
@@ -33779,7 +34362,7 @@ void main(){ float r = length(vP), age = vQ.x;
   const loadedOpt = () => { const m = MORE_CARS.find((x) => x.id === S.car); return m && m.options ? optOf() || S[m.optKey] || m.options[0][0] : ''; };
   // (the car it would be: a BMX track puts you on its unicycle)
   const seatWant = () => { const P = plan(); return planLevel() !== 'off' && P.watch && P.map !== 'uni' ? P.cpus[0].c : 'same'; }, seatNow = () => (SEAT ? (SEAT.c === 'random' ? SEAT.id : SEAT.c) : 'same');
-  const seatSet = () => (seatWant() === 'same' ? '' : entSet(plan().cpus[0]));
+  const seatSet = () => { if (seatWant() === 'same') return ''; const e = cpuEnt(plan().cpus[0]), t = entSet(e), q = t ? JSON.parse(t) : {}, o = e.c === 'random' ? '' : cpuBest(e.c, e.l); if (o) q.o = e.o || o; if (e.c === 'random') q.v = VER_AT[e.l]; return Object.keys(q).length ? JSON.stringify(q) : ''; };
   function plannedCar() {
     const P = plan();
     if (P.map === 'uni') return { id: 'unicycle', opt: guestHere() ? loadedOpt() : UNI_D.d.ver };
@@ -33840,7 +34423,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (seat !== 'same') {
       const o = MORE_CARS.find((x) => x.id === S.car), own = S.car, opt = o && o.options ? S[o.optKey] || o.options[0][0] : '', pool = cpuPool(P.map).filter((k) => k !== lastSeat), id = seat === 'random' && sameCars && lastSeat && SEAT.c === 'random' ? lastSeat : seat === 'random' ? pool[Math.floor(Math.random() * pool.length)] : seat, m = MORE_CARS.find((x) => x.id === id);
       const keep = { car: own, paint: S.paint, tcMode: S.tcMode, tcModePrev: S.tcModePrev === undefined ? null : S.tcModePrev }; if (m && m.optKey) keep[m.optKey] = S[m.optKey] === undefined ? null : S[m.optKey];
-      const e0 = cpuEnt(P.cpus[0]); applyPick(id, m && m.options ? (id === e0.c && e0.o) || m.options[0][0] : ''); if (e0.p) S.paint = e0.p; S.seat = { c: seat, id: S.car, opt, own: keep, set: seatSet() };
+      const e0 = cpuEnt(P.cpus[0]); applyPick(id, m && m.options ? verOf(e0, id) : ''); if (e0.p) S.paint = e0.p; S.seat = { c: seat, id: S.car, opt, own: keep, set: seatSet() };
     }
     saveS();
   }
@@ -33897,9 +34480,11 @@ void main(){ float r = length(vP), age = vQ.x;
   }
   const planElimLaps = () => { const P = plan(); return CUP.elimLaps(P.cpus.length + (P.watch ? 0 : 1), P.ko.out, P.ko.warm); };
   // (the season's: on with the race you're in, or the next one)
+  const ownPicked = () => { const P = plan(); return !!P.car || !!P.fuel || !!P.tog; };
   function champButtons() {
     const C = champ(), next = C ? C.done.length : 0; if (!C) return [['Start championship', champNew], ['Randomize everything', () => { S.champSet = CUP.setupRandom(); randomize(); renderMenu(); }, 'How many races, where, what kind and which cars: all left to chance']];
     if (next >= C.races.length) return [['New championship', () => { delete S.champ; saveS(); PLAN = null; renderMenu(); }]];
+    if (champLive() && raceOn() && !C.done[C.at] && ownPicked()) return [['Restart in ' + plannedLabel(), () => champGo(C.at), 'This race again from the start, in the car you\'ve picked'], ['Resume', () => { PLAN = null; enterGame(); }]];
     if (champLive() && raceOn() && !C.done[C.at]) return [['Resume', enterGame], ['Restart race', () => { PLAN = null; enterGame(); offRestart(); }]];
     return [[(next ? 'Next: ' : 'Start: ') + champRace(next), () => champGo(next)]];
   }
@@ -33983,6 +34568,10 @@ void main(){ float r = length(vP), age = vQ.x;
         if (season) { renderSeason(add, season); return; }
         sect(many ? 'The CPUs · ' + Q.length : 'The CPU');
         add(row('You', P.watch ? 'Just watching, from CPU 1 to start with: every camera works on that one. The bumpers, paddles or E / Q switch to the others. Reset starts it again' : 'In the race, in your own car', seg([['race', 'Race them'], ['watch', 'Just watch']], P.watch ? 'watch' : 'race', (v) => { P.watch = v === 'watch'; if (P.watch && P.cpus.length < 2) P.cpus.push(another(P.cpus[0])); })));
+        if (P.watch && P.map !== 'uni' && !/drag/.test(P.map)) {
+          add(row('Auto-spectate', 'The camera picks who to watch by itself: whoever\'s fighting for a place, sliding, crashing or about to be knocked out. Switch cars yourself and it leaves that one on for a while', seg([[false, 'Off'], [true, 'On']], !!S.autoSpec, (v) => { S.autoSpec = v; SPOT.reset(); })));
+          if (S.autoSpec) add(row('Stay with each car', 'At least this long before it goes to another', slider(4, 30, 1, specLeast(), (v) => v + ' s', (v) => { S.specLeast = v; }, 10)));
+        }
         add(row(many ? 'Everyone\'s level' : 'Level', one ? CPU_TXT[Q[0].l] : 'A mix: set each one below, or pick a level for all of them', seg(many ? LV.concat([['mix', 'Mixed']]) : LV, one ? Q[0].l : 'mix', (v) => { P.cpus.forEach((e, k) => { e.l = v === 'mix' ? LV[LV.length - 1 - k % LV.length][0] : v; }); })));
         if (P.map !== 'uni' && !many) add(row('It drives', Q[0].c === 'same' ? 'Your car with your tune, so it comes down to the driving' : 'As it comes, on its own tyres', dice(pick(CARS, Q[0].c, (v) => setCar(P.cpus[0], v)))));
         if (P.map !== 'uni' && many) add(row('Everyone\'s car', 'Randomize gives each one a different car. Or set them below', dice(pick([['', Q.every((e) => e.c === Q[0].c) ? 'All the same' : 'A mix'], ...CARS], Q.every((e) => e.c === Q[0].c) ? Q[0].c : '', (v) => { if (v) P.cpus.forEach((e) => setCar(e, v)); }))));
@@ -33997,13 +34586,13 @@ void main(){ float r = length(vP), age = vQ.x;
             color(); const c = plannedCar(), b = el('<button class="btn small">Give it its own</button>'); b.addEventListener('click', () => { bare(e); e.c = c.id; if (c.opt) e.o = c.opt; renderMenu(); });
             put(row('The rest', P.watch && !k ? 'It\'s your own car: its color, tyres and tune are on the Car and Tune tabs' : 'It has your version, tyres and tune. Give it a car of its own, the same kind, to set it up by itself', b)); return;
           }
-          const b = any ? STOCK : cpuStock(e.c, V ? e.o || V[0][0] : ''), base = cpuTuneOf(b, { w: e.w, g: e.g }), now = Object.assign({}, base, cpuU(e.u, any) || {}), jet = !any && !!b.jet, ev = jet || (!any && !!b.electric), th = (x) => Math.round(x).toLocaleString();
+          const b = any ? STOCK : cpuStock(e.c, V ? verOf(e, e.c) : ''), base = cpuTuneOf(b, { w: e.w, g: e.g }), now = Object.assign({}, base, cpuU(e.u, any) || {}), jet = !any && !!b.jet, ev = jet || (!any && !!b.electric), th = (x) => Math.round(x).toLocaleString();
           const U = (q) => (v) => { const u = Object.assign({}, e.u); if (v === base[q]) delete u[q]; else u[q] = v; if (Object.keys(u).length) e.u = u; else delete e.u; renderPlayBar(); };
           const T = (q, t, d, lo, hi, st, f) => { if (!any || CPU_U[q].includes('rel')) put(row(t, d, slider(lo, hi, st, now[q], f, U(q), base[q]))); }, B = (q, t, d, off, on) => put(row(t, d, seg([[false, off], [true, on]], !!now[q], U(q))));
           const PG = ['Car', jet ? 'Jet' : ev ? 'Motor' : 'Engine', ...(jet ? [] : ['Drivetrain']), 'Handling', 'Just for fun'], at = PG.includes(CPU_PAGE) ? CPU_PAGE : ['Engine', 'Motor', 'Jet'].includes(CPU_PAGE) ? PG[1] : 'Car';
           const pages = seg(PG.map((x) => [x, x]), at, (v) => { CPU_PAGE = v; }); pages.classList.add('pages'); put(pages);
           if (at === 'Car') {
-            if (V) put(row('Version', (V.find((o) => o[0] === (e.o || V[0][0])) || [])[2] || '', pick(V.map((o) => [o[0], o[1]]), e.o || V[0][0], (v) => { const p = e.p; bare(e); e.p = p; e.o = v; })));
+            if (V) put(row('Version', (V.find((o) => o[0] === verOf(e, e.c)) || [])[2] || '', pick([['', 'By its level: ' + (V.find((o) => o[0] === cpuBest(e.c, e.l)) || [])[1]], ...V.map((o) => [o[0], o[1]])], e.o || '', (v) => { const p = e.p; bare(e); e.p = p; if (v) e.o = v; })));
             color();
             put(row('Tyres', '', pick(CPU_TYRES.filter((t) => tyreFits(t[0], e.c)), e.t || '', set('t'))));
             if (e.c === 'demon') put(row('Fuel', '', seg([['', 'E85: 1,025 hp'], ['e10', '91 octane: 900 hp']], e.f || '', set('f'))));
@@ -34106,6 +34695,8 @@ void main(){ float r = length(vP), age = vQ.x;
     const over = C.done.length >= C.races.length, w = C.who || {};
     add(el(`<div class="sect">${over ? 'How it ended' : 'The table'}</div>`));
     add(C.done.length ? el('<div class="season">' + champTable(60) + '</div>') : el('<div class="note">No races done yet.</div>'));
+    if (!over) { const b = el('<button class="btn small">Change it</button>'); b.addEventListener('click', () => { curTab = 'Car'; renderMenu(); });
+      add(row('Your car: ' + esc(plannedLabel()), C.watch ? 'Any car you like, race by race. You\'re watching: it\'s in the race if CPU 1 drives your car' : 'Any car you like, race by race. It gets the best tyres for each course', b)); }
     add(el('<div class="sect">The races</div>'));
     C.races.forEach((r, k) => { const d = C.done[k], laps = r.kind === 'elim' ? 'elimination' : r.laps + (r.laps > 1 ? ' laps' : ' lap'), won = d && (w[d[0]] || ['CPU'])[0];
       add(row((k + 1) + '. ' + CUP.COURSES[r.c][0], [laps, r.cfg ? r.cfg.len + ', ' + r.cfg.twist : ''].filter(Boolean).join(' · '), el(`<b>${d ? esc(won === 'You' ? 'You won' : won + ' won') : k === C.done.length ? 'Next' : ''}</b>`))); });
