@@ -274,6 +274,7 @@ Supports standard controllers (Xbox, PlayStation) and PC racing wheels (PXN, Log
 │   ├── sportbike.js        # Procedural superbike and drag bike
 │   ├── spotter.js          # Auto-spectate: how much is going on round each car, who to watch and for how long
 │   ├── director.js         # Auto-spectate's camera crew: which shot, where it stands, what's in the way
+│   ├── treelod.js          # Which trees are drawn in full: the few near ones not hidden behind others
 │   ├── bike.js             # Procedural touring bagger (batwing fairing, V-twin, bags, the front end turning about the raked steering head)
 │   ├── sandcrawler.js      # Procedural Sandcrawler (the rusting hull, its plates and details, four steering track units with running belts)
 │   ├── tank.js             # Procedural main battle tank (hull, skirts, road wheels, tracks that run with the physics, the turret that follows the camera, camouflage shader)
@@ -355,6 +356,7 @@ node test/offroad-course-test.js    # Offroad Racing: every terrain / length / c
 node test/sportbike-test.js         # The superbike and drag bike: runs, wheelies, braking, leaning, braking in a turn
 node test/director-test.js          # Its camera crew, filming real laps: in sight, in the picture, smooth, out of the trees
 node test/voices-test.js            # engines of a kind told apart: speed, exhaust, beat; none louder than it was; big ones slower
+node test/trees-test.js             # Which trees are drawn in full: near, in plain sight, no flickering
 node test/bike-cpu-test.js          # CPUs on motorcycles: laps of road courses, and they stay on the road
 node test/nobody-aboard-test.js     # Every figure in a vehicle's model is marked, so the game can leave it out
 node test/light-cars-test.js        # Karts, bikes and mowers: next to no sabotage, and out of the way of a heavy one's

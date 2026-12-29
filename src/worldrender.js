@@ -697,6 +697,18 @@ float lampLight(float lat, float al){
       g.deleteAttribute('uv');
       return g;
     }
+    // the same blob, simpler: the corners of the full one, where they are on it, without those in between - a quarter of the triangles
+    // and the same shape. (big: a little larger makes up for what's cut off between them)
+    function blobLow(r, cx, cy, cz, sy, amt, seed, big) {
+      const key = (p, i) => p.getX(i).toFixed(3) + ',' + p.getY(i).toFixed(3) + ',' + p.getZ(i).toFixed(3), a = new THREE.IcosahedronGeometry(r, 1), at = new Map(), ks = [];
+      for (let i = 0; i < a.attributes.position.count; i++) ks.push(key(a.attributes.position, i));
+      jitterGeo(a, amt, seed); ks.forEach((k, i) => at.set(k, i));
+      const g = new THREE.IcosahedronGeometry(r, 0), p = g.attributes.position, q = a.attributes.position, nrm = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) { const j = at.get(key(p, i)); if (j !== undefined) p.setXYZ(i, q.getX(j) * big, q.getY(j) * big, q.getZ(j) * big); }
+      g.scale(1, sy, 1); g.translate(cx, cy, cz);
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i) - cx, y = (p.getY(i) - cy) * 0.8, z = p.getZ(i) - cz, l = Math.hypot(x, y, z) || 1; nrm[i * 3] = x / l; nrm[i * 3 + 1] = y / l + 0.25; nrm[i * 3 + 2] = z / l; }
+      g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.deleteAttribute('uv'); return g;
+    }
     function merge(list) {
       const parts = list.map((g) => { let x = g.index ? g.toNonIndexed() : g; if (!x.attributes.normal) x.computeVertexNormals(); return x; });
       let n = 0; for (const g of parts) n += g.attributes.position.count;
@@ -713,26 +725,41 @@ float lampLight(float lat, float al){
         const j = i * 3, k = Math.round(p[j] * 5000) + ',' + Math.round(p[j + 1] * 5000) + ',' + Math.round(p[j + 2] * 5000) + ',' + Math.round(m[j] * 200) + ',' + Math.round(m[j + 1] * 200) + ',' + Math.round(m[j + 2] * 200);
         let v = map.get(k); if (v === undefined) { v = P.length / 3; map.set(k, v); P.push(p[j], p[j + 1], p[j + 2]); N.push(m[j], m[j + 1], m[j + 2]); } idx[i] = v;
       }
-      const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); out.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); out.setIndex(new THREE.BufferAttribute(idx, 1));
+      // (and the triangles with nothing to them, at the tip of every cone, left out)
+      const same = (a, b) => P[a * 3] === P[b * 3] && P[a * 3 + 1] === P[b * 3 + 1] && P[a * 3 + 2] === P[b * 3 + 2], I = [];
+      for (let i = 0; i < n; i += 3) if (!same(idx[i], idx[i + 1]) && !same(idx[i + 1], idx[i + 2]) && !same(idx[i], idx[i + 2])) I.push(idx[i], idx[i + 1], idx[i + 2]);
+      const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); out.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); out.setIndex(new THREE.BufferAttribute(new Uint16Array(I), 1));
       out.computeBoundingSphere(); return out;
     }
-    const cone = (r, h, y, seg, seed, hs) => { const g = new THREE.ConeGeometry(r, h, seg || 9, hs || 2); jitterGeo(g, r * 0.18, seed); g.translate(0, y, 0); return g; };
+    const cone = (r, h, y, seg, seed, hs, open) => { const g = new THREE.ConeGeometry(r, h, seg || 9, hs || 2, !!open); jitterGeo(g, r * 0.18, seed); g.translate(0, y, 0); return g; };
     const cyl = (r0, r1, h, seg) => { const g = new THREE.CylinderGeometry(r0, r1, h, seg || 6); g.translate(0, h / 2 - 0.3, 0); return g; };
+    // (a trunk: no lid and no bottom, one's up in the leaves and the other underground)
+    const bole = (r0, r1, h, seg) => { const g = new THREE.CylinderGeometry(r0, r1, h, seg, 1, true); g.translate(0, h / 2 - 0.3, 0); return g; };
+    const blobs = (big) => [
+      merge([blobLow(1.9, 0, 4.7, 0, 0.85, 0.5, 11, big), blobLow(1.5, 1.25, 4.1, 0.5, 0.8, 0.45, 12, big), blobLow(1.5, -1.1, 4.3, -0.6, 0.8, 0.45, 13, big), blobLow(1.3, 0.2, 5.6, -0.3, 0.8, 0.4, 14, big)]),
+      merge([blobLow(1.2, 0, 5.4, 0, 1.3, 0.35, 21, big), blobLow(0.9, 0.6, 4.6, 0.3, 1.2, 0.3, 22, big), blobLow(0.9, -0.5, 4.9, -0.4, 1.2, 0.3, 23, big)]),
+    ];
     const GEO = {
-      trunk: [cyl(0.12, 0.26, 3.2), cyl(0.18, 0.34, 3.6, 7), cyl(0.09, 0.15, 5.2)],
+      trunk: [bole(0.12, 0.26, 3.2, 6), bole(0.18, 0.34, 3.6, 7), bole(0.09, 0.15, 5.2, 6)],
+      trunkFar: [bole(0.12, 0.26, 3.2, 4), bole(0.18, 0.34, 3.6, 4), bole(0.09, 0.15, 5.2, 4)],
       leaves: [
         merge([cone(1.9, 3.4, 3.0, 9, 3), cone(1.55, 2.9, 4.5, 9, 5), cone(1.1, 2.4, 5.9, 8, 7), cone(0.62, 1.7, 7.1, 7, 9)]),
         merge([blob(1.9, 1, 0, 4.7, 0, 0.85, 0.5, 11), blob(1.5, 1, 1.25, 4.1, 0.5, 0.8, 0.45, 12), blob(1.5, 1, -1.1, 4.3, -0.6, 0.8, 0.45, 13), blob(1.3, 1, 0.2, 5.6, -0.3, 0.8, 0.4, 14)]),
         merge([blob(1.2, 1, 0, 5.4, 0, 1.3, 0.35, 21), blob(0.9, 1, 0.6, 4.6, 0.3, 1.2, 0.3, 22), blob(0.9, 1, -0.5, 4.9, -0.4, 1.2, 0.3, 23)]),
       ],
       bush: merge([blob(0.9, 1, 0, 0.45, 0, 0.75, 0.35, 31), blob(0.7, 1, 0.55, 0.35, 0.2, 0.7, 0.3, 32)]),
-      // (the same trees from a couple of hundred metres off: a quarter of the triangles, the same outline to within a pixel or two)
+      // the same trees drawn simply: all but the few nearest you (treelod.js)
+      leavesLow: [merge([cone(1.9, 3.4, 3.0, 7, 3, 1), cone(1.55, 2.9, 4.5, 7, 5, 1), cone(1.1, 2.4, 5.9, 6, 7, 1), cone(0.62, 1.7, 7.1, 5, 9, 1)]), ...blobs(1.07)],
+      // from a couple of hundred metres off, a few dozen pixels tall
       leavesFar: [
-        merge([cone(1.9, 3.4, 3.0, 6, 3, 1), cone(1.55, 2.9, 4.5, 6, 5, 1), cone(1.1, 2.4, 5.9, 5, 7, 1), cone(0.62, 1.7, 7.1, 5, 9, 1)]),
-        merge([blob(2.0, 0, 0, 4.7, 0, 0.85, 0.3, 11), blob(1.6, 0, 1.25, 4.1, 0.5, 0.8, 0.3, 12), blob(1.6, 0, -1.1, 4.3, -0.6, 0.8, 0.3, 13), blob(1.38, 0, 0.2, 5.6, -0.3, 0.8, 0.25, 14)]),
-        merge([blob(1.27, 0, 0, 5.4, 0, 1.3, 0.2, 21), blob(0.96, 0, 0.6, 4.6, 0.3, 1.2, 0.2, 22), blob(0.96, 0, -0.5, 4.9, -0.4, 1.2, 0.2, 23)]),
+        merge([cone(1.95, 3.6, 3.1, 5, 3, 1, 1), cone(1.5, 3.1, 4.9, 5, 5, 1, 1), cone(0.95, 2.6, 6.65, 5, 7, 1, 1)]),
+        merge([blob(2.35, 0, 0.05, 4.35, 0, 0.72, 0.4, 11), blob(1.65, 0, 0.1, 5.5, -0.2, 0.8, 0.3, 14)]),
+        merge([blob(1.3, 0, 0, 5.4, 0, 1.3, 0.2, 21), blob(1.2, 0, 0.05, 4.7, -0.05, 1.1, 0.2, 22)]),
       ],
-      bushFar: merge([blob(0.96, 0, 0, 0.45, 0, 0.75, 0.2, 31), blob(0.75, 0, 0.55, 0.35, 0.2, 0.7, 0.2, 32)]),
+      // what throws their shadows: a shade smaller than the tree, full or simple, so it's never in the way of its own light
+      leavesCast: [merge([cone(1.75, 3.3, 3.0, 7, 3, 1), cone(1.42, 2.8, 4.5, 7, 5, 1), cone(1.0, 2.3, 5.9, 6, 7, 1), cone(0.56, 1.6, 7.1, 5, 9, 1)]), ...blobs(0.97)],
+      bushFar: merge([blobLow(0.9, 0, 0.45, 0, 0.75, 0.35, 31, 1.07), blobLow(0.7, 0.55, 0.35, 0.2, 0.7, 0.3, 32, 1.07)]),
+      rockFar: (() => { const g = new THREE.IcosahedronGeometry(1.03, 0); jitterGeo(g, 0.4, 41); g.scale(1.2, 0.75, 1); g.translate(0, 0.2, 0); g.computeVertexNormals(); return g; })(),
       // (a saguaro: the column, a domed top; its two arms out and up)
       cactusBody: merge([cyl(0.24, 0.27, 4.6, 10), (() => { const g = new THREE.SphereGeometry(0.24, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2); g.translate(0, 4.3, 0); return g; })()]),
       cactusArms: merge([(() => { const g = new THREE.CylinderGeometry(0.15, 0.15, 0.55, 8); g.rotateZ(Math.PI / 2); g.translate(0.4, 1.9, 0); return g; })(),
@@ -1032,11 +1059,46 @@ float lampLight(float lat, float al){
         if (!e || e[0].instanceMatrix.count < n) {
           if (!n) return;
           if (e) for (const m of e) { group.remove(m); m.dispose(); }
-          e = cast.list[k] = [[GEO.trunk[k], MAT.trunk[k]], [GEO.leaves[k], MAT.leaves[k]]].map(([geo, mat]) => { const m = new THREE.InstancedMesh(geo, mat, Math.ceil(n * 1.5) + 32); m.setColorAt(0, _c.setRGB(1, 1, 1)); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.onBeforeRender = hide; m.onAfterRender = show; group.add(m); return m; });
+          e = cast.list[k] = [[GEO.trunk[k], MAT.trunk[k]], [GEO.leavesCast[k] || GEO.leaves[k], MAT.leaves[k]]].map(([geo, mat]) => { const m = new THREE.InstancedMesh(geo, mat, Math.ceil(n * 1.5) + 32); m.setColorAt(0, _c.setRGB(1, 1, 1)); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.onBeforeRender = hide; m.onAfterRender = show; group.add(m); return m; });
         }
         for (let i = 0; i < n; i++) { placeTree(a, i * 6, _m4, _c, 0, 0); e[0].setMatrixAt(i, _m4); e[1].setMatrixAt(i, _m4); }
         for (const m of e) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
       });
+    }
+    // The few trees and bushes drawn in full: near, and not hidden behind others. Each is one mesh of its kind for the lot, wherever they
+    // stand; on its own block of land the simple one's folded away to nothing meanwhile. Picked again every few metres
+    const FULL = 55, MOST = 220, full = { x: 1e9, y: 0, z: 0, zm: 1, ver: -1, n: 0, meshes: [] }, _none = new Array(16).fill(0);
+    const SIZE = [[2.0, 8], [2.6, 6.6], [1.4, 7], null, [1.2, 1.2]], BUSH = 4;            // (how wide and tall each kind is, at size 1)
+    for (const k of [0, 1, 2, BUSH]) {
+      const m = full.meshes[k] = new THREE.InstancedMesh(k === BUSH ? GEO.bush : GEO.leaves[k], k === BUSH ? MAT.bush : MAT.leaves[k], MOST);
+      m.setColorAt(0, _c.setRGB(1, 1, 1)); m.count = 0; m.visible = false; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; group.add(m);
+    }
+    // (im: a block's simple ones, a: where they are)
+    function ownTrees(im, k, a, x0, z0) {
+      const L = { im, k, x0, z0, was: im.instanceMatrix.array.slice(), of: [] }, [r, h] = SIZE[k];
+      for (let i = 0; i < a.length; i += 6) L.of.push({ L, i: i / 6, x: a[i], y: a[i + 1], z: a[i + 2], r: r * a[i + 3], h: h * a[i + 3], k: k === BUSH ? 0.6 : 1, fine: false });
+      return L;
+    }
+    function fullTrees(camera) {
+      const e = camera.position, zm = camera.fov ? root.HCTreeLod.zoom(camera.fov) : 1;
+      if (full.ver === propVer && Math.abs(zm / full.zm - 1) < 0.06 && (e.x - full.x) ** 2 + (e.y - full.y) ** 2 + (e.z - full.z) ** 2 < 12) return;
+      full.x = e.x; full.y = e.y; full.z = e.z; full.zm = zm; full.ver = propVer;
+      const R = FULL * zm, all = []; camX = e.x; camZ = e.z;
+      for (const ch of chunks.values()) if (ch.props && (ch.full || chunkDist(ch.cx, ch.cz) < R * 1.12)) for (const L of ch.props.userData.own) for (const t of L.of) all.push(t);
+      const now = new Set(root.HCTreeLod.pick(all, e, R, MOST)); let diff = now.size !== full.n; full.n = now.size;
+      for (const ch of chunks.values()) ch.full = false;
+      for (const t of all) {
+        const on = now.has(t); if (on) t.L.full = true; if (on === t.fine) continue; t.fine = on; diff = true;
+        const A = t.L.im.instanceMatrix, o = t.i * 16; if (on) A.array.set(_none, o); else A.array.set(t.L.was.subarray(o, o + 16), o); A.needsUpdate = true;
+      }
+      for (const ch of chunks.values()) if (ch.props) for (const L of ch.props.userData.own) { if (L.full) ch.full = true; L.full = false; }
+      if (!diff) return;
+      for (const m of full.meshes) if (m) m.count = 0;
+      for (const t of now) {
+        const m = full.meshes[t.L.k], n = m.count++, o = n * 16, c = t.L.im.instanceColor.array; m.instanceMatrix.array.set(t.L.was.subarray(t.i * 16, t.i * 16 + 16), o); m.instanceMatrix.array[o + 12] += t.L.x0; m.instanceMatrix.array[o + 14] += t.L.z0;
+        for (let j = 0; j < 3; j++) m.instanceColor.array[n * 3 + j] = c[t.i * 3 + j];
+      }
+      for (const m of full.meshes) if (m) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
     }
     // one of everything the land may bring along later, for the warm-up: its shaders are ready before it's first seen
     function samples() {
@@ -1052,7 +1114,7 @@ float lampLight(float lat, float al){
       yield;
       const x0 = cx * CH, z0 = cz * CH;
       const g = new THREE.Group(); g.position.set(x0, 0, z0);
-      const td = q.treeDensity, trees = [], lods = []; g.userData.trees = trees; g.userData.lods = lods;
+      const td = q.treeDensity, trees = [], lods = [], own = []; g.userData.trees = trees; g.userData.lods = lods; g.userData.own = own;
       for (let kind = 0; kind < GEO.trunk.length; kind++) {
         const sel = [];
         for (let i = 0; i < cp.trees.length; i += 6) {
@@ -1063,8 +1125,8 @@ float lampLight(float lat, float al){
         // (their shadows are the casters', below: only the ones that can reach the shadow map)
         trees.push(sel);
         const place = placeTree;
-        const t = instanced(GEO.trunk[kind], MAT.trunk[kind], sel, 6, x0, z0, place); if (t) { t.castShadow = false; g.add(t); }
-        const l = instanced(GEO.leaves[kind], MAT.leaves[kind], sel, 6, x0, z0, place); if (l) { l.castShadow = false; g.add(l); if (GEO.leavesFar[kind]) lods.push([l, GEO.leaves[kind], GEO.leavesFar[kind]]); }
+        const t = instanced(GEO.trunk[kind], MAT.trunk[kind], sel, 6, x0, z0, place); if (t) { t.castShadow = false; g.add(t); if (GEO.trunkFar[kind]) lods.push([t, GEO.trunk[kind], GEO.trunkFar[kind]]); }
+        const l = instanced(GEO.leavesLow[kind] || GEO.leaves[kind], MAT.leaves[kind], sel, 6, x0, z0, place); if (l) { l.castShadow = false; g.add(l); if (GEO.leavesFar[kind]) { lods.push([l, GEO.leavesLow[kind], GEO.leavesFar[kind]]); own.push(ownTrees(l, kind, sel, x0, z0)); } }
         yield;
       }
       const placeSimple = (a, o, m, c) => {
@@ -1072,8 +1134,8 @@ float lampLight(float lat, float al){
         m.compose(_v.set(a[o] - x0, a[o + 1] - 0.15 * s, a[o + 2] - z0), _q, _s.set(s, s, s));
         const v = 0.8 + 0.4 * ((a[o + 4] * 5.1) % 1); c.setRGB(v, v, v);
       };
-      const bu = instanced(GEO.bush, MAT.bush, cp.bushes, 6, x0, z0, placeSimple); if (bu) { bu.castShadow = false; g.add(bu); lods.push([bu, GEO.bush, GEO.bushFar]); }
-      const ro = instanced(GEO.rock, MAT.rock, cp.rocks, 6, x0, z0, placeSimple); if (ro) g.add(ro);
+      const bu = instanced(GEO.bushFar, MAT.bush, cp.bushes, 6, x0, z0, placeSimple); if (bu) { bu.castShadow = false; g.add(bu); own.push(ownTrees(bu, BUSH, cp.bushes, x0, z0)); }
+      const ro = instanced(GEO.rock, MAT.rock, cp.rocks, 6, x0, z0, placeSimple); if (ro) { g.add(ro); lods.push([ro, GEO.rock, GEO.rockFar]); }
       for (const b of cp.buildings) g.add(buildBuilding(b, x0, z0));
       yield;
       if (cp.poles.length) {
@@ -1263,7 +1325,7 @@ float lampLight(float lat, float al){
         } else if (!wantProps && d > q.propDist + 120 && ch.props) {
           group.remove(ch.props); disposeGroup(ch.props); ch.props = null; propVer++;
         }
-        if (ch.props && ch.props.userData.lods) { const far = d > (ch.far ? 115 : 130); if (far !== ch.far) { ch.far = far; for (const [m, a, b] of ch.props.userData.lods) m.geometry = far ? b : a; } }
+        if (ch.props && ch.props.userData.lods) { const far = d > (ch.far ? 140 : 155) * full.zm; if (far !== ch.far) { ch.far = far; for (const [m, a, b] of ch.props.userData.lods) m.geometry = far ? b : a; } }
       }
       for (const [key, ch] of chunks) {
         if (!want.has(key)) {
@@ -1517,7 +1579,7 @@ void main(){
       _tv.x = Math.round(_tv.x / texel) * texel; _tv.z = Math.round(_tv.z / texel) * texel;
       sun.target.position.copy(_tv);
       sun.position.copy(_tv).addScaledVector(sunDir, 200);
-      casters(_tv);
+      casters(_tv); fullTrees(camera);
     }
     function setQuality(o) {
       Object.assign(q, o);
@@ -1975,7 +2037,7 @@ void main(){
       };
     }
 
-    return { group, terrainMat, samples, update, drag, arena, processJobs, pending, readyAround, frame, setTime, setQuality, rebuildAll, sunDir, sun, hemi, sky, water, get preset() { return preset; }, chunks, uniGate, stakes };
+    return { group, terrainMat, samples, update, drag, arena, processJobs, pending, readyAround, frame, setTime, setQuality, rebuildAll, sunDir, sun, hemi, sky, water, get preset() { return preset; }, chunks, full, uniGate, stakes };
   }
 
   root.HCWorldRender = { create };
