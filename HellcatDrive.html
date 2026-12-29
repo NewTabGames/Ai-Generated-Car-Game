@@ -7824,7 +7824,8 @@
 /* Draw call batching for the other cars (players online and the computer's). A car model is some 200 little meshes, each
    its own draw call; with a field of them that's what the frame goes on. Here the ones that never move by themselves are
    merged, one mesh per material, on the body and on each wheel. What moves, lights up or gets shown and hidden is found by
-   trying it (exercise: a list of things to do to the model) and left as it is, and so is glass. The parts merged stay where
+   trying it (exercise: a list of things to do to the model) and left as it is, and so is glass - but parts that move as one (all
+   there is on a motorcycle's fork, on a swingarm) are merged with each other, on whatever it is that moves. The parts merged stay where
    they are, on a layer nothing draws, so the model's own code goes on working. */
 (function () {
   'use strict';
@@ -7933,9 +7934,20 @@
     const all = []; root.traverse((o) => { if (plain(o)) { const a = anchorOf(o); if (a) all.push({ o, a }); } });
     const shown = (o) => { for (let p = o; p && p !== root; p = p.parent) if (!p.visible) return false; return true; };
     const look = () => { root.updateMatrixWorld(true); const inv = new Map(); for (const a of anchors) inv.set(a, new M4().copy(a.matrixWorld).invert()); return all.map((e) => ({ m: new M4().multiplyMatrices(inv.get(e.a), e.o.matrixWorld), v: shown(e.o), mat: e.o.material })); };
-    const base = look(), moves = new Set();
-    const differ = (now) => now.forEach((n, i) => { const b = base[i]; if (n.v !== b.v || n.mat !== b.mat || n.m.elements.some((x, k) => Math.abs(x - b.m.elements[k]) > 1e-3)) moves.add(i); });
+    const base = look(), moves = new Set(), swaps = new Set();
+    // (and every group on the way down to a part: where it sits on the one it's in, and whether that ever changes)
+    const links = new Map(); for (const { o, a } of all) for (let p = o; p !== a; p = p.parent) if (!links.has(p)) links.set(p, { m: p.matrix.clone(), v: p.visible, moves: false, hides: !p.visible });
+    const differ = (now) => {
+      now.forEach((n, i) => { const b = base[i]; if (n.mat !== b.mat) swaps.add(i); if (n.v !== b.v || n.mat !== b.mat || n.m.elements.some((x, k) => Math.abs(x - b.m.elements[k]) > 1e-3)) moves.add(i); });
+      for (const [p, l] of links) { if (p.visible !== l.v) l.hides = true; if (!l.moves && p.matrix.elements.some((x, k) => Math.abs(x - l.m.elements[k]) > 1e-3)) l.moves = true; }
+    };
     for (const f of exercise || []) { try { f(); } catch (e) { continue; } differ(look()); }
+    // one that moves, but only because something it's fixed to does: fixed to that, then
+    const rides = new Set();
+    for (const i of moves) {
+      if (swaps.has(i)) continue; const e = all[i], m = new M4(); let p = e.o; while (p !== e.a && !links.get(p).moves && !links.get(p).hides) { m.premultiply(links.get(p).m); p = p.parent; }
+      if (p === e.o || p === e.a || !links.get(p).moves) continue; e.a = p; base[i].m = m; base[i].v = true; rides.add(p); moves.delete(i);
+    }
     // ---- grouped by where they're fixed, what they're made of and what their geometry has
     const sets = new Map(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
     all.forEach((e, i) => {
@@ -7944,7 +7956,7 @@
       if (!g.boundingSphere) g.computeBoundingSphere();
       (sets.get(key) || sets.set(key, []).get(key)).push({ o: e.o, a: e.a, m: base[i].m, r: g.boundingSphere.radius * base[i].m.getMaxScaleOnAxis() });
     });
-    const out = { meshes: [], hid: [], moves: moves.size, shade: [] }, casts = new Map(), fixed = [];
+    const out = { meshes: [], hid: [], moves: moves.size, rides: rides.size, shade: [] }, casts = new Map(), fixed = [];
     // (the plain ones, for a little way off: by where they're fixed. In place of the merged ones below and of the odd ones out)
     const lite = new Map(), odd = []; out.lite = []; out.near = [];
     for (const S of sets.values()) {
@@ -7975,7 +7987,7 @@
       }
       for (const k of names) geo.setAttribute(k, new THREE.BufferAttribute(arr[k], G0.attributes[k].itemSize));
       geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geo, S[0].o.material); mesh.castShadow = S[0].o.castShadow; mesh.receiveShadow = S[0].o.receiveShadow; mesh.matrixAutoUpdate = false; mesh.userData.batch = { far, all: ni, cast: mesh.castShadow, near: !!S.lite };
+      const mesh = new THREE.Mesh(geo, S[0].o.material); mesh.castShadow = S[0].o.castShadow; mesh.receiveShadow = S[0].o.receiveShadow; mesh.matrixAutoUpdate = false; mesh.userData.batch = { far, all: ni, cast: mesh.castShadow, near: !!S.lite, rides: rides.has(S[0].a) };
       S[0].a.add(mesh); out.meshes.push(mesh);
       const mt = mesh.material; if (shadeable(mt)) { const k = S[0].a.uuid + sideOf(mt) + mesh.castShadow; (casts.get(k) || casts.set(k, { a: S[0].a, side: sideOf(mt), cast: mesh.castShadow, L: [] }).get(k)).L.push(mesh); }
       for (const e of S) { e.o.layers.set(OFF); e.o.matrixWorldAutoUpdate = false; out.hid.push(e.o); fixed.push({ o: e.o, a: e.a, m: e.m, mat: e.o.material }); }
@@ -7984,7 +7996,7 @@
     out.odd = []; for (const e of odd) { const o = e.o, C = casts.get(e.a.uuid + sideOf(o.material) + o.castShadow); if (C) { (C.odd = C.odd || []).push(e); out.odd.push({ o, c: o.castShadow }); } }
     for (const { a, side, cast, L, odd: O } of casts.values()) {
       for (const m of L) { m.castShadow = false; m.userData.batch.cast = false; m.userData.shaded = true; }
-      const mesh = shadeMesh(THREE, L.map((m) => ({ g: m.geometry })).concat((O || []).map((e) => ({ g: e.o.geometry, m: e.m }))), side, cast); a.add(mesh); out.shade.push(mesh);
+      const mesh = shadeMesh(THREE, L.map((m) => ({ g: m.geometry })).concat((O || []).map((e) => ({ g: e.o.geometry, m: e.m }))), side, cast); mesh.userData.batch.rides = rides.has(a); a.add(mesh); out.shade.push(mesh);
     }
     for (const e of out.odd) { e.o.castShadow = false; e.o.userData.shaded = true; }
     // the rest of it, for a car a long way off: the small bits left over
@@ -7999,9 +8011,9 @@
     // 0: all of it; 1: the plain parts in one, the bits that move throw no shadow; 2: no shadow at all; 3: none of the small parts either
     out.detail = (n) => {
       if (n === out.level) return; out.level = n;
-      for (const m of out.meshes) { const u = m.userData.batch; m.castShadow = u.cast && n < 2; m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); m.visible = !(n && u.near) && (n < 3 || u.far > 0); }
+      for (const m of out.meshes) { const u = m.userData.batch; m.castShadow = u.cast && n < (u.rides ? 1 : 2); m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); m.visible = !(n && u.near) && (n < 3 || u.far > 0); }
       for (const m of out.lite) { const u = m.userData.batch; m.visible = n > 0 && (n < 3 || u.far > 0); m.geometry.setDrawRange(0, n > 2 ? u.far : Infinity); }
-      for (const m of out.shade) m.castShadow = n < 2 && m.userData.batch.cast;
+      for (const m of out.shade) m.castShadow = n < (m.userData.batch.rides ? 1 : 2) && m.userData.batch.cast;
       for (const e of out.loose) { if (!oddOnes.has(e.o)) { e.o.castShadow = e.c && !n && e.r > 0.14; e.o.userData.shaded = n > 0 && e.r < 0.3; } e.o.layers.set((n > 2 && e.r < 0.16) || (n && nearOnes.has(e.o)) ? OFF : 0); }
     };
     // its parts by themselves again for a while, or merged again (your own car: from the driver's seat, in the menu). true: changed
@@ -8016,7 +8028,7 @@
     out.check = (n) => {
       for (n = Math.min(n, fixed.length); n > 0 && using; n--) {
         const e = fixed[at = (at + 1) % fixed.length], o = e.o; o.updateMatrix(); c4.copy(o.matrix); let see = o.visible, p = o.parent;
-        for (; p && p !== e.a; p = p.parent) { c4.premultiply(p.matrix); see = see && p.visible; } for (; p && p !== root; p = p.parent) see = see && p.visible;
+        for (; p && p !== e.a; p = p.parent) { c4.premultiply(p.matrix); see = see && p.visible; } if (!rides.has(e.a)) for (; p && p !== root; p = p.parent) see = see && p.visible;
         if (!p || !see || o.material !== e.mat || c4.elements.some((x, i) => Math.abs(x - e.m.elements[i]) > 2e-3)) return o;
       }
       return null;
@@ -33626,9 +33638,9 @@ void main(){ float r = length(vP), age = vQ.x;
   // ...and films it (director.js): a camera crew of its own in place of the chase cameras, unless you've gone back to those with C, or taken
   // hold of the camera yourself - then it's yours till you've left it alone for a while
   const cineOn = () => !!S.autoSpec && !!CPU.auto && !!CPU.auto.d && COURSE && CPU.built && !cam.plain && cam.mode !== 2 && !G.lookBack && !(cam.mine > 0);
-  const _cC = [], _cB = [], _cp = {}, cineCars = new Map();
+  const _cC = [], _cB = [], _cp = {}, cineMe = {};
   function cineCar(R) {
-    const v = R ? R.v : veh, s = v.spec; let q = cineCars.get(R); if (!q) cineCars.set(R, (q = {}));
+    const v = R ? R.v : veh, s = v.spec; const q = R ? R.cine || (R.cine = {}) : cineMe;          // (kept on the car itself, so it goes when the car does)
     const a = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), b = 2 * (v.qx * v.qz - v.qy * v.qw), up = 1 - 2 * (v.qx * v.qx + v.qz * v.qz), fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), fl = Math.hypot(fx, fz) || 1, d = R ? R.d : CPU.auto.d;
     q.id = R ? R.num : -1; q.x = v.px; q.y = v.py; q.z = v.pz; q.vx = v.vx; q.vy = v.vy; q.vz = v.vz; q.fx = fx / fl; q.fz = fz / fl; q.len = s.bodyRear - s.bodyFront || 4.8; q.high = s.bodyTop - s.bodyBottom || 1.2; q.mid = (s.bodyTop + s.bodyBottom) / 2 || 0;
     q.slip = Math.hypot(v.vx, v.vz) > 5 ? Math.abs(Math.atan2(v.vx * a + v.vz * b, Math.abs(v.forwardSpeed))) * 57.3 : 0; q.air = v.wheels.every((w) => !w.contact); q.tip = up < (s.bike ? 0.35 : 0.7); q.s = d && d.me ? d.me.s : undefined; return q;

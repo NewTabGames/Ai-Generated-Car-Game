@@ -288,7 +288,7 @@ Supports standard controllers (Xbox, PlayStation) and PC racing wheels (PXN, Log
 │   ├── game.js             # Core game loop, scene management, cameras, and menus
 │   ├── hud.js              # Gauges, tachometer, minimap, and telemetry HUD
 │   ├── input.js            # Keyboard, gamepad, and steering wheel input handling
-│   ├── batch.js            # Merges the cars' fixed parts into far fewer draw calls: the others', and yours from outside
+│   ├── batch.js            # Merges the cars' fixed parts into far fewer draw calls: the others', and yours from outside. What moves as one (a fork, a swingarm) is merged on whatever moves it
 │   ├── cpu.js              # The CPU drivers: racing line, driving, mistakes, the drag strip
 │   ├── cup.js              # Championship and elimination: the season's courses, points, who's out and when
 │   ├── logger.js           # The game log (F8): errors, stutters and what caused them, frame rate

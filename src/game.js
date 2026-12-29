@@ -3156,9 +3156,9 @@
   // ...and films it (director.js): a camera crew of its own in place of the chase cameras, unless you've gone back to those with C, or taken
   // hold of the camera yourself - then it's yours till you've left it alone for a while
   const cineOn = () => !!S.autoSpec && !!CPU.auto && !!CPU.auto.d && COURSE && CPU.built && !cam.plain && cam.mode !== 2 && !G.lookBack && !(cam.mine > 0);
-  const _cC = [], _cB = [], _cp = {}, cineCars = new Map();
+  const _cC = [], _cB = [], _cp = {}, cineMe = {};
   function cineCar(R) {
-    const v = R ? R.v : veh, s = v.spec; let q = cineCars.get(R); if (!q) cineCars.set(R, (q = {}));
+    const v = R ? R.v : veh, s = v.spec; const q = R ? R.cine || (R.cine = {}) : cineMe;          // (kept on the car itself, so it goes when the car does)
     const a = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), b = 2 * (v.qx * v.qz - v.qy * v.qw), up = 1 - 2 * (v.qx * v.qx + v.qz * v.qz), fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), fl = Math.hypot(fx, fz) || 1, d = R ? R.d : CPU.auto.d;
     q.id = R ? R.num : -1; q.x = v.px; q.y = v.py; q.z = v.pz; q.vx = v.vx; q.vy = v.vy; q.vz = v.vz; q.fx = fx / fl; q.fz = fz / fl; q.len = s.bodyRear - s.bodyFront || 4.8; q.high = s.bodyTop - s.bodyBottom || 1.2; q.mid = (s.bodyTop + s.bodyBottom) / 2 || 0;
     q.slip = Math.hypot(v.vx, v.vz) > 5 ? Math.abs(Math.atan2(v.vx * a + v.vz * b, Math.abs(v.forwardSpeed))) * 57.3 : 0; q.air = v.wheels.every((w) => !w.contact); q.tip = up < (s.bike ? 0.35 : 0.7); q.s = d && d.me ? d.me.s : undefined; return q;
