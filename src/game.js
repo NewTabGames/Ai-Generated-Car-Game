@@ -25,7 +25,7 @@
     viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, dirt: true, motionBlur: true, rays: 'medium', resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
     map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, autoSpec: false, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
-  const BIKES = ['bike', 'superbike', 'dragbike'];
+  const BIKES = ['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike'];
   let S;
   try { S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('hc_settings')) || {}); } catch (e) { S = Object.assign({}, DEFAULTS); }
   if (!S.rsCrab) { if (S.rsMode === 'auto') S.rsMode = 'crab'; S.rsCrab = true; }       // (the monster trucks start in crab now: once, for those still on the old default)
@@ -287,6 +287,34 @@
         pro: { hint: 'Pro Street drag bike: shift up (E) for DRIVE - ~700 hp on two wheels. Warm the slick (hold B), hold SPACE, floor it, let go. Then hold on.',
           info: 'A Pro Street bike: 40 psi through a 1,640 cc four, ~700 hp and 350 lb-ft · a drag slick on a 1.83 m wheelbase, no wheelie bars, wheelie control · ~318 kg with the rider · ¼ mile ~7.1 s @ 221 mph on a prepped strip',
           trans: '6-speed · air shifter', tyres: 'Drag slick rear', snd: { nEng: 1, cyl: 4, fmul: 1.25, deep: 0.25, loud: 1, open: 1, whK: 0.45, whPure: 1, whine: 1.2, rpmRef: 11000, race: 1, rough: 0.2, surge: 1, turbo: 1, tsz: 1.1 } },
+      } },
+    nitrobike: { btn: 'NITRO V-TWIN', sub: 'A V-twin drag bike with everything showing · 2.2 m between the wheels, a fat slick, wheelie bars, a parachute pack · 310 hp on gas, 1,000 on nitro', paint: 'Pitch Black', tc: 1, map: 'drag', cam: [1.1, 0.95],
+      hint: 'Nitro V-Twin: shift up (E) for DRIVE - a 160 ci V-twin, 310 hp, three gears. Warm the slick (hold B), then hold SPACE, floor it, let go: it goes off down the strip sitting on its wheelie bars, the front wheel in the air. Don\'t ask much of it in a corner. ¼ mile in ~8.6 s.',
+      info: 'A V-twin drag bike: a 160 ci (2,622 cc) pushrod twin on petrol, ~310 hp and 285 lb-ft, out in the open under two arching frame rails · 3-speed, air-shifted · 2.2 m wheelbase, an 11 in slick, wheelie bars · ~400 kg · 0-60 ~1.8 s, ¼ mile ~8.6 s @ 166 mph',
+      trans: '3-speed · air shifter', tyres: 'Drag slick rear',
+      snd: { nEng: 1, cyl: 2, vt: 45, fmul: 1.12, deep: 0.45, loud: 1, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 6500, race: 0.95, rough: 0.6 },
+      optKey: 'nbVer', optLabel: 'Version', options: [
+        ['gas', 'Gas', '160 ci V-twin on petrol · ~310 hp · 3-speed · slick and wheelie bars · ¼ mile ~8.6 s @ 166 mph'],
+        ['nitro', 'Nitro', 'Blown, on nitromethane · ~1,000 hp · 2-speed, a slipping clutch · ¼ mile ~6.6 s @ 235 mph'],
+      ],
+      eng: {
+        nitro: { hint: 'Nitro V-Twin: shift up (E) for DRIVE - ~1,000 hp from two cylinders. Warm the slick (hold B), hold SPACE, floor it, let go, and hold it straight. 235 mph at the end of the strip: brake in good time.',
+          info: 'The V-twin supercharged and on nitromethane: ~1,000 hp, 850 lb-ft · a 2-speed behind a slipping clutch · an 11 in nitro slick, wheelie bars · ~440 kg · ¼ mile ~6.6 s @ 235 mph',
+          trans: '2-speed · slipper clutch', tyres: 'Nitro slick rear', snd: { nEng: 1, cyl: 2, vt: 45, fmul: 0.98, deep: 0.6, loud: 1.2, open: 1, whK: 0.3, whPure: 0.4, whine: 0.5, rpmRef: 6500, race: 1, rough: 0.8 } },
+      } },
+    fatbike: { btn: 'FAT-TIRE CRUISER', sub: 'A long, low muscle cruiser in black · a 360 mm back tyre and a fat front, in the softest rubber there is · crazy grip · 165 hp V-twin, or 320 with a turbo', paint: 'Pitch Black', tc: 1, cam: [0.95, 1.05],
+      hint: 'Fat-Tire Cruiser: shift up (E) for DRIVE - a 1,500 cc V-twin, 165 hp, on a 360 mm back tyre. It holds on like nothing else: turn in, keep turning in, get on the gas early. ~155 mph.',
+      info: 'A muscle cruiser: a liquid-cooled 1,500 cc 60-degree V-twin, 165 hp at 8,250 and 118 lb-ft · 6-speed, belt drive · 150 mm front and 360 mm rear soft-compound tyres, close to 2 g in a corner · twin shocks, drag bars, a short tail · 1.7 m wheelbase, ~385 kg · 0-60 ~2.7 s, ~155 mph',
+      trans: '6-speed · belt drive', tyres: 'Fat soft-compound tyres',
+      snd: { nEng: 1, cyl: 2, vt: 60, fmul: 1.5, deep: 0.3, loud: 0.75, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 8700, race: 0.65, rough: 0.35 },
+      optKey: 'fbVer', optLabel: 'Version', options: [
+        ['stock', 'V-twin', '1,500 cc V-twin · 165 hp · crazy grip · 0-60 ~2.7 s · ~155 mph'],
+        ['turbo', 'Turbo', 'The same with a turbo on 14 psi · ~320 hp · crazy grip · ~190 mph'],
+      ],
+      eng: {
+        turbo: { hint: 'Turbo Fat-Tire Cruiser: shift up (E) for DRIVE - 320 hp, and tyres that can take it. ~190 mph.',
+          info: 'The muscle cruiser with a turbo in front of its engine on 14 psi: ~320 hp, 232 lb-ft · the same 150 and 360 mm soft-compound tyres, close to 2 g in a corner · ~398 kg · ~190 mph',
+          trans: '6-speed · belt drive', tyres: 'Fat soft-compound tyres', snd: { nEng: 1, cyl: 2, vt: 60, fmul: 1.4, deep: 0.35, loud: 0.8, open: 1, whK: 0.45, whPure: 1, whine: 0.8, rpmRef: 8700, race: 0.75, rough: 0.35, surge: 1, turbo: 1, tsz: 0.9 } },
       } },
     bike: { btn: 'TOURING BAGGER', sub: 'A Street Glide-type touring bike · 117 ci V-twin · batwing fairing, hard bags · leans into the turns · stock, a 190 hp race bagger and a 400 hp turbo drag bagger', paint: 'Smoke Show', tc: 1, cam: [0.95, 1.25],
       hint: 'Touring Bagger: shift up (E) for DRIVE - a 117 ci V-twin, 105 hp and 130 lb-ft through a 6-speed (it shifts for you, or E / Q). You ride it like a bike: steer and it leans into the turn, and a foot goes down when you stop. Lean it too far and the floorboards scrape. ~125 mph.',
@@ -793,6 +821,7 @@
     if (id === 'atv') return ATVM.build(THREE, Object.assign(o, { engine: def.engine || 'sport', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'unicycle') return UNIM.build(THREE, Object.assign(o, { engine: def.engine || 'pedal', wheelRadiusF: s.wheelRadiusF || s.wheelRadius }));
     if (id === 'superbike' || id === 'dragbike') return window.HCSportBike.build(THREE, Object.assign(o, { car: id, engine: def.engine || 'street', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
+    if (id === 'nitrobike' || id === 'fatbike') return window.HCTwinBike.build(THREE, Object.assign(o, { car: id, engine: def.engine, wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'bike') return BIKEM.build(THREE, Object.assign(o, { engine: def.engine || 'stock', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     return id === 'puller' ? PULL.build(THREE, Object.assign(o, { engine: def.engine })) : id === 'dragster' ? DRAGM.build(THREE, Object.assign(o, { cls: def.cls }))
       : id === 'monster' || id === 'avenger' || id === 'firetruck' ? MON.build(THREE, Object.assign(o, { body: id })) : id === 'kart' ? KRT.build(THREE, Object.assign(o, { cls: def.cls }))
@@ -1114,7 +1143,7 @@
   }
   // (the kinds of vehicle, to find one without scrolling past them all)
   const CAR_CATS = [['all', 'All'], ['road', 'Road & muscle'], ['drag', 'Drag'], ['dirt', 'Offroad'], ['big', 'Big & heavy'], ['small', 'Small & silly']];
-  const CAT_OF = { gtr: 'road', viper: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', superbike: 'road', dragbike: 'drag', bluebird: 'road',
+  const CAT_OF = { gtr: 'road', viper: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', superbike: 'road', dragbike: 'drag', nitrobike: 'drag', fatbike: 'road', bluebird: 'road',
     dragster: 'drag', puller: 'drag', razor: 'drag', rally: 'dirt', trophy: 'dirt', buggy: 'dirt', ram: 'dirt', atv: 'dirt', diesel: 'dirt', landspeeder: 'dirt',
     monster: 'big', avenger: 'big', tank: 'big', coach: 'big', busderby: 'big', firetruck: 'big', sandcrawler: 'big' };
   function openMoreCars() {
@@ -3294,8 +3323,8 @@
   // (what "Surprise me" picks from: any car, bike, kart or mower there is, but nothing insane - the giants, the tracked, the
   // tiny, the jets and the machines built for one straight line. Those you can still pick for them yourself)
   const INSANE = ['unicycle', 'sandcrawler', 'tank', 'coach', 'busderby', 'firetruck', 'puller', 'dragster', 'bluebird', 'silverbullet', 'potty', 'rc', 'golf'];
-  // (the drag bike only on a strip)
-  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => !INSANE.includes(k) && (k !== 'dragbike' || map === 'drag') && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
+  // (the drag bikes only on a strip)
+  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => !INSANE.includes(k) && ((k !== 'dragbike' && k !== 'nitrobike') || map === 'drag') && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
   // n of them for a race on that map: no two alike till there are none left, and none of those in not if there's any other way
   function cpuDeal(map, n, not) {
     const all = cpuPool(map), out = []; let bag = all.filter((q) => !(not || []).includes(q));

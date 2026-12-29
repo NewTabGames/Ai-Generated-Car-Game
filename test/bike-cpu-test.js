@@ -7,7 +7,7 @@ function lap(id, op, level, n) {
   v.setTransmission('auto'); v.setTires(p.front, p.rear); v.applySpec(); v.tcMode = 1; const d = new C.Driver(W, v, { level, T, Vehicle: V.Vehicle, aLat: def.kbLat, rnd: () => (rs = rs * 16807 % 2147483647) / 2147483647 }), g = C.pointAt(T, -8, {}); d.place(g.x, g.z, g.tx, g.tz); v.selectDrive(); d.go();
   let t = 0, off = 0; for (; t < 150 && d.dist < T.L; t += 1 / 60) if (d.race(1 / 60, null)) off++; return { t, off, done: d.dist >= T.L };
 }
-for (const [id, op, level] of [['superbike', 'street', 'medium'], ['superbike', 'street', 'hard'], ['superbike', 'track', 'impossible'], ['superbike', 'sc', 'impossible'], ['bike', 'race', 'hard'], ['dragbike', 'street', 'hard']]) {
+for (const [id, op, level] of [['superbike', 'street', 'medium'], ['superbike', 'street', 'hard'], ['superbike', 'track', 'impossible'], ['superbike', 'sc', 'impossible'], ['bike', 'race', 'hard'], ['dragbike', 'street', 'hard'], ['fatbike', 'stock', 'hard'], ['fatbike', 'turbo', 'impossible']]) {
   const R = [1, 3, 4, 6, 7, 8, 11].map((n) => lap(id, op, level, n)), off = R.reduce((a, r) => a + r.off, 0); ok(off <= 1 && R.every((r) => r.done), `${level} on a ${id} (${op}): off the road ${off} times in 7 laps, ${(R.reduce((a, r) => a + r.t, 0) / 7).toFixed(1)} s a lap`);
 }
 console.log(bad ? bad + ' failed' : 'bikes: all good'); process.exit(bad ? 1 : 0);

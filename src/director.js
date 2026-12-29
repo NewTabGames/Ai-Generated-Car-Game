@@ -129,7 +129,7 @@
       // (put back on the road after going off: a new shot, not a leap across to it)
       else if (Math.hypot(c.x - this.f.cx, c.z - this.f.cz) > v * dt * 3 + 1.2) { this.S = null; Object.assign(this.f, { x: c.fx, z: c.fz, sx: c.fx, sz: c.fz, y: c.y, vy: 0 }); }
       this.f.cx = c.x; this.f.cz = c.z;
-      const f = this.f, kf = 1 - Math.exp(-dt * 3); { const a = clamp(Math.atan2(f.x * hz - f.z * hx, f.x * hx + f.z * hz) * kf, -1.6 * dt, 1.6 * dt), x = f.x, s = Math.sin(a), k = Math.cos(a); f.x = x * k - f.z * s; f.z = f.z * k + x * s; }     // (no whipping round when it spins)
+      const f = this.f, kf = 1 - Math.exp(-dt * 3); { const most = clamp(18 / (Math.hypot(O.px - c.x, O.pz - c.z) || 1), 0.95, 1.6) * dt, a = clamp(Math.atan2(f.x * hz - f.z * hx, f.x * hx + f.z * hz) * kf, -most, most), x = f.x, s = Math.sin(a), k = Math.cos(a); f.x = x * k - f.z * s; f.z = f.z * k + x * s; }     // (no whipping round when it spins: the further off, the slower)
       // (and slower for the ones a long way up: out there, following it round a corner would be a dash)
       { const k = 1 - Math.exp(-dt * 0.9); f.sx += (f.x - f.sx) * k; f.sz += (f.z - f.sz) * k; const l = Math.hypot(f.sx, f.sz); if (l < 0.05) { f.sx = f.x; f.sz = f.z; } else { f.sx /= l; f.sz /= l; } }
       f.vy += ((c.vy || 0) - f.vy) * (1 - Math.exp(-dt * 9)); f.y += f.vy * dt + (c.y - f.y) * (1 - Math.exp(-dt * 4.5));

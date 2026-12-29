@@ -1,4 +1,4 @@
-// The superbike and the drag bike, every version: 0-60, the quarter, top speed; that the front stays down, that it stops without standing on
+// The superbike, the drag bikes and the fat-tire cruiser, every version: 0-60, the quarter, top speed; that the front stays down, that it stops without standing on
 // its nose, holds its line braking in a turn, leans as far as it should without falling, and that its two back wheels - really
 // one - turn together (they once locked at different speeds, and traction control cut the engine dead).
 // Run: node test/sportbike-test.js
@@ -6,7 +6,8 @@ const { Vehicle, CARS, OFFROAD_PKG } = require('../src/vehicle.js'); let bad = 0
 const flat = (sf) => ({ C: { WATER_LEVEL: -1e4 }, ground(x, z, o) { o.h = 0; o.nx = 0; o.ny = 1; o.nz = 0; o.surface = sf; return o; }, collidersNear(x, z, r, c, b) { c.length = 0; b.length = 0; } });
 const up = (v) => 1 - 2 * (v.qx * v.qx + v.qz * v.qz), nose = (v) => Math.abs(Math.asin(Math.max(-1, Math.min(1, 2 * (v.qy * v.qz - v.qw * v.qx))))) * 57.3, dt = 1 / 120;
 const mk = (def, sf, P) => { const s = JSON.parse(JSON.stringify(def.spec)), v = new Vehicle(flat(sf), s); v.setTransmission('auto'); v.setTires(P ? P.front : s.frontTire, P ? P.rear : s.rearTire); v.applySpec(); v.reset(0, 0, 0, 0, -1); v.running = true; v.eOmega = 200; v.selectDrive(); v.tcMode = 1; for (const w of v.wheels) w.temp = 60; return v; };
-for (const [id, op, s60, qt, top, lean] of [['superbike', 'street', 2.8, 9.9, 185, 45], ['superbike', 'track', 2.8, 9.7, 188, 50], ['superbike', 'sc', 2.8, 9.4, 205, 48], ['dragbike', 'street', 2.4, 9.3, 180, 22], ['dragbike', 'turbo', 1.9, 7.9, 200, 22], ['dragbike', 'pro', 1.8, 7.5, 225, 22]]) {
+for (const [id, op, s60, qt, top, lean] of [['superbike', 'street', 2.8, 9.9, 185, 45], ['superbike', 'track', 2.8, 9.7, 188, 50], ['superbike', 'sc', 2.8, 9.4, 205, 48], ['dragbike', 'street', 2.4, 9.3, 180, 22], ['dragbike', 'turbo', 1.9, 7.9, 200, 22], ['dragbike', 'pro', 1.8, 7.5, 225, 22],
+  ['nitrobike', 'gas', 2.1, 9, 165, 18], ['nitrobike', 'nitro', 1.6, 6.9, 230, 18], ['fatbike', 'stock', 3, 10.9, 148, 45], ['fatbike', 'turbo', 2.6, 9.4, 180, 45]]) {
   const def = CARS[id].make(op); console.log('== ' + id + ' ' + op);
   { const v = mk(def, 5); v.input.handbrake = 1; v.input.throttle = 1; for (let i = 0; i < 150; i++) v.step(dt); v.input.handbrake = 0; let t60 = 99, q = 99, n = 0, m = 0, apart = 0; const z = v.pz; for (let t = 0; t < 40; t += dt) { v.step(dt); const s = v.forwardSpeed; m = Math.max(m, s); n = Math.max(n, nose(v)); apart = Math.max(apart, Math.abs(v.wheels[2].omega - v.wheels[3].omega)); if (t60 > 98 && s > 26.82) t60 = t; if (q > 98 && z - v.pz > 402.3) q = t; }
     ok(t60 < s60 && q < qt && m * 2.237 > top && n < 15 && up(v) > 0.9, `0-60 ${t60.toFixed(2)} s, quarter ${q.toFixed(2)} s, top ${(m * 2.237).toFixed(0)} mph, nose up ${n.toFixed(0)} degrees at most`); ok(apart < 1, `its back wheel is one wheel (${apart.toFixed(2)} rad/s apart at most)`); }
@@ -17,4 +18,9 @@ for (const [id, op, s60, qt, top, lean] of [['superbike', 'street', 2.8, 9.9, 18
     const y0 = -v.wy * v.forwardSpeed / 9.81; v.input.throttle = 0; v.input.brake = 0.6; for (let i = 0; i < 60; i++) v.step(dt); const y1 = -v.wy * v.forwardSpeed / 9.81; ok(y1 > y0 * 0.5 && up(v) > 0.2, `hard on the brakes leaned over: still turning (${y0.toFixed(2)} > ${y1.toFixed(2)} g)`); }
   { const v = mk(def, 1, OFFROAD_PKG(id, op)); let fell = false; for (let t = 0; t < 12; t += dt) { v.input.throttle = t < 4 ? 0.8 : 0.35; v.input.steer = t < 4 ? 0 : 0.15 * Math.sin(t * 2); v.step(dt); if (up(v) < 0.2) fell = true; } ok(!fell && v.forwardSpeed > 8, `knobbies on gravel, weaving: stays up at ${(v.forwardSpeed * 2.237).toFixed(0)} mph`); }
 }
+// (the cruiser on its 360 has more grip than anything else on the road: round a corner at 60 mph, and stopping)
+{ const corner = (id, op) => { let best = 0; for (const lock of [0.1, 0.16, 0.24, 0.35]) { const v = mk(CARS[id].make(op), 0); for (let i = 0; i < 4000 && v.forwardSpeed < 27; i++) { v.input.throttle = 1; v.step(dt); } let g = 0, n = 0;
+    // (how hard its path bends, over two seconds once it's settled: not how fast it's twisting round)
+    for (let t = 0; t < 4.5; t += dt) { v.input.steer = Math.min(lock, t * 0.12); v.input.throttle = Math.max(0, Math.min(1, (25 - v.forwardSpeed) * 0.3)); const x = v.vx, z = v.vz; v.step(dt); if (up(v) < 0.1) { g = 0; break; } if (t > 2.5) { g += Math.abs((v.vz - z) * x - (v.vx - x) * z) / Math.hypot(x, z) / dt / 9.81; n++; } } best = Math.max(best, n ? g / n : 0); } return best; };
+  const f = corner('fatbike', 'stock'), t = corner('superbike', 'track'), b = corner('bike', 'stock'); ok(f > 1.45 && f > t * 1.1, `crazy grip: the fat-tire cruiser pulls ${f.toFixed(2)} g in a corner, a superbike on slicks ${t.toFixed(2)}, the bagger ${b.toFixed(2)}`); }
 console.log(bad ? bad + ' failed' : 'sport bikes: all good'); process.exit(bad ? 1 : 0);

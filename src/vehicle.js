@@ -462,6 +462,20 @@
     dbSlick: { name: '26x10-17 drag bike slick', short: 'Drag slick rear', width: 0.25, radius: 0.33,
       muX: 2.25, muY: 0.96, loose: 0.65, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.82, coldT: 15, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.35 },
+    // the nitro drag bike's: a V-rated front and an 11 in slick; the muscle cruiser's: soft-compound radials, the back one 360 mm
+    // across - as much rubber on the road as a sports car's, under a quarter of the weight
+    nbSlickG: { name: '26x11-17 drag bike slick', short: 'Drag slick rear', width: 0.29, radius: 0.34,
+      muX: 2.3, muY: 0.98, loose: 0.65, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2400, cold: 0.82, coldT: 15, warmT: 60, hotT: 125, overheat: 0.003, prep: 1.35 },
+    nbSlick: { name: '26x11-17 nitro slick', short: 'Nitro slick rear', width: 0.29, radius: 0.34,
+      muX: 2.7, muY: 0.98, loose: 0.6, kappaPeak: 0.12, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2600, cold: 0.82, coldT: 15, warmT: 60, hotT: 130, overheat: 0.003, prep: 1.4 },
+    fatF: { name: '150/60R18 soft front', short: 'Fat soft-compound tyres', width: 0.15, radius: 0.32,
+      muX: 1.95, muY: 2.0, loose: 1.05, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.22,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.05 },
+    fatR: { name: '360/30R18 soft rear', short: 'Fat soft-compound tyres', width: 0.36, radius: 0.345,
+      muX: 2.15, muY: 2.05, loose: 1.15, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.22,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 3600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.08 },
     // the trophy truck's: BFGoodrich Baja T/A KR3-type 39x13.5R17 desert racing tyres - a stiff 10-ply carcass, big
     // interlocking blocks: they hook on dirt and gravel nearly as well as on tarmac and shrug off rocks at 130 mph
     ttKR3: { name: '39x13.50R17 desert racing (Baja KR3-type)', short: '39 in desert', width: 0.343, radius: 0.495, sandKx: 1.2, sandKy: 1.1,
@@ -643,7 +657,7 @@
     if (car === 'mower') return { front: 'mowerBarF', rear: 'mowerBarR' };
     if (car === 'rally') return { front: 'rallyKnob', rear: cls === 'gb' ? 'rallyKnobW' : 'rallyKnob' };
     if (car === 'tank') return { front: 'trackGrouser', rear: 'trackGrouser' };
-    if (car === 'bike' || car === 'superbike' || car === 'dragbike') return { front: 'ccKnob', rear: 'ccKnob' };
+    if (['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike'].includes(car)) return { front: 'ccKnob', rear: 'ccKnob' };
     if (car === 'atv') return kind === 'knobby' ? { front: 'atvKnobF', rear: 'atvKnobR' } : { front: 'atvRib', rear: 'atvPaddle' };
     if (CARS[car] && CARS[car].cc) return { front: 'ccKnob', rear: 'ccKnob' };
     return { front: 'offroad', rear: 'offroad' };
@@ -4411,6 +4425,73 @@
       bodyPts: ccPts(0.42, 0.53, 1.83, [[-0.25, 0.42, 0.5], [0.25, 0.42, 0.5], [-0.11, 0.13, 0], [0.11, 0.13, 0], [0, 0.7, -1.06], [0, 1.02, -0.66], [0, 1.1, -0.3], [0, 1.06, 1.2], [-0.32, 0.8, -0.6], [0.32, 0.8, -0.6]]),
     } },
   }, 'street', 'Big-bore four');
+  // The nitro V-twin: a drag bike of the Harley sort, 2.2 m between the wheels and wheelie bars out the back. On petrol, a 160 ci
+  // (2,622 cc) pushrod twin, ~310 hp through three gears: mid 8s. On nitromethane, blown, ~1,000 hp and two gears through a slipping
+  // clutch: ~6.6 s at 235 mph. The front hangs a hand off the ground on the bars half way down the strip. It turns, about as
+  // much as a gate does
+  const nbPts = ccPts(0.45, 0.46, 2.2, [[-0.2, 0.2, 0.4], [0.2, 0.2, 0.4], [-0.16, 0.08, -0.1], [0.16, 0.08, -0.1], [0, 0.7, -1.15], [0, 1.07, -0.6], [0, 0.82, 1.1], [0, 0.7, 1.55], [-0.32, 0.8, -0.55], [0.32, 0.8, -0.55]]);
+  CARS.nitrobike = { name: 'Nitro V-Twin', short: 'Nitro V-Twin', car: '160 CI V-TWIN', hp: 310, tq: 285, cc: true, kbLat: 5, spec: {
+    name: 'Nitro V-Twin',
+    mass: 400, Ipitch: 235, Iyaw: 245, Iroll: 32, cgHeight: 0.45, wheelbase: 2.2, frontWeight: 0.46,
+    trackF: 0.02, trackR: 0.02, wheelRadius: 0.34, wheelRadiusF: 0.3, wheelRadiusR: 0.34, wheelInertiaF: 0.17, wheelInertiaR: 0.55,
+    frontTire: 'dbF', rearTire: 'nbSlickG', Fz0: 1100, loadSens: 0.06,
+    springF: 19000, springR: 42000, dampBumpF: 1000, dampRebF: 1500, dampBumpR: 1800, dampRebR: 2700,
+    arbF: 0, arbR: 0, travelUp: 0.05, travelDown: 0.045, suspS0: 0.14,
+    brakeTorqueF: 620, brakeTorqueR: 260, handbrakeTorque: 420, noESC: true,
+    maxSteer: 0.36, steerRate: 4, steerRatio: 1, ackermann: 0, rearToe: 0,
+    bike: { kp: 170, kd: 36, vMin: 1.5, maxLean: 0.56, yawK: 32, alignK: 24, selfK: 1, leanAid: 1 },
+    idleRpm: 1300, limiterRpm: 7200, redlineRpm: 7000, shiftRpm: 6800, engineInertia: 0.08, fricA: 9, fricB: 5, starterTorque: 90,
+    // (lb-ft: 285 at 5,000, 310 hp at 6,250)
+    torqueCurve: [[0, 120], [1500, 190], [3000, 245], [4000, 272], [5000, 285], [5750, 278], [6250, 260], [7000, 220], [7600, 130]],
+    boostMax: 0, popScale: 2,
+    autoRatios: [1.95, 1.32, 1.0], autoRev: 1.95, autoFinal: 3.3, shiftTimeWOT: 0.03, shiftTimePart: 0.12, shiftCutDepth: 0.3,
+    launchRpm: 4800, engineTc: true, tcCombined: true, tcRefBody: true, wheelieCtl: 5,
+    wheelieBar: { len: 1.36, clr: 0.105, halfW: 0.15, r: 0.052, k: 90000, damp: 3500, Fmax: 9000 },
+    dragClutch: { rpm0: 3200, rpm1: 5600, kc: 0, base: [[0, 640]], muSlip: 0.2, slipRef: 220, rev: 120 },
+    oneWheel: true, lsdPreload: 500, lsdRamp: 0, driveEff: 0.92,
+    CdA: 0.4,
+    bodyHalfW: 0.34, bodyFront: -1.15, bodyRear: 1.55, bodyBottom: -0.38, bodyTop: 0.62, bodyPts: nbPts,
+  } };
+  ccEngines('nitrobike', {
+    nitro: { label: 'Nitro', car: 'BLOWN NITRO V-TWIN', hp: 1000, tq: 850, spec: {
+      mass: 440, rearTire: 'nbSlick',
+      torqueCurve: [[0, 260], [1500, 480], [3000, 700], [4000, 800], [5000, 850], [5750, 845], [6250, 838], [7000, 740], [7600, 420]], boostMax: 30, centrifugal: true, popScale: 5,
+      autoRatios: [1.45, 1.0], autoRev: 1.45, autoFinal: 2.3, launchRpm: 4600, engineInertia: 0.11,
+      dragClutch: { rpm0: 3200, rpm1: 6000, kc: 0, base: [[0, 1750]], muSlip: 0.2, slipRef: 220, rev: 200 }, CdA: 0.38,
+    } },
+  }, 'gas', 'Gas V-twin');
+  // The muscle cruiser: a 1.7 m power cruiser on the fattest tyres there are, 150 mm in front and 360 behind, of the softest rubber.
+  // A liquid-cooled 60-degree V-twin, 1,500 cc, 165 hp; or with a turbo, 320. Real ones that wide have to be wrestled over; this one
+  // leans like a sports bike and holds on to nearly 2 g - nothing on a road goes round a corner like it
+  const fbPts = ccPts(0.47, 0.5, 1.7, [[-0.2, 0.52, 0.35], [0.2, 0.52, 0.35], [-0.08, 0.16, 0], [0.08, 0.16, 0], [0, 0.85, -0.8], [0, 1.08, -0.45], [0, 1.02, -0.3], [0, 0.78, 0.9], [-0.36, 0.95, -0.4], [0.36, 0.95, -0.4]]);
+  CARS.fatbike = { name: 'Fat-Tire Muscle Cruiser', short: 'Fat-Tire Cruiser', car: '1,500 CC V-TWIN', hp: 165, tq: 118, cc: true, kbLat: 13, spec: {
+    name: 'Fat-Tire Muscle Cruiser',
+    mass: 385, Ipitch: 150, Iyaw: 155, Iroll: 34, cgHeight: 0.47, wheelbase: 1.7, frontWeight: 0.5,
+    trackF: 0.02, trackR: 0.02, wheelRadius: 0.345, wheelRadiusF: 0.32, wheelRadiusR: 0.345, wheelInertiaF: 0.24, wheelInertiaR: 0.6,
+    frontTire: 'fatF', rearTire: 'fatR', Fz0: 1200, loadSens: 0.05,
+    springF: 23000, springR: 27000, dampBumpF: 1200, dampRebF: 1850, dampBumpR: 1350, dampRebR: 2050,
+    arbF: 0, arbR: 0, travelUp: 0.07, travelDown: 0.055, suspS0: 0.17,
+    brakeTorqueF: 860, brakeTorqueR: 220, handbrakeTorque: 420, noESC: true, cpuTrust: 0.74,
+    maxSteer: 0.35, steerRate: 4.5, steerRatio: 1, ackermann: 0, rearToe: 0,
+    bike: { kp: 190, kd: 38, vMin: 1.5, maxLean: 1.0, yawK: 32, alignK: 22, selfK: 1, leanAid: 1 },
+    idleRpm: 1050, limiterRpm: 9200, redlineRpm: 9000, shiftRpm: 8700, engineInertia: 0.06, fricA: 7, fricB: 4, starterTorque: 60,
+    // (lb-ft: 118 at 6,750, 165 hp at 8,250)
+    torqueCurve: [[0, 55], [1500, 86], [3000, 104], [5000, 114], [6750, 118], [7500, 113], [8250, 105], [9000, 93], [9800, 55]],
+    boostMax: 0, popScale: 1.6,
+    autoRatios: [2.75, 1.95, 1.54, 1.28, 1.12, 1.0], autoRev: 2.75, autoFinal: 4.35, shiftTimeWOT: 0.06, shiftTimePart: 0.15, shiftCutDepth: 0.4,
+    launchRpm: 4500, engineTc: true, tcCombined: true, wheelieCtl: 3,
+    dragClutch: { rpm0: 2400, rpm1: 4800, kc: 0, base: [[0, 280]], muSlip: 0.2, slipRef: 200, rev: 80 },
+    oneWheel: true, lsdPreload: 400, lsdRamp: 0, driveEff: 0.91,
+    CdA: 0.5,
+    bodyHalfW: 0.38, bodyFront: -1.15, bodyRear: 1.15, bodyBottom: -0.3, bodyTop: 0.62, bodyPts: fbPts,
+  } };
+  ccEngines('fatbike', {
+    turbo: { label: 'Turbo', car: '1,500 CC TURBO V-TWIN', hp: 320, tq: 232, spec: {
+      mass: 398, torqueCurve: [[0, 55], [1500, 90], [3000, 150], [4000, 205], [5000, 230], [6750, 232], [7500, 222], [8250, 201], [9000, 170], [9800, 100]],
+      turbo: { lag: 0.2, base: 0.5, rpm0: 2400, rpm1: 4200 }, boostMax: 14, popScale: 3, autoFinal: 3.75,
+      dragClutch: { rpm0: 2400, rpm1: 4800, kc: 0, base: [[0, 520]], muSlip: 0.2, slipRef: 200, rev: 100 },
+    } },
+  }, 'stock', 'V-twin');
 
   // Trophy truck, built like a Baja 1000 Trophy Truck: a chromoly tube chassis under a fiberglass pickup body, ~900 hp
   // big-block V8 behind the front axle, a 3-speed Turbo 400 automatic, 39 in desert tyres, and the whole point of it:

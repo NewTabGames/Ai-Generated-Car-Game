@@ -4,7 +4,7 @@
 const V = require('../src/vehicle.js'), { Vehicle, CARS, DRAG_PKG, DRAG_OK } = V;
 const flat = { C: { WATER_LEVEL: -1000 }, ground(x, z, o) { o.surface = 0; o.h = 0; o.nx = 0; o.ny = 1; o.nz = 0; return o; }, collidersNear(x, z, r, c, b) { c.length = 0; b.length = 0; } };
 const OPTS = { puller: ['hemi4', 'v12'], kart: ['rental', 'tag', 'kz', 'sc'], mower: ['bp', 'fx', 'rec'], golf: ['std', 'lsv', 'hot', 'busa', 'jet', 'mega'], rally: ['r4', 'r2', 'gb'], mini: ['ev', 'twinair'], scooter: ['ev', 'busa'], razor: ['ev', 'ls'],
-  trophy: ['spec', 'tt', 'awd'], buggy: ['vw', 'built', 'ls'], bike: ['stock', 'race', 'turbo'], superbike: ['street', 'track', 'sc'], dragbike: ['street', 'turbo', 'pro'], ram: ['hemi', 'blown', 'hellcat'], cyber: ['rwd', 'awd', 'beast'], atv: ['sport', 'race', 'turbo'], diesel: ['stock', 'built', 'pull'],
+  trophy: ['spec', 'tt', 'awd'], buggy: ['vw', 'built', 'ls'], bike: ['stock', 'race', 'turbo'], superbike: ['street', 'track', 'sc'], dragbike: ['street', 'turbo', 'pro'], nitrobike: ['gas', 'nitro'], fatbike: ['stock', 'turbo'], ram: ['hemi', 'blown', 'hellcat'], cyber: ['rwd', 'awd', 'beast'], atv: ['sport', 'race', 'turbo'], diesel: ['stock', 'built', 'pull'],
   superbird: ['c440', 'six', 'hemi'], rc: ['brushed', 'bl3s', 'bl6s'], coach: ['stock', 'tuned', 'race'], busderby: ['dt466', 'bigblock', 'blown'] };
 const only = process.argv[2] ? process.argv[2].split(',') : null, up = (v) => 1 - 2 * (v.qx * v.qx + v.qz * v.qz), h = 1 / 240; let bad = 0;
 function make(def, tires, temp) {
