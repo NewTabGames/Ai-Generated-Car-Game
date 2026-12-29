@@ -344,7 +344,7 @@
       const l = [-0.18, 0.12].map((x) => gBolt(V3(x, 0.36, 0.434 + DZ), n, 0.02, 0.006, 14)); if (!SC && !RENT) { add(chassis, mergeGeos([0, 1].map((k) => gAt(rbox(0.13, 0.05, 0.014, 0.004), -0.03, 0.18 + k * 0.056, 0.402 + k * 0.008, 0.14))), M.cast, 0, 0, 0); for (const x of [-0.07, 0.01]) for (const y of [0.18, 0.236]) l.push(gBolt(V3(x, y, 0.4085 + (y - 0.18) * 0.14), n, 0.01, 0.007)); }
       add(chassis, mergeGeos(l), M.chrome, 0, 0, 0); }
     // ---------------------------------------------------------------- driver
-    const driver = new THREE.Group(); model.add(driver);
+    const driver = new THREE.Group(); model.add(driver); driver.userData.person = true;
     const sY = 0.12, sZ = 0.26 + DZ;
     add(driver, rbox(0.36, 0.48, 0.24, 0.1), M.suit, -0.03, sY + 0.3, sZ + 0.01, 0.06, 0, 0);      // (sat back in the seat)
     for (const sx of [-1, 1]) {

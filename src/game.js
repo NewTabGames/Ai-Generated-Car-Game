@@ -269,7 +269,7 @@
       } },
     dragbike: { btn: 'DRAG BIKE', sub: 'A stretched street-shaped drag bike · 1,640 cc four · trellis frame, long swingarm, a tail like a spear · 230 hp on motor, 450 with a turbo, 700 as a Pro Street bike', paint: 'Pitch Black', tc: 1, map: 'drag', cam: [0.95, 0.9],
       hint: 'Drag Bike: shift up (E) for DRIVE - a 1,640 cc four in a swingarm stretched to 1.78 m. Do a burnout to warm the tyre (hold B), then hold SPACE, floor it, let go. It goes round corners when it has to. ¼ mile in ~8.9 s.',
-      info: 'A street-shaped drag bike: a big-bore 1,640 cc inline-four, ~230 hp and 118 lb-ft on motor · an air-shifted 6-speed · the swingarm stretched to 1.78 m, slammed front and back, the rider lying along it with their feet back · a 200/50 drag radial · ~300 kg with the rider · 0-60 ~2.1 s, ¼ mile ~8.9 s @ 161 mph',
+      info: 'A street-shaped drag bike: a big-bore 1,640 cc inline-four, ~230 hp and 118 lb-ft on motor · an air-shifted 6-speed · the swingarm stretched to 1.78 m, slammed front and back · a 200/50 drag radial · ~300 kg with the rider · 0-60 ~2.1 s, ¼ mile ~8.9 s @ 161 mph',
       trans: '6-speed · air shifter', tyres: 'Drag radial rear',
       snd: { nEng: 1, cyl: 4, fmul: 1.35, deep: 0.2, loud: 0.85, open: 1, whK: 0.155, whPure: 0, whine: 0, rpmRef: 11000, race: 0.9, rough: 0.22 },
       optKey: 'dbVer', optLabel: 'Version', options: [
@@ -512,7 +512,7 @@
       info: 'ABLAZE, the All Star Monster Truck Tour\'s jet-powered, flame-throwing monster fire truck: a cab-forward fire engine\'s cab - the big two-pane windshield, ALLSTAR on the doors, a gold Maltese cross, the light bar - an open crew step, and the tall red box with its ribbed hose-bed band, the ABLAZE flame logo and ALL STAR FIRE DEPT. in gold leaf, a red ladder rack and a polished hood at the back; a Westinghouse J34 turbojet with an afterburner lies in the box, its grey tailpipe a metre out of the back · ~3,400 lbf dry, ~4,900 lbf lit · the monster truck\'s chassis on a 3.3 m wheelbase: 4-link, nitrogen shocks with yellow coils, planetary axles, four-wheel steer, 66 in flotation tyres on plain grey steel wheels · nothing drives the wheels forwards; a hydraulic motor backs it up · ~13,000 lb · 0-60 ~11 s, ~135 mph',
       trans: 'Jet thrust · hydraulic reverse · 4WS', tyres: '66 in flotation tyres',
       snd: { jet: 1, nEng: 1, cyl: 8, ev: 0, whK: 0.3, whPure: 1, whine: 0.9, rpmRef: 10000, open: 1, fmul: 0.9, deep: 0.5, loud: 1, race: 0 } },
-    unicycle: { btn: 'UNICYCLE', sub: 'A 24 in unicycle and its rider · pedal it (~14 mph), pedal a geared-hub one (~35 mph) or strap a jet engine behind the saddle (~85 mph) · lean into the turns', paint: 'Pitch Black', tc: 0, cam: [0.55, 0.85],
+    unicycle: { btn: 'UNICYCLE', sub: 'A 24 in unicycle · pedal it (~14 mph), pedal a geared-hub one (~35 mph) or strap a jet engine behind the saddle (~85 mph) · lean into the turns', paint: 'Pitch Black', tc: 0, cam: [0.55, 0.85],
       hint: 'Unicycle: shift up (E) for DRIVE and pedal (the gas) - the cranks are on the hub, no gears: ~14 mph flat out. The rider keeps it balanced, leaning into the turns; it can\'t brake or turn hard (back-pedalling, ~0.25 g). R goes backwards.',
       info: 'A 24 in unicycle: a silver rim on 36 spokes, a 24 x 2.125 tyre, a black frame, the saddle with its yellow bumpers, cranks straight on the hub and platform pedals · the rider is the engine (~70 Nm at the cranks from a standstill, ~540 W at 100 rpm) and the balance - fore and aft over the one wheel, leaning into the turns · 81 kg with the rider · 0-10 mph ~2.3 s, ~14 mph',
       trans: 'Direct drive (no gears)', tyres: '24 x 2.125',
@@ -527,7 +527,7 @@
           info: 'The 24 in unicycle with a geared hub - the wheel turns 3.3 times to the cranks\' once, a Schlumpf-type hub geared far past any real one - clipless pedals and a track sprinter tucked down on it (~1.6 kW at 130 rpm, ~160 Nm off the line) · 80 kg with the rider · 0-30 ~12 s, ~35 mph',
           trans: 'Geared hub, 3.3:1 overdrive' },
         jet: { hint: 'Jet unicycle: shift up (E) for DRIVE and open the throttle - a model-aircraft turbojet on a rack behind the saddle, 124 lbf of thrust. It takes a couple of seconds to spool, then shoves: 0-60 in ~9 s, ~85 mph on a bicycle tyre. Turns are held to what the rider can lean into; the legs are the only brake. R pedals backwards.',
-          info: 'The 24 in unicycle with a model-aircraft-class turbojet strapped on a rack behind the saddle (~550 N, 124 lbf), a fuel tank under it, its thrust line through the rider\'s centre of gravity; the rider in a helmet and goggles · no brake but the legs · 95 kg · 0-60 ~9 s, ~84 mph',
+          info: 'The 24 in unicycle with a model-aircraft-class turbojet strapped on a rack behind the saddle (~550 N, 124 lbf), a fuel tank under it, its thrust line through the rider\'s centre of gravity · no brake but the legs · 95 kg · 0-60 ~9 s, ~84 mph',
           trans: 'Jet thrust · pedals for reverse',
           snd: { jet: 1, nEng: 1, cyl: 8, ev: 0, whK: 0.3, whPure: 1, whine: 1.2, rpmRef: 10000, open: 1, fmul: 1.4, deep: 0, loud: 0.5, race: 0 } },
       } },
@@ -779,7 +779,9 @@
   // play are built by the same
   // (bolts and the like: too small for the shadow map to show, so they aren't drawn into it)
   const smallParts = (m) => { m.root.updateMatrixWorld(true); m.root.traverse((o) => { if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.035) o.castShadow = false; }); };
-  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(buildModelOf(id, def, s, paint)))); smallParts(m); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: BIKES.includes(id) }) : m; };   // (its leather, rubber, castings ... given their normal maps)
+  // (nobody on them: whoever a model has sitting in it or on it - marked, userData.person - comes out, whosever car it is)
+  const nobody = (m) => { const L = []; m.root.traverse((o) => { if (o.userData.person) L.push(o); }); for (const o of L) if (o.parent) o.parent.remove(o); return m; };
+  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(nobody(buildModelOf(id, def, s, paint))))); smallParts(m); return VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: BIKES.includes(id) }) : m; };   // (its leather, rubber, castings ... given their normal maps)
   function buildModelOf(id, def, s, paint) {
     const o = { variant: id === 'dragpak' ? 'dragpak' : id === 'demon' ? 'demon' : 'hellcat', paint, cgHeight: s.cgHeight, zOff: (s.cgToRear - s.cgToFront) / 2, cgToFront: s.cgToFront, cgToRear: s.cgToRear, trackF: s.trackF, trackR: s.trackR };
     if (id === 'tank') return TANKM.build(THREE, Object.assign(o, { wheelRadius: s.wheelRadius }));

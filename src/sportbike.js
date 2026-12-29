@@ -175,12 +175,16 @@
 
     // ---------------------------------------------------------------- the wheels: one tyre drawn at each axle
     function wheelGeo(g, R, W, rim, isF) {
-      // (a round tyre, its crown right out to its edges: the way a leaned bike's has to be)
-      const pts = [], n = 18, hW = W / 2; for (let k = 0; k <= n; k++) { const a = (k / n - 0.5) * Math.PI, x = Math.sin(a) * hW, y = rim + (R - rim) * Math.pow(Math.cos(a), 0.62); pts.push(new THREE.Vector2(Math.max(rim, y), x)); }
+      // (a round tyre: from edge to edge near enough half a circle, the way a leaned bike's has to be, its sides tucked in to
+      // the rim. A drag bike's back one is flatter, a slick the most)
+      const hW = W / 2, pw = !DRAG || isF ? 1 : PRO ? 0.5 : 0.72, y0 = rim + (R - rim) * 0.18, up = (b) => y0 + (R - y0) * Math.pow(Math.max(0, Math.cos(b)), pw);
+      const pts = [], n = 22; for (let k = 0; k <= 3; k++) pts.push(new THREE.Vector2(rim + (y0 - rim) * k / 3.5, -hW * (0.8 + 0.2 * Math.sin(k / 3.5 * Math.PI / 2))));
+      for (let k = 0; k <= n; k++) { const a = (k / n - 0.5) * Math.PI; pts.push(new THREE.Vector2(up(a), Math.sin(a) * hW)); }
+      for (let k = 3; k >= 0; k--) pts.push(new THREE.Vector2(pts[k].x, -pts[k].y));
       const carcass = new THREE.LatheGeometry(pts, 64).rotateZ(-Math.PI / 2), stock = [add(g, carcass, M.tyre || (M.tyre = Object.assign(M.rubber.clone(), { side: THREE.DoubleSide })), 0, 0, 0)];
-      if (!(TRACK || PRO)) { const c = []; for (let k = 0; k < 22; k++) for (const s of [-1, 1]) { const a = (k + (s > 0 ? 0.5 : 0)) * 2 * Math.PI / 22, p = [0.15, 0.35, 0.55, 0.72].map((t, i) => { const b = t * Math.PI / 2, r = rim + (R - rim) * Math.pow(Math.cos(b), 0.62) + 0.0006, an = a + i * 0.045; return V3(s * Math.sin(b) * hW, Math.cos(an) * r, Math.sin(an) * r); }); c.push(wire(p, 0.0022, 4, 8)); } stock.push(add(g, mergeG(c), M.gloss, 0, 0, 0, 0, 0, 0, false)); }
+      if (!(TRACK || PRO)) { const c = []; for (let k = 0; k < 22; k++) for (const s of [-1, 1]) { const a = (k + (s > 0 ? 0.5 : 0)) * 2 * Math.PI / 22, p = [0.15, 0.35, 0.55, 0.72].map((t, i) => { const b = t * Math.PI / 2, r = up(b) + 0.0006, an = a + i * 0.045; return V3(s * Math.sin(b) * hW, Math.cos(an) * r, Math.sin(an) * r); }); c.push(wire(p, 0.0022, 4, 8)); } stock.push(add(g, mergeG(c), M.gloss, 0, 0, 0, 0, 0, 0, false)); }
       // knobbies, for the dirt
-      const kn = [], N = Math.round(2 * Math.PI * R / 0.05); for (let k = 0; k < N; k++) for (const t of (k & 1 ? [-0.62, -0.2, 0.2, 0.62] : [-0.42, 0, 0.42])) { const b = t * Math.PI / 2, r = rim + (R - rim) * Math.pow(Math.cos(b), 0.62) - 0.02, q = new THREE.BoxGeometry(W * 0.15, 0.036, 0.026); q.rotateZ(-b * 0.8); q.translate(Math.sin(b) * hW * 0.92, r, 0); q.rotateX(k * 2 * Math.PI / N); kn.push(q); }
+      const kn = [], N = Math.round(2 * Math.PI * R / 0.05); for (let k = 0; k < N; k++) for (const t of (k & 1 ? [-0.62, -0.2, 0.2, 0.62] : [-0.42, 0, 0.42])) { const b = t * Math.PI / 2, r = up(b) - 0.02, q = new THREE.BoxGeometry(W * 0.15, 0.036, 0.026); q.rotateZ(-b * 0.8); q.translate(Math.sin(b) * hW * 0.92, r, 0); q.rotateX(k * 2 * Math.PI / N); kn.push(q); }
       const lo = carcass.clone(); lo.scale(0.9, 0.955, 0.955); const pkg = [add(g, lo, M.tyre, 0, 0, 0), add(g, mergeG(kn), M.rubber, 0, 0, 0)]; for (const m of pkg) m.visible = false;
       // the rim, five forked spokes, the hub; the discs
       add(g, new THREE.CylinderGeometry(rim, rim, W * 0.74, 48, 1, true).rotateZ(Math.PI / 2), M.blackD, 0, 0, 0);
@@ -214,7 +218,7 @@
       if (!DRAG) { const hg = new THREE.TorusGeometry(RR + 0.012, 0.012, 6, 20, 1.3).rotateY(Math.PI / 2); hg.scale(6.4, 1, 1); add(swing, hg, M.blackD, 0, ay, az, -1.25, 0, 0); } }
 
     // ---------------------------------------------------------------- the rider, lying along the tank
-    const rider = new THREE.Group(); body.add(rider);
+    const rider = new THREE.Group(); body.add(rider); rider.userData.person = true;
     const hip = DRAG ? V3(0, 0.75, 0.2) : V3(0, 0.935, 0.27), LEAN = DRAG ? 1.2 : 1.27, up2 = (h, f) => V3(0, hip.y + h * Math.cos(LEAN) + f * Math.sin(LEAN), hip.z - h * Math.sin(LEAN) + f * Math.cos(LEAN));   // (h up the spine, f out of the back)
     { const T = [[-0.07, 0.15, 0.09, 0.13], [0.1, 0.15, 0.09, 0.11], [0.28, 0.17, 0.1, 0.105], [0.42, 0.2, 0.09, 0.11], [0.5, 0.185, 0.07, 0.1], [0.56, 0.08, 0.05, 0.06]], g = loft(T.map(([h, w, dF, dB]) => ({ z: h, w, yb: -dB, yt: dF, n: 2.6 })), 30); g.rotateX(-Math.PI / 2); const t = new THREE.Group(); t.position.copy(hip); t.rotation.x = -LEAN; rider.add(t); add(t, g, M.suit, 0, 0, 0);
       // (the aero hump, the coloured yoke across the shoulders and the panels down the ribs, the zip)

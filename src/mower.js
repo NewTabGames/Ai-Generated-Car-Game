@@ -388,7 +388,7 @@
 
     // ---------------------------------------------------------------- driver
     // (it leans off the inside of a turn about the seat: seat, a group at the hips; the driver's own parts keep model space)
-    const seat = new THREE.Group(), driver = new THREE.Group(); model.add(seat); seat.add(driver); seat.position.y = sY; driver.position.y = -sY;
+    const seat = new THREE.Group(), driver = new THREE.Group(); model.add(seat); seat.add(driver); driver.userData.person = true; seat.position.y = sY; driver.position.y = -sY;
     {
       // (lean: + = reclined, the shoulders behind the hips; the kart-style FX seat lies back, the others sit up a
       // little forward over the wheel)

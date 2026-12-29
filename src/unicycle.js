@@ -215,7 +215,7 @@
 
     // ---------------------------------------------------------------- the rider: sat up on the saddle, arms out for balance
     // (or, on the jet, holding on to the saddle's handle with one hand), the legs following the pedals round
-    const rider = new THREE.Group(); body.add(rider);
+    const rider = new THREE.Group(); body.add(rider); rider.userData.person = true;
     const hip = V3(0, 1.04, 0.025), lean = 0.12;
     const tor = (x, y, z) => V3(hip.x + x, hip.y + y * Math.cos(lean) + z * Math.sin(lean), hip.z - y * Math.sin(lean) + z * Math.cos(lean));
     { const torso = [[0.05, 0.138, 0.08, 0.082], [0.1, 0.145, 0.09, 0.09], [0.26, 0.16, 0.1, 0.09], [0.4, 0.19, 0.09, 0.09], [0.48, 0.18, 0.07, 0.08], [0.53, 0.08, 0.05, 0.05]];

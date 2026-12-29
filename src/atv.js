@@ -537,7 +537,7 @@
       for (const w of wheels) { const fx = (w.front ? WF : WRr) * 0.3; add(w.spin, vs, M.rubber, fx - 0.012, 0, 0); if (bg) add(w.spin, bg, M.chrome, fx + 0.006, 0, 0, 0, 0, 0, false); } }
     // ---------------------------------------------------------------- the rider: sat on the seat, feet on the pegs, hands
     // on the grips; the torso leans and the hips slide across the seat into a turn
-    const rider = new THREE.Group(); body.add(rider);
+    const rider = new THREE.Group(); body.add(rider); rider.userData.person = true;
     const hip = V3(0, 0.93, fz(0.78));
     const upper = new THREE.Group(); upper.position.copy(hip); rider.add(upper);
     const lean = 0.42;                        // (forward, from upright)
@@ -575,6 +575,7 @@
       for (let k = -1; k <= 1; k++) rb.push(put(bx(0.014, 0.03, 0.01, 0.003), hd.x + k * 0.026, hd.y - 0.072, hd.z - 0.189 + Math.abs(k) * 0.004)); add(upper, mergeGeos(rb), M.black, 0, 0, 0); }
     // arms: rods from the (leaning) shoulders to the grips, bent at the elbows - placed every frame
     const arms = [-1, 1].map((sx) => ({ sx, up: mkRod(M.jacket, 0.045), fo: mkRod(M.jacket, 0.038), elb: new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), M.jacket), hand: new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), M.black) }));
+    for (const a of arms) for (const m of [a.up, a.fo, a.elb, a.hand]) m.userData.person = true;
     for (const a of arms) { a.elb.scale.setScalar(0.042); dyn.add(a.elb); dyn.add(a.hand); }
     // (the first-person eye: a touch back and up from the helmet's middle, so the bars and the dash are in view looking down)
     const eyeL = hd.clone().add(V3(0, 0.03, 0.12));

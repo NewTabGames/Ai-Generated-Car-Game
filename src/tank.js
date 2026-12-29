@@ -334,7 +334,7 @@
       const hoop = (x, y, r0) => k.push(put(cylX(r0, r0, 0.035, 18), x, y, 2.5)); for (const x of [0.3, 0.78, 1.26]) hoop(x, 0.6, 0.134); for (const x of [-0.92, -0.4]) k.push(put(bx(0.035, 0.37, 0.45, 0.005), x, 0.49, 2.5)); for (const x of [-0.8, -0.52]) k.push(put(bx(0.05, 0.05, 0.014, 0.004), x, 0.58, 2.725)); k.push(put(box(0.805, 0.006, 0.446), -0.66, 0.6, 2.5));
       add(turG, mergeG(a), kit[0], 0, 0, 0); add(turG, mergeG(b), kit[1], 0, 0, 0); add(turG, mergeG(k), M.dark, 0, 0, 0); }
     // the commander, head and shoulders out of the cupola
-    const cmdr = new THREE.Group(); turG.add(cmdr);
+    const cmdr = new THREE.Group(); turG.add(cmdr); cmdr.userData.person = true;
     // (chest and shoulders in a tanker's overall with a vest over it, his arms out to the .50's grips; his face under the
     // helmet, its ear cups, the goggles up on the brim, the microphone on its boom)
     { const hy = roof + 0.6, hz = 0.62, S = [], K = [], H = [], sk = [], ar = (sx) => { const a = V3(0.62 + sx * 0.18, roof + 0.4, 0.62), e = V3(0.62 + sx * 0.25, roof + 0.27, 0.5), w = V3(0.62 + sx * 0.06, roof + 0.385, 0.55); S.push(rodG(a, e, 0.052, 9), rodG(e, w, 0.043, 9), put(new THREE.SphereGeometry(0.062, 10, 6), a.x, a.y, a.z), put(new THREE.SphereGeometry(0.052, 10, 6), e.x, e.y, e.z)); K.push(put(new THREE.SphereGeometry(0.042, 10, 8), w.x - sx * 0.005, w.y + 0.012, w.z - 0.005)); };

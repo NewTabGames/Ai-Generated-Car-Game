@@ -443,7 +443,7 @@
     for (let k = 0; k < 3; k++) { const sp = add(steerWheel, new THREE.BoxGeometry(0.018, 0.14, 0.01), M.polish, 0, 0, 0.005); sp.rotation.z = k * 2.094; sp.geometry.translate(0, 0.07, 0); }
     add(steerWheel, new THREE.CylinderGeometry(0.035, 0.035, 0.03, 16), M.polish, 0, 0, 0.01, Math.PI / 2, 0, 0);
     // the driver (hidden in the cockpit view): firesuit, belts, arms to the wheel, helmet with a dark visor
-    const driver = new THREE.Group(); cage.add(driver);
+    const driver = new THREE.Group(); cage.add(driver); driver.userData.person = true;
     add(driver, rbox(0.36, 0.5, 0.24, 0.1), M.suit, 0, yFloor + 0.38, zS + 0.15, -0.15, 0, 0);
     for (const sx of [-1, 1]) {
       add(driver, rbox(0.05, 0.5, 0.012, 0.005), M.redA, sx * 0.08, yFloor + 0.4, zS + 0.02, -0.15, 0, 0, false);

@@ -237,7 +237,7 @@
     }
     // the driver: seated at (x, hip y, hip z), hands on a wheel at hand y / z
     function makeDriver(parent, x, hy, hz, handY, handZ, lean) {
-      const g = new THREE.Group(); parent.add(g);
+      const g = new THREE.Group(); parent.add(g); g.userData.person = true;
       const ln = lean || 0, bz = Math.sin(ln);
       add(g, rbox(0.36, 0.52, 0.24, 0.09), M.suit, x, hy + 0.3, hz + 0.02 + 0.3 * bz, ln, 0, 0);
       const hd = V3(x, hy + 0.72, hz - 0.03 + 0.62 * bz);

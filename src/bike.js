@@ -399,7 +399,7 @@
     const swLen = Math.hypot(RR - pivot.y, zR - pivot.z), swAng = Math.atan2(RR - pivot.y, zR - pivot.z);
 
     // ---------------------------------------------------------------- the rider (a foot down at a stop)
-    const rider = new THREE.Group(); body.add(rider);
+    const rider = new THREE.Group(); body.add(rider); rider.userData.person = true;
     // (sat upright in the seat's pocket: hands forward on the grips, feet forward on the floorboards)
     const hip = V3(0, 0.79, 0.2);
     { const torso = [[-0.06, 0.16, 0.1, 0.12], [0.1, 0.155, 0.1, 0.1], [0.28, 0.17, 0.11, 0.1], [0.42, 0.2, 0.1, 0.1], [0.5, 0.19, 0.08, 0.09], [0.56, 0.09, 0.05, 0.06]];

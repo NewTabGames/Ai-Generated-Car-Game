@@ -1851,7 +1851,9 @@
       // accelerometer-fused speed estimate for it instead of reading the whole launch as wheelspin and cutting the power)
       // A wheel that has just landed is still spinning at its airborne speed, so it's only trusted after 60 ms back down.
       const fzMinF = 0.08 * s.mass * GRAV * s.frontWeight / 2;
-      for (let i = 0; i < 2; i++) W[i].tcT = W[i].contact && W[i].Fz > fzMinF ? (W[i].tcT || 0) + h : 0;
+      // (and not before it's turning as fast as the road goes by: one carried in the air all the way to 150 mph had slowed right
+      // down up there, and coming down it made the back tyre look like it was spinning - all the power went for a second)
+      for (let i = 0; i < 2; i++) { const w = W[i], t = w.tcT || 0; w.tcT = !w.contact || w.Fz <= fzMinF ? 0 : t > 0.06 || Math.abs(w.omega * w.radius - vFwd) < 0.5 + 0.03 * Math.abs(vFwd) ? t + h : 0; }
       // (tcRefBody: a dragster's skinny fronts skip and hover on the hit, so its module only uses the car's own speed)
       const vF0 = W[0].tcT > 0.06 && !s.tcRefBody ? W[0].omega * W[0].radius : vFwd;
       const vF1 = W[1].tcT > 0.06 && !s.tcRefBody ? W[1].omega * W[1].radius : vFwd;

@@ -728,7 +728,7 @@
       add(cage, rbox(0.34, 0.3, 0.07, 0.03), M.black, 0, 0.88 + dy, zH + 0.17);
     }
     // the driver, reclined against the firewall (hidden in the cockpit view)
-    const driver = new THREE.Group(); cage.add(driver);
+    const driver = new THREE.Group(); cage.add(driver); driver.userData.person = true;
     const sz = FC ? -0.13 : -0.08;                                     // (Funny Car: clear of the rear wheel bay behind him)
     add(driver, rbox(0.36, FC ? 0.46 : 0.52, 0.22, 0.1), M.suit, 0, 0.5 + dy, zH + sz, -1.0, 0, 0);
     for (const sx of [-1, 1]) {

@@ -414,7 +414,7 @@
       this.fly = 0; this.goal = null; this.parked = null; this.plan = null; this.cap = null; this.soft = this.lv.foul === 1 ? 1 : 0; this.easy = false; this.lift = 1; this.gap0 = undefined;
       this.more = 0; this.moreG = 1; this.v.edge = this.edge0; this.v.edgeG = this.edgeG0; this.v.edgeR = 1; this.v.low = this.low0; this.short = 0; this.lostT = 0; this.lope = 1; this.bogT = 0; this.escT = 0; this.dr = null; this.drT = 1; this.drN = 0; this.drS = 0; this.tipT = 0;
       this.uniK = this.v.spec.jet ? (this.lv.corner > 0.9 ? 0.78 : 0.88) : this.lv.corner > 0.9 ? 0.9 : 1;      // (at the limit a unicycle's a handful, more so with a jet on it)
-      this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.foul = null; this.foulT = 0; this.fouls = 0; this.jink = null; this.dodges = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
+      this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.foul = null; this.foulT = 0; this.fouls = 0; this.jink = null; this.dodges = 0; this.dv = null; this.lull = 0; this.lullV = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
       this.ignoreT = 0; this.boxedT = 0; this.wideT = 0; this.t = 0; this.thr = 0; this.done = false; this.far = undefined; this.farT = 0; this.hungT = 0; this.att = 0; this.cede = 0;
       this.slip = null; this.slipT = this.nextSlip(); this.rev = null; this.revT = -99; this.turnT = 0; this.sulkT = 0; this.hitT = 0; this.wobA = this.rnd() * 6; this.onceAt = []; this.spills = 0; this.resets = this.reverses = this.hits = 0; this.trust = this.tmax = this.can0;
       for (let k = 0; k < this.lv.once; k++) this.onceAt.push((this.o.total || (this.T ? this.T.L : 1e3)) * (0.2 + 0.6 * this.rnd()));
@@ -499,10 +499,10 @@
       const v = this.v, s = v.spec, mu = (ty) => (((surface >= 1 && surface <= 4) || surface === 6) ? ty.loose || ty.muY : ty.muY) * (surface === 5 ? ty.prep || 1 : 1);
       return Math.min(mu(v.wheels[0].tire), mu(v.wheels[2].tire)) * s.surfMu[surface] * (s.gripScale || 1) * v.edgeG;
     }
-    steerTo(x, z, la, dt) {
+    steerTo(x, z, la, dt, turn) {
       const v = this.v, s = v.spec, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), rx = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), rz = 2 * (v.qx * v.qz - v.qy * v.qw);
       const dx = x - v.px, dz = z - v.pz, al = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz), spd = Math.hypot(v.vx, v.vz);
-      const kap = 2 * Math.sin(clamp(al, -1.5, 1.5)) / la;
+      const kap = turn !== undefined ? turn : 2 * Math.sin(clamp(al, -1.5, 1.5)) / la;
       const vf = v.vx * fx + v.vz * fz, vr = v.vx * rx + v.vz * rz, beta = vf > 3 ? Math.atan2(vr, vf) : 0; this.beta = beta;
       if (s.tracks) {      // (tracks: the wheel asks for a rate of turn)
         const st = clamp((kap * spd + al * 0.5) / (s.tracks.dv / s.trackF), -1, 1); v.input.steer = st; return st;
@@ -524,6 +524,19 @@
       v.input.steer = st;
       if (s.rearSteerMax) v.input.rearSteer = -st * both;
       return st;
+    }
+    // A motorcycle's rider: it has to lean before it turns, half a second or so, so it's no good steering at a point up the road
+    // as a car does. Where it'll be by the time a turn it asks for now has come, how far from its line and going which way:
+    // the bend there is there, and what brings it back smoothly - never more than its tyres have, and less of it while it's still too fast, so there's some left to
+    // slow down with. off: m to one side of the line it wants to be. Returns the bend to ride, 1/m
+    ride(dt, me, spd, off, here, quick, vt) {
+      const T = this.T, L = this.line, n = T.n, m = T.L / n, at = (A, a) => { const f = ((((me.s + a) % T.L) + T.L) % T.L) / m, i = Math.floor(f) % n, u = f - Math.floor(f); return A[i] * (1 - u) + A[(i + 1) % n] * u; };
+      if (this.dv === null || this.dv === undefined) this.dv = me.sd - at(L.o, 0);
+      const q = dt * (0.8 + spd * (quick ? 0.16 : 0.08)); this.dv += clamp(off - this.dv, -q, q); this.lane = at(L.o, 0) + this.dv;
+      const t = 0.4, a = spd * t, w = 1.7, now = -this.v.wy / spd, k = (x) => (at(L.k, x - 4) + at(L.k, x) + at(L.k, x + 4)) / 3;
+      const e0 = me.sd - this.lane, e1 = (this.v.vz * me.tx - this.v.vx * me.tz) - (at(L.o, 3) - at(L.o, -3)) / 6 * spd, bend = spd * spd * (now - k(a / 2));
+      const e = e0 + e1 * t + bend * t * t / 2, de = e1 + bend * t, max = 1.12 * here * (1 - 0.35 * clamp((spd - vt - 1) / 5, 0, 1)) / (spd * spd);
+      return clamp(k(a) - (w * w * e + 1.8 * w * de) / (spd * spd), -max, max);
     }
     /** One frame of racing: sets the pedals and the wheel, runs its car. rival: { x, z, vx, vz, hw, hl }, a list of them (the same objects every frame) or null */
     race(dt, rival) {
@@ -554,12 +567,13 @@
       const far = 14 + spd * 1.2 + spd * spd / (2 * aB), step = Math.max(T.L / T.n, spd * 0.12), hc = this.hh;
       for (let a = 0; a < far; a += step) {
         pointAt(T, me.s + a, p);
-        const R = 1 / Math.max(1e-4, Math.abs(K[p.i])); const m = this.limits(this.sf[p.i]); let ac = m.lat * this.moreG * lv.corner * slow * this.trust * this.ease[p.i] * (uni ? this.uniK : 1);
+        const R = 1 / Math.max(1e-4, Math.abs(K[p.i])); const m = this.limits(this.sf[p.i]); let ac = m.lat * this.moreG * lv.corner * (s.bike && !uni ? 0.95 : 1) * slow * this.trust * this.ease[p.i] * (uni ? this.uniK : 1);
         if (uni) { const b = T.uTurns && T.uTurns.find((q) => p.i >= 0 && T.s[p.i] > q.s0 - 2 && T.s[p.i] < q.s1 + 2); if (b && b.H) ac += G * b.H / T.W * lv.corner * this.uniK; }
         else if (hc) { const gr = (hc[(p.i + 3) % T.n] - hc[p.i]) / (3 * T.L / T.n); if (gr < 0) ac *= Math.max(0.4, 1 + 2 * gr); }
+        // (a motorcycle leaves its braking more room: leant over, there's next to nothing left for it)
         // (over a crest it's lighter, and holds the road less; and what the tyres spend on cornering the brakes can't have)
         const w4 = Math.max(1, Math.round(8 / (T.L / n0))), kv = uni ? 0 : (hc[(p.i + n0 - w4) % n0] - 2 * hc[p.i] + hc[(p.i + w4) % n0]) / Math.pow(w4 * T.L / n0, 2) / (uni ? 1 : Math.pow(1 + send * this.land[p.i], 2));
-        const u = Math.min(1, spd * spd / (R * Math.max(0.5, ac * push))); if (a > 1.5 + spd * 0.12) room2 += 2 * step * Math.max(0.4, m.brk * this.moreG * (uni ? Math.min(0.62, lv.brake) : lv.brake * late) * (1 + 0.6 * (push - 1)) * 0.88 * Math.sqrt(1 - 0.85 * u * u));
+        const u = Math.min(1, spd * spd / (R * Math.max(0.5, ac * push))); if (a > 1.5 + spd * 0.12) room2 += 2 * step * Math.max(0.4, m.brk * this.moreG * (uni ? Math.min(0.62, lv.brake) : lv.brake * late) * (1 + 0.6 * (push - 1)) * (s.bike && !uni ? 0.7 * Math.sqrt(1 - 0.96 * u * u) : 0.88 * Math.sqrt(1 - 0.85 * u * u)));
         let vc = Math.sqrt(ac * R / Math.max(0.45, 1 + (kv < 0 ? -kv * ac * R / G : 0) - aero * Math.min(ac * R, fast * fast))); if (this.whoop[p.i]) vc = Math.min(vc, this.bumpV); if (a > toLine) vc *= 1.35;
         vt = Math.min(vt, Math.sqrt(vc * vc + room2));
       }
@@ -669,8 +683,9 @@
       this.gapCap = 1e9; if (this.fly > 0 && !this.done) { const w = this.gapFor(cars, me, spd, lt); lt = w.lt; this.gapCap = w.cap; }
       // (a bike moves across the road gently, looking further up it: every change of lane is a lean one way and then the other)
       { const bk = s.bike && !uni && !(this.fly > 0.5) && !(this.escT > 0), q = dt * (1.2 + spd * (this.fly > 0.5 ? 0.6 : 0.3)) * (bk ? jink ? 0.55 : 0.3 : jink && jink.quick ? 1.5 : 1); this.lane += clamp(lt - this.lane, -q, q); if (bk) la *= 1.45; }
+      const turn = s.bike && !uni && !air && !(this.fly > 0.5) && !(this.escT > 0) && !this.done && spd > 9 ? this.ride(dt, me, spd, lt - this.line.o[pointAt(T, me.s + la / 1.45, p).i], here, jink, vt) : undefined; if (turn === undefined) this.dv = null;
       pointAt(T, me.s + la, p);
-      const st = this.steerTo(p.x - p.tz * this.lane, p.z + p.tx * this.lane, la, dt);
+      const st = this.steerTo(p.x - p.tz * this.lane, p.z + p.tx * this.lane, la, dt, turn);
       if (dirty && dirty.push && !air) v.input.steer = clamp(v.input.steer - dirty.push * 0.12, -1, 1);
       if (air && !uni) this.aim(dt, me, spd, s); else if (air) v.input.steer = 0;
       // (up on the wheels of one side: it steers the way it's falling and lifts off, which puts it back down)
@@ -701,6 +716,7 @@
       if (this.cede > 0) { vt = Math.min(vt, this.cede); this.cede = 0; }
       // (bogged down in a queue of them: no use waiting for the one in front, it shoves on)
       if (!uni && !this.done && this.t > 4 && (this.escT > 0 || this.farT > 1.5)) vt = Math.max(vt, 7);
+      if (this.lull > 0) vt = Math.min(vt, this.lullV);
       this.use = Math.abs(v.wy) * spd / Math.max(0.5, here);
       this.pedals(dt, vt, spd, air, uni);
       if (drift) drift(); else if (this.tipT > 0) { v.input.throttle = Math.min(v.input.throttle, 0.15); v.input.brake = Math.min(v.input.brake, 0.3); }
@@ -848,13 +864,16 @@
     mistakes(dt, spd) {
       const lv = this.lv, u = this.rnd;
       if (this.done) { this.slip = null; return; }
-      if (this.onceAt.length && this.t > 3 && this.dist > Math.min(...this.onceAt)) { this.onceAt = this.onceAt.filter((d) => d > this.dist); this.reverse(1.2 + u()); return; }
+      // (a motorcycle doesn't stop dead and back up, hands off the bars: it was off the road before it had. It backs right off for a bit)
+      if (this.lull > 0) { this.lull -= dt; return; }
+      const stop = (t) => { if (this.v.spec.bike && !this.o.uni) { this.lull = 1.5 + t; this.lullV = Math.max(9, spd * 0.5); } else this.reverse(t); };
+      if (this.onceAt.length && this.t > 3 && this.dist > Math.min(...this.onceAt)) { this.onceAt = this.onceAt.filter((d) => d > this.dist); stop(1.2 + u()); return; }
       if (this.slip) { this.slip.t -= dt; if (this.slip.t <= 0) this.slip = null; return; }
       this.slipT -= dt;
       if (this.slipT > 0 || this.t < 3 || spd < 2) return;
       this.slipT = this.nextSlip();
       let x = u(), k = 0; for (; k < 3 && x > lv.kinds[k]; k++) x -= lv.kinds[k];
-      if (k === 2) this.reverse(1 + 1.8 * u());
+      if (k === 2) stop(1 + 1.8 * u());
       else if (k === 3) this.sulkT = 0.01;
       else this.slip = { k, t: k ? 1.6 + 1.2 * u() : (1 + 0.9 * u()) * (lv.off > 1 ? 1.3 : 0.9), side: u() < 0.5 ? -1 : 1 };
     }
@@ -958,7 +977,7 @@
       // out, then off it, then flat out again only rocks them back and forth: those squeeze it on, by how far there is to go)
       if (!air && spd > 2 && dt > 0) { if (this.thr > 0.3) this.acc += (clamp((spd - this.spd0) / dt / this.thr, 0, 30) - this.acc) * Math.min(1, dt * 3); } this.spd0 = spd;
       v.keen = this.paved && !this.done ? lv.gear || 0 : 0;
-      let thr = uni ? clamp(0.25 + e * 0.5, 0, gas) : this.go1 ? gas * clamp(0.15 + (e + 0.3) / (this.acc * 0.5), 0.15, 1) : 0.1, brk = e < -0.8 ? Math.min(uni ? 1 : 0.35 + 0.65 * lv.brake, (-e - 0.4) * 0.2) : 0;
+      let thr = uni ? clamp(0.25 + e * 0.5, 0, gas) : this.go1 ? gas * clamp(0.15 + (e + 0.3) / (this.acc * 0.5), 0.15, 1) : 0.1, brk = e < -0.8 ? Math.min(uni ? 1 : 0.35 + 0.65 * lv.brake, (-e - 0.4) * (v.spec.bike && !uni ? 0.45 : 0.2)) : 0;
       // (no traction control: it feels the driven tyres go and eases off)
       if ((v.spec.noTC || v.tcMode === 3) && this.sf[this.me.i] !== 4 && !(this.noTc > 0)) {
         let rho = 0; for (const w of v.wheels) if (w.contact && Math.abs(w.omega * w.radius) > spd + 1) rho = Math.max(rho, w.rho);
@@ -977,6 +996,8 @@
       // (nothing else to stop the wheels running away then: it feathers the gas - spinning them flat out in mud only swings the back round)
       if (this.noTc > 0 && !uni) { let rim = 0; for (const w of v.wheels) rim = Math.max(rim, Math.abs(w.omega * w.radius)); thr *= clamp(1 - (rim - spd - RIM) * 0.12, 0.12, 1); }
       if (Math.abs(this.beta) > 0.35 && spd > 5) { thr *= 0.5; brk = Math.min(brk, 0.2); }
+      // (leant over, a bike's tyres have only so much left for the brakes)
+      if (brk > 0 && v.spec.bike && !uni) brk *= Math.sqrt(clamp(1 - this.use * this.use, 0.04, 1));
       // (no ABS: it feels a wheel lock and lets it roll again)
       if (brk > 0 && v.spec.noABS && !uni && spd > 4) {
         let q = 1; for (const w of v.wheels) if (w.contact && w.Fz > 200) q = Math.min(q, Math.abs(w.omega * w.radius) / spd);

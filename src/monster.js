@@ -1276,7 +1276,7 @@
     }
     for (const z of [RF - 0.05, RB + 0.05]) add(chassis, new THREE.TorusGeometry(0.06, 0.014, 8, 16), M.red, 0, 1.3, z, 0, Math.PI / 2, 0);
     // ---------------------------------------------------------------- driver
-    const driver = new THREE.Group(); driver.position.copy(OFF); model.add(driver);
+    const driver = new THREE.Group(); driver.position.copy(OFF); model.add(driver); driver.userData.person = true;
     const sY = 2.28 + SL, sZ = 0.12;
     add(driver, rbox(0.38, 0.52, 0.26, 0.1), M.suit, 0, sY + 0.34, sZ + 0.08, -0.1, 0, 0);
     for (const sx of [-1, 1]) {
