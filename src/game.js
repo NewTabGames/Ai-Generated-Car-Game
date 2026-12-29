@@ -1151,7 +1151,8 @@
     const cats = $('moreCats'); cats.innerHTML = '';
     for (const [k, t] of CAR_CATS) { const b = el(`<button class="${k === carCat ? 'on' : ''}">${t}</button>`); b.addEventListener('click', () => { carCat = k; list.scrollTop = 0; openMoreCars(); }); cats.appendChild(b); }
     const now = plannedCar();
-    for (const m of MORE_CARS) {
+    // (by name, A to Z, as the CPUs' list is)
+    for (const m of MORE_CARS.slice().sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true }))) {
       if (carCat !== 'all' && (CAT_OF[m.id] || 'small') !== carCat) continue;
       const on = now.id === m.id;
       const card = el(`<div class="morecard ${on ? 'on' : ''}"><div class="mhead"><b>${m.name}</b>${S.car === m.id ? '<em>DRIVING</em>' : on ? '<em>PICKED</em>' : ''}</div><span class="msub">${m.sub}</span><p>${m.desc}</p><div class="mopts"></div></div>`);
