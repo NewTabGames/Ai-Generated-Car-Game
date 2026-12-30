@@ -1717,6 +1717,7 @@
     else if (P.camera) { const e = watched(); cam.mode = (cam.mode + 1) % 3; if (!e) { S.camMode = cam.mode; saveS(); } cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK || cam.hold) { cam.orbitYaw = 0; cam.orbitPitch = 0; cam.hold = false; } }
     if (CPU.auto) {        // (you're only watching: the cameras, the lights and starting again are yours)
       G.horn = false; G.lookBack = !!A.lookBack; if (P.lights) G.lightsOn = !G.lightsOn;
+      if (P.reset && ORACE.mine) { CPU.over = true; champDone(); myResults(); return; }          // (you've seen enough of the rest)
       if (P.reset) { cpuAgain(); return; }
       { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) { SPOT.byHand(20); watchNext(d); } }
       autoDrive(dt); return;
@@ -3176,7 +3177,7 @@
   function watchRest() {
     CPU.auto = { auto: true, you: true, gone: true, v: veh, same: true, strip: stripNew(), n: 'You', lvl: '', def: CARDEF, tc: S.tcMode, d: null };
     Object.assign(CPU.me, { x: 1e7, z: 1e7, vx: 0, vz: 0 }); input.stopRumble(); input.still = true; G.paused = G.menu; CPU.eyeT = 9; watchOn(0);
-    hud.hint('Watching the rest: bumpers, paddles or E / Q for the next car · C for the view · Reset to start again', 5);
+    hud.hint('Watching the rest: bumpers, paddles or E / Q for the next car · C for the view · Reset ' + (ORACE.mine ? 'for the results now' : 'to start again'), 5);
   }
   const CPU_MAPS = ['drag', 'dirtdrag', 'rally', 'rallywind', 'mowtrack', 'mowwind', 'offroad', 'road', 'uni'];
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
@@ -3272,7 +3273,7 @@
   }
   // ...and films it (director.js): a camera crew of its own in place of the chase cameras, unless you've gone back to those with C, or taken
   // hold of the camera yourself - then it's yours till you've left it alone for a while
-  const cineOn = () => !!S.autoSpec && !!CPU.auto && !!CPU.auto.d && COURSE && CPU.built && !cam.plain && cam.mode !== 2 && !G.lookBack && !(cam.mine > 0);
+  const cineOn = () => !!S.autoSpec && !!CPU.auto && (!!CPU.auto.d || (CPU.auto.you && !!watched())) && COURSE && CPU.built && !cam.plain && cam.mode !== 2 && !G.lookBack && !(cam.mine > 0);
   const _cC = [], _cB = [], _cp = {}, cineMe = {};
   function cineCar(R) {
     const v = R ? R.v : veh, s = v.spec; const q = R ? R.cine || (R.cine = {}) : cineMe;          // (kept on the car itself, so it goes when the car does)
@@ -3589,10 +3590,12 @@
       }
     }
     elimTick();
+    // (you're home, in a championship: a moment to see yourself over the line, then the rest of them)
+    if (ORACE.mine && !CPU.auto && veh.time > ORACE.mine.t) watchRest();
     // (watching: it's over when they're all home - or four minutes after the first of them, if one never makes it)
     if (CPU.auto && ORACE.on && !CPU.over) {
       const F = L.map((R) => R.fin).concat(ORACE.fin), done = F.filter(Boolean), outs = L.filter((R) => R.out).length + (ORACE.out ? 1 : 0); CPU.winT = done.length + outs === F.length ? CPU.winT + dt : 0;
-      if (CPU.winT > (outs ? 2.2 : 0) || (done.length && veh.time - ORACE.t0 > Math.min(...done) + 240)) { CPU.over = true; champDone(); cpuResults(); }
+      if (CPU.winT > (outs ? 2.2 : 0) || (done.length && veh.time - ORACE.t0 > Math.min(...done) + 240)) { CPU.over = true; champDone(); if (ORACE.mine) myResults(); else cpuResults(); }
     }
   }
   // a corner board knocked down: snapping its posts takes a bit of the car's speed - some 6% of a car's, less of a heavy
@@ -3664,7 +3667,7 @@
     const O = cpuOrder(), p = O.findIndex((e) => e.me), n = O.length - 1, L = O[p ? 0 : 1].n.toUpperCase();
     if (elimOn() && !p) return ['LAST ONE <span>STANDING</span>', 'You outlasted ' + (n > 1 ? 'all ' + n + ' of them' : L), true];
     if (p) return n > 1 ? ['P' + (p + 1) + ' <span>OF ' + (n + 1) + '</span>', L + ' won, ' + (ORACE.fin - O[0].fin).toFixed(2) + ' s ahead of you', false] : ['YOU <span>LOST</span>', L + ' won by ' + (ORACE.fin - O[0].fin).toFixed(2) + ' s', false];
-    return ['YOU <span>WON</span>', 'You beat ' + (n > 1 ? 'all ' + n + ' of them, ' + L + ' by ' : L + ' by ') + dist(CRS_T.L * raceLaps() - O[1].dist), true];
+    return ['YOU <span>WON</span>', 'You beat ' + (n > 1 ? 'all ' + n + ' of them, ' + L + ' by ' : L + ' by ') + (O[1].fin ? (O[1].fin - ORACE.fin).toFixed(2) + ' s' : dist(CRS_T.L * raceLaps() - O[1].dist)), true];
   }
   // (a race you watched)
   function cpuResults() {
@@ -4056,7 +4059,7 @@
   const modeCode = (map) => (GMODES[map] ? GMODES[map].code(map === S.map ? GMODES[map].cfg() : GMODES[map].norm(S[GMODES[map].key] || null)) : null);
   const offSeed = () => 1 + Math.floor(Math.random() * 2147483000);
   function offReset() {
-    Object.assign(ORACE, { on: false, t0: 0, dist: 0, debt: 0, prevS: null, lap: 0, lapT0: 0, laps: [], fin: 0, finT: 0, wrongT: 0, place: 0, out: 0, outT: 0, shown: false, eRound: 0, eSeq: 0, bad: new Set() });
+    Object.assign(ORACE, { on: false, t0: 0, dist: 0, debt: 0, prevS: null, lap: 0, lapT0: 0, laps: [], fin: 0, finT: 0, wrongT: 0, place: 0, mine: null, out: 0, outT: 0, shown: false, eRound: 0, eSeq: 0, bad: new Set() });
     $('raceRes').classList.add('hidden'); ghostStop();
     if (world.stakes) world.stakes.reset();          // (the stakes knocked down last time, back up)
   }
@@ -4095,7 +4098,7 @@
     ORACE.fin = veh.time - ORACE.t0;
     if (CPU.auto) return;            // (not your lap: no record, and the results come up when they're all home)
     const best = Math.min(...ORACE.laps), key = offKey(); champDone();
-    if (elimOn()) { RACE.pts = offPub(); offResults(false, null, best); return; }          // (as long as it takes: no time to beat)
+    if (elimOn()) { RACE.pts = offPub(); homeFirst(false, null, best); return; }          // (as long as it takes: no time to beat)
     S.offPB = S.offPB || {};
     const prev = S.offPB[key] ? Object.assign({}, S.offPB[key]) : null, isPB = !prev || ORACE.fin < prev.t;
     S.offPB[key] = { t: isPB ? ORACE.fin : prev.t, lap: prev ? Math.min(prev.lap, best) : best, d: Date.now() };
@@ -4104,8 +4107,14 @@
     saveS();
     RACE.pts = offPub();
     if (inRoom()) { ORACE.place = offStandings().place; ORACE.finT = 8; if (audio.ready) raceBeep(true); }
-    else offResults(isPB, prev, best);
+    else homeFirst(isPB, prev, best);
   }
+  // (a championship race isn't over till they're all home: you stay and watch the rest of it, and the results come up at the end)
+  function homeFirst(...a) {
+    if (!champLive() || !CPU.built || !CPU.list.some((R) => !R.fin && !R.out)) { offResults(...a); return; }
+    ORACE.mine = { a, t: veh.time + 2 }; const p = cpuOrder().findIndex((e) => e.me); hud.toast(p ? 'You finished P' + (p + 1) + ' · ' + lapFmt(ORACE.fin) : 'YOU WON! ' + lapFmt(ORACE.fin), 3); if (audio.ready) raceBeep(true);
+  }
+  const myResults = () => { const m = ORACE.mine; ORACE.mine = null; offResults(...m.a); };
   // (racing alone, at the flag: the time, every lap, the personal best - and what next)
   function offResults(isPB, prev, best) {
     const d = prev ? ORACE.fin - prev.t : 0;
