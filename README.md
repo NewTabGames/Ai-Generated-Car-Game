@@ -233,7 +233,7 @@ An opponent to race offline: on the rally stages, the mower tracks, a generated 
 | Action | Primary Key | Secondary Key |
 |---|---|---|
 | **Throttle / Accelerate** | `W` | `Up Arrow` |
-| **Brake / Reverse** | `S` | `Down Arrow` |
+| **Brake / Reverse** (stopped, hold the brake for half a second to back up; the gas goes straight back to drive - any controller or wheel, automatics) | `S` | `Down Arrow` |
 | **Steering** | `A` / `D` | `Left` / `Right Arrow` |
 | **Handbrake** | `Space` | — |
 | **Next Drive Mode (Shift Up with manual shifting on)** | `E` | `Right Shift` |

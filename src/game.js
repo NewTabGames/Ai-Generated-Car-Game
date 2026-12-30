@@ -1533,7 +1533,7 @@
 <h3>Rolled over?</h3><p>On its roof or its side and nearly stopped: steer left or right (keys or wheel) and it rolls back over onto its wheels, GTA style. <kbd>Backspace</kbd> also puts it back on its wheels.</p>
 <h3>Rev it</h3><p>In <b>P</b>ark or <b>N</b>eutral the throttle revs the engine freely. While driving, hold <kbd>R</kbd> (or your Rev button) to put the car in neutral and rev with the pedal — let go to drop it back in gear (neutral drop = instant wheelspin).</p>
 <h3>Drag launch</h3><p>Track or Sport mode, warm tyres, hold the brake, bring the throttle up, release the brake and floor it. The 0–60 / ¼-mile timers start automatically from a stop. Real Hellcat: 3.6 s / 11.8 s @ 125 mph on P Zeros.</p>
-<h3>Shifting</h3><p>Automatic: the car shifts, and the bumpers, paddles or <kbd>E</kbd>/<kbd>Q</kbd> change the drive mode (Street, Sport, Track, Off). Turn on manual shifting under <b>Car</b> (or press <kbd>M</kbd>) and they shift the gears instead; the drive mode is then only changed under <b>Car</b>. Keyboard: hold <kbd>S</kbd> at a stop to reverse. Manual: auto-clutch by default; map a clutch pedal to do it yourself.</p>
+<h3>Shifting</h3><p>Automatic: the car shifts, and the bumpers, paddles or <kbd>E</kbd>/<kbd>Q</kbd> change the drive mode (Street, Sport, Track, Off). Turn on manual shifting under <b>Car</b> (or press <kbd>M</kbd>) and they shift the gears instead; the drive mode is then only changed under <b>Car</b>. To reverse, stop and hold the brake for half a second: it backs up for as long as you hold it, and the gas puts it straight back in drive. Manual: auto-clutch by default; map a clutch pedal to do it yourself.</p>
 <h3>Keyboard</h3><table class="keys">
 <tr><td>Throttle / brake / steer</td><td><kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd> or arrows</td></tr>
 <tr><td>Drive mode up / down (gears, with manual shifting on)</td><td><kbd>E</kbd> / <kbd>Q</kbd></td></tr>
@@ -1598,7 +1598,7 @@
     add(row('Wheel vibration (rumble)', '', seg([[true, 'On'], [false, 'Off']], st.rumble, (v) => { st.rumble = v; input.saveSettings(); })));
     add(row('Keyboard steering speed', '', slider(1, 5, 0.1, st.kbSteerSpeed, (v) => v.toFixed(1), sv('kbSteerSpeed'))));
     add(row('Keyboard countersteer assist', '', seg([[true, 'On'], [false, 'Off']], st.kbCountersteer, (v) => { st.kbCountersteer = v; input.saveSettings(); })));
-    add(row('Keyboard arcade reverse', 'Hold S at a stop to reverse; W/S swap while reversing', seg([[true, 'On'], [false, 'Off']], S.arcadeReverse, (v) => { S.arcadeReverse = v; })));
+    add(row('Reverse on the brake', 'Stopped, hold the brake for half a second and it backs up; the gas puts it straight back in drive. Off: reverse is only on its own button, and the pedals stay the gas and the brake. (Automatic gearboxes)', seg([[true, 'On'], [false, 'Off']], S.arcadeReverse, (v) => { S.arcadeReverse = v; })));
   }
 
   // ------------------------------------------------------------------ wheel setup wizard
@@ -1773,16 +1773,20 @@
     veh.input.lineLock = !!A.lineLock;
     G.horn = !!A.horn; G.lookBack = !!A.lookBack;
     let thr = st.throttle, brk = st.brake;
-    // arcade reverse for keyboard + automatic
-    if (input.source === 'keyboard' && veh.transType === 'auto' && S.arcadeReverse && !veh.park) {
-      const v = veh.forwardSpeed;
-      if (veh.gear > 0) {
-        if (Math.abs(v) < 0.5 && brk > 0.5 && thr < 0.02 && !input.kb('throttle')) { G.arcadeT += dt; if (G.arcadeT > 0.5) { veh.selectReverse(); G.arcadeT = 0; } } else G.arcadeT = 0;
-      } else if (veh.gear < 0) {
-        const kbT = thr, kbB = brk; thr = kbB; brk = kbT;
-        if (Math.abs(v) < 0.5 && kbT > 0.5 && kbB < 0.05) { G.arcadeT += dt; if (G.arcadeT > 0.35) { veh.selectDrive(); G.arcadeT = 0; } } else G.arcadeT = 0;
+    // reverse on the pedals, with an automatic (whatever you drive with): stopped, the brake held for half a second puts it in reverse and
+    // backs it up; the gas puts it straight back in drive, slowing it down first if it's rolling back
+    // (not held on the grid, at the lights or for a launch: there the brake's only the brake)
+    if (veh.transType === 'auto' && S.arcadeReverse && !veh.park) {
+      const v = veh.forwardSpeed, held = raceHolding() || (DRAGMAP && (DR.near || DR.state === 'tree')) || st.handbrake > 0.5 || A.lineLock || A.rev;
+      if (veh.gear < 0 && thr > 0.05) { veh.selectDrive(); G.arcadeT = 0; G.backing = true; }
+      if (veh.gear < 0) { thr = brk; brk = 0; G.arcadeT = 0; }
+      else {
+        if (G.backing && (v > -0.8 || thr < 0.05)) G.backing = false;
+        if (G.backing) { brk = Math.max(brk, thr); thr = 0; }
+        G.arcadeT = !held && Math.abs(v) < (G.arcadeT > 0 ? 1.2 : 0.5) && brk > 0.25 && thr < 0.02 ? G.arcadeT + dt : 0;
+        if (G.arcadeT >= 0.5) { G.arcadeT = 0; veh.selectReverse(); }
       }
-    }
+    } else G.backing = false;
     veh.input.steer = st.steer; veh.input.throttle = thr; veh.input.brake = brk;
     veh.input.clutch = st.clutch; veh.input.handbrake = st.handbrake;
     // nitrous: an armed kit fires off its wide-open-throttle switch - floor it (that's how the real ones work, and a wheel
