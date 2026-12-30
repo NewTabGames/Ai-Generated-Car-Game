@@ -82,7 +82,9 @@
       // (the headlamp: an oval in a small pointed cowl, down between the forks)
       const z = up(yH - 0.05) - 0.09, S = [{ z: -0.075, w: 0.062, yb: -0.05, yt: 0.05 }, { z: -0.055, w: 0.088, yb: -0.075, yt: 0.072 }, { z: 0.02, w: 0.092, yb: -0.075, yt: 0.09 }, { z: 0.09, w: 0.06, yb: -0.045, yt: 0.085 }].map((q) => Object.assign(q, { n: 2.4 }));
       const c = new THREE.Group(); c.position.copy(at(0, yH - 0.035, z)); front.add(c); add(c, loft(S, 26), M.paint, 0, 0, 0); const o = new THREE.SphereGeometry(1, 24, 14); o.scale(0.056, 0.044, 0.018); add(c, o, M.head, 0, 0, -0.074); add(c, new THREE.TorusGeometry(1, 0.09, 8, 30).scale(0.06, 0.048, 0.05), M.black, 0, 0, -0.074);
-      dash = { parent: front, pos: at(0, yH + 0.105, up(yH) + 0.045), rx: -0.75, w: 0.085, h: 0.085 };
+      // (the clock on top of the bar, tipped up at the rider: down in front of it, the bar hid the speed)
+      { const y = gy + 0.082, z = up(yH) + gz - 0.078; dash = { parent: front, pos: at(0, y, z), rx: -0.5, w: 0.085, h: 0.085 };
+        add(front, mergeG([-1, 1].map((sx) => rodG(at(sx * 0.026, gy + 0.012, up(yH) + gz - 0.07), at(sx * 0.026, y - 0.015, z - 0.03), 0.006, 8))), M.black, 0, 0, 0); }
     }
 
     // ---------------------------------------------------------------- the V-twin

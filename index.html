@@ -60,10 +60,13 @@
   #raceCd .cdBig.go { font-size: 110px; line-height: 1; color: #6dff7a; }
   #raceCd .cdSub { font-size: 14px; color: #dfe3e8; margin-top: 4px; }
   #raceCd button { margin-top: 12px; pointer-events: auto; font-size: 18px; padding: 12px 30px; }
-  #inputs { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 10px; align-items: flex-end; background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; border-radius: 6px; }
+  /* (over the map, as wide as it: in the middle it covered the car. The online reset timer goes between them) */
+  #inputs { position: absolute; left: 18px; bottom: 218px; width: 190px; box-sizing: border-box; display: flex; gap: 9px; align-items: flex-end; background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; border-radius: 6px; }
   .bar { width: 14px; height: 60px; background: rgba(255,255,255,0.08); position: relative; border-radius: 2px; overflow: hidden; }
   .bar i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; }
-  #steerbar { width: 160px; height: 14px; background: rgba(255,255,255,0.08); position: relative; border-radius: 2px; align-self: center; }
+  #resetCd:not(.hidden) ~ #inputs { bottom: 262px; }
+  #inputs > div:last-child { flex: 1; }
+  #steerbar { width: 100%; height: 14px; background: rgba(255,255,255,0.08); position: relative; border-radius: 2px; align-self: center; }
   #steerbar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; background: #fff; }
   #steerbar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: rgba(255,255,255,0.3); }
   .blab { font-size: 9px; text-align: center; color: var(--dim); margin-top: 2px; }
@@ -354,7 +357,7 @@
 <script src="src/ghost.js?v=8d29461143"></script>
 <script src="src/spotter.js?v=77c2893a89"></script>
 <script src="src/director.js?v=9b868f0206"></script>
-<script src="src/twinbike.js?v=4230b2dbfd"></script>
+<script src="src/twinbike.js?v=d300b75d8a"></script>
 <script src="src/sportbike.js?v=d95ff184e3"></script>
 <script src="src/audio.js?v=a0ec20ab53"></script>
 <script src="src/input.js?v=426db91611"></script>
