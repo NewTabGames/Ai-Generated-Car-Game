@@ -89,7 +89,10 @@
       add(body, bx(0.34, 0.3, 0.03, 0.006), M.grid, 0, 0.55, -0.315, -0.18, 0, 0); add(body, bx(0.26, 0.13, 0.03, 0.006), M.grid, 0, 0.29, -0.31, 0.12, 0, 0);
       // (the pipes: back under the engine into the silencer in the belly, two short outlets each side of the tyre)
       ex.push(put(bx(0.24, 0.1, 0.28, 0.04), 0, 0.185, 0.18)); for (const sx of [1]) for (const y of [0.165, 0.215]) { const a = V3(sx * 0.11, y, 0.26), b = V3(sx * 0.155, y + 0.012, 0.4); ex.push(rodG(a, b, 0.026, 18)); blk.push(rodG(mix(a, b, 0.9), mix(a, b, 1.004), 0.0205, 16)); tips.push(toRoot(b.clone())); }
-      blk.push(put(bx(0.05, 0.16, 0.05, 0.01), 0, 0.5, 0.29, 0.3)); gld.push(rodG(V3(0, 0.44, 0.3), V3(0, 0.62, 0.24), 0.024, 14)); alu.push(put(new THREE.TorusGeometry(0.03, 0.006, 6, 18).rotateX(Math.PI / 2), 0, 0.5, 0.28), put(new THREE.TorusGeometry(0.03, 0.006, 6, 18).rotateX(Math.PI / 2), 0, 0.53, 0.27), put(new THREE.TorusGeometry(0.03, 0.006, 6, 18).rotateX(Math.PI / 2), 0, 0.56, 0.26));
+      // (the shock: from the swingarm's cross-piece up to a tube across the seat's rails, its spring round it, its bottle beside it)
+      { const lo = V3(0, 0.41, 0.31), hi = V3(0, 0.728, 0.23), up = hi.clone().sub(lo).normalize(), e1 = V3(1, 0, 0), e2 = up.clone().cross(e1), on = (t) => mix(lo, hi, t), coil = [], N = 6 * 12;
+        for (let k = 0; k <= N; k++) { const a = k / 12 * Math.PI * 2; coil.push(on(0.24 + 0.46 * k / N).addScaledVector(e1, Math.cos(a) * 0.036).addScaledVector(e2, Math.sin(a) * 0.036)); }
+        stl.push(rodG(V3(-0.112, 0.728, 0.23), V3(0.112, 0.728, 0.23), 0.013, 12), rodG(on(0), on(0.3), 0.012, 12), wire(coil, 0.0065, 6, 220)); gld.push(rodG(on(0.22), on(0.93), 0.021, 18), rodG(V3(0.062, 0.53, 0.3), V3(0.062, 0.65, 0.27), 0.019, 16)); blk.push(rodG(on(0.7), on(0.76), 0.043, 20), rodG(on(0.2), on(0.245), 0.043, 20), rodG(on(0.9), on(1.01), 0.024, 14), rodG(V3(0, 0.665, 0.247), V3(0.062, 0.64, 0.272), 0.009, 8), put(bx(0.06, 0.07, 0.05, 0.012), 0, 0.41, 0.312, 0.25)); }
     } else {
       pivot = V3(0, 0.36, 0.27);
       // the big four: the block leaned forward, its finned head, the crankcase and sump
@@ -138,7 +141,7 @@
       add(body, loft([{ z: -0.34, w: 0.06, yb: 0.15, yt: 0.24, n: 2.6 }, { z: -0.24, w: 0.11, yb: 0.115, yt: 0.21, n: 3 }, { z: -0.02, w: 0.13, yb: 0.105, yt: 0.18, n: 3 }, { z: 0.18, w: 0.12, yb: 0.115, yt: 0.17, n: 3 }], 32), M.paint, 0, 0, 0);
       // the screen: a bubble off the nose's brow
       screenS = [{ z: -0.86, w: 0.05, yb: 0.92, yt: 0.945, n: 2.2 }, { z: -0.78, w: 0.115, yb: 0.95, yt: 1.03, n: 2.2 }, { z: -0.68, w: 0.15, yb: 0.97, yt: 1.11, n: 2.2 }, { z: -0.58, w: 0.162, yb: 0.98, yt: 1.165, n: 2.3 }, { z: -0.52, w: 0.16, yb: 0.985, yt: 1.185, n: 2.3 }];
-      dash = { parent: body, pos: V3(0, 1.0, -0.545), w: 0.15, h: 0.085, rx: -0.5 };
+      dash = { parent: body, pos: V3(0, 1.088, -0.605), w: 0.15, h: 0.085, rx: -0.45 };          // (clear of the nose, under the bubble)
       // the tank: broad and high in front, cut in for the knees; the seat, and the tail up to its point
       const tank = [{ z: -0.42, w: 0.1, yb: 0.76, yt: 0.9, n: 2.6 }, { z: -0.36, w: 0.165, yb: 0.72, yt: 0.985, n: 2.6 }, { z: -0.24, w: 0.195, yb: 0.7, yt: 1.02, n: 2.5 }, { z: -0.1, w: 0.18, yb: 0.69, yt: 1.0, n: 2.4 }, { z: 0.02, w: 0.13, yb: 0.69, yt: 0.93, n: 2.4 }, { z: 0.12, w: 0.095, yb: 0.7, yt: 0.855, n: 2.4 }];
       add(body, loft(tank, 40), M.paint, 0, 0, 0); { const h = hbOn(body, V3(0, -1, 0), 0, -0.27); if (h) add(body, mergeG([putN(new THREE.CylinderGeometry(0.042, 0.046, 0.012, 28), h.p, h.n, 0.004), putN(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 6), h.p, h.n, 0.012)]), M.black, 0, 0, 0); }

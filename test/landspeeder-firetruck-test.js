@@ -98,6 +98,12 @@ console.log('== landspeeder');
 { const { v } = mk('landspeeder'); v.gear = -1; for (let t = 0; t < 4; t += 1 / 120) { v.input.throttle = 1; v.step(1 / 120); }
   console.log(`  reverse 4 s: ${(v.forwardSpeed * MPH).toFixed(1)} mph`); check(v.forwardSpeed * MPH < -5, 'no reverse'); }
 
+// off the same sort of ramp with the throttle open it glides: further than coasting, but down again before long; steered, it goes that way
+{ const ang = 16 * Math.PI / 180, R = {}, kick = world(-1e4, 3, (x, z, o) => { const d = -z - 60, on = d > 0 && d < 8; o.h = on ? d * Math.tan(ang) : 0; o.nx = 0; o.ny = on ? Math.cos(ang) : 1; o.nz = on ? Math.sin(ang) : 0; o.surface = 3; return o; });
+  for (const [k, gas, st] of [['coast', 0, 0], ['gas', 1, 0], ['right', 1, 1]]) { const { v } = mk('landspeeder', kick), u = 60 / MPH; v.vz = -u; for (const w of v.wheels) w.omega = u / w.radius; v.jetN = 1; let z0 = 0, z1 = 0, fl = 0, x1 = 0;
+    for (let t = 0; t < 14 && !z1; t += 1 / 240) { const up = v.airborne && v.pz < -66; v.input.throttle = up ? gas : 1; v.input.steer = up ? st : 0; v.step(1 / 240); if (v.airborne && v.pz < -66) { if (!z0) z0 = v.pz; fl += 1 / 240; } else if (fl > 0.4) { z1 = v.pz; x1 = v.px; } } R[k] = { fl, d: z0 - z1, x: x1 }; }
+  console.log(`  off a 16° ramp at 60: coasting ${R.coast.fl.toFixed(1)} s, ${R.coast.d.toFixed(0)} m; floored it glides ${R.gas.fl.toFixed(1)} s, ${R.gas.d.toFixed(0)} m; steered right, ${R.right.x.toFixed(0)} m over`);
+  check(R.gas.d > 1.5 * R.coast.d && R.gas.fl < 6 && R.right.x > 4, 'no glide'); }
 console.log('== firetruck');
 { const { v } = mk('firetruck');
   const T = {}; let ab = 0; for (let t = 0; t < 60; t += 1 / 120) { v.input.throttle = 1; v.step(1 / 120); ab = Math.max(ab, v.jetAB || 0); const s = v.forwardSpeed * MPH; for (const m of [30, 60, 100]) if (T[m] === undefined && s >= m) T[m] = +t.toFixed(1); }

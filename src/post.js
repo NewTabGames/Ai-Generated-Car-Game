@@ -82,7 +82,7 @@ void main(){ vec2 sz = vec2(textureSize(tS, 0)), uv = gl_FragCoord.xy / sz; vec3
     vec2 v = q.w > 0.05 ? (uv - (q.xy / q.w * 0.5 + 0.5)) * uMB : vec2(0.0); float l = length(v * sz), most = 0.03 * sz.x; if (l > most) { v *= most / l; l = most; }
     if (l > 1.0) { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), w = 0.0; vec3 s = vec3(0.0); int n = l < 7.0 ? 5 : 9;
       // (added up as squares, near enough to light, and turned into it once at the end: a fraction of the work)
-      for (int i = 0; i < 9; i++) { if (i >= n) break; vec2 u = uv + v * ((float(i) + j) / float(n) - 0.5); if (u.x < 0.0 || u.y < 0.0 || u.x >= 1.0 || u.y >= 1.0 || texture2D(tM, u).r > 0.5) continue; vec3 t = texelFetch(tS, ivec2(u * sz), 0).rgb; if (t.r + t.g + t.b < 1e3) { t = min(t, vec3(3.0)); s += t * t; w += 1.0; } } if (w > 0.5) c = dec(sqrt(s / w)); } } }
+      for (int i = 0; i < 9; i++) { if (i >= n) break; vec2 u = uv + v * ((float(i) + j) / float(n) - 0.5); if (u.x < 0.0 || u.y < 0.0 || u.x >= 1.0 || u.y >= 1.0 || texture2D(tM, u).r > 0.02) continue; vec3 t = texelFetch(tS, ivec2(u * sz), 0).rgb; if (t.r + t.g + t.b < 1e3) { t = min(t, vec3(3.0)); s += t * t; w += 1.0; } } if (w > 0.5) c = dec(sqrt(s / w)); } } }
   #ifdef HDR
     if (uRay.w > 0.0) c += texture2D(tR, uv).rgb * uRay.w * uRay.rgb;
     if (uFl.z > 0.0 && vSee > 0.002) c += flare(uv) * uRay.rgb * uFl.z * vSee;

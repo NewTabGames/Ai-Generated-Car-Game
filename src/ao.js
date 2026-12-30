@@ -19,6 +19,7 @@ float aoUz(vec2 p){ return exp2((floor(p.x * 255.0 + 0.5) + p.y) / 255.0 * 16.0)
     const same = (o) => { o.clone = () => o; return o; };
     const opt = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: false };
     const rtD = new THREE.WebGLRenderTarget(4, 4, Object.assign({}, opt, { depthBuffer: true }));
+    rtD.texture.minFilter = rtD.texture.magFilter = THREE.LinearFilter;          // (its color marks the vehicles, soft-edged: any of one in a pixel counts)
     rtD.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     const rtA = new THREE.WebGLRenderTarget(4, 4, opt), rtB = new THREE.WebGLRenderTarget(4, 4, opt);
     rtB.texture.isRenderTargetTexture = false;          // (or the copying above drops it)
@@ -107,8 +108,8 @@ void main(){
     const none = new THREE.MeshBasicMaterial({ visible: false }), list = [];
     // (its color: white where there's a vehicle, black for the rest - the motion blur leaves vehicles alone)
     const dep = (side, color) => new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false, side }), pair = (c) => [0, 1].map(() => [dep(THREE.FrontSide, c), dep(THREE.DoubleSide, c)]), WORLD = pair(0x000000), CARS = pair(0xffffff); let swayD = null;
-    // (a vehicle's windows, and the name over it: marked as well, but not in the depths)
-    const PANE = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }), TAG = new THREE.SpriteMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false });
+    // (a vehicle's windows, and the name over it: marked as well, but not in the depths. transparent: drawn after everything solid, or the grass and trees behind went over the mark)
+    const PANE = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false, transparent: true, forceSinglePass: true, side: THREE.DoubleSide }), TAG = new THREE.SpriteMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false });
     const pane = (m) => !!m && m.isMeshStandardMaterial && m.transparent && m.visible !== false && m.colorWrite !== false && m.blending === THREE.NormalBlending;
     const shadeI = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });      // (and the same for instanced things in the shadow map)
     const mark = () => { list.length = 0; const go = (o, car) => { look(o, car); car = car || !!o.userData.vehicle; for (const c of o.children) go(c, car); }; go(scene, false); };

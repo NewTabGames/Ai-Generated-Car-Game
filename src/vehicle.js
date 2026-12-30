@@ -728,6 +728,7 @@
       this.input = { steer: 0, throttle: 0, brake: 0, clutch: 0, handbrake: 0, lineLock: false, revHold: false };
       this.transType = 'auto';
       this.useClutchPedal = false;
+      this.tall = 1;          // (taller gears than its own: a slow one of the computer's that's being helped along, see juice in cpu.js)
       this.low = 0;           // (0-1: how much of the tyres' pull doesn't tip it - God's car, when it's catching you)
       this.edgeR = 1;         // (and of that, the back's share: a computer driver sideways on purpose has less there)
       this.edgeG = 1;         // (of that, the grip: less for something tall, which would only fall over with it)
@@ -821,10 +822,11 @@
       const s = this.spec;
       const fk = this.finalK || 1;
       if (this.transType === 'auto') {
+        const tl = this.tall || 1;
         if (g < 0) return -s.autoRev * s.autoFinal * fk;
         if (g === 0) return 0;
-        if (s.cvt) return (this.cvtR || s.cvt.lo) * s.autoFinal * fk;
-        return s.autoRatios[g - 1] * s.autoFinal * fk;
+        if (s.cvt) return (this.cvtR || s.cvt.lo) * s.autoFinal * fk / tl;
+        return s.autoRatios[g - 1] * s.autoFinal * fk / tl;
       }
       if (g < 0) return -s.manualRev * s.manualFinal * fk;
       if (g === 0) return 0;
@@ -1583,6 +1585,13 @@
 
       // jet thrust: along the car's own axis, on the turbine's centre line (above the CG - it leans on the nose a little,
       // which is what keeps it from standing up on the rear axle like a wheelie car)
+      // (glide: off a jump with the throttle open its field holds most of its weight up, for a few seconds: less and less, so it always
+      // comes down again. It can be steered up there, gently. Nothing for a hop over a bump)
+      if (s.glide) {
+        const G0 = s.glide; if (this.airborne) this.glideT = (this.glideT || 0) + h; else this.glideT = Math.max(0, (this.glideT || 0) - 4 * h);
+        const up = this.airborne && this.running && !this.park ? clamp((this.glideT - 0.12) / 0.25, 0, 1) * clamp(inp.throttle, 0, 1) * clamp(1.35 - this.glideT / G0.t, 0, 1) : 0; this.gliding = up;
+        if (up > 0) { const st = clamp(inp.steer, -1, 1), a = up * G0.side * st * s.mass; Fy += up * G0.lift * s.mass * 9.81; Fx += m00 * a; Fz += m20 * a; Ty += s.Iyaw * 3 * (-st * G0.yaw * up - wy) * up; }
+      }
       if (s.jet && this.jetF > 0) {
         // (a grip tune lowers the whole cart, the engine with it: the thrust stays on the CG. Left where it was, above a
         // lowered CG, it tipped the nose down in the air - 5 rad/s over a crest at 500 mph, onto its roof)
@@ -2232,7 +2241,7 @@
     _dcCap(slip) {
       const c = this.spec.dragClutch, we = this.eOmega;
       const e = clamp((we * RAD2RPM - c.rpm0) / (c.rpm1 - c.rpm0), 0, 1);
-      let cap = e * e * (3 - 2 * e) * (curveAt(c.base, this.dcT) + c.kc * we * we);
+      let cap = e * e * (3 - 2 * e) * (curveAt(c.base, this.dcT) + c.kc * we * we) * Math.max(1, this.edge);          // (edge: the clutch to go with the engine)
       if (c.muSlip) cap *= 1 + c.muSlip * Math.tanh(Math.abs(slip) / c.slipRef);
       if (this.gear < 0) cap = Math.min(cap, c.rev || 400);          // backing up on the reverser: just a nudge
       // (engineTc: traction control is the engine ECU's - it trims the torque and leaves the clutch alone. Backing the
@@ -2264,7 +2273,7 @@
         if (s.cvt) {
           const C = s.cvt, cr = this.cvtR || C.lo;
           const tgt = C.rpm0 + (C.rpm1 - C.rpm0) * Math.pow(clamp(inp.throttle, 0, 1), 0.7);
-          const want = this.gear >= 1 ? clamp(tgt * RPM2RAD / Math.max(0.5, Math.abs(wc) * s.autoFinal * (this.finalK || 1)), C.hi, C.lo) : C.lo;
+          const want = this.gear >= 1 ? clamp(tgt * RPM2RAD / Math.max(0.5, Math.abs(wc) * s.autoFinal * (this.finalK || 1) / (this.tall || 1)), C.hi, C.lo) : C.lo;
           this.cvtR = cr + (want - cr) * Math.min(1, h / C.tau);
         }
         if (inp.throttle < 0.8) this.kickArm = true;
@@ -3483,12 +3492,14 @@
     name: 'Turbo Scooter 3000',
     // (the battery and motor slung under the floor: a fifth lower than the seat would have it, it takes 25 % more to tip it
     // over; and 25 % more grip with it)
-    mass: 215, Ipitch: 45, Iyaw: 36, Iroll: 30, cgHeight: 0.456, gripScale: 1.25, wheelbase: 1.1, frontWeight: 0.54,
+    mass: 215, Ipitch: 45, Iyaw: 50, Iroll: 30, cgHeight: 0.456, gripScale: 1.25, wheelbase: 1.35, frontWeight: 0.54,
     trackF: 0.8, trackR: 0.86, wheelRadius: 0.13, wheelInertiaF: 0.02, wheelInertiaR: 0.04,
     frontTire: 'scooter10', rearTire: 'scooter10', Fz0: 900, loadSens: 0.1,
-    springF: 30000, springR: 30000, dampBumpF: 900, dampRebF: 1100, dampBumpR: 1100, dampRebR: 1300,
+    // (long soft springs and a stretched frame: on 3 cm of hard ones and 1.1 m from axle to axle every bump in the road threw it from side to
+    // side, ten times a second, 30 deg/s of it at 90 mph. And a fin on the back, for the air to hold it straight)
+    springF: 16000, springR: 16000, dampBumpF: 900, dampRebF: 1200, dampBumpR: 950, dampRebR: 1250, aeroDamp: [0.6, 1, 4],
     // (its roll held at the back: held at the front, the outside front tyre was overloaded and it ran wide of every corner)
-    arbF: 1500, arbR: 5000, travelUp: 0.03, travelDown: 0.03, suspS0: 0.06, rearToe: 0.004,
+    arbF: 1500, arbR: 5000, travelUp: 0.07, travelDown: 0.06, suspS0: 0.08, rearToe: 0.004,
     // (and a yaw-rate stability control in the motor controller, braking a wheel: on so short a wheelbase a quick
     // flick of the wheel otherwise swaps its ends)
     brakeTorqueF: 80, brakeTorqueR: 100, handbrakeTorque: 100, noABS: true,
@@ -3499,10 +3510,10 @@
     dragClutch: EV_CLUTCH, lsdPreload: 6, lsdRamp: 0, driveEff: 0.92,
     wheelieBar: { len: 0.32, clr: 0.08, halfW: 0.18, r: 0.04, k: 150000, damp: 5000, Fmax: 5000 }, wheelieCtl: 1,
     // (the casters: 4 in wheels, 0.74 m out each side beside the CG, their bottoms 3 cm off the ground)
-    outriggers: { pts: ccPts(0.456, 0.48, 1.1, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
+    outriggers: { pts: ccPts(0.456, 0.48, 1.35, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
     CdA: 0.68, bodyK: 60000, bodyC: 3000, bodyMu: 0.5,
     bodyHalfW: 0.32, bodyFront: -0.95, bodyRear: 0.6, bodyBottom: -0.386, bodyTop: 1.014,
-    bodyPts: ccPts(0.456, 0.48, 1.1, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
+    bodyPts: ccPts(0.456, 0.48, 1.35, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
       .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9]])),
   } };
   // Razors Edge: the game's Halloween special after the Lo Res Car - a golf cart's chassis under a long faceted body of
@@ -3922,7 +3933,7 @@
     // (the thrust through the CG, and the field's stabilisers level it in the air (airLevel - the air assist's nudge,
     // built in): off a steep kicker the pads still on the ramp throw the nose down as the fronts leave it, and with
     // nothing to answer that it pitched 70-90 deg over a long flight, landed on its nose and rolled)
-    jet: { thrust: 2600, ab: 0, idle: 0.3, rpm100: 10000, ram: 0.003, y: 0, z: 1.0, revTq: 22, revRpm: 3000, spool: 2.6 }, airLevel: true,
+    jet: { thrust: 2600, ab: 0, idle: 0.3, rpm100: 10000, ram: 0.003, y: 0, z: 1.0, revTq: 22, revRpm: 3000, spool: 2.6 }, airLevel: true, glide: { lift: 0.85, t: 2.6, side: 3, yaw: 0.4 },
     // (the field resists a spin, more the faster it goes: with the fronts past their limit at speed nothing else damped
     // the yaw, and it snaked; without the rubber's give it needs it)
     aeroDamp: [0.5, 6, 25], CdA: 0.68, ClA: 0,
@@ -4131,7 +4142,7 @@
   // wheels spinning 5,000 rpm
   ccEngines('scooter', {
     busa: { label: 'Turbo Hayabusa', car: 'TURBO HAYABUSA', hp: 260, tq: 152, spec: {
-      mass: 250, Ipitch: 52, Iyaw: 42, Iroll: 34, frontWeight: 0.43,
+      mass: 250, Ipitch: 52, Iyaw: 57, Iroll: 34, frontWeight: 0.43,
       idleRpm: 1200, limiterRpm: 11500, redlineRpm: 11000, shiftRpm: 10800, engineInertia: 0.04, fricA: 4, fricB: 2, starterTorque: 25,
       torqueCurve: [[0, 45], [2000, 60], [3000, 75], [4000, 100], [5000, 125], [6000, 145], [7500, 152], [9000, 147], [10000, 137], [10800, 120], [11500, 95], [12500, 60]],
       turbo: { lag: 0.3, base: 0.55, rpm0: 4000, rpm1: 7000 }, boostMax: 10, thrExp: 1.3,
@@ -4139,8 +4150,8 @@
       autoRatios: [2.615, 1.937, 1.526, 1.285, 1.136, 1.043], autoRev: 2.615, autoFinal: 1.9, shiftTimeWOT: 0.05, shiftTimePart: 0.09, shiftCutDepth: 0.4,
       launchRpm: 6500, engineTc: true,
       dragClutch: { rpm0: 3000, rpm1: 6000, kc: 0, rev: 60, base: [[0, 360]], muSlip: 0.25, slipRef: 220 }, wheelieCtl: 3,
-      outriggers: { pts: ccPts(0.456, 0.43, 1.1, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
-      bodyPts: ccPts(0.456, 0.43, 1.1, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
+      outriggers: { pts: ccPts(0.456, 0.43, 1.35, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
+      bodyPts: ccPts(0.456, 0.43, 1.35, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
         .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9], [-0.26, 0.62, 0.72], [0.26, 0.62, 0.72]])),
     } },
   });

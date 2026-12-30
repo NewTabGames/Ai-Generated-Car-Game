@@ -178,7 +178,19 @@
   // other up at every corner - and it was half a minute clear by the end, in the same car. Well clear of the rest it takes it a
   // bit easier (but not with you up there: then it's you it's racing), and the ones a long way down push that bit harder.
   // ds: the drivers still racing (no Gods: they've their own plans), front: how far you've come (-Infinity: you're not in it)
-  function bunch(ds, front) {
+  // And one that's still left behind by the others on its own level - a 12 hp ATV, a kart in the woods - has more and more of it till it's
+  // back with them (help, 0 to 1: a bit, no more, see juice), and less again once it is: level for level it's a race, whatever they're driving
+  function lift(ds, dt) {
+    const by = new Map(); for (const d of ds) { const L = by.get(d.lv) || by.set(d.lv, []).get(d.lv); L.push(d); }
+    for (const L of by.values()) {
+      const pack = L.length > 1 ? L.map((d) => d.dist).sort((a, b) => b - a)[Math.floor(L.length * 0.4)] : -Infinity;
+      // (one that's a lot weaker than the rest of them starts out with some)
+      if (L.length > 1 && L.some((d) => d.help === undefined)) { const m = L.map((d) => d.weak).sort((a, b) => a - b)[L.length >> 1]; for (const d of L) if (d.help === undefined) d.help = d.v.spec.hover ? 0 : clamp(0.25 * (d.weak - m), 0, 0.8); }
+      for (const d of L) { if (d.help === undefined || d.v.spec.hover) continue; const h = clamp(d.help + clamp((pack - d.dist - 25) / 80, -1, 1) * 0.04 * dt, 0, 1); if (Math.abs(h - d.help) > 1e-6) { d.help = h; if (Math.abs(h - d.helpWas) > 0.02 || (!h && d.helpWas)) { d.helpWas = h; d.juice(); } } }
+    }
+  }
+  function bunch(ds, front, dt) {
+    if (dt) lift(ds, dt);
     if (ds.length < 2) { for (const d of ds) { d.lope = 1; d.rank = 0; if (d.more) { d.more = 0; d.juice(); } } return; }
     ds.sort((a, b) => b.dist - a.dist); const lead = ds[0].dist, pack = ds[Math.max(1, Math.floor(ds.length * 0.4))].dist;
     ds.forEach((d, i) => { d.rank = 2 * i / (ds.length - 1) - 1; });
@@ -202,7 +214,11 @@
       this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1)))));
       this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
       this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards)
-      this.more = 0; this.moreG = 1; this.g = {};
+      this.more = 0; this.moreG = 1; this.g = {}; this.help = undefined; this.helpWas = 0;
+      // (weak: how short of power it is for its weight, against a car that isn't)
+      { let top = 0; for (const [n, t] of s.torqueCurve || []) top = Math.max(top, n * t / 5252); this.weak = s.jet || !top ? 0 : clamp(0.3 * s.mass / (top * (s.torqueScale || 1)) - 1, 0, 5);
+        // (short: how much taller its gears would have to be for 85 mph)
+        const g = s.cvt ? s.cvt.hi : s.autoRatios ? s.autoRatios[s.autoRatios.length - 1] : 0, f = g * (s.autoFinal || 0) * (v.finalK || 1), vt = f > 0 ? (s.limiterRpm || 0) / 9.549 / f * (s.wheelRadiusR || s.wheelRadius) : 0; this.short0 = vt > 0 && !s.tracks ? clamp(38 / vt, 1, 2.2) - 1 : 0; }
       this.acc = 6; this.spd0 = 0; this.lite = 1; this.bk = 1; this.hands = !!o.put;       // (driving somebody else's car - yours, when you'd rather watch: it only works the controls, and whoever's car it is runs it and puts it back on the road)
       this.hw = s.bodyHalfW || s.trackF / 2 + 0.15; this.hl = (s.bodyRear - s.bodyFront) / 2 || s.wheelbase * 0.75;
       this.can = {}; this.nose = s.cgHeight / s.wheelbase > 0.28 && !s.bike;
@@ -245,6 +261,8 @@
         const W = this.W, T = this.T, n = T.n, o = this.line.o, g = {}, hc = this.hh = new Float32Array(n); this.sf = new Uint8Array(n); this.ease = new Float32Array(n).fill(1); this.whoop = new Uint8Array(n);
         for (const f of T.feats || []) if (f.kind === 'whoops') for (let d = -8; d < (f.len || 70); d += T.L / n) this.whoop[Math.round((f.s + d + T.L) / T.L * n) % n] = 1;
         for (let i = 0; i < n; i++) this.sf[i] = W.ground(T.x[i] - T.tz[i] * o[i], T.z[i] + T.tx[i] * o[i], g).surface, hc[i] = g.h;
+        // (one that hovers never touches it: mud and all, it's a road to that)
+        if (this.v.spec.hover) this.sf.fill(0);
         // (how broken up it is round each point: how much the height jumps about over a car's length, less the hills themselves)
         this.bumps = new Float32Array(n); { const w = Math.max(1, Math.round(2 / (T.L / n))), m = Math.max(1, Math.round(5 / (T.L / n))), d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = Math.abs(hc[(i + n - w) % n] - 2 * hc[i] + hc[(i + w) % n]) / (w * w * (T.L / n) * (T.L / n)) * 4; for (let i = 0; i < n; i++) { let t = 0; for (let k = -m; k <= m; k++) t += d[(i + k + n) % n]; this.bumps[i] = t / (2 * m + 1); } }
         if (T.feats && !this.o.uni) for (let i = 0; i < n; i++) { const b = Math.abs(hc[(i + n - 2) % n] - 2 * hc[i] + hc[(i + 2) % n]); if (b > 0.18) for (let k = -4; k <= 10; k++) { const j = (i + k + n) % n; this.ease[j] = Math.min(this.ease[j], b > 0.4 ? 0.65 : 0.78); } }
@@ -268,7 +286,7 @@
     // It goes straight through like anybody would; a hole it's failed at, it goes round from then on (fail). (The bog's
     // mud everywhere: no way round that, only out to the side when it's stuck)
     findWays() {
-      const T = this.T, n = T.n, ds = T.L / n, M = new Uint8Array(n), g = {}; let all = 0; this.ways = [];
+      const T = this.T, n = T.n, ds = T.L / n, M = new Uint8Array(n), g = {}; let all = 0; this.ways = []; if (this.v.spec.hover) return;
       for (let i = 0; i < n; i++) all += M[i] = this.W.ground(T.x[i], T.z[i], g).surface === 4 ? 1 : 0;
       if (!all || all > n * 0.4) return;
       const pad = Math.round(5 / ds);
@@ -306,7 +324,7 @@
     juice() {
       const v = this.v, d = this.dr && this.dr.on ? 1 : 0, q = this.soft || 0, Q = this.straight ? 1 : 1.3;
       // (soft: God holding back - its car no better than a good driver's)
-      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * (this.more + WANT * this.att) + FORM * (this.form || 0)) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * (this.more + WANT * this.att) + FORM * (this.form || 0)); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : this.rwd;
+      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * (this.more + WANT * this.att) + (0.25 + 0.15 * this.weak) * (this.help || 0) + FORM * (this.form || 0)) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * (this.more + WANT * this.att) + 0.12 * (this.help || 0) + FORM * (this.form || 0)); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : this.rwd; v.tall = 1 + this.short0 * 0.7 * (this.help || 0);
       v.low = this.T && !this.straight ? 1 - Math.min(1, this.most * (d ? 0.8 : 1) / v.edgeG) : 0;             // (corners are where it's won: the extra grip mustn't tip it over)
     }
     // God won't be beaten: gap - how far ahead of it you are, m (- behind). The longer you're ahead, the more its car has; once
@@ -854,8 +872,9 @@
       return () => {
         // (the road left on the outside, where it'll be in a moment: running out of it, it gives up speed, not the angle. It kept its foot in
         // and slid off the far side of the way out)
-        const room = T.W / 2 - this.hw + D.dir * (me.sd + (v.vz * me.tx - v.vx * me.tz) * 0.8), e = vt * (loose ? 1.15 : OVER) - spd - clamp(1.2 - room, 0, 3) * WIDE, far = soon - D.B; this.thr = clamp(0.95 + 0.2 * e - (far > 0 ? 2.6 * far : 0), 0.12, 1);
-        let ws = 0; for (const w of v.wheels) if (w.contact) ws = Math.max(ws, Math.abs(w.omega * w.radius)); this.thr *= clamp(1 - (ws - spd * 1.25 - 2) * 0.12, 0.25, 1);       // (spinning them up only burns tyres)
+        const room = T.W / 2 - this.hw + D.dir * (me.sd + (v.vz * me.tx - v.vx * me.tz) * 0.8), e = vt * (loose ? 1.15 : OVER) - spd - clamp(1.2 - room, 0, 3) * WIDE, far = soon - D.B; let x = clamp(0.95 + 0.2 * e - (far > 0 ? 2.6 * far : 0), 0.12, 1);
+        let ws = 0; for (const w of v.wheels) if (w.contact) ws = Math.max(ws, Math.abs(w.omega * w.radius)); x *= clamp(1 - (ws - spd * 1.25 - 2) * 0.12, 0.25, 1);       // (spinning them up only burns tyres)
+        D.th = D.th === undefined ? x : D.th + clamp(x - D.th, -dt * (far > 0 ? 20 : 9), dt * 9); this.thr = D.th;                 // (squeezed on and off, not flicked)
         v.input.throttle = this.thr; v.input.brake = e < -2.5 ? Math.min(0.5, (-e - 2.5) * 0.12) : 0; v.input.handbrake = !D.on && D.t < 0.12 ? 1 : 0; if (v.input.handbrake) v.input.throttle = 0.3;
       };
     }
@@ -1069,25 +1088,31 @@
       this.push = (this.push || 0) - dt; const gas = this.push > 0 || (uni && lv.gas > 0.7) ? 1 : lv.gas + (1 - lv.gas) * clamp(this.slowT - 1, 0, 1);
       // (its foot's down till it's as fast as it dares, then it lifts, and is back on it as soon as it's lost a bit: nobody
       // holds a car at one speed with a steady half throttle)
-      if (e < -0.2) this.go1 = false; else if (e > 0.35 + 0.6 * this.me1.band) this.go1 = true;
+      // (es: how much there is to go, steadied - what it dares flickers by a mile an hour from one moment to the next, and its foot flickered with
+      // it. Well over, it's believed at once)
+      // (nim: a kart, a mower: light and short, round before a slow foot's moved. Theirs stays quick)
+      const nim = v.spec.wheelbase < 1.4 && !v.spec.bike;
+      this.es = this.es === undefined || e < -1.2 || Math.abs(e - this.es) > 6 ? e : this.es + (e - this.es) * Math.min(1, dt * (nim ? 14 : 5)); const es = this.es;
+      if (es < -0.2) this.go1 = false; else if (es > 0.35 + 0.6 * this.me1.band) this.go1 = true;
       // (acc: what flat out does to its speed, m/s2 - the ones with far more power than they weigh are there in a blink, and flat
       // out, then off it, then flat out again only rocks them back and forth: those squeeze it on, by how far there is to go)
-      if (!air && spd > 2 && dt > 0) { if (this.thr > 0.3) this.acc += (clamp((spd - this.spd0) / dt / this.thr, 0, 30) - this.acc) * Math.min(1, dt * 3); } this.spd0 = spd;
+      if (!air && spd > 2 && dt > 0) { if (this.thr > 0.3) this.acc += (clamp((spd - this.spd0) / dt / this.thr, 0, 30) - this.acc) * Math.min(1, dt * (nim ? 3 : 1.5)); } this.spd0 = spd;
       v.keen = this.paved && !this.done ? lv.gear || 0 : 0;
-      let thr = uni ? clamp(0.25 + e * 0.5, 0, gas) : this.go1 ? gas * clamp(0.15 + (e + 0.3) / (this.acc * 0.5), 0.15, 1) : 0.1, brk = e < -0.8 ? Math.min(uni ? 1 : 0.35 + 0.65 * lv.brake, (-e - 0.4) * (v.spec.bike && !uni ? 0.45 : 0.2)) : 0;
+      let thr = uni ? clamp(0.25 + e * 0.5, 0, gas) : this.go1 ? gas * clamp(0.15 + (es + 0.3) / (this.acc * 0.5), 0.15, 1) : nim ? 0.1 : clamp(0.45 + (es + 0.2) * 0.5, 0.1, 0.45), brk = e < -0.8 ? Math.min(uni ? 1 : 0.35 + 0.65 * lv.brake, (-e - 0.4) * (v.spec.bike && !uni ? 0.45 : 0.2)) : 0;
       // (no traction control: it feels the driven tyres go and eases off)
       if ((v.spec.noTC || v.tcMode === 3) && this.sf[this.me.i] !== 4 && !(this.noTc > 0)) {
         let rho = 0; for (const w of v.wheels) if (w.contact && Math.abs(w.omega * w.radius) > spd + 1) rho = Math.max(rho, w.rho);
         this.rho = (this.rho || 0) + (rho - (this.rho || 0)) * Math.min(1, dt * 6); if (this.rho > 2.5) thr *= clamp(1 - (this.rho - 2.5) * 0.15, 0.45, 1);
       }
       // (and cornering hard, the tyres haven't the grip left for all the gas as well)
-      if (mudN && spd < 9 && e > 0) thr = gas; else if (this.use > 0.6 && !uni && spd > 4) thr *= clamp((lv.exit || 1.35) - 0.6 * this.use, 0.35, 1);
+      this.useS = (this.useS || 0) + (this.use - (this.useS || 0)) * Math.min(1, dt * (nim ? 60 : 4));
+      if (mudN && spd < 9 && e > 0) thr = gas; else if (this.useS > 0.6 && !uni && spd > 4) thr *= clamp((lv.exit || 1.35) - 0.6 * this.useS, 0.35, 1);
       // (on the gas its front's light, a short one's most of all, and it goes straight on: wanting to turn and not turning, it lets the front down again)
-      if (this.nose && !uni && spd > 6) { let F = 0; for (let i = 0; i < 2; i++) F += v.wheels[i].contact ? v.wheels[i].Fz || 0 : 0; const need = clamp((this.ask || 0) * spd * spd / 6, 0, 1), l = clamp(1 - F / (v.spec.mass * G * 0.3), 0, 1); thr *= clamp(1 - need * (this.short > 0.25 ? 1.3 * this.short : 0) - need * l, 0.1, 1); }
+      if (this.nose && !uni && spd > 6) { let F = 0; for (let i = 0; i < 2; i++) F += v.wheels[i].contact ? v.wheels[i].Fz || 0 : 0; const need = clamp((this.ask || 0) * spd * spd / 6, 0, 1), l = this.nl = (this.nl || 0) + (clamp(1 - F / (v.spec.mass * G * 0.3), 0, 1) - (this.nl || 0)) * Math.min(1, dt * 5); thr *= clamp(1 - need * (this.short > 0.25 ? 1.3 * this.short : 0) - need * l, 0.1, 1); }
       if (!uni && !air && spd > 4) {
         // (the front coming up under power: it eases off before it's standing on its back wheels; and sliding or swinging round already, no more gas on top)
         let F = 0; for (let i = 0; i < 2; i++) F += v.wheels[i].contact ? v.wheels[i].Fz || 0 : 0;
-        this.lite += (clamp(F / (v.spec.mass * G * (v.spec.frontWeight || 0.5) * 0.4), 0, 1) - this.lite) * Math.min(1, dt * 12); thr *= 0.3 + 0.7 * this.lite;
+        this.lite += (clamp(F / (v.spec.mass * G * (v.spec.frontWeight || 0.5) * 0.4), 0, 1) - this.lite) * Math.min(1, dt * (nim ? 12 : 5)); thr *= 0.3 + 0.7 * this.lite;
         if (spd > 5) thr *= clamp(1 - (Math.abs(this.beta || 0) + 0.25 * Math.abs(v.wy) - 0.35) * 2.5, 0.25, 1);
       }
       // (nothing else to stop the wheels running away then: it feathers the gas - spinning them flat out in mud only swings the back round)
@@ -1100,8 +1125,11 @@
         let q = 1; for (const w of v.wheels) if (w.contact && w.Fz > 200) q = Math.min(q, Math.abs(w.omega * w.radius) / spd);
         this.bk = clamp(this.bk + (q < 0.85 ? -dt * 7 : dt * 2.5), 0.08, 1); brk *= this.bk;
       } else this.bk = Math.min(1, this.bk + dt);
-      this.thr += clamp(thr - this.thr, -dt * 9, dt * 4);
-      v.input.throttle = air ? Math.min(0.3, this.thr) : this.thr; v.input.brake = air ? 0 : brk; v.input.handbrake = 0;
+      const quick = nim || mudN || this.rho > 2.5 || brk > 0 || e < -0.8 || this.noTc > 0 || this.lite < 0.4 || Math.abs(this.beta || 0) > 0.3 || this.nl > 0.6;
+      this.thr += clamp(thr - this.thr, -dt * (quick ? 9 : 2.5), dt * (nim || mudN ? 4 : 3));
+      // (off the ground over a bump it keeps its foot in; only a real jump has it ease off, and back on as it lands)
+      this.airT = air ? (this.airT || 0) + dt : 0; if (this.airT > (nim ? 0.12 : 0.3)) this.thr = Math.max(Math.min(this.thr, 0.3), this.thr - dt * 4);
+      v.input.throttle = this.thr; v.input.brake = air ? 0 : brk; v.input.handbrake = 0;
     }
 
     // ---- the drag strip (down -z in its lane at x, the start line at z = 0)

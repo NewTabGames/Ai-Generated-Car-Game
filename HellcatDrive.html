@@ -827,6 +827,27 @@
       [135, -90], [110, -115], [70, -120], [30, -118], [-10, -115], [-35, -95], [-30, -65], [-50, -40], [-45, -10], [-55, 20], [-35, 45], [-10, 40], [0, 20]] },
   };
   const TRK_CELL = 16, TRK_REACH = 40;
+  /** A race's invisible walls, how far out from the centre line at every point of it: { l, r }. They're only there against cutting: near
+   *  (base) on the inside of a bend, short of half way over to another bit of the course, and otherwise far off, as there's nothing to gain. */
+  function wallsOf(T, base, far) {
+    const n = T.n, d = T.L / n, w5 = Math.round(50 / d), low = T.W / 2 + 1.5, out = {};
+    // (how far it turns over the 100 m round each point, + to the right)
+    const turn = new Float64Array(n), at = (k) => ((k % n) + n) % n, bend = (k) => { const a = at(k), b = at(k + 1); return Math.asin(Math.max(-1, Math.min(1, T.tx[a] * T.tz[b] - T.tz[a] * T.tx[b]))); };
+    for (let k = -w5; k < w5; k++) turn[0] += bend(k); for (let i = 1; i < n; i++) turn[i] = turn[i - 1] + bend(i + w5 - 1) - bend(i - w5 - 1);
+    for (const side of [1, -1]) {
+      const A = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const nx = -T.tz[i] * side, nz = T.tx[i] * side, R = T.R[i] || 1e4, was = (side > 0 ? R < 0 : R > 0) ? Math.max(low, Math.min(base, Math.abs(R) - 3)) : base; let m = far + 3;
+        for (let k = 0; k < n; k += 2) { const dx = T.x[k] - T.x[i], dz = T.z[k] - T.z[i], q = dx * nx + dz * nz; if (q > 0) { const e = dx * dx + dz * dz; if (e < 2 * q * m) m = e / (2 * q); } }
+        const u = Math.max(0, Math.min(1, turn[i] * side / 0.25)); m = Math.min(m - 3, base + (far - base) * (1 - u));
+        A[i] = Math.max(was, m);
+      }
+      // (it comes in gradually: nobody's shoved sideways by one closing in on them)
+      const g = 0.35 * d; for (let r = 0; r < 2; r++) { for (let k = 1; k <= n; k++) A[k % n] = Math.min(A[k % n], A[k - 1] + g); for (let k = 2 * n - 1; k >= n - 1; k--) A[at(k)] = Math.min(A[at(k)], A[at(k + 1)] + g); }
+      out[side > 0 ? 'r' : 'l'] = A;
+    }
+    return out;
+  }
   function buildTrack(def) {
     const C = def.pts, n0 = C.length, raw = [];
     for (let i = 0; i < n0; i++) {
@@ -3096,7 +3117,7 @@
     C, smooth, hash01, hashInt, mulberry32, makeSimplex,
     roadParams, roadCenter, roadSlope, roadInfo, roadPoint, roadUniforms, RAMP, rampsInChunk, rampHeight,
     lowHeight, terrainHeight, gridHeight, ground, forestDensity,
-    chunkProps, collidersNear, leaves, nearestRoadSpot,
+    wallsOf, chunkProps, collidersNear, leaves, nearestRoadSpot,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = W;
   else root.HCWorld = W;
@@ -3834,6 +3855,7 @@
       this.input = { steer: 0, throttle: 0, brake: 0, clutch: 0, handbrake: 0, lineLock: false, revHold: false };
       this.transType = 'auto';
       this.useClutchPedal = false;
+      this.tall = 1;          // (taller gears than its own: a slow one of the computer's that's being helped along, see juice in cpu.js)
       this.low = 0;           // (0-1: how much of the tyres' pull doesn't tip it - God's car, when it's catching you)
       this.edgeR = 1;         // (and of that, the back's share: a computer driver sideways on purpose has less there)
       this.edgeG = 1;         // (of that, the grip: less for something tall, which would only fall over with it)
@@ -3927,10 +3949,11 @@
       const s = this.spec;
       const fk = this.finalK || 1;
       if (this.transType === 'auto') {
+        const tl = this.tall || 1;
         if (g < 0) return -s.autoRev * s.autoFinal * fk;
         if (g === 0) return 0;
-        if (s.cvt) return (this.cvtR || s.cvt.lo) * s.autoFinal * fk;
-        return s.autoRatios[g - 1] * s.autoFinal * fk;
+        if (s.cvt) return (this.cvtR || s.cvt.lo) * s.autoFinal * fk / tl;
+        return s.autoRatios[g - 1] * s.autoFinal * fk / tl;
       }
       if (g < 0) return -s.manualRev * s.manualFinal * fk;
       if (g === 0) return 0;
@@ -4689,6 +4712,13 @@
 
       // jet thrust: along the car's own axis, on the turbine's centre line (above the CG - it leans on the nose a little,
       // which is what keeps it from standing up on the rear axle like a wheelie car)
+      // (glide: off a jump with the throttle open its field holds most of its weight up, for a few seconds: less and less, so it always
+      // comes down again. It can be steered up there, gently. Nothing for a hop over a bump)
+      if (s.glide) {
+        const G0 = s.glide; if (this.airborne) this.glideT = (this.glideT || 0) + h; else this.glideT = Math.max(0, (this.glideT || 0) - 4 * h);
+        const up = this.airborne && this.running && !this.park ? clamp((this.glideT - 0.12) / 0.25, 0, 1) * clamp(inp.throttle, 0, 1) * clamp(1.35 - this.glideT / G0.t, 0, 1) : 0; this.gliding = up;
+        if (up > 0) { const st = clamp(inp.steer, -1, 1), a = up * G0.side * st * s.mass; Fy += up * G0.lift * s.mass * 9.81; Fx += m00 * a; Fz += m20 * a; Ty += s.Iyaw * 3 * (-st * G0.yaw * up - wy) * up; }
+      }
       if (s.jet && this.jetF > 0) {
         // (a grip tune lowers the whole cart, the engine with it: the thrust stays on the CG. Left where it was, above a
         // lowered CG, it tipped the nose down in the air - 5 rad/s over a crest at 500 mph, onto its roof)
@@ -5338,7 +5368,7 @@
     _dcCap(slip) {
       const c = this.spec.dragClutch, we = this.eOmega;
       const e = clamp((we * RAD2RPM - c.rpm0) / (c.rpm1 - c.rpm0), 0, 1);
-      let cap = e * e * (3 - 2 * e) * (curveAt(c.base, this.dcT) + c.kc * we * we);
+      let cap = e * e * (3 - 2 * e) * (curveAt(c.base, this.dcT) + c.kc * we * we) * Math.max(1, this.edge);          // (edge: the clutch to go with the engine)
       if (c.muSlip) cap *= 1 + c.muSlip * Math.tanh(Math.abs(slip) / c.slipRef);
       if (this.gear < 0) cap = Math.min(cap, c.rev || 400);          // backing up on the reverser: just a nudge
       // (engineTc: traction control is the engine ECU's - it trims the torque and leaves the clutch alone. Backing the
@@ -5370,7 +5400,7 @@
         if (s.cvt) {
           const C = s.cvt, cr = this.cvtR || C.lo;
           const tgt = C.rpm0 + (C.rpm1 - C.rpm0) * Math.pow(clamp(inp.throttle, 0, 1), 0.7);
-          const want = this.gear >= 1 ? clamp(tgt * RPM2RAD / Math.max(0.5, Math.abs(wc) * s.autoFinal * (this.finalK || 1)), C.hi, C.lo) : C.lo;
+          const want = this.gear >= 1 ? clamp(tgt * RPM2RAD / Math.max(0.5, Math.abs(wc) * s.autoFinal * (this.finalK || 1) / (this.tall || 1)), C.hi, C.lo) : C.lo;
           this.cvtR = cr + (want - cr) * Math.min(1, h / C.tau);
         }
         if (inp.throttle < 0.8) this.kickArm = true;
@@ -6589,12 +6619,14 @@
     name: 'Turbo Scooter 3000',
     // (the battery and motor slung under the floor: a fifth lower than the seat would have it, it takes 25 % more to tip it
     // over; and 25 % more grip with it)
-    mass: 215, Ipitch: 45, Iyaw: 36, Iroll: 30, cgHeight: 0.456, gripScale: 1.25, wheelbase: 1.1, frontWeight: 0.54,
+    mass: 215, Ipitch: 45, Iyaw: 50, Iroll: 30, cgHeight: 0.456, gripScale: 1.25, wheelbase: 1.35, frontWeight: 0.54,
     trackF: 0.8, trackR: 0.86, wheelRadius: 0.13, wheelInertiaF: 0.02, wheelInertiaR: 0.04,
     frontTire: 'scooter10', rearTire: 'scooter10', Fz0: 900, loadSens: 0.1,
-    springF: 30000, springR: 30000, dampBumpF: 900, dampRebF: 1100, dampBumpR: 1100, dampRebR: 1300,
+    // (long soft springs and a stretched frame: on 3 cm of hard ones and 1.1 m from axle to axle every bump in the road threw it from side to
+    // side, ten times a second, 30 deg/s of it at 90 mph. And a fin on the back, for the air to hold it straight)
+    springF: 16000, springR: 16000, dampBumpF: 900, dampRebF: 1200, dampBumpR: 950, dampRebR: 1250, aeroDamp: [0.6, 1, 4],
     // (its roll held at the back: held at the front, the outside front tyre was overloaded and it ran wide of every corner)
-    arbF: 1500, arbR: 5000, travelUp: 0.03, travelDown: 0.03, suspS0: 0.06, rearToe: 0.004,
+    arbF: 1500, arbR: 5000, travelUp: 0.07, travelDown: 0.06, suspS0: 0.08, rearToe: 0.004,
     // (and a yaw-rate stability control in the motor controller, braking a wheel: on so short a wheelbase a quick
     // flick of the wheel otherwise swaps its ends)
     brakeTorqueF: 80, brakeTorqueR: 100, handbrakeTorque: 100, noABS: true,
@@ -6605,10 +6637,10 @@
     dragClutch: EV_CLUTCH, lsdPreload: 6, lsdRamp: 0, driveEff: 0.92,
     wheelieBar: { len: 0.32, clr: 0.08, halfW: 0.18, r: 0.04, k: 150000, damp: 5000, Fmax: 5000 }, wheelieCtl: 1,
     // (the casters: 4 in wheels, 0.74 m out each side beside the CG, their bottoms 3 cm off the ground)
-    outriggers: { pts: ccPts(0.456, 0.48, 1.1, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
+    outriggers: { pts: ccPts(0.456, 0.48, 1.35, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
     CdA: 0.68, bodyK: 60000, bodyC: 3000, bodyMu: 0.5,
     bodyHalfW: 0.32, bodyFront: -0.95, bodyRear: 0.6, bodyBottom: -0.386, bodyTop: 1.014,
-    bodyPts: ccPts(0.456, 0.48, 1.1, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
+    bodyPts: ccPts(0.456, 0.48, 1.35, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
       .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9]])),
   } };
   // Razors Edge: the game's Halloween special after the Lo Res Car - a golf cart's chassis under a long faceted body of
@@ -7028,7 +7060,7 @@
     // (the thrust through the CG, and the field's stabilisers level it in the air (airLevel - the air assist's nudge,
     // built in): off a steep kicker the pads still on the ramp throw the nose down as the fronts leave it, and with
     // nothing to answer that it pitched 70-90 deg over a long flight, landed on its nose and rolled)
-    jet: { thrust: 2600, ab: 0, idle: 0.3, rpm100: 10000, ram: 0.003, y: 0, z: 1.0, revTq: 22, revRpm: 3000, spool: 2.6 }, airLevel: true,
+    jet: { thrust: 2600, ab: 0, idle: 0.3, rpm100: 10000, ram: 0.003, y: 0, z: 1.0, revTq: 22, revRpm: 3000, spool: 2.6 }, airLevel: true, glide: { lift: 0.85, t: 2.6, side: 3, yaw: 0.4 },
     // (the field resists a spin, more the faster it goes: with the fronts past their limit at speed nothing else damped
     // the yaw, and it snaked; without the rubber's give it needs it)
     aeroDamp: [0.5, 6, 25], CdA: 0.68, ClA: 0,
@@ -7237,7 +7269,7 @@
   // wheels spinning 5,000 rpm
   ccEngines('scooter', {
     busa: { label: 'Turbo Hayabusa', car: 'TURBO HAYABUSA', hp: 260, tq: 152, spec: {
-      mass: 250, Ipitch: 52, Iyaw: 42, Iroll: 34, frontWeight: 0.43,
+      mass: 250, Ipitch: 52, Iyaw: 57, Iroll: 34, frontWeight: 0.43,
       idleRpm: 1200, limiterRpm: 11500, redlineRpm: 11000, shiftRpm: 10800, engineInertia: 0.04, fricA: 4, fricB: 2, starterTorque: 25,
       torqueCurve: [[0, 45], [2000, 60], [3000, 75], [4000, 100], [5000, 125], [6000, 145], [7500, 152], [9000, 147], [10000, 137], [10800, 120], [11500, 95], [12500, 60]],
       turbo: { lag: 0.3, base: 0.55, rpm0: 4000, rpm1: 7000 }, boostMax: 10, thrExp: 1.3,
@@ -7245,8 +7277,8 @@
       autoRatios: [2.615, 1.937, 1.526, 1.285, 1.136, 1.043], autoRev: 2.615, autoFinal: 1.9, shiftTimeWOT: 0.05, shiftTimePart: 0.09, shiftCutDepth: 0.4,
       launchRpm: 6500, engineTc: true,
       dragClutch: { rpm0: 3000, rpm1: 6000, kc: 0, rev: 60, base: [[0, 360]], muSlip: 0.25, slipRef: 220 }, wheelieCtl: 3,
-      outriggers: { pts: ccPts(0.456, 0.43, 1.1, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
-      bodyPts: ccPts(0.456, 0.43, 1.1, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
+      outriggers: { pts: ccPts(0.456, 0.43, 1.35, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
+      bodyPts: ccPts(0.456, 0.43, 1.35, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
         .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9], [-0.26, 0.62, 0.72], [0.26, 0.62, 0.72]])),
     } },
   });
@@ -8359,7 +8391,19 @@
   // other up at every corner - and it was half a minute clear by the end, in the same car. Well clear of the rest it takes it a
   // bit easier (but not with you up there: then it's you it's racing), and the ones a long way down push that bit harder.
   // ds: the drivers still racing (no Gods: they've their own plans), front: how far you've come (-Infinity: you're not in it)
-  function bunch(ds, front) {
+  // And one that's still left behind by the others on its own level - a 12 hp ATV, a kart in the woods - has more and more of it till it's
+  // back with them (help, 0 to 1: a bit, no more, see juice), and less again once it is: level for level it's a race, whatever they're driving
+  function lift(ds, dt) {
+    const by = new Map(); for (const d of ds) { const L = by.get(d.lv) || by.set(d.lv, []).get(d.lv); L.push(d); }
+    for (const L of by.values()) {
+      const pack = L.length > 1 ? L.map((d) => d.dist).sort((a, b) => b - a)[Math.floor(L.length * 0.4)] : -Infinity;
+      // (one that's a lot weaker than the rest of them starts out with some)
+      if (L.length > 1 && L.some((d) => d.help === undefined)) { const m = L.map((d) => d.weak).sort((a, b) => a - b)[L.length >> 1]; for (const d of L) if (d.help === undefined) d.help = d.v.spec.hover ? 0 : clamp(0.25 * (d.weak - m), 0, 0.8); }
+      for (const d of L) { if (d.help === undefined || d.v.spec.hover) continue; const h = clamp(d.help + clamp((pack - d.dist - 25) / 80, -1, 1) * 0.04 * dt, 0, 1); if (Math.abs(h - d.help) > 1e-6) { d.help = h; if (Math.abs(h - d.helpWas) > 0.02 || (!h && d.helpWas)) { d.helpWas = h; d.juice(); } } }
+    }
+  }
+  function bunch(ds, front, dt) {
+    if (dt) lift(ds, dt);
     if (ds.length < 2) { for (const d of ds) { d.lope = 1; d.rank = 0; if (d.more) { d.more = 0; d.juice(); } } return; }
     ds.sort((a, b) => b.dist - a.dist); const lead = ds[0].dist, pack = ds[Math.max(1, Math.floor(ds.length * 0.4))].dist;
     ds.forEach((d, i) => { d.rank = 2 * i / (ds.length - 1) - 1; });
@@ -8383,7 +8427,11 @@
       this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1)))));
       this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
       this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards)
-      this.more = 0; this.moreG = 1; this.g = {};
+      this.more = 0; this.moreG = 1; this.g = {}; this.help = undefined; this.helpWas = 0;
+      // (weak: how short of power it is for its weight, against a car that isn't)
+      { let top = 0; for (const [n, t] of s.torqueCurve || []) top = Math.max(top, n * t / 5252); this.weak = s.jet || !top ? 0 : clamp(0.3 * s.mass / (top * (s.torqueScale || 1)) - 1, 0, 5);
+        // (short: how much taller its gears would have to be for 85 mph)
+        const g = s.cvt ? s.cvt.hi : s.autoRatios ? s.autoRatios[s.autoRatios.length - 1] : 0, f = g * (s.autoFinal || 0) * (v.finalK || 1), vt = f > 0 ? (s.limiterRpm || 0) / 9.549 / f * (s.wheelRadiusR || s.wheelRadius) : 0; this.short0 = vt > 0 && !s.tracks ? clamp(38 / vt, 1, 2.2) - 1 : 0; }
       this.acc = 6; this.spd0 = 0; this.lite = 1; this.bk = 1; this.hands = !!o.put;       // (driving somebody else's car - yours, when you'd rather watch: it only works the controls, and whoever's car it is runs it and puts it back on the road)
       this.hw = s.bodyHalfW || s.trackF / 2 + 0.15; this.hl = (s.bodyRear - s.bodyFront) / 2 || s.wheelbase * 0.75;
       this.can = {}; this.nose = s.cgHeight / s.wheelbase > 0.28 && !s.bike;
@@ -8426,6 +8474,8 @@
         const W = this.W, T = this.T, n = T.n, o = this.line.o, g = {}, hc = this.hh = new Float32Array(n); this.sf = new Uint8Array(n); this.ease = new Float32Array(n).fill(1); this.whoop = new Uint8Array(n);
         for (const f of T.feats || []) if (f.kind === 'whoops') for (let d = -8; d < (f.len || 70); d += T.L / n) this.whoop[Math.round((f.s + d + T.L) / T.L * n) % n] = 1;
         for (let i = 0; i < n; i++) this.sf[i] = W.ground(T.x[i] - T.tz[i] * o[i], T.z[i] + T.tx[i] * o[i], g).surface, hc[i] = g.h;
+        // (one that hovers never touches it: mud and all, it's a road to that)
+        if (this.v.spec.hover) this.sf.fill(0);
         // (how broken up it is round each point: how much the height jumps about over a car's length, less the hills themselves)
         this.bumps = new Float32Array(n); { const w = Math.max(1, Math.round(2 / (T.L / n))), m = Math.max(1, Math.round(5 / (T.L / n))), d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = Math.abs(hc[(i + n - w) % n] - 2 * hc[i] + hc[(i + w) % n]) / (w * w * (T.L / n) * (T.L / n)) * 4; for (let i = 0; i < n; i++) { let t = 0; for (let k = -m; k <= m; k++) t += d[(i + k + n) % n]; this.bumps[i] = t / (2 * m + 1); } }
         if (T.feats && !this.o.uni) for (let i = 0; i < n; i++) { const b = Math.abs(hc[(i + n - 2) % n] - 2 * hc[i] + hc[(i + 2) % n]); if (b > 0.18) for (let k = -4; k <= 10; k++) { const j = (i + k + n) % n; this.ease[j] = Math.min(this.ease[j], b > 0.4 ? 0.65 : 0.78); } }
@@ -8449,7 +8499,7 @@
     // It goes straight through like anybody would; a hole it's failed at, it goes round from then on (fail). (The bog's
     // mud everywhere: no way round that, only out to the side when it's stuck)
     findWays() {
-      const T = this.T, n = T.n, ds = T.L / n, M = new Uint8Array(n), g = {}; let all = 0; this.ways = [];
+      const T = this.T, n = T.n, ds = T.L / n, M = new Uint8Array(n), g = {}; let all = 0; this.ways = []; if (this.v.spec.hover) return;
       for (let i = 0; i < n; i++) all += M[i] = this.W.ground(T.x[i], T.z[i], g).surface === 4 ? 1 : 0;
       if (!all || all > n * 0.4) return;
       const pad = Math.round(5 / ds);
@@ -8487,7 +8537,7 @@
     juice() {
       const v = this.v, d = this.dr && this.dr.on ? 1 : 0, q = this.soft || 0, Q = this.straight ? 1 : 1.3;
       // (soft: God holding back - its car no better than a good driver's)
-      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * (this.more + WANT * this.att) + FORM * (this.form || 0)) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * (this.more + WANT * this.att) + FORM * (this.form || 0)); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : this.rwd;
+      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * (this.more + WANT * this.att) + (0.25 + 0.15 * this.weak) * (this.help || 0) + FORM * (this.form || 0)) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * (this.more + WANT * this.att) + 0.12 * (this.help || 0) + FORM * (this.form || 0)); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : this.rwd; v.tall = 1 + this.short0 * 0.7 * (this.help || 0);
       v.low = this.T && !this.straight ? 1 - Math.min(1, this.most * (d ? 0.8 : 1) / v.edgeG) : 0;             // (corners are where it's won: the extra grip mustn't tip it over)
     }
     // God won't be beaten: gap - how far ahead of it you are, m (- behind). The longer you're ahead, the more its car has; once
@@ -9035,8 +9085,9 @@
       return () => {
         // (the road left on the outside, where it'll be in a moment: running out of it, it gives up speed, not the angle. It kept its foot in
         // and slid off the far side of the way out)
-        const room = T.W / 2 - this.hw + D.dir * (me.sd + (v.vz * me.tx - v.vx * me.tz) * 0.8), e = vt * (loose ? 1.15 : OVER) - spd - clamp(1.2 - room, 0, 3) * WIDE, far = soon - D.B; this.thr = clamp(0.95 + 0.2 * e - (far > 0 ? 2.6 * far : 0), 0.12, 1);
-        let ws = 0; for (const w of v.wheels) if (w.contact) ws = Math.max(ws, Math.abs(w.omega * w.radius)); this.thr *= clamp(1 - (ws - spd * 1.25 - 2) * 0.12, 0.25, 1);       // (spinning them up only burns tyres)
+        const room = T.W / 2 - this.hw + D.dir * (me.sd + (v.vz * me.tx - v.vx * me.tz) * 0.8), e = vt * (loose ? 1.15 : OVER) - spd - clamp(1.2 - room, 0, 3) * WIDE, far = soon - D.B; let x = clamp(0.95 + 0.2 * e - (far > 0 ? 2.6 * far : 0), 0.12, 1);
+        let ws = 0; for (const w of v.wheels) if (w.contact) ws = Math.max(ws, Math.abs(w.omega * w.radius)); x *= clamp(1 - (ws - spd * 1.25 - 2) * 0.12, 0.25, 1);       // (spinning them up only burns tyres)
+        D.th = D.th === undefined ? x : D.th + clamp(x - D.th, -dt * (far > 0 ? 20 : 9), dt * 9); this.thr = D.th;                 // (squeezed on and off, not flicked)
         v.input.throttle = this.thr; v.input.brake = e < -2.5 ? Math.min(0.5, (-e - 2.5) * 0.12) : 0; v.input.handbrake = !D.on && D.t < 0.12 ? 1 : 0; if (v.input.handbrake) v.input.throttle = 0.3;
       };
     }
@@ -9250,25 +9301,31 @@
       this.push = (this.push || 0) - dt; const gas = this.push > 0 || (uni && lv.gas > 0.7) ? 1 : lv.gas + (1 - lv.gas) * clamp(this.slowT - 1, 0, 1);
       // (its foot's down till it's as fast as it dares, then it lifts, and is back on it as soon as it's lost a bit: nobody
       // holds a car at one speed with a steady half throttle)
-      if (e < -0.2) this.go1 = false; else if (e > 0.35 + 0.6 * this.me1.band) this.go1 = true;
+      // (es: how much there is to go, steadied - what it dares flickers by a mile an hour from one moment to the next, and its foot flickered with
+      // it. Well over, it's believed at once)
+      // (nim: a kart, a mower: light and short, round before a slow foot's moved. Theirs stays quick)
+      const nim = v.spec.wheelbase < 1.4 && !v.spec.bike;
+      this.es = this.es === undefined || e < -1.2 || Math.abs(e - this.es) > 6 ? e : this.es + (e - this.es) * Math.min(1, dt * (nim ? 14 : 5)); const es = this.es;
+      if (es < -0.2) this.go1 = false; else if (es > 0.35 + 0.6 * this.me1.band) this.go1 = true;
       // (acc: what flat out does to its speed, m/s2 - the ones with far more power than they weigh are there in a blink, and flat
       // out, then off it, then flat out again only rocks them back and forth: those squeeze it on, by how far there is to go)
-      if (!air && spd > 2 && dt > 0) { if (this.thr > 0.3) this.acc += (clamp((spd - this.spd0) / dt / this.thr, 0, 30) - this.acc) * Math.min(1, dt * 3); } this.spd0 = spd;
+      if (!air && spd > 2 && dt > 0) { if (this.thr > 0.3) this.acc += (clamp((spd - this.spd0) / dt / this.thr, 0, 30) - this.acc) * Math.min(1, dt * (nim ? 3 : 1.5)); } this.spd0 = spd;
       v.keen = this.paved && !this.done ? lv.gear || 0 : 0;
-      let thr = uni ? clamp(0.25 + e * 0.5, 0, gas) : this.go1 ? gas * clamp(0.15 + (e + 0.3) / (this.acc * 0.5), 0.15, 1) : 0.1, brk = e < -0.8 ? Math.min(uni ? 1 : 0.35 + 0.65 * lv.brake, (-e - 0.4) * (v.spec.bike && !uni ? 0.45 : 0.2)) : 0;
+      let thr = uni ? clamp(0.25 + e * 0.5, 0, gas) : this.go1 ? gas * clamp(0.15 + (es + 0.3) / (this.acc * 0.5), 0.15, 1) : nim ? 0.1 : clamp(0.45 + (es + 0.2) * 0.5, 0.1, 0.45), brk = e < -0.8 ? Math.min(uni ? 1 : 0.35 + 0.65 * lv.brake, (-e - 0.4) * (v.spec.bike && !uni ? 0.45 : 0.2)) : 0;
       // (no traction control: it feels the driven tyres go and eases off)
       if ((v.spec.noTC || v.tcMode === 3) && this.sf[this.me.i] !== 4 && !(this.noTc > 0)) {
         let rho = 0; for (const w of v.wheels) if (w.contact && Math.abs(w.omega * w.radius) > spd + 1) rho = Math.max(rho, w.rho);
         this.rho = (this.rho || 0) + (rho - (this.rho || 0)) * Math.min(1, dt * 6); if (this.rho > 2.5) thr *= clamp(1 - (this.rho - 2.5) * 0.15, 0.45, 1);
       }
       // (and cornering hard, the tyres haven't the grip left for all the gas as well)
-      if (mudN && spd < 9 && e > 0) thr = gas; else if (this.use > 0.6 && !uni && spd > 4) thr *= clamp((lv.exit || 1.35) - 0.6 * this.use, 0.35, 1);
+      this.useS = (this.useS || 0) + (this.use - (this.useS || 0)) * Math.min(1, dt * (nim ? 60 : 4));
+      if (mudN && spd < 9 && e > 0) thr = gas; else if (this.useS > 0.6 && !uni && spd > 4) thr *= clamp((lv.exit || 1.35) - 0.6 * this.useS, 0.35, 1);
       // (on the gas its front's light, a short one's most of all, and it goes straight on: wanting to turn and not turning, it lets the front down again)
-      if (this.nose && !uni && spd > 6) { let F = 0; for (let i = 0; i < 2; i++) F += v.wheels[i].contact ? v.wheels[i].Fz || 0 : 0; const need = clamp((this.ask || 0) * spd * spd / 6, 0, 1), l = clamp(1 - F / (v.spec.mass * G * 0.3), 0, 1); thr *= clamp(1 - need * (this.short > 0.25 ? 1.3 * this.short : 0) - need * l, 0.1, 1); }
+      if (this.nose && !uni && spd > 6) { let F = 0; for (let i = 0; i < 2; i++) F += v.wheels[i].contact ? v.wheels[i].Fz || 0 : 0; const need = clamp((this.ask || 0) * spd * spd / 6, 0, 1), l = this.nl = (this.nl || 0) + (clamp(1 - F / (v.spec.mass * G * 0.3), 0, 1) - (this.nl || 0)) * Math.min(1, dt * 5); thr *= clamp(1 - need * (this.short > 0.25 ? 1.3 * this.short : 0) - need * l, 0.1, 1); }
       if (!uni && !air && spd > 4) {
         // (the front coming up under power: it eases off before it's standing on its back wheels; and sliding or swinging round already, no more gas on top)
         let F = 0; for (let i = 0; i < 2; i++) F += v.wheels[i].contact ? v.wheels[i].Fz || 0 : 0;
-        this.lite += (clamp(F / (v.spec.mass * G * (v.spec.frontWeight || 0.5) * 0.4), 0, 1) - this.lite) * Math.min(1, dt * 12); thr *= 0.3 + 0.7 * this.lite;
+        this.lite += (clamp(F / (v.spec.mass * G * (v.spec.frontWeight || 0.5) * 0.4), 0, 1) - this.lite) * Math.min(1, dt * (nim ? 12 : 5)); thr *= 0.3 + 0.7 * this.lite;
         if (spd > 5) thr *= clamp(1 - (Math.abs(this.beta || 0) + 0.25 * Math.abs(v.wy) - 0.35) * 2.5, 0.25, 1);
       }
       // (nothing else to stop the wheels running away then: it feathers the gas - spinning them flat out in mud only swings the back round)
@@ -9281,8 +9338,11 @@
         let q = 1; for (const w of v.wheels) if (w.contact && w.Fz > 200) q = Math.min(q, Math.abs(w.omega * w.radius) / spd);
         this.bk = clamp(this.bk + (q < 0.85 ? -dt * 7 : dt * 2.5), 0.08, 1); brk *= this.bk;
       } else this.bk = Math.min(1, this.bk + dt);
-      this.thr += clamp(thr - this.thr, -dt * 9, dt * 4);
-      v.input.throttle = air ? Math.min(0.3, this.thr) : this.thr; v.input.brake = air ? 0 : brk; v.input.handbrake = 0;
+      const quick = nim || mudN || this.rho > 2.5 || brk > 0 || e < -0.8 || this.noTc > 0 || this.lite < 0.4 || Math.abs(this.beta || 0) > 0.3 || this.nl > 0.6;
+      this.thr += clamp(thr - this.thr, -dt * (quick ? 9 : 2.5), dt * (nim || mudN ? 4 : 3));
+      // (off the ground over a bump it keeps its foot in; only a real jump has it ease off, and back on as it lands)
+      this.airT = air ? (this.airT || 0) + dt : 0; if (this.airT > (nim ? 0.12 : 0.3)) this.thr = Math.max(Math.min(this.thr, 0.3), this.thr - dt * 4);
+      v.input.throttle = this.thr; v.input.brake = air ? 0 : brk; v.input.handbrake = 0;
     }
 
     // ---- the drag strip (down -z in its lane at x, the start line at z = 0)
@@ -9664,10 +9724,10 @@
     orbit: RIDE({ T: [6, 9], want: (q) => (q.v < 5 ? 4 : q.slip > 14 ? 1.6 : 1.1), start: (S) => { S.a = 0.5 * S.side; S.b = S.a + S.side * (1.5 + S.r * 1.1); }, at: (S, p) => ({ yaw: mix(S.a, S.b, p), d: mix(3.4, 2.9, smooth(p)), m: 1.6, h: mix(1.15, 0.6, smooth(p)), fov: 0 }) }),
     side: RIDE({ T: [4.5, 6.5], want: (q) => (q.v < 8 ? 0.3 : q.near && Math.abs(q.gap) < 9 ? 1.8 : 0.9), start: (S) => {}, at: (S, p) => ({ yaw: S.side * mix(1.15, 1.95, p), d: 2.8, m: 2, h: 0.5, fov: 2 }) }),
     front: RIDE({ T: [4.5, 6.5], want: (q) => (q.v < 6 ? 0.4 : 0.6 + 0.8 * Math.min(3, q.behind)), start: (S) => { S.a = Math.PI - 0.42 * S.side; }, at: (S, p) => ({ yaw: mix(S.a, Math.PI + 0.1 * S.side, smooth(p)), d: mix(3.3, 2.8, p), m: 2, h: 0.65, fov: 0 }) }),
-    heli: RIDE({ slow: true, T: [6, 9], want: (q) => 1.4 + 0.35 * Math.min(4, q.crowd), start: (S) => { S.a = (0.4 + 0.8 * S.r) * S.side; }, at: (S, p) => ({ yaw: S.a + 0.55 * S.side * p, d: 2.4, m: 12, h: 0, up: mix(24, 18, smooth(p)), fov: 0, ahead: 5 }) }),
+    heli: RIDE({ slow: true, T: [6, 9], want: (q) => 1.4 + 0.35 * Math.min(4, q.crowd), start: (S) => { S.a = (0.4 + 0.8 * S.r) * S.side; }, at: (S, p) => ({ yaw: S.a + 0.55 * S.side * p, d: 2.1, m: 8, h: 0, up: mix(14.5, 11, smooth(p)), fov: 0, ahead: 5 }) }),
     // (high up behind, looking on up the course: the whole pack, and where it's off to)
-    sky: RIDE({ slow: true, T: [6, 9], want: (q) => (q.v < 5 ? 0.6 : 1.5 + 0.45 * Math.min(4, q.crowd)), start: (S) => { S.a = 0.45 * S.side; }, at: (S, p) => ({ yaw: S.a * (1 - 1.5 * smooth(p)), d: 3, m: 20, h: 0, up: mix(32, 26, smooth(p)), fov: 4, ahead: 12 }) }),
-    crane: RIDE({ T: [5.5, 7], want: (q) => (q.fresh ? 2.2 : 0.9), start: (S) => { S.a = 0.75 * S.side; }, at: (S, p) => ({ yaw: S.a * (1 - smooth(p)), d: 2.9, m: mix(11, 1.8, smooth(p * 1.15)), h: 0.65, up: mix(17, 0, smooth(p * 1.15)), fov: 0 }) }),
+    sky: RIDE({ slow: true, T: [6, 9], want: (q) => (q.v < 5 ? 0.6 : 1.5 + 0.45 * Math.min(4, q.crowd)), start: (S) => { S.a = 0.45 * S.side; }, at: (S, p) => ({ yaw: S.a * (1 - 1.5 * smooth(p)), d: 2.6, m: 13, h: 0, up: mix(19, 15, smooth(p)), fov: 4, ahead: 12 }) }),
+    crane: RIDE({ T: [5.5, 7], want: (q) => (q.fresh ? 2.2 : 0.9), start: (S) => { S.a = 0.75 * S.side; }, at: (S, p) => ({ yaw: S.a * (1 - smooth(p)), d: 2.9, m: mix(8, 1.8, smooth(p * 1.15)), h: 0.65, up: mix(11, 0, smooth(p * 1.15)), fov: 0 }) }),
     duo: RIDE({ T: [4.5, 7], want: (q) => (q.near ? 2.6 : 0), pair: true, at: (S, p) => ({ yaw: S.side * mix(1.15, 1.9, p), d: 2.7, m: 2.4, h: 0.7, fov: 0 }) }),
     // Close up: right by it, on it and nothing else - its nose, its tail, along its side at the height of the wheels, a slow turn round
     // it. One of these every two or three of the others. (along: how far up the car the camera is, and what it looks at)
@@ -10185,7 +10245,10 @@
       add(body, bx(0.34, 0.3, 0.03, 0.006), M.grid, 0, 0.55, -0.315, -0.18, 0, 0); add(body, bx(0.26, 0.13, 0.03, 0.006), M.grid, 0, 0.29, -0.31, 0.12, 0, 0);
       // (the pipes: back under the engine into the silencer in the belly, two short outlets each side of the tyre)
       ex.push(put(bx(0.24, 0.1, 0.28, 0.04), 0, 0.185, 0.18)); for (const sx of [1]) for (const y of [0.165, 0.215]) { const a = V3(sx * 0.11, y, 0.26), b = V3(sx * 0.155, y + 0.012, 0.4); ex.push(rodG(a, b, 0.026, 18)); blk.push(rodG(mix(a, b, 0.9), mix(a, b, 1.004), 0.0205, 16)); tips.push(toRoot(b.clone())); }
-      blk.push(put(bx(0.05, 0.16, 0.05, 0.01), 0, 0.5, 0.29, 0.3)); gld.push(rodG(V3(0, 0.44, 0.3), V3(0, 0.62, 0.24), 0.024, 14)); alu.push(put(new THREE.TorusGeometry(0.03, 0.006, 6, 18).rotateX(Math.PI / 2), 0, 0.5, 0.28), put(new THREE.TorusGeometry(0.03, 0.006, 6, 18).rotateX(Math.PI / 2), 0, 0.53, 0.27), put(new THREE.TorusGeometry(0.03, 0.006, 6, 18).rotateX(Math.PI / 2), 0, 0.56, 0.26));
+      // (the shock: from the swingarm's cross-piece up to a tube across the seat's rails, its spring round it, its bottle beside it)
+      { const lo = V3(0, 0.41, 0.31), hi = V3(0, 0.728, 0.23), up = hi.clone().sub(lo).normalize(), e1 = V3(1, 0, 0), e2 = up.clone().cross(e1), on = (t) => mix(lo, hi, t), coil = [], N = 6 * 12;
+        for (let k = 0; k <= N; k++) { const a = k / 12 * Math.PI * 2; coil.push(on(0.24 + 0.46 * k / N).addScaledVector(e1, Math.cos(a) * 0.036).addScaledVector(e2, Math.sin(a) * 0.036)); }
+        stl.push(rodG(V3(-0.112, 0.728, 0.23), V3(0.112, 0.728, 0.23), 0.013, 12), rodG(on(0), on(0.3), 0.012, 12), wire(coil, 0.0065, 6, 220)); gld.push(rodG(on(0.22), on(0.93), 0.021, 18), rodG(V3(0.062, 0.53, 0.3), V3(0.062, 0.65, 0.27), 0.019, 16)); blk.push(rodG(on(0.7), on(0.76), 0.043, 20), rodG(on(0.2), on(0.245), 0.043, 20), rodG(on(0.9), on(1.01), 0.024, 14), rodG(V3(0, 0.665, 0.247), V3(0.062, 0.64, 0.272), 0.009, 8), put(bx(0.06, 0.07, 0.05, 0.012), 0, 0.41, 0.312, 0.25)); }
     } else {
       pivot = V3(0, 0.36, 0.27);
       // the big four: the block leaned forward, its finned head, the crankcase and sump
@@ -10234,7 +10297,7 @@
       add(body, loft([{ z: -0.34, w: 0.06, yb: 0.15, yt: 0.24, n: 2.6 }, { z: -0.24, w: 0.11, yb: 0.115, yt: 0.21, n: 3 }, { z: -0.02, w: 0.13, yb: 0.105, yt: 0.18, n: 3 }, { z: 0.18, w: 0.12, yb: 0.115, yt: 0.17, n: 3 }], 32), M.paint, 0, 0, 0);
       // the screen: a bubble off the nose's brow
       screenS = [{ z: -0.86, w: 0.05, yb: 0.92, yt: 0.945, n: 2.2 }, { z: -0.78, w: 0.115, yb: 0.95, yt: 1.03, n: 2.2 }, { z: -0.68, w: 0.15, yb: 0.97, yt: 1.11, n: 2.2 }, { z: -0.58, w: 0.162, yb: 0.98, yt: 1.165, n: 2.3 }, { z: -0.52, w: 0.16, yb: 0.985, yt: 1.185, n: 2.3 }];
-      dash = { parent: body, pos: V3(0, 1.0, -0.545), w: 0.15, h: 0.085, rx: -0.5 };
+      dash = { parent: body, pos: V3(0, 1.088, -0.605), w: 0.15, h: 0.085, rx: -0.45 };          // (clear of the nose, under the bubble)
       // the tank: broad and high in front, cut in for the knees; the seat, and the tail up to its point
       const tank = [{ z: -0.42, w: 0.1, yb: 0.76, yt: 0.9, n: 2.6 }, { z: -0.36, w: 0.165, yb: 0.72, yt: 0.985, n: 2.6 }, { z: -0.24, w: 0.195, yb: 0.7, yt: 1.02, n: 2.5 }, { z: -0.1, w: 0.18, yb: 0.69, yt: 1.0, n: 2.4 }, { z: 0.02, w: 0.13, yb: 0.69, yt: 0.93, n: 2.4 }, { z: 0.12, w: 0.095, yb: 0.7, yt: 0.855, n: 2.4 }];
       add(body, loft(tank, 40), M.paint, 0, 0, 0); { const h = hbOn(body, V3(0, -1, 0), 0, -0.27); if (h) add(body, mergeG([putN(new THREE.CylinderGeometry(0.042, 0.046, 0.012, 28), h.p, h.n, 0.004), putN(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 6), h.p, h.n, 0.012)]), M.black, 0, 0, 0); }
@@ -21701,6 +21764,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     // tall grille shell over the dropped axle on its transverse leaf, the frame rails, and the engine out in the open - a red
     // big-block, polished valve covers, a polished 8-71 blower with its drive belt, two carbs under a big flat hat - and the
     // zoomies, four polished pipes a side down from the ports and turning back and up into flared tips ahead of the cowl. Polished wheels
+    let flaps = null; const setFlaps = (t, dt) => { if (!flaps) return; const a = -0.1 - 1.32 * Math.max(0, Math.min(1, t)); flaps.rotation.x += (a - flaps.rotation.x) * (dt ? 1 - Math.exp(-22 * dt) : 1); };       // (the scoop's butterflies: shut but for a crack at idle, edge on flat out)
     B.hotrod = () => {
       WF = 0.225; WR = 0.42;
       wheelStyle = { rim: 'rod', rimR: 0.19, rimRR: 0.19, tread: 'road' };
@@ -21869,8 +21933,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         add(eg, rbox(W2 * 2 - 0.03, 0.13, 0.01, 0.003), M.black, 0, y0 + 0.066, zf + 0.16, 0, 0, 0, false);
         for (const y of [y0, yf]) add(eg, cylX(0.0125, 0.0125, W2 * 2 + 0.02, 14), M.polish, 0, y, zf);
         for (const sx of [-1, 1]) add(eg, rodG(V3(sx * (W2 + 0.002), y0, zf), V3(sx * (W2 + 0.002), yf, zf), 0.0125, 14), M.polish, 0, 0, 0);
-        add(eg, rbox(W2 * 2 - 0.02, 0.128, 0.008, 0.003), M.alu, 0, y0 + 0.07, zf + 0.075);
-        for (const x of [-0.142, 0, 0.142]) { add(eg, cylZ(0.058, 0.058, 0.012, 28), M.black, x, y0 + 0.07, zf + 0.0705); add(eg, new THREE.TorusGeometry(0.058, 0.005, 8, 30), M.polish, x, y0 + 0.07, zf + 0.066); add(eg, cylZ(0.053, 0.053, 0.004, 28), M.alu, x, y0 + 0.07, zf + 0.06, 0.5); }
+        // (the plate has its three holes, and the butterflies turn in them with the throttle, all on the one shaft)
+        { const s = new THREE.Shape([[-W2 + 0.01, -0.064], [W2 - 0.01, -0.064], [W2 - 0.01, 0.064], [-W2 + 0.01, 0.064]].map(([x, y]) => new THREE.Vector2(x, y))); for (const x of [-0.142, 0, 0.142]) { const h = new THREE.Path(); h.absarc(x, 0, 0.056, 0, Math.PI * 2, true); s.holes.push(h); } add(eg, new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: false, curveSegments: 28 }), M.alu, 0, y0 + 0.07, zf + 0.062); }
+        const fl = new THREE.Group(); fl.position.set(0, y0 + 0.07, zf + 0.06); eg.add(fl); flaps = fl;
+        for (const x of [-0.142, 0, 0.142]) { add(eg, new THREE.TorusGeometry(0.058, 0.005, 8, 30), M.polish, x, y0 + 0.07, zf + 0.064); add(fl, cylZ(0.053, 0.053, 0.004, 28), M.alu, x, 0, 0); for (const s of [-0.03, 0.03]) add(fl, cylZ(0.005, 0.005, 0.008, 6), M.polish, x + s, 0, -0.004); }
         add(eg, cylX(0.006, 0.006, W2 * 2 + 0.03, 10), M.polish, 0, y0 + 0.07, zf + 0.06); }
       // detail: the headlamps - a chrome stand bolted to each frame rail, bowed out past the shock's top (which it carries)
       // to the bullet lamp on it, a stay in to the grille shell's side; the lamps with their reflectors and glass, the beams
@@ -23897,6 +23963,9 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const podGeo = latheZ([[PR - 0.035, 0.03], [PR - 0.012, 0.0], [PR, 0.04], [PR + 0.012, 0.14], [PR + 0.012, 0.38], [PR - 0.01, 0.52], [PR - 0.05, PL - 0.04], [PR - 0.07, PL]], 36);
       const ductGeo = latheZ([[PR - 0.035, 0.03], [PR - 0.045, 0.16]], 32);
       P.jetFans = [];
+      // (up to speed the eye can't follow eleven blades: a disc with three streaks in it takes over, going round as fast as it can be followed)
+      const fanBlur = new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w) => { const c = w / 2; g.fillStyle = 'rgba(70,72,78,0.8)'; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill(); g.strokeStyle = 'rgba(30,32,36,0.5)'; g.lineWidth = 2; for (let q = 20; q < 64; q += 11) { g.beginPath(); g.arc(c, c, q, 0, 7); g.stroke(); }
+        for (let k = 0; k < 3; k++) { g.strokeStyle = 'rgba(225,228,234,0.85)'; g.lineWidth = 6; g.beginPath(); for (let i = 0; i <= 20; i++) { const q = 14 + i * 2.4, a = k * 2.094 + i * 0.06; g.lineTo(c + Math.cos(a) * q, c + Math.sin(a) * q); } g.stroke(); } }), transparent: true, depthWrite: false, roughness: 0.4, metalness: 0.4, side: THREE.DoubleSide });
       M.lsPyl = new THREE.MeshStandardMaterial({ color: 0x6a6660, roughness: 0.6, metalness: 0.55 });
       const nozzle = () => { const L2 = [gAt(new THREE.TorusGeometry(PR - 0.071, 0.009, 6, 24), 0, 0, PL)]; for (let k = 0; k < 10; k++) L2.push(gAt(gAt(new THREE.BoxGeometry(0.005, 0.05, 0.012), 0, 0.058, 0), 0, 0, PL + 0.002, 0, 0, k * Math.PI / 5)); return L2; };
       const cowlGeo = mergeGeos(nozzle().concat([0.15, 0.37].map((z) => gAt(new THREE.TorusGeometry(PR + 0.0125, 0.0055, 5, 32), 0, 0, z)), Array.from({ length: 16 }, (_, k) => gAt(new THREE.SphereGeometry(0.006, 5, 3), Math.cos(k * Math.PI / 8) * (PR + 0.012), Math.sin(k * Math.PI / 8) * (PR + 0.012), 0.345))));
@@ -23908,8 +23977,9 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         // (the fan: a dark disc and its blades, with the spinner)
         const fan = new THREE.Group(); fan.position.z = 0.16; pg.add(fan);
         add(fan, new THREE.CircleGeometry(PR - 0.045, 28), M.black, 0, 0, 0.002, 0, Math.PI, 0, false);
-        for (let k = 0; k < 11; k++) { const b2 = add(fan, new THREE.BoxGeometry(0.01, PR - 0.06, 0.02), M.steel, 0, 0, -0.004, 0, 0, 0, false); b2.geometry.translate(0, (PR - 0.06) / 2, 0); b2.rotation.set(0, 0.45, k * 2 * Math.PI / 11, 'ZYX'); }
+        const bl = new THREE.Group(); fan.add(bl); for (let k = 0; k < 11; k++) { const b2 = add(bl, new THREE.BoxGeometry(0.01, PR - 0.06, 0.02), M.steel, 0, 0, -0.004, 0, 0, 0, false); b2.geometry.translate(0, (PR - 0.06) / 2, 0); b2.rotation.set(0, 0.45, k * 2 * Math.PI / 11, 'ZYX'); }
         add(fan, new THREE.ConeGeometry(0.035, 0.06, 14), M.lsSlat, 0, 0, -0.03, -Math.PI / 2, 0, 0, false);
+        const blur = add(pg, new THREE.CircleGeometry(PR - 0.047, 32), fanBlur, 0, 0, 0.144, 0, 0, 0, false); blur.visible = false; Object.assign(fan.userData, { bl, blur });
         P.jetFans.push(fan);
         // (the cowling's two bands and its ring of fasteners; the nozzle's rim and the vanes round its cone)
         add(pg, cowlGeo, M.lsPyl, 0, 0, 0, 0, 0, 0, false);
@@ -24440,7 +24510,9 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     // (the thrust tune grows the engine: the game hands over its diameter against stock)
     function setJetSize(sz) { if (jetSize && Math.abs(sz - jetSz) > 1e-3) { jetSz = sz; jetSize(sz); } }
     function setJet(N, ab, thr, dt) {
-      if (P.jetFans) for (const f of P.jetFans) f.rotation.z += N * 60 * dt;    // (the landspeeder's three turbines)
+      if (P.jetFans) for (const f of P.jetFans) {        // (the landspeeder's three turbines. Under half a blade's pitch a frame, or they seem to stand still)
+        const u = f.userData, fast = N > 0.42; f.rotation.z += Math.min(N * 60 * dt, 0.25); u.blur.rotation.z += Math.min(N * 38, 30) * Math.min(dt, 0.03); u.bl.visible = !fast; u.blur.visible = fast;
+      }
       if (!jetFx) return;
       if (jetFan) jetFan.rotation.z += N * 45 * dt;
       jetFx.set(ab, thr, dt);
@@ -24456,19 +24528,19 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       // (a frame's turn kept under half the pattern's pitch - the twelve blades' 30 deg, the blur's three streaks' 120 -
       // past which the frame rate's strobe would freeze it or run it backwards)
       c.cw.rotation.z = (c.cw.rotation.z + Math.min(c.w * dt, 0.24)) % (Math.PI * 2);
-      c.blur.rotation.z = (c.blur.rotation.z + Math.min(c.w * dt, 0.95)) % (Math.PI * 2);
-      // idle: the blades turning; spooling: they fade into a disc with its streaks whirling; past ~half boost the streaks
-      // smear out into an even, bright disc
+      c.blur.rotation.z = (c.blur.rotation.z + Math.min(c.w, 30) * Math.min(dt, 0.03)) % (Math.PI * 2);
+      // idle: the blades turning; spooling: they fade into a disc with its streaks whirling; past ~half boost the disc
+      // evens out and brightens, but the streaks stay: without them it looked as if it stood still (and they turn at a speed the eye can follow)
       const b = clamp((c.w - 20) / 160, 0, 1), sm = clamp((c.w - 250) / 550, 0, 1);
       c.bladeMat.opacity = 1 - b; c.blades.visible = b < 0.98;
-      c.blur.material.opacity = 0.95 * b * (1 - 0.8 * sm); c.blur.visible = b > 0.01;
-      c.smooth.material.opacity = 0.9 * sm; c.smooth.visible = sm > 0.01;
+      c.blur.material.opacity = 0.95 * b * (1 - 0.15 * sm); c.blur.visible = b > 0.01;
+      c.smooth.material.opacity = 0.3 * sm; c.smooth.visible = sm > 0.01;
     }
     rootG.traverse((o) => { if (o.isMesh && o.material && (o.material.transparent || (Array.isArray(o.material) && false))) o.castShadow = false; });
     return {
       root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW.sw, eye: toRoot(eye),
       exhaustTips: P.tips, sootTips: P.soot || null, materials: M, headlights: P.spots, tailLens: [], mirrors: P.mirrors || [],
-      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, jetFire: jetFx, variant: 'cc', cls: CAR,
+      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, setFlaps: flaps ? setFlaps : null, jetFire: jetFx, variant: 'cc', cls: CAR,
       setEngine: P.couchTurbo ? setEngine : undefined,
       setTurbo: P.setTurbo,
       afterWheels: P.rcSusp ? () => P.rcSusp(wheels) : P.tandem ? () => { for (const w of wheels) if (w.tag) w.tag.rotation.x = w.spin.rotation.x; } : undefined,
@@ -26952,6 +27024,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     const rPath = [[zRb - 0.27, 0.645], [zRb - 0.22, 0.69], [zRb - 0.1, 0.72], [zRb + 0.06, 0.73], [zRb + 0.3, 0.71], [zRb + 0.42, 0.62], [zRb + 0.45, 0.5]];
     for (const sx of [-1, 1]) { const rg = fender(rPath, 0.16, rx1, 0.085, sx, 0.012); add(body, rg, M.paint, 0, 0, 0); add(body, rg, M.under, 0, 0, 0, 0, 0, 0, false); }
     add(body, rbox(0.34, 0.2, 0.05, 0.02), M.plastic, 0, 0.6, zRb + 0.4);
+    // (the tray between them, from under the seat to the tail: closed, with three ribs along it)
+    { const T = [[zRb - 0.24, 0.672], [zRb - 0.1, 0.702], [zRb + 0.06, 0.712], [zRb + 0.3, 0.697], [zRb + 0.4, 0.672]]; add(body, plate([...T, ...T.slice().reverse().map(([z, y]) => [z, y - 0.014])], 0.344, -0.172), M.plastic, 0, 0, 0); for (const x of [-0.09, 0, 0.09]) add(body, plate([...T.map(([z, y]) => [z, y + 0.006]), ...T.slice().reverse().map(([z, y]) => [z, y - 0.004])], 0.012, x - 0.006), M.black, 0, 0, 0); }
     for (const sx of [-1, 1]) {
       add(body, rbox(0.07, 0.035, 0.02, 0.008), M.tail, sx * 0.1, 0.66, zRb + 0.43, 0, 0, 0, false);
       add(body, rbox(0.028, 0.028, 0.01, 0.006), M.red, sx * 0.14, 0.58, zRb + 0.43, 0, 0, 0, false);
@@ -28034,7 +28108,7 @@ void main() { float r = length(vU); if (r > 1.0) discard; float a = atan(vU.y, v
    middle), h (how tall), k (how far off it's still drawn in full, as a share of R), fine (it's drawn in full now) } */
 (function (root) {
   'use strict';
-  const N = 180, STEP = 2 * Math.PI / N, sky = new Float64Array(N), CLOSE = 15;
+  const N = 180, STEP = 2 * Math.PI / N, sky = new Float64Array(N), CLOSE = 45;
   function pick(list, eye, R, max) {
     const near = [];
     for (const t of list) {
@@ -28048,7 +28122,7 @@ void main() { float r = length(vU); if (r > 1.0) discard; float a = atan(vU.y, v
     for (const t of near) {
       const top = (t.y + t.h - eye.y) / t.g, half = Math.atan(t.r / t.g), i0 = Math.floor((t.a - half) / STEP), i1 = Math.floor((t.a + half) / STEP); let hid = 0;
       for (let i = i0; i <= i1; i++) if (sky[((i % N) + N) % N] >= top) hid++;
-      if (out.length < max && (t.d < CLOSE || hid / (i1 - i0 + 1) < (t.fine ? 0.8 : 0.6))) out.push(t);
+      if (out.length < max && (t.d < CLOSE || hid / (i1 - i0 + 1) < (t.fine ? 0.97 : 0.9))) out.push(t);
       const c = Math.atan(0.8 * t.r / t.g), j1 = Math.floor((t.a + c) / STEP);        // (its edges are ragged: you see past them)
       for (let i = Math.ceil((t.a - c) / STEP); i <= j1; i++) { const q = ((i % N) + N) % N; if (top > sky[q]) sky[q] = top; }
     }
@@ -29145,35 +29219,56 @@ vec3 hcSway(vec3 p, mat4 im) {
     }
     // The few trees and bushes drawn in full: near, and not hidden behind others. Each is one mesh of its kind for the lot, wherever they
     // stand; on its own block of land the simple one's folded away to nothing meanwhile. Picked again every few metres
-    const FULL = 55, MOST = 220, full = { x: 1e9, y: 0, z: 0, zm: 1, ver: -1, n: 0, meshes: [] }, _none = new Array(16).fill(0);
+    const FULL = 105, MOST = 480, full = { t: 0, set: new Set(), mov: new Set(), x: 1e9, y: 0, z: 0, zm: 1, ver: -1, n: 0, meshes: [] }, _none = new Array(16).fill(0);
+    const ROOM = 640;            // (those on their way back to simple are drawn in full as well)
     const SIZE = [[2.0, 8], [2.6, 6.6], [1.4, 7], null, [1.2, 1.2]], BUSH = 4;            // (how wide and tall each kind is, at size 1)
     for (const k of [0, 1, 2, BUSH]) {
-      const m = full.meshes[k] = new THREE.InstancedMesh(k === BUSH ? GEO.bush : GEO.leaves[k], k === BUSH ? MAT.bush : MAT.leaves[k], MOST);
+      const m = full.meshes[k] = new THREE.InstancedMesh(k === BUSH ? GEO.bush : GEO.leaves[k], k === BUSH ? MAT.bush : MAT.leaves[k], ROOM);
       m.setColorAt(0, _c.setRGB(1, 1, 1)); m.count = 0; m.visible = false; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; group.add(m);
     }
     // (im: a block's simple ones, a: where they are)
     function ownTrees(im, k, a, x0, z0) {
       const L = { im, k, x0, z0, was: im.instanceMatrix.array.slice(), of: [] }, [r, h] = SIZE[k];
-      for (let i = 0; i < a.length; i += 6) L.of.push({ L, i: i / 6, x: a[i], y: a[i + 1], z: a[i + 2], r: r * a[i + 3], h: h * a[i + 3], k: k === BUSH ? 0.6 : 1, fine: false });
+      for (let i = 0; i < a.length; i += 6) L.of.push({ L, i: i / 6, x: a[i], y: a[i + 1], z: a[i + 2], r: r * a[i + 3], h: h * a[i + 3], k: k === BUSH ? 0.6 : 1, fine: false, s: 0 });
       return L;
     }
+    // (one that changes does it over a second: the simple one shrinks into the full one, or grows out of it. s: 0 simple .. 1 full)
+    const MID = [4.5, 4.7, 5.2, null, 0.4];
+    function turning() {
+      const now = performance.now(), dt = Math.min(0.1, (now - full.t) / 1000); full.t = now; if (!full.mov.size) return; let done = false;
+      for (const t of full.mov) {
+        t.s = Math.max(0, Math.min(1, t.s + (t.fine ? dt : -dt))); simple(t); if (t.s === (t.fine ? 1 : 0)) { full.mov.delete(t); if (!t.fine) { full.set.delete(t); done = true; } }
+      }
+      if (done) fill();
+    }
+    function simple(t) {
+      const A = t.L.im.instanceMatrix, a = A.array, o = t.i * 16, w = t.L.was, k = 1 - 0.24 * t.s * t.s * (3 - 2 * t.s), c = MID[t.L.k] * (1 - k); A.needsUpdate = true;
+      if (t.s >= 1) { a.set(_none, o); return; }
+      for (let j = 0; j < 12; j++) a[o + j] = w[o + j] * k; for (let j = 12; j < 15; j++) a[o + j] = w[o + j] + w[o + j - 8] * c; a[o + 15] = 1;
+    }
     function fullTrees(camera) {
+      turning();
       const e = camera.position, zm = camera.fov ? root.HCTreeLod.zoom(camera.fov) : 1;
       if (full.ver === propVer && Math.abs(zm / full.zm - 1) < 0.06 && (e.x - full.x) ** 2 + (e.y - full.y) ** 2 + (e.z - full.z) ** 2 < 12) return;
+      const cut = (e.x - full.x) ** 2 + (e.y - full.y) ** 2 + (e.z - full.z) ** 2 > 900 || Math.abs(zm / full.zm - 1) > 0.3;      // (another camera: nobody saw how they were)
       full.x = e.x; full.y = e.y; full.z = e.z; full.zm = zm; full.ver = propVer;
       const R = FULL * zm, all = []; camX = e.x; camZ = e.z;
       for (const ch of chunks.values()) if (ch.props && (ch.full || chunkDist(ch.cx, ch.cz) < R * 1.12)) for (const L of ch.props.userData.own) for (const t of L.of) all.push(t);
-      const now = new Set(root.HCTreeLod.pick(all, e, R, MOST)); let diff = now.size !== full.n; full.n = now.size;
+      const now = new Set(root.HCTreeLod.pick(all, e, R, MOST)); let diff = false; const had = new Set(all);
+      for (const t of full.set) if (!had.has(t)) { full.set.delete(t); full.mov.delete(t); diff = true; }
       for (const ch of chunks.values()) ch.full = false;
       for (const t of all) {
-        const on = now.has(t); if (on) t.L.full = true; if (on === t.fine) continue; t.fine = on; diff = true;
-        const A = t.L.im.instanceMatrix, o = t.i * 16; if (on) A.array.set(_none, o); else A.array.set(t.L.was.subarray(o, o + 16), o); A.needsUpdate = true;
+        const on = now.has(t); if (on !== t.fine) { t.fine = on; if (on && !full.set.has(t)) { full.set.add(t); diff = true; } if (!cut) full.mov.add(t); }
+        if (cut && t.s !== (on ? 1 : 0)) { t.s = on ? 1 : 0; full.mov.delete(t); if (!on) full.set.delete(t); diff = true; simple(t); }
+        if (full.set.has(t)) t.L.full = true;
       }
       for (const ch of chunks.values()) if (ch.props) for (const L of ch.props.userData.own) { if (L.full) ch.full = true; L.full = false; }
-      if (!diff) return;
+      if (diff) fill();
+    }
+    function fill() {
       for (const m of full.meshes) if (m) m.count = 0;
-      for (const t of now) {
-        const m = full.meshes[t.L.k], n = m.count++, o = n * 16, c = t.L.im.instanceColor.array; m.instanceMatrix.array.set(t.L.was.subarray(t.i * 16, t.i * 16 + 16), o); m.instanceMatrix.array[o + 12] += t.L.x0; m.instanceMatrix.array[o + 14] += t.L.z0;
+      for (const t of full.set) {
+        const m = full.meshes[t.L.k]; if (m.count >= ROOM) continue; const n = m.count++, o = n * 16, c = t.L.im.instanceColor.array; m.instanceMatrix.array.set(t.L.was.subarray(t.i * 16, t.i * 16 + 16), o); m.instanceMatrix.array[o + 12] += t.L.x0; m.instanceMatrix.array[o + 14] += t.L.z0;
         for (let j = 0; j < 3; j++) m.instanceColor.array[n * 3 + j] = c[t.i * 3 + j];
       }
       for (const m of full.meshes) if (m) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
@@ -29403,7 +29498,7 @@ vec3 hcSway(vec3 p, mat4 im) {
         } else if (!wantProps && d > q.propDist + 120 && ch.props) {
           group.remove(ch.props); disposeGroup(ch.props); ch.props = null; propVer++;
         }
-        if (ch.props && ch.props.userData.lods) { const far = d > (ch.far ? 140 : 155) * full.zm; if (far !== ch.far) { ch.far = far; for (const [m, a, b] of ch.props.userData.lods) m.geometry = far ? b : a; } }
+        if (ch.props && ch.props.userData.lods) { const far = d > (ch.far ? 225 : 245) * full.zm; if (far !== ch.far) { ch.far = far; for (const [m, a, b] of ch.props.userData.lods) m.geometry = far ? b : a; } }
       }
       for (const [key, ch] of chunks) {
         if (!want.has(key)) {
@@ -30146,6 +30241,7 @@ float aoUz(vec2 p){ return exp2((floor(p.x * 255.0 + 0.5) + p.y) / 255.0 * 16.0)
     const same = (o) => { o.clone = () => o; return o; };
     const opt = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: false };
     const rtD = new THREE.WebGLRenderTarget(4, 4, Object.assign({}, opt, { depthBuffer: true }));
+    rtD.texture.minFilter = rtD.texture.magFilter = THREE.LinearFilter;          // (its color marks the vehicles, soft-edged: any of one in a pixel counts)
     rtD.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     const rtA = new THREE.WebGLRenderTarget(4, 4, opt), rtB = new THREE.WebGLRenderTarget(4, 4, opt);
     rtB.texture.isRenderTargetTexture = false;          // (or the copying above drops it)
@@ -30234,8 +30330,8 @@ void main(){
     const none = new THREE.MeshBasicMaterial({ visible: false }), list = [];
     // (its color: white where there's a vehicle, black for the rest - the motion blur leaves vehicles alone)
     const dep = (side, color) => new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false, side }), pair = (c) => [0, 1].map(() => [dep(THREE.FrontSide, c), dep(THREE.DoubleSide, c)]), WORLD = pair(0x000000), CARS = pair(0xffffff); let swayD = null;
-    // (a vehicle's windows, and the name over it: marked as well, but not in the depths)
-    const PANE = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }), TAG = new THREE.SpriteMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false });
+    // (a vehicle's windows, and the name over it: marked as well, but not in the depths. transparent: drawn after everything solid, or the grass and trees behind went over the mark)
+    const PANE = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false, transparent: true, forceSinglePass: true, side: THREE.DoubleSide }), TAG = new THREE.SpriteMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false });
     const pane = (m) => !!m && m.isMeshStandardMaterial && m.transparent && m.visible !== false && m.colorWrite !== false && m.blending === THREE.NormalBlending;
     const shadeI = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });      // (and the same for instanced things in the shadow map)
     const mark = () => { list.length = 0; const go = (o, car) => { look(o, car); car = car || !!o.userData.vehicle; for (const c of o.children) go(c, car); }; go(scene, false); };
@@ -30378,7 +30474,7 @@ void main(){ vec2 sz = vec2(textureSize(tS, 0)), uv = gl_FragCoord.xy / sz; vec3
     vec2 v = q.w > 0.05 ? (uv - (q.xy / q.w * 0.5 + 0.5)) * uMB : vec2(0.0); float l = length(v * sz), most = 0.03 * sz.x; if (l > most) { v *= most / l; l = most; }
     if (l > 1.0) { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), w = 0.0; vec3 s = vec3(0.0); int n = l < 7.0 ? 5 : 9;
       // (added up as squares, near enough to light, and turned into it once at the end: a fraction of the work)
-      for (int i = 0; i < 9; i++) { if (i >= n) break; vec2 u = uv + v * ((float(i) + j) / float(n) - 0.5); if (u.x < 0.0 || u.y < 0.0 || u.x >= 1.0 || u.y >= 1.0 || texture2D(tM, u).r > 0.5) continue; vec3 t = texelFetch(tS, ivec2(u * sz), 0).rgb; if (t.r + t.g + t.b < 1e3) { t = min(t, vec3(3.0)); s += t * t; w += 1.0; } } if (w > 0.5) c = dec(sqrt(s / w)); } } }
+      for (int i = 0; i < 9; i++) { if (i >= n) break; vec2 u = uv + v * ((float(i) + j) / float(n) - 0.5); if (u.x < 0.0 || u.y < 0.0 || u.x >= 1.0 || u.y >= 1.0 || texture2D(tM, u).r > 0.02) continue; vec3 t = texelFetch(tS, ivec2(u * sz), 0).rgb; if (t.r + t.g + t.b < 1e3) { t = min(t, vec3(3.0)); s += t * t; w += 1.0; } } if (w > 0.5) c = dec(sqrt(s / w)); } } }
   #ifdef HDR
     if (uRay.w > 0.0) c += texture2D(tR, uv).rgb * uRay.w * uRay.rgb;
     if (uFl.z > 0.0 && vSee > 0.002) c += flare(uv) * uRay.rgb * uFl.z * vSee;
@@ -30461,11 +30557,12 @@ void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); vSee = 0.0; if (uFl.z > 
 <script>/* src/dirt.js */
 /* Hellcat Drive - dirty cars. What the wheels throw up sticks: mud and dust from the sills and the wheels up, most on the tail, in
    patches first and then all over, the color of whatever ground it came off. Each vehicle has its own (model.dirt), laid over all its
-   materials but the seats' and the lights that glow: under the dirt nothing shines. Water washes it off, a new race starts clean. */
+   materials but the seats' and the lights that glow: under the dirt nothing shines. The tyres, in it all the time, get it first, and all
+   the way round. Water washes it off, a new race starts clean. */
 (function (root) {
   'use strict';
   const on = { value: 1 }, NOT = /leather|seat|vinyl|jacket|fabric|cloth|alcantara|carpet|belt|harness|dash|gauge|screen|mirror|skin|hair|^[a-z]+In$|headliner|steerw|flame|smoke/i, CLEAR = /glass|lens|lamp|^head|visor|led|drl/i;
-  const PARS = `uniform vec4 uDirt; uniform float uDirtOn, uDirtK; varying vec3 vDtP; varying vec3 vDtR;
+  const PARS = `uniform vec4 uDirt; uniform float uDirtOn, uDirtK; uniform float uDirtT; varying vec3 vDtP; varying vec3 vDtR; varying float vDtW;
 float dtH(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(dtH(i), dtH(i + vec3(1, 0, 0)), f.x), mix(dtH(i + vec3(0, 1, 0)), dtH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(dtH(i + vec3(0, 0, 1)), dtH(i + vec3(1, 0, 1)), f.x), mix(dtH(i + vec3(0, 1, 1)), dtH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
@@ -30474,20 +30571,24 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     m.userData.dirt = D; const was = m.onBeforeCompile, P = THREE.Material.prototype, own = was !== P.onBeforeCompile, key = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null, K = { value: k };
     m.onBeforeCompile = function (s, r) {
       if (own) was.call(this, s, r);
-      s.uniforms.uDirt = D.u; s.uniforms.uDirtM = D.m; s.uniforms.uDirtB = D.b; s.uniforms.uDirtOn = on; s.uniforms.uDirtK = K;
+      s.uniforms.uDirt = D.u; s.uniforms.uDirtM = D.m; s.uniforms.uDirtB = D.b; s.uniforms.uDirtOn = on; s.uniforms.uDirtK = K; s.uniforms.uDirtW = D.w; s.uniforms.uDirtT = D.t;
       // (vDtP: where on the part, for the pattern: it goes round with a wheel. vDtR: how high up the vehicle, 0 to 1, and which way it faces, up and back)
-      s.vertexShader = 'uniform mat4 uDirtM; uniform vec2 uDirtB; varying vec3 vDtP; varying vec3 vDtR;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      // (vDtW: on a wheel, by how far out on it: the rim .5, the tread 1. A part's on a wheel if it's hung on its middle: height says nothing on
+      // something going round - the bottom third of it was always the dirty one)
+      s.vertexShader = 'uniform mat4 uDirtM; uniform vec2 uDirtB; uniform vec4 uDirtW[4]; varying vec3 vDtP; varying vec3 vDtR; varying float vDtW;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   { mat4 dm = uDirtM * modelMatrix; vec3 dn = objectNormal;
   #ifdef USE_INSTANCING
     dm = dm * instanceMatrix;
   #endif
-    vDtP = transformed * length(dm[0].xyz) + dm[3].xyz * 0.37; dn = normalize(mat3(dm) * dn); vDtR = vec3(((dm * vec4(transformed, 1.0)).y - uDirtB.x) / uDirtB.y, dn.y, dn.z); }`);
+    vDtP = transformed * length(dm[0].xyz) + dm[3].xyz * 0.37; dn = normalize(mat3(dm) * dn); vDtR = vec3(((dm * vec4(transformed, 1.0)).y - uDirtB.x) / uDirtB.y, dn.y, dn.z);
+    vec3 dq = (dm * vec4(transformed, 1.0)).xyz; vDtW = 0.0; for (int k = 0; k < 4; k++) if (uDirtW[k].w > 0.0 && distance(dm[3].xyz, uDirtW[k].xyz) < 0.8 * uDirtW[k].w) { float r = length(dq.yz - uDirtW[k].yz) / uDirtW[k].w; if (r < 1.012) vDtW = max(vDtW, 0.45 + 0.55 * smoothstep(0.55, 0.9, r)); } }`);
       s.fragmentShader = PARS + s.fragmentShader.replace('#include <lights_physical_fragment>', `float dtA = 0.0;
-  if (uDirt.w * uDirtOn > 0.002) {
+  if (max(uDirt.w, uDirtT) * uDirtOn > 0.002) {
     float n = dtN(vDtP * 3.3) * 0.5 + dtN(vDtP * 11.0 + 7.0) * 0.3 + dtN(vDtP * 37.0) * 0.2, low = 1.0 - smoothstep(0.08, 0.62, vDtR.x);
     float a = uDirt.w * uDirtK * (0.26 + 0.78 * low + 0.2 * max(vDtR.z, 0.0) + 0.05 * max(vDtR.y, 0.0));
+    float tw = smoothstep(0.02, 0.3, vDtW); a = mix(a, uDirtT * (0.35 + 0.75 * vDtW), tw);
     // (splashes and patches, with the paint showing between them and a little through them)
-    dtA = max(0.74 * smoothstep(0.0, 0.36, a - 0.13 - 0.95 * (n - 0.12)), 0.22 * smoothstep(0.05, 0.8, a) * (0.7 + 0.6 * n));
+    dtA = max(mix(0.74, 0.88, tw) * smoothstep(0.0, 0.36, a - 0.13 - 0.95 * (n - 0.12)), 0.22 * smoothstep(0.05, 0.8, a) * (0.7 + 0.6 * n));
     diffuseColor.rgb = mix(diffuseColor.rgb, uDirt.rgb * (0.62 + 0.76 * n), dtA); roughnessFactor = mix(roughnessFactor, 0.97, dtA); metalnessFactor *= 1.0 - dtA;
     #ifndef OPAQUE
       diffuseColor.a = max(diffuseColor.a, dtA);
@@ -30502,8 +30603,9 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   }
   // s: the vehicle's spec. Again later is fine: only what's new gets it
   function dress(THREE, model, s) {
-    // (a motorcycle's all wheels and low down: it would be nothing but mud)
-    const all = s.bike ? 0.72 : 1, D = model.dirt || (model.dirt = { u: { value: new THREE.Vector4(0.27, 0.19, 0.11, 0) }, m: { value: new THREE.Matrix4() }, b: { value: new THREE.Vector2(-(s.cgHeight || 0.5) - (s.cgDrop || 0), Math.max(0.3, (s.cgHeight || 0.5) + (s.bodyTop || 0.8))) } }), names = new Map(), M = model.materials || {};
+    // (a motorcycle's all wheels and low down: a little less of it, but it reaches further up)
+    const all = s.bike ? 0.95 : 1, D = model.dirt || (model.dirt = { u: { value: new THREE.Vector4(0.27, 0.19, 0.11, 0) }, m: { value: new THREE.Matrix4() }, b: { value: new THREE.Vector2(-(s.cgHeight || 0.5) - (s.cgDrop || 0), Math.max(0.3, (s.cgHeight || 0.5) + (s.bodyTop || 0.8)) * (s.bike ? 1.7 : 1)) },
+      w: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, t: { value: 0 }, fast: s.bike ? 1.6 : 1 }), names = new Map(), M = model.materials || {};
     for (const n in M) if (M[n] && M[n].isMaterial) names.set(M[n], n);
     model.root.traverse((o) => { if (!o.isMesh || (o.userData.batch && o.userData.batch.shade)) return; for (const m of [].concat(o.material)) {
       if (!m || !m.isMeshStandardMaterial || m.userData.dirt || m.userData.hcLite) continue; const n = names.get(m) || m.name || '';
@@ -30515,14 +30617,21 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   // how fast it gets dirty, a second at 20 m/s: gravel, grass, dirt, mud, sand; and the color of it
   const RATE = { 1: 0.003, 2: 0.0022, 3: 0.006, 4: 0.02, 6: 0.0036 }, MOST = 0.75, COL = { 1: [0.36, 0.33, 0.28], 2: [0.2, 0.17, 0.08], 3: [0.3, 0.2, 0.11], 4: [0.12, 0.075, 0.04], 6: [0.56, 0.43, 0.26] };
   // dt s on that ground at v m/s. wet: in water; mud: the wet ground is mud
-  function drive(D, dt, surf, v, wet, mud) {
-    const c = D.u.value; if (wet) { c.w = Math.max(0, c.w - 0.5 * dt); return; }
-    if (surf === 4 && !mud) surf = 3; const r = (RATE[surf] || 0) * Math.min(2, v / 20);
+  // (kick: how hard its tyres are digging, all of them together, 0 rolling .. 3 or so with every wheel spinning: what they throw up lands on it)
+  function drive(D, dt, surf, v, wet, mud, kick) {
+    const c = D.u.value, t = D.t; if (wet) { c.w = Math.max(0, c.w - 0.5 * dt); t.value = Math.max(0, t.value - 0.9 * dt); return; }
+    if (surf === 4 && !mud) surf = 3; const k0 = Math.min(1.7, kick || 0), r = (RATE[surf] || 0) * Math.min(2, Math.max(v / 20, k0 * 0.6)) * D.fast * (0.7 + 1.4 * k0);
+    // (the tyres: brown all round within a few hundred yards; on the road they come clean again, but for a trace)
+    if (r) t.value += (0.92 - t.value) * (1 - Math.exp(-r * 9 * dt)); else if (v > 1) t.value += (0.1 * Math.min(1, t.value * 10) - t.value) * (1 - Math.exp(-0.035 * Math.min(2, v / 20) * dt));
     if (r) { const add = Math.max(0, MOST - c.w) * (1 - Math.exp(-r * dt)), q = c.w < 0.02 ? 1 : Math.min(1, (add + 0.25 * r * dt) / Math.max(0.05, c.w)), k = COL[surf]; c.x += (k[0] - c.x) * q; c.y += (k[1] - c.y) * q; c.z += (k[2] - c.z) * q; c.w += add; }
     else if (c.w > 0.4) c.w -= 0.0025 * Math.min(2, v / 20) * dt;             // (on the road the loose of it blows off again, never all)
   }
-  const clean = (D) => { D.u.value.w = 0; };
-  const follow = (model) => { const D = model.dirt; if (D && D.u.value.w > 0.002) D.m.value.copy(model.root.matrixWorld).invert(); };
+  const clean = (D) => { D.u.value.w = 0; D.t.value = 0; };
+  const follow = (model) => { const D = model.dirt; if (!D || Math.max(D.u.value.w, D.t.value) < 0.002) return; D.m.value.copy(model.root.matrixWorld).invert();
+    for (let i = 0; i < 4; i++) { const w = model.wheels && model.wheels[i]; if (w && w.corner) D.w.value[i].set(w.corner.position.x, w.corner.position.y, w.corner.position.z, w.dirtR || (w.dirtR = radius(w))); } };
+  // (a wheel's own radius, as drawn: its furthest point from the axle. One with nothing in it - the other side of a motorcycle's - none)
+  function radius(w) { let R = 0; w.corner.updateWorldMatrix(true, true); const T = w.corner.position.constructor, v = new T(), c = new T(), x = new T(); w.spin.getWorldPosition(c); w.spin.matrixWorld.extractBasis(x, new T(), new T()); x.normalize();
+    w.spin.traverse((o) => { if (!o.isMesh || !o.geometry.attributes.position) return; const p = o.geometry.attributes.position, n = Math.max(1, Math.floor(p.count / 400)); for (let i = 0; i < p.count; i += n) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).sub(c); const a = v.dot(x), q = v.lengthSq() - a * a; if (q > R) R = q; } }); return Math.sqrt(R) || 1e-4; }
   root.HCDirt = { dress, lay, drive, clean, follow, set: (v) => { on.value = v ? 1 : 0; } };
 })(typeof module !== 'undefined' && module.exports ? module.exports : (typeof self !== 'undefined' ? self : this));
 
@@ -30580,6 +30689,8 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       this.age = new Float32Array(max); this.life = new Float32Array(max);
       this.s0 = new Float32Array(max); this.gr = new Float32Array(max); this.a0 = new Float32Array(max);
       this.rot = new Float32Array(max); this.rv = new Float32Array(max); this.shade = new Float32Array(max); this.gnd = new Float32Array(max);
+      // (carried round by a tyre for a moment before it's let go: which wheel, where round it, how fast, till when, how far along the axle)
+      this.W = new Array(max).fill(null); this.th = new Float32Array(max); this.om = new Float32Array(max); this.hold = new Float32Array(max); this.off = new Float32Array(max);
       this.lit = new Float32Array(max); this.sky = new Float32Array(max); this.sd = new Float32Array(max); this.T = 0;
       // (an eight-sided billboard: the puffs are round, and a square's corners - a sixth of it - would be shaded for nothing)
       const base = new THREE.BufferGeometry(); { const p = [0, 0, 0], u = [0.5, 0.5], ix = [], r = 0.5 / Math.cos(Math.PI / 8); for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4, x = Math.cos(a) * r, y = Math.sin(a) * r; p.push(x, y, 0); u.push(x + 0.5, y + 0.5); ix.push(0, k + 1, (k + 1) % 8 + 1); } base.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); base.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); base.setIndex(ix); }
@@ -30656,7 +30767,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
   }
   if (a < 0.004) discard;
   // (shade: 0 tyre smoke white-grey .. 1 soil brown; below 0 a diesel's soot, -1 black)
-  vec3 base = vShade < 0.0 ? mix(vec3(0.9, 0.9, 0.92), vec3(0.07, 0.068, 0.066), min(1.0, -vShade)) : mix(vec3(0.9, 0.9, 0.92), vec3(0.72, 0.62, 0.49), vShade);
+  vec3 base = vShade < 0.0 ? mix(vec3(0.9, 0.9, 0.92), vec3(0.07, 0.068, 0.066), min(1.0, -vShade)) : mix(vec3(0.9, 0.9, 0.92), vec3(0.72, 0.62, 0.49), min(vShade, 1.3)); if (vShade > 1.5) base = vec3(0.34, 0.25, 0.17);     // (over 1.5: a spray of mud)
   vec2 q = t.rg * 2.0 - 1.0; q = vec2(q.x * vRot.x - q.y * vRot.y, q.x * vRot.y + q.y * vRot.x);
   float nz = sqrt(max(0.0, 1.0 - dot(q, q)));
   vec3 n = (vec4(q, nz, 0.0) * viewMatrix).xyz;                       // (the lobe's own facing, in the world)
@@ -30695,8 +30806,10 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
       this.V[i * 3] = vx; this.V[i * 3 + 1] = vy; this.V[i * 3 + 2] = vz;
       this.age[i] = 0; this.life[i] = life; this.s0[i] = size; this.gr[i] = grow; this.a0[i] = alpha;
       this.rot[i] = Math.random() * 6.28; this.rv[i] = (Math.random() - 0.5) * 2.2; this.lit[i] = -1; this.sd[i] = Math.random(); this.shade[i] = shade;
-      this.gnd[i] = this.groundY !== undefined ? this.groundY : y - 0.2;
+      this.gnd[i] = this.groundY !== undefined ? this.groundY : y - 0.2; this.W[i] = null; return i;
     }
+    // puff i goes round with wheel R (see Clods) for hold seconds: from th (0 where it touches the ground, going up the back of it) at om rad/s, off m along the axle
+    ride(i, R, th, om, hold, off) { this.W[i] = R; this.th[i] = th; this.om[i] = om; this.hold[i] = hold; this.off[i] = off; }
     // ground height under the next emissions (the particles fade out into it rather than cutting a hard line)
     setGround(h) { this.groundY = h; }
     // tyre k (0..3) for the soft intersections: centre, axle direction, radius, half width (r = 0 disables it)
@@ -30712,8 +30825,15 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
             V[i * 3] = V[j * 3]; V[i * 3 + 1] = V[j * 3 + 1]; V[i * 3 + 2] = V[j * 3 + 2];
             this.age[i] = this.age[j]; this.life[i] = this.life[j]; this.s0[i] = this.s0[j]; this.gr[i] = this.gr[j];
             this.a0[i] = this.a0[j]; this.rot[i] = this.rot[j]; this.rv[i] = this.rv[j]; this.shade[i] = this.shade[j]; this.gnd[i] = this.gnd[j]; this.lit[i] = this.lit[j]; this.sky[i] = this.sky[j]; this.sd[i] = this.sd[j];
+            this.W[i] = this.W[j]; this.th[i] = this.th[j]; this.om[i] = this.om[j]; this.hold[i] = this.hold[j]; this.off[i] = this.off[j];
           }
           i--; continue;
+        }
+        if (this.W[i]) {
+          const R = this.W[i], k = i * 3, th = this.th[i] += this.om[i] * dt, s = Math.sin(th), c = Math.cos(th), r = R.r + 0.22 * (this.s0[i] + this.gr[i] * Math.pow(this.age[i], 0.65)), v = this.om[i] * r, o = this.off[i];
+          P[k] = R.x - (R.fx * s + R.ux * c) * r + R.ax * o; P[k + 1] = Math.max(this.gnd[i] + 0.05, R.y - (R.fy * s + R.uy * c) * r + R.ay * o); P[k + 2] = R.z - (R.fz * s + R.uz * c) * r + R.az * o;
+          V[k] = R.vx + (R.ux * s - R.fx * c) * v; V[k + 1] = R.vy + (R.uy * s - R.fy * c) * v; V[k + 2] = R.vz + (R.uz * s - R.fz * c) * v; this.rot[i] += this.om[i] * dt * 0.6;
+          if (this.age[i] > this.hold[i]) this.W[i] = null; continue;
         }
         const k = i * 3, age = this.age[i], sh = this.shade[i], x = P[k], y = P[k + 1], z = P[k + 2], o = this.sd[i] * 1.5;
         // (thrown out fast, it's stopped by the air within a second and then goes where the air goes)
@@ -31063,7 +31183,83 @@ void main(){ float r = length(vP), age = vQ.x;
     }
   }
 
-  root.HCFx = { Particles, Skids, Flames, Sparks };
+  // What a tyre digs up: clods of earth, mud, gravel and torn turf, and a lot of crumbs. Little lumps with a shape and a light side, a dark
+  // one. The tread carries each one up its back and flings it off along the way it's going there: they fly, tumble, land, skip and lie
+  // about for a moment. A wheel's a record (wheel()): its middle, the way it rolls, up and its axle, its radius, its own speed, its spin
+  class Clods {
+    constructor(THREE, scene, max) {
+      const MAX = this.max = max || 1600, base = new THREE.IcosahedronGeometry(1, 0), p = base.attributes.position, g = this.geo = new THREE.InstancedBufferGeometry(); this.n = 0; this.S = new Float32Array(MAX * 16); this.q = 0;   // x y z  vx vy vz  age life  size ground turn turn-speed  r g b  kind
+      // (a lump, not a gem: each corner pushed in or out - the same corner the same way, or it comes apart)
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.78 + 0.34 * (0.5 + 0.5 * Math.sin(x * 12.9 + y * 78.2 + z * 37.7)); p.setXYZ(i, x * k * 1.15, y * k * 0.8, z * k); }
+      base.computeVertexNormals(); g.attributes.position = p; g.attributes.normal = base.attributes.normal;
+      const at = (name, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
+      this.iP = at('iP', 4); this.iV = at('iV', 4); this.iC = at('iC', 4); g.instanceCount = 0;
+      this.uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uLight: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) } }]);
+      this.mat = new THREE.ShaderMaterial({ uniforms: this.uniforms, fog: true,
+        vertexShader: `attribute vec4 iP; attribute vec4 iV; attribute vec4 iC; varying vec3 vN; varying vec4 vC;
+#include <fog_pars_vertex>
+mat3 turn(vec3 a, float t){ float s = sin(t), c = cos(t), o = 1.0 - c; return mat3(o*a.x*a.x+c, o*a.x*a.y+a.z*s, o*a.x*a.z-a.y*s, o*a.x*a.y-a.z*s, o*a.y*a.y+c, o*a.y*a.z+a.x*s, o*a.x*a.z+a.y*s, o*a.y*a.z-a.x*s, o*a.z*a.z+c); }
+void main(){ mat3 R = turn(normalize(vec3(sin(iC.w * 91.0), cos(iC.w * 57.0), sin(iC.w * 33.0) + 0.3)), iV.w); vec3 p = R * position * iP.w; vN = R * normal; vC = iC;
+  p += iV.xyz * dot(p, iV.xyz) / max(1e-6, dot(iV.xyz, iV.xyz)) * length(iV.xyz);      // (the crumbs drawn out along the way they fly)
+  vec4 mvPosition = viewMatrix * vec4(iP.xyz + p, 1.0); gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`,
+        fragmentShader: `varying vec3 vN; varying vec4 vC; uniform vec3 uLight; uniform vec3 uAmb; uniform vec3 uGnd; uniform vec3 uSun;
+#include <fog_pars_fragment>
+${DISP()}
+void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAmb, 0.5 + 0.5 * n.y) * 1.25 + uLight * 2.6 * max(0.0, dot(n, uSun))), 1.0);
+  #include <fog_fragment>
+  gl_FragColor.rgb = hcDisp(gl_FragColor.rgb);
+}` });
+      this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.visible = false; scene.add(this.mesh);
+    }
+    add(x, y, z, vx, vy, vz, size, life, gy, c, kind) {
+      let k = this.n < this.max ? this.n++ : (this.q = (this.q + 7) % this.max); k *= 16; const S = this.S, l = 0.72 + 0.56 * Math.random();
+      S[k] = x; S[k + 1] = y; S[k + 2] = z; S[k + 3] = vx; S[k + 4] = vy; S[k + 5] = vz; S[k + 6] = 0; S[k + 7] = life; S[k + 8] = size; S[k + 9] = gy; S[k + 10] = Math.random() * 6.28; S[k + 11] = (Math.random() - 0.5) * 30; S[k + 12] = c[0] * l; S[k + 13] = c[1] * l; S[k + 14] = c[2] * l; S[k + 15] = kind;
+    }
+    // n of them off wheel R. T: { c: color, big: m, the biggest; lump: the share of them that are lumps; stick: how long it hangs on to the tread }
+    fling(R, n, T, gy, dt, scale) {
+      const w = R.w * R.r, r = Math.random, z = scale || 1; if (Math.abs(w) < 0.5) return;
+      for (; n > 0; n--) {
+        const lump = r() < T.lump, th = Math.sign(w) * (0.12 + (lump ? 0.75 : 1.15) * T.stick * r() * r() + 0.25 * r()), s = Math.sin(th), c = Math.cos(th), o = (r() - 0.5) * 2 * R.hw, k = Math.min(1, 34 / Math.abs(w)) * w * (lump ? 0.4 + 0.4 * r() : 0.35 + 0.6 * r()), u = r() * dt, a = (r() - 0.5) * 0.16 * Math.abs(k) + o * 1.5, up = 0.05 * Math.abs(k) * r();
+        const size = (lump ? T.big * (0.35 + 0.65 * r() * r()) : 0.004 + 0.007 * r()) * z;
+        this.add(R.x - (R.fx * s + R.ux * c) * R.r + R.ax * o - R.vx * u, Math.max(gy + 0.02, R.y - (R.fy * s + R.uy * c) * R.r + R.ay * o), R.z - (R.fz * s + R.uz * c) * R.r + R.az * o - R.vz * u,
+          R.vx + (R.ux * s - R.fx * c) * k + R.ax * a, R.vy + (R.uy * s - R.fy * c) * k + up, R.vz + (R.uz * s - R.fz * c) * k + R.az * a, size, lump ? 2 + 1.4 * r() : 0.7 + 0.7 * r(), gy, T.c, lump ? 1 : 0);
+      }
+    }
+    update(dt, cam, ground) {
+      if (!this.n) { this.mesh.visible = false; return; }
+      const S = this.S, P = this.iP.array, V = this.iV.array, C = this.iC.array;
+      for (let i = 0; i < this.n; i++) {
+        const k = i * 16; if ((S[k + 6] += dt) >= S[k + 7]) { const j = --this.n; if (j !== i) S.copyWithin(k, j * 16, j * 16 + 16); i--; continue; }
+        const lump = S[k + 15] > 0, v = Math.hypot(S[k + 3], S[k + 4], S[k + 5]);
+        if (S[k + 15] < 2) {
+          const drag = Math.exp(-dt * (lump ? 0.12 : 0.9 + 0.05 * v)); S[k + 3] *= drag; S[k + 4] = S[k + 4] * drag - 9.81 * dt; S[k + 5] *= drag;
+          for (let q = 0; q < 3; q++) S[k + q] += S[k + 3 + q] * dt; S[k + 10] += S[k + 11] * dt;
+          if (S[k + 4] < 0 && S[k + 1] < S[k + 9] + 0.6 && ground) S[k + 9] += (ground(S[k], S[k + 2]) - S[k + 9]) * (S[k + 1] < S[k + 9] + 0.25 ? 1 : 0);
+          if (S[k + 1] < S[k + 9] + S[k + 8] * 0.5) {          // (down: a skip or two, and it lies there)
+            S[k + 1] = S[k + 9] + S[k + 8] * 0.5; if (!lump) S[k + 7] = Math.min(S[k + 7], S[k + 6] + 0.12);
+            if (S[k + 4] < -1.2 && lump) { S[k + 4] *= -0.24; S[k + 3] *= 0.5; S[k + 5] *= 0.5; S[k + 11] *= 0.6; } else { S[k + 3] = S[k + 4] = S[k + 5] = 0; S[k + 15] = 2 + S[k + 15]; }
+          }
+        }
+        // (never thinner than most of a pixel; it goes by sinking into the ground, not by fading)
+        const d = Math.hypot(S[k] - cam.x, S[k + 1] - cam.y, S[k + 2] - cam.z), size = Math.max(S[k + 8], d * 0.0007) * Math.min(1, (S[k + 7] - S[k + 6]) * 3), st = !lump && v > 1 ? Math.min(3.5, 0.0045 * v / S[k + 8]) / v : 0;
+        P[i * 4] = S[k]; P[i * 4 + 1] = S[k + 1]; P[i * 4 + 2] = S[k + 2]; P[i * 4 + 3] = size; V[i * 4] = S[k + 3] * st; V[i * 4 + 1] = S[k + 4] * st; V[i * 4 + 2] = S[k + 5] * st; V[i * 4 + 3] = S[k + 10]; C[i * 4] = S[k + 12]; C[i * 4 + 1] = S[k + 13]; C[i * 4 + 2] = S[k + 14]; C[i * 4 + 3] = S[k + 11] * 0.031;
+      }
+      this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; this.iP.needsUpdate = this.iV.needsUpdate = this.iC.needsUpdate = true;
+    }
+    // the light the smoke's in
+    light(U) { for (const k of ['uLight', 'uAmb', 'uGnd', 'uSun']) this.uniforms[k].value.copy(U[k].value); }
+  }
+  // a wheel, for what comes off it. corner: where it's drawn (its middle, its axle), root: the vehicle; steer: how far it's turned; w: rad/s, r, hw: its radius and half its width; v: how fast it's going
+  function wheel(THREE, R, corner, root, steer, w, r, hw, vx, vy, vz) {
+    const T = wheel.T || (wheel.T = { v: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Quaternion(), Y: new THREE.Vector3(0, 1, 0) });
+    corner.getWorldPosition(T.v); R.x = T.v.x; R.y = T.v.y; R.z = T.v.z; T.q.copy(root.quaternion).multiply(T.s.setFromAxisAngle(T.Y, -steer));
+    T.v.set(0, 0, -1).applyQuaternion(T.q); R.fx = T.v.x; R.fy = T.v.y; R.fz = T.v.z; T.v.set(0, 1, 0).applyQuaternion(T.q); R.ux = T.v.x; R.uy = T.v.y; R.uz = T.v.z; T.v.set(1, 0, 0).applyQuaternion(T.q); R.ax = T.v.x; R.ay = T.v.y; R.az = T.v.z;
+    R.w = w; R.r = r; R.hw = hw; R.vx = vx; R.vy = vy; R.vz = vz; R.back = w * r - (vx * R.fx + vy * R.fy + vz * R.fz); return R;
+  }
+
+  root.HCFx = { Particles, Skids, Flames, Sparks, Clods, wheel };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -31904,7 +32100,7 @@ void main(){ float r = length(vP), age = vQ.x;
           snd: { nEng: 1, cyl: 8, fmul: 0.84, deep: 0.6, loud: 1, open: 1, whK: 0.118, whPure: 0, whine: 1.6, rpmRef: 6000, race: 1, rough: 0.35 } },
       } },
     landspeeder: { btn: 'LANDSPEEDER', sub: 'Luke\'s X-34 · it floats half a metre up on its repulsors, no wheels · three turbines push it · ~155 mph', paint: 'Landspeeder Brown', tc: 1, cam: [0.95, 0.95], noPkg: true, road: true,
-      hint: 'Landspeeder: shift up (E) for DRIVE and open the throttle - the three turbines on the back spool up in a second and push it along on its repulsors, half a metre off the ground: no wheels, so it carves and slides the same over tarmac, dirt, sand and water. ~0.5 g off the line, ~155 mph flat out. The repulsors brake it (S) and back it up (R). It floats over the bumps - and drops off a crest like anything else.',
+      hint: 'Landspeeder: shift up (E) for DRIVE and open the throttle - the three turbines on the back spool up in a second and push it along on its repulsors, half a metre off the ground: no wheels, so it carves and slides the same over tarmac, dirt, sand and water. ~0.5 g off the line, ~155 mph flat out. The repulsors brake it (S) and back it up (R). It floats over the bumps - and off a jump, keep the throttle open and it glides: a few seconds of it, and you can steer.',
       info: 'The X-34 landspeeder, Luke\'s: a long low body with a blunt rounded nose and a flat deck, a long chrome grille down each flank in its recess, two vents behind it, a slot in the nose; a clear bubble far back over the two seats; three turbines on the back - two low on stalks off the corners (the left one\'s cowling long gone, its bare engine showing), one up on a swept pylon on the centre line - their intakes forward round red lips, the fans inside turning with the spool; the pilot on the right. Dusty tan-brown under a dark red stripe, sand-scoured to grey primer and to bare metal round the nose, a grille across the nose · repulsorlift: ~0.5 m off the ground, the same hold on any surface and over water · three turbines, ~2,600 N (585 lbf) between them · 2.95 m long (3.5 m over the turbines), 1.7 m wide · ~470 kg with the pilot · 0-60 ~6 s, ~155 mph',
       trans: 'Repulsorlift · turbine thrust', tyres: 'Repulsor field',
       snd: { jet: 1, nEng: 1, cyl: 8, ev: 0, whK: 0.3, whPure: 1, whine: 1.5, rpmRef: 10000, open: 1, fmul: 1.6, deep: 0, loud: 0.3, race: 0 } },
@@ -31914,7 +32110,7 @@ void main(){ float r = length(vP), age = vQ.x;
       trans: 'Reactor drive · 4-speed · four-unit steering', tyres: 'Crawler tracks',
       snd: { nEng: 2, cyl: 12, fmul: 0.35, deep: 1, loud: 1, open: 1, whK: 0.118, whPure: 0, whine: 0.3, rpmRef: 1900, race: 0.2, rough: 0.6, diesel: 0.4, treads: 0.75 } },
     firetruck: { btn: 'JET FIRE TRUCK', sub: 'ABLAZE - ALL STAR FIRE DEPT\'s monster fire truck · a J34 turbojet in the box, ~4,900 lbf with the afterburner and a flame out of the back · 66 in flotation tyres, four-wheel steer · ~135 mph', paint: 'Fire Engine Red', tc: 3, cam: [1.5, 1.85], map: 'arena',
-      hint: 'Jet fire truck: shift up (E) for DRIVE and open the throttle - the J34 in the box spools up in a couple of seconds and shoves; floor it and the afterburner lights, a long flame out of the tailpipe. Nothing drives the wheels: it rolls on them and brakes and steers with them - G cycles the rear steering (AUTO / CRAB / MANUAL with , and .). 0-60 ~11 s, ~135 mph, so brake early: it\'s 13,000 lb. R backs it up on a hydraulic motor.',
+      hint: 'Jet fire truck: shift up (E) for DRIVE and open the throttle - the J34 in the box spools up in a couple of seconds and shoves; floor it and the afterburner lights, a long flame out of the tailpipe. Nothing drives the wheels: it rolls on them and brakes and steers with them - G cycles the rear steering (OPPOSITE / CRAB / MANUAL with , and .). 0-60 ~11 s, ~135 mph, so brake early: it\'s 13,000 lb. R backs it up on a hydraulic motor.',
       info: 'ABLAZE, the All Star Monster Truck Tour\'s jet-powered, flame-throwing monster fire truck: a cab-forward fire engine\'s cab - the big two-pane windshield, ALLSTAR on the doors, a gold Maltese cross, the light bar - an open crew step, and the tall red box with its ribbed hose-bed band, the ABLAZE flame logo and ALL STAR FIRE DEPT. in gold leaf, a red ladder rack and a polished hood at the back; a Westinghouse J34 turbojet with an afterburner lies in the box, its grey tailpipe a metre out of the back · ~3,400 lbf dry, ~4,900 lbf lit · the monster truck\'s chassis on a 3.3 m wheelbase: 4-link, nitrogen shocks with yellow coils, planetary axles, four-wheel steer, 66 in flotation tyres on plain grey steel wheels · nothing drives the wheels forwards; a hydraulic motor backs it up · ~13,000 lb · 0-60 ~11 s, ~135 mph',
       trans: 'Jet thrust · hydraulic reverse · 4WS', tyres: '66 in flotation tyres',
       snd: { jet: 1, nEng: 1, cyl: 8, ev: 0, whK: 0.3, whPure: 1, whine: 0.9, rpmRef: 10000, open: 1, fmul: 0.9, deep: 0.5, loud: 1, race: 0 } },
@@ -32236,7 +32432,7 @@ void main(){ float r = length(vP), age = vQ.x;
   car.setTires(tireF(), tireR()); car.setTransmission(veh.transType);
   if (car.setTurbo) { car.setTurbo(tune.turboSize || 1); onTune = () => { ownDrop(); car.setTurbo(tune.turboSize || 1); }; }
 
-  const smoke = new FX.Particles(THREE, scene, 2800), sparks = new FX.Sparks(THREE, scene, 700);
+  const smoke = new FX.Particles(THREE, scene, 2800), sparks = new FX.Sparks(THREE, scene, 700), clods = new FX.Clods(THREE, scene, 1600);
   smoke.setCamera(camera);
   const skids = new FX.Skids(THREE, scene, 9000);
   const SOIL = [null, [0.3, 0.27, 0.22], [0.2, 0.19, 0.09], [0.27, 0.19, 0.11], null, null, [0.44, 0.32, 0.18]];   // rut colors: gravel, grass (torn turf), dirt, sand
@@ -32267,7 +32463,7 @@ void main(){ float r = length(vP), age = vQ.x;
     smk: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] };
   const cam = { mode: S.camMode | 0, fwd: new THREE.Vector3(0, 0, -1), off: new THREE.Vector3(), yS: 0, vyS: 0, orbitYaw: 0, orbitPitch: 0, orbitT: 0, dragging: false, hold: false, headYaw: 0, head: new THREE.Vector3(), zoom: 1, init: false };
   const TC_NAMES = ['STREET', 'SPORT', 'TRACK', 'OFF'];
-  const RS_NAMES = { auto: 'AUTO (counter-steer)', crab: 'CRAB', manual: 'MANUAL (, and .)', front: 'FRONT ONLY' };
+  const RS_NAMES = { auto: 'OPPOSITE (back wheels against the front)', crab: 'CRAB', manual: 'MANUAL (, and .)', front: 'FRONT ONLY' };
   const VIEW_NAMES = ['CHASE CAM', 'FAR CHASE CAM', 'COCKPIT'];
 
   // ------------------------------------------------------------------ helpers
@@ -32365,7 +32561,7 @@ void main(){ float r = length(vP), age = vQ.x;
       + (CARDEF.cls === 'rec' ? (S.map === 'straight' ? 'The Straightaway is its record strip: see how close to 150 you get.' : 'Its record strip is the Straightaway map (Esc → Play).')
         : MOWTRACK ? 'Laps are timed at the start / finish arch - left turns, anticlockwise.' : MOWCOURSE ? 'Laps are timed at the start / finish arch.' : 'Its home is the Mower Track map (Esc → Play); the Windy Mower Track twists.'), 11), 1600);
     else if (CC) setTimeout(() => hud.hint(CCD.hint + (CCD.map && S.map !== CCD.map && !(CCD.map === 'rally' && S.map === 'rallywind') ? ' Its home is the ' + (MAP_NAMES[CCD.map] || CCD.map) + ' map (Esc → Play).' : TRKMAP ? ' ' + TRACK_HINT[S.map] : DUNESMAP ? ' ' + DUNES_HINT : ''), 14), 1600);
-    else if (MONSTER) setTimeout(() => hud.hint('Monster truck: shift up (E) for DRIVE. All four wheels drive AND steer: G cycles the rear steering (AUTO / CRAB / MANUAL with , and .). '
+    else if (MONSTER) setTimeout(() => hud.hint('Monster truck: shift up (E) for DRIVE. All four wheels drive AND steer: G cycles the rear steering (OPPOSITE / CRAB / MANUAL with , and .). '
       + 'In the air, GAS lifts the nose and BRAKE drops it (air assist keeps it landable - turn it off in Esc → Car for flips). Rolled it? Steer left or right to flip it back over.'
       + (FREESTYLE ? '' : ' Its home is the Monster Arena map (Esc → Play); All Ramps is nothing but jumps.'), 12), 1600);
     else if (TRKMAP) setTimeout(() => hud.hint(TRACK_HINT[S.map], 10), 1600);
@@ -32765,8 +32961,8 @@ void main(){ float r = length(vP), age = vQ.x;
         seg([[true, CCD.toggle.on], [false, CCD.toggle.off]], P.tog ? P.tog.val : S[CCD.toggle.key] !== false, (v) => { if (carLocked()) return; P.tog = v === (S[CCD.toggle.key] !== false) ? null : { key: CCD.toggle.key, val: v }; })));
       if (MONSTER) {
         if (!CC) add(row('Monster truck', '12,000 lb · supercharged 540 ci methanol big-block, ~1,500 hp · 2-speed race automatic · locked transfer case, planetary axles with lockers - all four wheels always driven · 66x43.00-25 hand-cut tyres · 30 in of travel · no traction control, no ABS', el('<span></span>')));
-        add(row('Rear steering (G)', 'AUTO: the rears counter-steer at low speed for tight turns and straighten out as you go faster · CRAB: they follow the fronts, so it slides sideways · MANUAL: the real thing - hold , or . to swing them, they stay where you leave them · FRONT: rears locked straight',
-          seg([['auto', 'Auto'], ['crab', 'Crab'], ['manual', 'Manual'], ['front', 'Front only']], S.rsMode, (v) => { S.rsMode = v; G.rearMan = 0; })));
+        add(row('Rear steering (G)', 'OPPOSITE: the back wheels turn against the front ones, for the tightest turns - less of it the faster you go · CRAB: they follow the fronts, so it slides sideways · MANUAL: the real thing - hold , or . to swing them, they stay where you leave them · FRONT: rears locked straight',
+          seg([['auto', 'Opposite'], ['crab', 'Crab'], ['manual', 'Manual'], ['front', 'Front only']], S.rsMode, (v) => { S.rsMode = v; G.rearMan = 0; })));
         if (CC) add(row('In the air', 'Nothing drives the tyres, so the GAS does nothing to them in the air - the jet pushes along the truck as it flies; stab the BRAKE and the stopping tyres pitch it nose down. Land on the down slopes.', el('<span></span>')));
         else add(row('In the air', 'The tyres weigh 645 lb each: spin them up with the GAS and the truck rocks back (nose up); stab the BRAKE and it pitches nose down. Lift off the gas to fly level. Land on the down slopes.', el('<span></span>')));
         add(row('Air assist', 'On: like a seasoned driver’s feet plus a spotter - it looks ahead to the slope you’ll land on, eases off the gas (or brake) before the truck rotates past it, catches a nose that’s way off, gently levels the truck in pitch and roll while it flies, and feathers the gas as you touch down (spinning rears would kick it over backwards). Holding the gas over a jump no longer flips it; a truck that rolled over on a ramp’s edge before it took off is still a crash. Off: all yours - backflips, front flips and crashes',
@@ -32972,7 +33168,7 @@ void main(){ float r = length(vP), age = vQ.x;
     ['tcMode', 'DRIVE MODE', 'Cycle Street / Sport / Track / Off'],
     ['lookBack', 'LOOK BACK', ''], ['horn', 'HORN', ''], ['reverse', 'REVERSE', 'Toggle R ↔ D'],
     ['engine', 'ENGINE START/STOP', ''], ['lights', 'HEADLIGHTS', ''], ['autoManual', 'AUTO ↔ MANUAL SHIFTING', ''],
-    ['rearMode', 'REAR STEER MODE', 'Monster truck: cycle AUTO / CRAB / MANUAL / FRONT'], ['rearLeft', 'REAR STEER LEFT (hold)', 'Monster truck, manual rear steer'], ['rearRight', 'REAR STEER RIGHT (hold)', ''],
+    ['rearMode', 'REAR STEER MODE', 'Monster truck: cycle OPPOSITE / CRAB / MANUAL / FRONT'], ['rearLeft', 'REAR STEER LEFT (hold)', 'Monster truck, manual rear steer'], ['rearRight', 'REAR STEER RIGHT (hold)', ''],
   ];
   function startWizard() {
     openMenu(false); G.paused = true; input.stopRumble();
@@ -33102,7 +33298,7 @@ void main(){ float r = length(vP), age = vQ.x;
       if (P.rearMode) { const M4 = ['auto', 'crab', 'manual', 'front']; S.rsMode = M4[(M4.indexOf(S.rsMode) + 1) % 4]; G.rearMan = 0; saveS(); hud.toast('Rear steering: ' + RS_NAMES[S.rsMode], 1.4); }
       const v = Math.abs(veh.forwardSpeed), stv = input.state.steer, man = (A.rearRight ? 1 : 0) - (A.rearLeft ? 1 : 0);
       let rs = 0;
-      if (S.rsMode === 'auto') rs = -stv * clamp(1 - (v - 5) / 10, 0, 1);          // counter-steer, gone by ~34 mph
+      if (S.rsMode === 'auto') rs = -stv * clamp(1 - (v - 6) / 22, 0.2, 1);        // against the fronts: all of it up to ~13 mph, less and less by ~50 (it'd be over on its side)
       else if (S.rsMode === 'crab') rs = stv * clamp(1 - (v - 8) / 14, 0.25, 1);
       else if (S.rsMode === 'manual') { G.rearMan = clamp(G.rearMan + man * dt * 1.1, -1, 1); rs = G.rearMan; }
       if (S.rsMode !== 'manual' && man) rs = clamp(rs + man, -1, 1);                // (the switch works in any mode)
@@ -33146,7 +33342,30 @@ void main(){ float r = length(vP), age = vQ.x;
     return Math.max(7000, Math.ceil((top + 400) / 1000) * 1000);
   }
   // (Graphics → Tyre smoke & dust: Small keeps a few little puffs at the tyres - no drift smoke or dirt clouds to see through)
+  // What comes off a tyre (R: FX.wheel; for your car and everybody else's). Of the smoke and the dust, some goes round with the tread before
+  // it's let go, and the rest is blown out low behind it at a good part of the tread's speed: a: a puff's [_, alpha, size, shade, grow, life, up]
+  const WHL = new Map(), wheelOf = (o, i) => { let L = WHL.get(o); if (!L) { if (WHL.size > 40) WHL.clear(); WHL.set(o, L = [{}, {}, {}, {}]); } return L[i]; };
+  function puff(R, a, gy, dt) {
+    const r = Math.random, k = MINI < 1 && R.r < 0.1 ? MINI : 1, off = (r() - 0.5) * 2 * R.hw, back = clamp(R.back, -34, 34), spin = Math.abs(R.w * R.r), size = a[2] * (0.8 + r() * 0.4), life = a[5] * (0.7 + r() * 0.6), u = r() * dt;
+    // (only a tyre that's slipping wraps itself in it)
+    if (Math.abs(back) > 2.5 && spin > 2 && r() < 0.42) {
+      const i = smoke.emit(R.x, gy + 0.1 * k, R.z, 0, 0, 0, size * 0.62, a[4] * 0.8, life, a[1] * 0.85, a[3]), om = Math.sign(R.w) * Math.min(17, 4 + 0.3 * Math.abs(R.w)) * (0.65 + 0.5 * r());
+      smoke.ride(i, R, Math.sign(R.w) * (0.1 + 0.5 * r()), om, 0.08 + 0.27 * r(), off * 1.1); return;
+    }
+    const th = Math.sign(back) * (0.1 + 0.45 * r()), s = Math.sin(th), c = Math.cos(th), b = back * (0.22 + 0.42 * r()), side = (r() - 0.5) * (1.2 * k + 0.09 * Math.abs(back));
+    smoke.emit(R.x - R.vx * u - (R.fx * s + R.ux * c) * R.r + R.ax * off, Math.max(gy + 0.12 * k, R.y - (R.fy * s + R.uy * c) * R.r), R.z - R.vz * u - (R.fz * s + R.uz * c) * R.r + R.az * off,
+      R.vx * 0.3 - R.fx * b + R.ax * side, (0.35 + r() * (0.7 + a[6])) * Math.sqrt(k) + Math.abs(s * b) * 0.35, R.vz * 0.3 - R.fz * b + R.az * side, size, a[4], life, a[1], a[3]);
+  }
+  // Clods and crumbs, by the ground: gravel's stones, turf, earth, mud - wet, dark and in lumps - and sand, all crumbs. dig: 0..1.5, how hard
+  // it's tearing at it; roll: how fast it's only rolling along, m/s
+  const DUG = { 1: { c: [0.3, 0.28, 0.24], big: 0.02, lump: 0.4, stick: 0.5, n: 0.9 }, 2: { c: [0.13, 0.12, 0.045], big: 0.032, lump: 0.3, stick: 0.7, n: 0.6 }, 3: { c: [0.2, 0.125, 0.07], big: 0.032, lump: 0.26, stick: 0.75, n: 1 }, 4: { c: [0.15, 0.1, 0.062], big: 0.038, lump: 0.24, stick: 1.15, n: 2.1 }, 6: { c: [0.5, 0.37, 0.21], big: 0.012, lump: 0.08, stick: 0.8, n: 1.2 } };
+  function dug(R, surf, dig, roll, gy, dt, far) {
+    const T = DUG[surf]; if (!T || far > 130) return; const rate = T.n * (260 * dig + (surf === 4 ? 26 : 12) * clamp((roll - 6) / 20, 0, 1)) * clamp(R.hw / 0.13, 0.5, 2) * clamp(1.2 - far / 110, 0, 1) * (S.dust === 'small' ? 0.35 : 1) * clamp(1.6 - clods.n / 1000, 0.15, 1);
+    R.acc = Math.min(40, (R.acc || 0) + rate * dt); const n = Math.floor(R.acc); if (n > 0) { R.acc -= n; clods.fling(R, n, T, gy, dt, R.r < 0.1 ? 0.22 : clamp(R.r / 0.36, 0.7, 1.7)); }
+  }
+  const digOf = (slip, Fz) => clamp((slip - 1.5) / 11, 0, 1) * clamp(Fz / 3000, 0.35, 1.4), MUDDY = () => OFFMODE || !W.hasWater;
   const DUST_SMALL = { rate: 0.35, alpha: 0.3, size: 0.4, grow: 0.9, life: 0.9, up: 0.6 };
+  const PF = [0, 0, 0, 0, 0, 0, 0];
   function effects(dt) {
     const a = carAxes();
     const speed = Math.hypot(veh.vx, veh.vy, veh.vz);
@@ -33155,7 +33374,8 @@ void main(){ float r = length(vP), age = vQ.x;
       G.smk[i][0] = 0;
       if (!w.contact) { skids.break(i); continue; }
       const slip = w.slipSpeed;
-      const cs = Math.cos(w.steer), sn = Math.sin(w.steer);
+      const cs = Math.cos(w.steer), sn = Math.sin(w.steer), R = FX.wheel(THREE, wheelOf(veh, i), car.wheels[i].corner, car.root, w.steer, w.omega, w.radius, (w.tire.width || 0.3) / 2, veh.vx, veh.vy, veh.vz), gy = groundH(w.cpx, w.cpz);
+      if (!HOVER && (w.surface !== 4 || MUDDY())) dug(R, w.surface, digOf(slip, w.Fz), speed, gy, dt, 0);
       let fx = a.fx * cs + a.rx * sn, fz = a.fz * cs + a.rz * sn; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
       let rate = 0, alpha = 0, shade = 0, size = 0.55, grow = 2.0, life = 3, up = 0;
       // marks and smoke only from a tyre past its grip peak (spinning, sliding, locked): w.rho is the slip over the
@@ -33183,12 +33403,12 @@ void main(){ float r = length(vP), age = vQ.x;
         const amt = clamp((slip - 1.0) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((speed - 6) / 50, 0, 0.6), 0, 1);
         // a tyre spinning hard in loose ground throws a rooster tail of it, darker for dirt
         const roost = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5);
-        rate = amt * 32 + roost * 85; alpha = 0.07 + 0.18 * amt + 0.13 * roost;          // (thin enough to see the cars through it) shade = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1;
-        size = 0.45 + 0.4 * roost; grow = 1.2 + 1.4 * roost; life = 1.3 + 0.8 * amt + 0.6 * roost; up = roost * 3;
+        rate = amt * 26 + roost * 46; alpha = 0.05 + 0.08 * amt + 0.05 * roost; shade = w.surface === 3 ? 1.15 : w.surface === 6 ? 0.55 : 1;          // (thin enough to see the cars through it)
+        size = 0.42 + 0.3 * roost; grow = 1.2 + 1.1 * roost; life = 1.1 + 0.6 * amt + 0.3 * roost; up = roost * 3;
         // loose ground: a spinning or sliding tyre digs a soil-colored rut
         const rut = past * clamp((slip - 2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1) * 0.6;
         skids.add(i, w.cpx, w.cpz, fx, fz, w.tire.width * 1.1, rut, groundH, SOIL[w.surface]);
-      } else skids.break(i);
+      } else { skids.break(i); if (MUDDY()) { const q = digOf(slip, w.Fz); rate = 48 * q; alpha = 0.16 + 0.12 * q; size = 0.35; grow = 1; life = 0.7; up = 1.5 * q; shade = 1.7; } }       // (mud: hardly any dust in it, a dirty spray)
       if (MONSTER) { rate *= 1.5; size *= 2.1; grow *= 1.4; up *= 1.5; }   // 43 in wide paddle tyres throw a lot of dirt
       if (MINI < 1) { const k = Math.sqrt(MINI); rate *= 3 * k; size *= k * 0.6; grow *= k; up *= k; }   // (a scale model's: little puffs)
       { const m = G.smk[i]; m[0] = rate * tune.smoke; m[1] = alpha; m[2] = size; m[3] = shade; m[4] = grow; m[5] = life; m[6] = up; }
@@ -33198,15 +33418,10 @@ void main(){ float r = length(vP), age = vQ.x;
       const bud = smoke.budget;
       if (bud < 1) alpha = Math.min(0.85, 1 - Math.pow(1 - alpha, 1 / Math.max(0.35, bud)));
       G.emitAcc[i] += rate * dt * tune.smoke * bud;
-      if (G.emitAcc[i] >= 1) smoke.setGround(groundH(w.cpx, w.cpz));
+      if (G.emitAcc[i] >= 1) smoke.setGround(gy); PF[1] = alpha; PF[2] = size; PF[3] = shade; PF[4] = grow; PF[5] = life; PF[6] = up;
       while (G.emitAcc[i] >= 1) {
         G.emitAcc[i] -= 1;
-        // (off the back of the tyre at a good part of its tread's speed, some of it carried up round the tyre; spread along
-        // where the tyre's been since the last frame, so at speed it's a trail and not a row of dots)
-        const back = w.omega * w.radius - (veh.vx * fx + veh.vz * fz), u = Math.random() * dt, bk = clamp(back, -18, 18) * (0.12 + 0.2 * Math.random());
-        smoke.emit(w.cpx - veh.vx * u + (Math.random() - 0.5) * (w.tire.width || 0.3) * MINI, w.cpy + (0.15 + Math.random() * 0.1) * MINI, w.cpz - veh.vz * u + (Math.random() - 0.5) * (w.tire.width || 0.3) * MINI,
-          veh.vx * 0.3 - fx * bk + (Math.random() - 0.5) * 1.2 * MINI, (0.4 + Math.random() * (0.8 + up)) * Math.sqrt(MINI), veh.vz * 0.3 - fz * bk + (Math.random() - 0.5) * 1.2 * MINI,
-          size * (0.8 + Math.random() * 0.4), grow, life * (0.7 + Math.random() * 0.6), alpha, shade);
+        puff(R, PF, gy, dt);
       }
     }
     // nitro burns in the pipes: a Top Fuel engine under power lights all eight zoomies (alcohol burns nearly invisible)
@@ -33217,7 +33432,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (smoke.coverageAll > 0.6 * smoke.fill && G.fps) smoke.fill = clamp(smoke.fill * (G.fps < 50 ? 1 - dt * 0.8 : G.fps > 57 ? 1 + dt * 0.3 : 1), 4, 24);
     smokeLamps(a);
     smoke.update(dt, 1.3, 0.5);
-    smoke.setLight(world.sun.color, world.sun.intensity, world.preset, world.sunDir);
+    smoke.setLight(world.sun.color, world.sun.intensity, world.preset, world.sunDir); clods.light(smoke.uniforms); clods.update(dt, camera.position, groundH);
     flames.update(dt, veh.forwardSpeed);
     // (a jet's fire lights the ground and the dust behind it too)
     const J = car.jetFire, ab = J ? J.ab : 0;
@@ -33318,6 +33533,7 @@ void main(){ float r = length(vP), age = vQ.x;
     if (car.afterWheels) car.afterWheels();
     if (car.setRider) car.setRider(veh.forwardSpeed, veh);
     if (car.setEngine) car.setEngine(veh, dt);           // (moving engine parts: the couch's turbo)
+    if (car.setFlaps) car.setFlaps(veh.running && !veh.fuelCut ? veh.input.throttle : 0, dt);
     if (car.setJet) { car.setJetSize(jetSize()); car.setJet(veh.jetN || 0, veh.jetAB || 0, veh.thrEff || 0, dt); }
     // (somebody else driving it: their hands on the wheel, not yours)
     const wheelDeg = S.cockpitWheel === 'real' || CPU.auto ? veh.steerAngle * sp.steerRatio : (input.source === 'wheel' ? input.raw.steer * S.wheelDeg / 2 * Math.PI / 180 : veh.steerAngle / sp.maxSteer * S.wheelDeg / 2 * Math.PI / 180);
@@ -33346,7 +33562,7 @@ void main(){ float r = length(vP), age = vQ.x;
       shiftNow: veh.rpm() > (sp.shiftRpm || sp.redlineRpm) - 350 && veh.gear > 0, launch: veh.launchHold, chute: veh.chuteOut, brakeP: veh.input.brake * 1100 + (veh.launchHold ? 900 : 0),
       oil: veh.running ? Math.min(95, 22 + veh.rpm() * 0.0085) : 0, water: 176 + 14 * clamp(veh.thrEff, 0, 1), afr: veh.running ? (veh.thrEff > 0.6 ? 11.4 : 13.6) + Math.sin(G.time * 3) * 0.1 : 0,
       volts: veh.running ? 13.9 : 12.4, lastEt: DRAGMAP && DR.sp && DR.sp['s' + FINISH] ? DR.sp['s' + FINISH].toFixed(3) + ' @ ' + DR.sp['m' + FINISH].toFixed(1) : null,
-      rearSteer: sp.rearSteerMax ? (veh.rearSteerAngle || 0) / sp.rearSteerMax : 0, rsMode: MONSTER ? S.rsMode.toUpperCase() : '',
+      rearSteer: sp.rearSteerMax ? (veh.rearSteerAngle || 0) / sp.rearSteerMax : 0, rsMode: MONSTER ? (S.rsMode === 'auto' ? 'OPPOSITE' : S.rsMode.toUpperCase()) : '',
       gLat: veh.gLat, gLong: veh.gLong, clock: d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'),
       t60: perf.last.t60 !== undefined ? perf.last.t60.toFixed(2) + ' s' : null, t100: perf.last.t100 !== undefined ? perf.last.t100.toFixed(2) + ' s' : null,
       tq: perf.last.tq !== undefined ? perf.last.tq.toFixed(2) + ' s' : null, brk: perf.last.b60 !== undefined ? perf.last.b60.toFixed(0) + ' ft' : null,
@@ -33556,8 +33772,10 @@ void main(){ float r = length(vP), age = vQ.x;
   let dirtT = 0;
   function dirtTick(dt) {
     dirtT += dt; const L = [...ONLINE.ghosts.values()].filter((g) => g.model.dirt && g.st), go = dirtT > 0.4, T = dirtT; if (go) dirtT = 0;
-    const one = (m, x, y, z, v, s) => { if (go) { W.ground(x, z, _sg); if (y - s.cgHeight - _sg.h < 0.8) DIRT.drive(m.dirt, T, _sg.surface, v, W.hasWater && _sg.h < W.C.WATER_LEVEL - 0.15 && y - s.cgHeight < W.C.WATER_LEVEL, OFFMODE || !W.hasWater); } };
-    if (car.dirt) one(car, veh.px, veh.py, veh.pz, Math.hypot(veh.vx, veh.vz), sp); for (const g of L) { const p = g.model.root.position; one(g.model, p.x, p.y, p.z, g.st.spd, g.gv.spec); }
+    // (how hard the tyres dig: the computer's cars' as they are, another player's by the dust they send)
+    const dig = (v) => { let k = 0; for (const w of v.wheels) if (w.contact && DUG[w.surface]) k += digOf(w.slipSpeed, w.Fz); return k; }, sent = (g) => { const N = g.snaps && g.snaps[g.snaps.length - 1]; let k = 0; if (N && N.length > 60) for (let i = 0; i < 4; i++) if (N[36 + i * 7] > 0.3) k += clamp((N[39 + i * 7] || 0) / 3, 0, 1.2); return k; };
+    const one = (m, x, y, z, v, s, k) => { if (go) { W.ground(x, z, _sg); if (y - s.cgHeight - _sg.h < 0.8) DIRT.drive(m.dirt, T, _sg.surface, v, W.hasWater && _sg.h < W.C.WATER_LEVEL - 0.15 && y - s.cgHeight < W.C.WATER_LEVEL, OFFMODE || !W.hasWater, k); } };
+    if (!go) return; if (car.dirt) one(car, veh.px, veh.py, veh.pz, Math.hypot(veh.vx, veh.vz), sp, dig(veh)); for (const g of L) { const p = g.model.root.position; one(g.model, p.x, p.y, p.z, g.st.spd, g.gv.spec, g.cpu ? (g.cpu.v ? dig(g.cpu.v) : 0) : sent(g)); }
   }
   // (just before it's drawn: where each vehicle is, for the dirt on it)
   const dirtPlace = () => { if (car.dirt) DIRT.follow(car); for (const g of ONLINE.ghosts.values()) if (g.model.dirt && g.model.root.visible) { g.model.root.updateMatrixWorld(); DIRT.follow(g.model); } };
@@ -33618,7 +33836,7 @@ void main(){ float r = length(vP), age = vQ.x;
       { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : ROADW() ? 'Road tyres' : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
       { html: input.source === 'wheel' ? 'Wheel' : 'Keyboard' },
     ];
-    if (MONSTER) chips.push({ html: '4WS <b>' + S.rsMode.toUpperCase() + '</b>' });
+    if (MONSTER) chips.push({ html: '4WS <b>' + (S.rsMode === 'auto' ? 'OPPOSITE' : S.rsMode.toUpperCase()) + '</b>' });
     if (FREESTYLE) chips.push({ html: 'FREESTYLE <b>' + Math.round(FS.score).toLocaleString() + '</b>' });
     if (MOWTRACK && LAP.armed) chips.push({ html: 'LAP ' + (LAP.n + 1) + ' <b>' + (veh.time - LAP.t0).toFixed(1) + '</b>' + (S.mowBest && S.mowBest[TKEY] ? ' · best ' + S.mowBest[TKEY].toFixed(2) : '') });
     if (TRKMAP && LAP.armed) { const b = S.lapBest && S.lapBest[S.map] && S.lapBest[S.map][TKEY]; chips.push({ html: 'LAP ' + (LAP.n + 1) + ' <b>' + (veh.time - LAP.t0).toFixed(1) + '</b>' + (b ? ' · best ' + lapFmt(b) : '') }); }
@@ -34170,6 +34388,8 @@ void main(){ float r = length(vP), age = vQ.x;
       turn(0.35, 1), turn(-0.3, 2), turn(0, 0)];
     if (m.setRider) ex.push(() => m.setRider(25), () => m.setRider(8), () => m.setRider(0));
     if (m.setJet) ex.push(() => m.setJet(1, 1, 1, 0.1), () => m.setJet(0.4, 0, 0.5, 0.1), () => m.setJet(0, 0, 0, 0.1));
+    if (m.setEngine) for (const k of [0.3, 1]) ex.push(() => m.setEngine({ spec: {}, running: true, rpm: () => 8000, spool: k }, 0.1));
+    if (m.setFlaps) ex.push(() => m.setFlaps(1), () => m.setFlaps(0.5), () => m.setFlaps(0));
     if (m.setChute) ex.push(() => m.setChute(true, 1, 1), () => m.setChute(false, 0, 1));
     return ex;
   }
@@ -34357,6 +34577,8 @@ void main(){ float r = length(vP), age = vQ.x;
       const fl = N[25] | 0;
       m.setLights({ brake: !!(fl & 1), reverse: !!(fl & 2), headlights: !!(fl & 4), night });
       if (m.setChute) m.setChute(L(30) > 0.01, L(30), 1);
+      if (m.setFlaps) m.setFlaps(L(23), dt);
+      if (m.setEngine) { const E = g.eng || (g.eng = { spec: gv.spec, rpm: () => E.r }); E.r = L(21); E.running = !!(fl & 8); E.spool = L(24) / (gv.spec.boostMax || 1); m.setEngine(E, dt); }
       if (m.setJet) m.setJet(L(28), L(29), L(22), dt);
       // pops and gear changes since the last pose
       if (!g.ev) g.ev = [N[26], N[27]];
@@ -34367,7 +34589,7 @@ void main(){ float r = length(vP), age = vQ.x;
       // the name over it
       const top = (gv.spec.bodyTop || 1) + 1.0;
       g.dist = Math.hypot(x - cp.x, y - cp.y, z - cp.z); g.near = g.dist * 7 / earshot(gv.spec);          // (near: as loud as something ordinary that far off)
-      g.tag.visible = g.dist < 450 && G.started && !(cam.cine && g.dist < (g.cpu && g.cpu === CPU.eye ? 70 : 14));
+      g.tag.visible = g.dist < 450 && G.started && !(cam.cine && g.dist < 14);
       g.tag.position.set(x, y + top, z);
       g.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((g.dist - 30) / 200, 0, 1.5));
       // solid: a box on its footprint, moving with it (only when it's at our height - you can jump over one)
@@ -34384,21 +34606,18 @@ void main(){ float r = length(vP), age = vQ.x;
         // (dust a long way off: fewer puffs, and none too far away to see - or ten cars' worth of it leaves none for the ones in front of you)
         const far = Math.hypot(x - camera.position.x, z - camera.position.z), bud = far > 260 || !smoke.mesh.visible ? 0 : smoke.budget * clamp(1.25 - far / 160, 0.2, 1);
         for (let i = 0; bud && i < 4; i++) {
-          const k = 33 + i * 7, small = S.dust === 'small', rate = N[k] * (small ? DUST_SMALL.rate : 1);
-          if (!(rate > 0.5)) continue;
+          const k = 33 + i * 7, small = S.dust === 'small', rate = N[k] * (small ? DUST_SMALL.rate : 1), cw = g.cpu && g.cpu.v ? g.cpu.v.wheels[i] : null, vw = m.wheels[i], gw = gv.wheels[i];
+          if (!vw || (!(rate > 0.5) && !cw)) continue;
+          const R = FX.wheel(THREE, wheelOf(g, i), vw.corner, m.root, i < 2 ? steer : rs, L(17 + i), gw.radius || gv.spec.wheelRadius || 0.35, ((gw.tire && gw.tire.width) || 0.3) / 2, A[8], A[9], A[10]);
+          // (a landspeeder's wash over a lake comes off the water, not the bed)
+          const gy = gv.spec.hover && W.hasWater ? Math.max(groundH(R.x, R.z), W.C.WATER_LEVEL) : groundH(R.x, R.z);
+          // (the computer's cars: what they dig up is known. Another player's: told from the dust they send)
+          if (!gv.spec.hover && !g.cpu) { const sh = N[k + 3]; if (sh > 0.3) dug(R, sh > 1.5 ? 4 : sh > 1.1 ? 3 : sh < 0.8 ? 6 : 2, clamp(N[k + 6] / 3, 0, 1.2), 0, gy, dt, far); }
+          else if (cw && cw.contact && !gv.spec.hover && !(g.cpu.d && g.cpu.d.aloft) && (cw.surface !== 4 || MUDDY())) dug(R, cw.surface, digOf(cw.slipSpeed, cw.Fz), Math.hypot(A[8], A[10]), gy, dt, far);
           g.emit[i] += rate * dt * bud;
           if (g.emit[i] < 1) continue;
-          m.wheels[i].corner.getWorldPosition(_gv);
-          // (a landspeeder's wash over a lake comes off the water, not the bed)
-          const gy = gv.spec.hover && W.hasWater ? Math.max(groundH(_gv.x, _gv.z), W.C.WATER_LEVEL) : groundH(_gv.x, _gv.z); smoke.setGround(gy);
-          while (g.emit[i] >= 1) {
-            g.emit[i] -= 1;
-            const u = Math.random() * dt;
-            smoke.emit(_gv.x - A[8] * u + (Math.random() - 0.5) * 0.3, gy + 0.15 + Math.random() * 0.1, _gv.z - A[10] * u + (Math.random() - 0.5) * 0.3,
-              A[8] * 0.3 + (Math.random() - 0.5) * 1.2, 0.4 + Math.random() * (0.8 + (small ? Math.min(N[k + 6], DUST_SMALL.up) : N[k + 6])), A[10] * 0.3 + (Math.random() - 0.5) * 1.2,
-              (small ? Math.min(N[k + 2], DUST_SMALL.size) : N[k + 2]) * (0.8 + Math.random() * 0.4), small ? Math.min(N[k + 4], DUST_SMALL.grow) : N[k + 4],
-              (small ? Math.min(N[k + 5], DUST_SMALL.life) : N[k + 5]) * (0.7 + Math.random() * 0.6), small ? Math.min(N[k + 1], DUST_SMALL.alpha) : N[k + 1], N[k + 3]);
-          }
+          smoke.setGround(gy); PF[1] = small ? Math.min(N[k + 1], DUST_SMALL.alpha) : N[k + 1]; PF[2] = small ? Math.min(N[k + 2], DUST_SMALL.size) : N[k + 2]; PF[3] = N[k + 3]; PF[4] = small ? Math.min(N[k + 4], DUST_SMALL.grow) : N[k + 4]; PF[5] = small ? Math.min(N[k + 5], DUST_SMALL.life) : N[k + 5]; PF[6] = small ? Math.min(N[k + 6], DUST_SMALL.up) : N[k + 6];
+          while (g.emit[i] >= 1) { g.emit[i] -= 1; puff(R, PF, gy, dt); }
         }
       }
       // (a diesel's smoke: how far its turbo's up told from its boost)
@@ -34688,7 +34907,7 @@ void main(){ float r = length(vP), age = vQ.x;
   function autoOff() {
     if (!CPU.auto) { ownBest(); return; }
     if (seatTyres && !SEAT) { seatTyres = null; applyVehicleSettings(); }
-    eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = veh.edgeR = 1; veh.low = veh.keen = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
+    eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = veh.edgeR = veh.tall = 1; veh.low = veh.keen = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
     if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); ownDrop(); car.setTransmission(S.trans); }
     ownBest();
   }
@@ -34897,7 +35116,7 @@ void main(){ float r = length(vP), age = vQ.x;
   function cpuCourse(dt) {
     const held = !RACE.on || raceHolding(), me = CPU.me, end = CRS_T.L * raceLaps(), L = CPU.list;
     me.drv = CPU.auto ? CPU.auto.d : null; const off = !!CPU.auto && !!CPU.auto.gone; me.x = off ? 1e7 : veh.px; me.z = off ? 1e7 : veh.pz; me.vx = veh.vx; me.vz = veh.vz; me.cda = me.cdaOf === sp ? me.cda : VEH.Vehicle.cdaOf(me.cdaOf = sp); me.tall = sp.cgHeight + sp.bodyTop; me.up = (CPU.auto && CPU.auto.d && CPU.auto.d.up) || 0; me.hw = sp.bodyHalfW; me.hl = (sp.bodyRear - sp.bodyFront) / 2; if (sp.solid) { const a = carAxes(), l = Math.hypot(a.fx, a.fz) || 1; me.fx = a.fx / l; me.fz = a.fz / l; me.solid = sp.solid; me.clear = sp.clear; }
-    if (!held) { const A = CPU.auto, ds = L.filter((q) => q.lvl !== 'god' && !q.fin && !q.out && q.going).map((q) => q.d); if (A && A.d && A.lvl !== 'god' && !ORACE.fin && !ORACE.out) ds.push(A.d); CPU.bunch(ds, A || ORACE.fin ? -Infinity : ORACE.dist); }
+    if (!held) { const A = CPU.auto, ds = L.filter((q) => q.lvl !== 'god' && !q.fin && !q.out && q.going).map((q) => q.d); if (A && A.d && A.lvl !== 'god' && !ORACE.fin && !ORACE.out) ds.push(A.d); CPU.bunch(ds, A || ORACE.fin ? -Infinity : ORACE.dist, dt); }
     for (const R of L) {
       const d = R.d; if (R.gone) continue;
       if (held) { R.going = false; d.grid(dt, cpuLeft()); continue; }
@@ -35053,7 +35272,8 @@ void main(){ float r = length(vP), age = vQ.x;
       if (!w.contact) return;
       if (v.spec.hover) { if (w.surface !== 0 && w.surface !== 5) { const a = clamp(spd / 30, 0, 1); m[0] = 26 * a; m[1] = 0.06 + 0.12 * a; m[2] = 0.5 + 0.4 * a; m[3] = w.surface === 3 ? 1.25 : 1; m[4] = 1.6 + a; m[5] = 1.2 + a; m[6] = 0.6; } }
       else if (w.surface === 0 || w.surface === 5) { const a = clamp((slip - 3.2) / 11, 0, 1) * clamp((w.temp - 40) / 55, 0.25, 1) * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1); m[0] = a * 150; m[1] = 0.28 + 0.4 * a; m[2] = 0.4; m[3] = 0; m[4] = 1.5 + 2.1 * a; m[5] = 2.8 + 3.2 * a; m[6] = 0; }
-      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 32 + q * 85; m[1] = 0.07 + 0.18 * a + 0.13 * q; m[2] = 0.45 + 0.4 * q; m[3] = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.4 * q; m[5] = 1.3 + 0.8 * a + 0.6 * q; m[6] = q * 3; }
+      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 26 + q * 46; m[1] = 0.05 + 0.08 * a + 0.05 * q; m[2] = 0.42 + 0.3 * q; m[3] = w.surface === 3 ? 1.15 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.1 * q; m[5] = 1.1 + 0.6 * a + 0.3 * q; m[6] = q * 3; }
+      else if (MUDDY()) { const q = digOf(slip, w.Fz); m[0] = 48 * q; m[1] = 0.16 + 0.12 * q; m[2] = 0.35; m[3] = 1.7; m[4] = 1; m[5] = 0.7; m[6] = 1.5 * q; }
       if (big) { m[0] *= 1.5; m[2] *= 2.1; m[4] *= 1.4; m[6] *= 1.5; }
       if (v.spec.wheelRadius < 0.1) { m[0] *= 1; m[2] *= 0.21; m[4] *= 0.35; m[6] *= 0.35; }
     });
@@ -35085,7 +35305,9 @@ void main(){ float r = length(vP), age = vQ.x;
   // (the walls: this far from the centre line - 10 m past the road's edge on the rally stages, well into the trees; 6 m
   // on the mower tracks, well behind the bales. Far enough out that going off costs you - the trees, the grass, a quarter
   // of the points - instead of being a guard rail to bounce along; still no way through to another bit of the course)
+  // That's the nearest: RACE_FAR is where they stand if there's nothing to gain out there, see wallsOf in worldgen.js
   const RACE_WD = CRS_T ? CRS_T.W / 2 + (CRS_T.kind === 'rally' ? 10 : CRS_T.kind === 'offroad' ? 12 : CRS_T.kind === 'uni' ? 4 : 6) : 0;
+  const RACE_W = CRS_T ? W.wallsOf(CRS_T, RACE_WD, CRS_T.kind === 'uni' ? 16 : 60) : null;
   function raceTrack(x, z) {
     const T = CRS_T, n = T.n, X = T.x, Z = T.z;
     const d2 = (k) => (X[k] - x) * (X[k] - x) + (Z[k] - z) * (Z[k] - z);
@@ -35115,15 +35337,15 @@ void main(){ float r = length(vP), age = vQ.x;
     }
     RACE.sd = (x - RACE.px) * -RACE.tz + (z - RACE.pz) * RACE.tx;
   }
-  // the walls either side, for the next physics step: 10 m thick, 60 m long, lined up with the course where the car is
-  // (the inside of a tight turn: closer in, short of the turn's middle). They grip what scrapes them (mu 0.8)
+  // the walls either side, for the next physics step: 10 m thick, 60 m long, lined up with where they stand along the course by the car
+  // They grip what scrapes them (mu 0.8)
   function raceWalls() {
-    const R = CRS_T.R[RACE.i] || 1e4, inner = Math.max(CRS_T.W / 2 + 1.5, Math.min(RACE_WD, Math.abs(R) - 3)), tx = RACE.tx, tz = RACE.tz, HX = 5;
+    const T = CRS_T, tx = RACE.tx, tz = RACE.tz, HX = 5, n = T.n, d = T.L / n, i = Math.floor(RACE.s / d) % n, j = (i + 1) % n, u = clamp(RACE.s / d - i, 0, 1);
     RACE.walls.length = 0;
     for (const side of [1, -1]) {                       // (+1: on the right)
-      const w = (side > 0 ? R < 0 : R > 0) ? inner : RACE_WD, o = w + HX;
+      const A = side > 0 ? RACE_W.r : RACE_W.l, w = A[i] + (A[j] - A[i]) * u, k = (A[j] - A[i]) / d, l = Math.hypot(1, k), nx = -tz * side, nz = tx * side, ax = (tx + nx * k) / l, az = (tz + nz * k) / l, ox = (nx - tx * k) / l, oz = (nz - tz * k) / l;
       if (side > 0) RACE.wR = w; else RACE.wL = w;
-      RACE.walls.push({ x: RACE.px - tz * side * o, z: RACE.pz + tx * side * o, hx: HX, hz: 30, c: tz, s: tx, mu: 0.8, wall: true });
+      RACE.walls.push({ x: RACE.px + nx * w + ox * HX, z: RACE.pz + nz * w + oz * HX, hx: HX, hz: 30, c: az, s: ax, mu: 0.8, wall: true });
     }
   }
   // touching a wall is rough going - no riding along it: the speed bleeds off fast and the car's thrown about (hops,
@@ -35202,7 +35424,7 @@ void main(){ float r = length(vP), age = vQ.x;
     raceTrack(veh.px, veh.pz);
     // out past the walls (joined from off in the scenery, or somehow over them): back on the course - where it was on it
     // before (a car that jumped gains nothing from it)
-    if (Math.abs(RACE.sd) > RACE_WD + 3) {
+    if (Math.abs(RACE.sd) > (RACE.sd > 0 ? RACE_W.r : RACE_W.l)[Math.floor(RACE.s / CRS_T.L * CRS_T.n) % CRS_T.n] + 5) {
       if (was) [RACE.i, RACE.px, RACE.pz, RACE.tx, RACE.tz, RACE.s] = was;
       resetCar(true); return;
     }
@@ -35994,7 +36216,7 @@ void main(){ float r = length(vP), age = vQ.x;
   if (S.netRoom) onlineJoin(S.netRoom, true);
 
   if (cpuOn()) cpuBuild();        // (while it's loading, so its paint and all are ready before the first frame)
-  window.__hc = { DIRT, sparks, sunFx, CPU, hud, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
+  window.__hc = { DIRT, clods, sparks, sunFx, CPU, hud, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
   Object.assign(window.__hc, { VEH, DIRECT, SPOT, buildModel, ownExercise, ownParts: () => ownM, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });

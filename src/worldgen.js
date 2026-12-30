@@ -179,6 +179,27 @@
       [135, -90], [110, -115], [70, -120], [30, -118], [-10, -115], [-35, -95], [-30, -65], [-50, -40], [-45, -10], [-55, 20], [-35, 45], [-10, 40], [0, 20]] },
   };
   const TRK_CELL = 16, TRK_REACH = 40;
+  /** A race's invisible walls, how far out from the centre line at every point of it: { l, r }. They're only there against cutting: near
+   *  (base) on the inside of a bend, short of half way over to another bit of the course, and otherwise far off, as there's nothing to gain. */
+  function wallsOf(T, base, far) {
+    const n = T.n, d = T.L / n, w5 = Math.round(50 / d), low = T.W / 2 + 1.5, out = {};
+    // (how far it turns over the 100 m round each point, + to the right)
+    const turn = new Float64Array(n), at = (k) => ((k % n) + n) % n, bend = (k) => { const a = at(k), b = at(k + 1); return Math.asin(Math.max(-1, Math.min(1, T.tx[a] * T.tz[b] - T.tz[a] * T.tx[b]))); };
+    for (let k = -w5; k < w5; k++) turn[0] += bend(k); for (let i = 1; i < n; i++) turn[i] = turn[i - 1] + bend(i + w5 - 1) - bend(i - w5 - 1);
+    for (const side of [1, -1]) {
+      const A = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const nx = -T.tz[i] * side, nz = T.tx[i] * side, R = T.R[i] || 1e4, was = (side > 0 ? R < 0 : R > 0) ? Math.max(low, Math.min(base, Math.abs(R) - 3)) : base; let m = far + 3;
+        for (let k = 0; k < n; k += 2) { const dx = T.x[k] - T.x[i], dz = T.z[k] - T.z[i], q = dx * nx + dz * nz; if (q > 0) { const e = dx * dx + dz * dz; if (e < 2 * q * m) m = e / (2 * q); } }
+        const u = Math.max(0, Math.min(1, turn[i] * side / 0.25)); m = Math.min(m - 3, base + (far - base) * (1 - u));
+        A[i] = Math.max(was, m);
+      }
+      // (it comes in gradually: nobody's shoved sideways by one closing in on them)
+      const g = 0.35 * d; for (let r = 0; r < 2; r++) { for (let k = 1; k <= n; k++) A[k % n] = Math.min(A[k % n], A[k - 1] + g); for (let k = 2 * n - 1; k >= n - 1; k--) A[at(k)] = Math.min(A[at(k)], A[at(k + 1)] + g); }
+      out[side > 0 ? 'r' : 'l'] = A;
+    }
+    return out;
+  }
   function buildTrack(def) {
     const C = def.pts, n0 = C.length, raw = [];
     for (let i = 0; i < n0; i++) {
@@ -2448,7 +2469,7 @@
     C, smooth, hash01, hashInt, mulberry32, makeSimplex,
     roadParams, roadCenter, roadSlope, roadInfo, roadPoint, roadUniforms, RAMP, rampsInChunk, rampHeight,
     lowHeight, terrainHeight, gridHeight, ground, forestDensity,
-    chunkProps, collidersNear, leaves, nearestRoadSpot,
+    wallsOf, chunkProps, collidersNear, leaves, nearestRoadSpot,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = W;
   else root.HCWorld = W;

@@ -292,6 +292,8 @@
     const rPath = [[zRb - 0.27, 0.645], [zRb - 0.22, 0.69], [zRb - 0.1, 0.72], [zRb + 0.06, 0.73], [zRb + 0.3, 0.71], [zRb + 0.42, 0.62], [zRb + 0.45, 0.5]];
     for (const sx of [-1, 1]) { const rg = fender(rPath, 0.16, rx1, 0.085, sx, 0.012); add(body, rg, M.paint, 0, 0, 0); add(body, rg, M.under, 0, 0, 0, 0, 0, 0, false); }
     add(body, rbox(0.34, 0.2, 0.05, 0.02), M.plastic, 0, 0.6, zRb + 0.4);
+    // (the tray between them, from under the seat to the tail: closed, with three ribs along it)
+    { const T = [[zRb - 0.24, 0.672], [zRb - 0.1, 0.702], [zRb + 0.06, 0.712], [zRb + 0.3, 0.697], [zRb + 0.4, 0.672]]; add(body, plate([...T, ...T.slice().reverse().map(([z, y]) => [z, y - 0.014])], 0.344, -0.172), M.plastic, 0, 0, 0); for (const x of [-0.09, 0, 0.09]) add(body, plate([...T.map(([z, y]) => [z, y + 0.006]), ...T.slice().reverse().map(([z, y]) => [z, y - 0.004])], 0.012, x - 0.006), M.black, 0, 0, 0); }
     for (const sx of [-1, 1]) {
       add(body, rbox(0.07, 0.035, 0.02, 0.008), M.tail, sx * 0.1, 0.66, zRb + 0.43, 0, 0, 0, false);
       add(body, rbox(0.028, 0.028, 0.01, 0.006), M.red, sx * 0.14, 0.58, zRb + 0.43, 0, 0, 0, false);

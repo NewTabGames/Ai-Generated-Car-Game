@@ -3836,6 +3836,7 @@
     // tall grille shell over the dropped axle on its transverse leaf, the frame rails, and the engine out in the open - a red
     // big-block, polished valve covers, a polished 8-71 blower with its drive belt, two carbs under a big flat hat - and the
     // zoomies, four polished pipes a side down from the ports and turning back and up into flared tips ahead of the cowl. Polished wheels
+    let flaps = null; const setFlaps = (t, dt) => { if (!flaps) return; const a = -0.1 - 1.32 * Math.max(0, Math.min(1, t)); flaps.rotation.x += (a - flaps.rotation.x) * (dt ? 1 - Math.exp(-22 * dt) : 1); };       // (the scoop's butterflies: shut but for a crack at idle, edge on flat out)
     B.hotrod = () => {
       WF = 0.225; WR = 0.42;
       wheelStyle = { rim: 'rod', rimR: 0.19, rimRR: 0.19, tread: 'road' };
@@ -4004,8 +4005,10 @@
         add(eg, rbox(W2 * 2 - 0.03, 0.13, 0.01, 0.003), M.black, 0, y0 + 0.066, zf + 0.16, 0, 0, 0, false);
         for (const y of [y0, yf]) add(eg, cylX(0.0125, 0.0125, W2 * 2 + 0.02, 14), M.polish, 0, y, zf);
         for (const sx of [-1, 1]) add(eg, rodG(V3(sx * (W2 + 0.002), y0, zf), V3(sx * (W2 + 0.002), yf, zf), 0.0125, 14), M.polish, 0, 0, 0);
-        add(eg, rbox(W2 * 2 - 0.02, 0.128, 0.008, 0.003), M.alu, 0, y0 + 0.07, zf + 0.075);
-        for (const x of [-0.142, 0, 0.142]) { add(eg, cylZ(0.058, 0.058, 0.012, 28), M.black, x, y0 + 0.07, zf + 0.0705); add(eg, new THREE.TorusGeometry(0.058, 0.005, 8, 30), M.polish, x, y0 + 0.07, zf + 0.066); add(eg, cylZ(0.053, 0.053, 0.004, 28), M.alu, x, y0 + 0.07, zf + 0.06, 0.5); }
+        // (the plate has its three holes, and the butterflies turn in them with the throttle, all on the one shaft)
+        { const s = new THREE.Shape([[-W2 + 0.01, -0.064], [W2 - 0.01, -0.064], [W2 - 0.01, 0.064], [-W2 + 0.01, 0.064]].map(([x, y]) => new THREE.Vector2(x, y))); for (const x of [-0.142, 0, 0.142]) { const h = new THREE.Path(); h.absarc(x, 0, 0.056, 0, Math.PI * 2, true); s.holes.push(h); } add(eg, new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: false, curveSegments: 28 }), M.alu, 0, y0 + 0.07, zf + 0.062); }
+        const fl = new THREE.Group(); fl.position.set(0, y0 + 0.07, zf + 0.06); eg.add(fl); flaps = fl;
+        for (const x of [-0.142, 0, 0.142]) { add(eg, new THREE.TorusGeometry(0.058, 0.005, 8, 30), M.polish, x, y0 + 0.07, zf + 0.064); add(fl, cylZ(0.053, 0.053, 0.004, 28), M.alu, x, 0, 0); for (const s of [-0.03, 0.03]) add(fl, cylZ(0.005, 0.005, 0.008, 6), M.polish, x + s, 0, -0.004); }
         add(eg, cylX(0.006, 0.006, W2 * 2 + 0.03, 10), M.polish, 0, y0 + 0.07, zf + 0.06); }
       // detail: the headlamps - a chrome stand bolted to each frame rail, bowed out past the shock's top (which it carries)
       // to the bullet lamp on it, a stay in to the grille shell's side; the lamps with their reflectors and glass, the beams
@@ -6032,6 +6035,9 @@
       const podGeo = latheZ([[PR - 0.035, 0.03], [PR - 0.012, 0.0], [PR, 0.04], [PR + 0.012, 0.14], [PR + 0.012, 0.38], [PR - 0.01, 0.52], [PR - 0.05, PL - 0.04], [PR - 0.07, PL]], 36);
       const ductGeo = latheZ([[PR - 0.035, 0.03], [PR - 0.045, 0.16]], 32);
       P.jetFans = [];
+      // (up to speed the eye can't follow eleven blades: a disc with three streaks in it takes over, going round as fast as it can be followed)
+      const fanBlur = new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w) => { const c = w / 2; g.fillStyle = 'rgba(70,72,78,0.8)'; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill(); g.strokeStyle = 'rgba(30,32,36,0.5)'; g.lineWidth = 2; for (let q = 20; q < 64; q += 11) { g.beginPath(); g.arc(c, c, q, 0, 7); g.stroke(); }
+        for (let k = 0; k < 3; k++) { g.strokeStyle = 'rgba(225,228,234,0.85)'; g.lineWidth = 6; g.beginPath(); for (let i = 0; i <= 20; i++) { const q = 14 + i * 2.4, a = k * 2.094 + i * 0.06; g.lineTo(c + Math.cos(a) * q, c + Math.sin(a) * q); } g.stroke(); } }), transparent: true, depthWrite: false, roughness: 0.4, metalness: 0.4, side: THREE.DoubleSide });
       M.lsPyl = new THREE.MeshStandardMaterial({ color: 0x6a6660, roughness: 0.6, metalness: 0.55 });
       const nozzle = () => { const L2 = [gAt(new THREE.TorusGeometry(PR - 0.071, 0.009, 6, 24), 0, 0, PL)]; for (let k = 0; k < 10; k++) L2.push(gAt(gAt(new THREE.BoxGeometry(0.005, 0.05, 0.012), 0, 0.058, 0), 0, 0, PL + 0.002, 0, 0, k * Math.PI / 5)); return L2; };
       const cowlGeo = mergeGeos(nozzle().concat([0.15, 0.37].map((z) => gAt(new THREE.TorusGeometry(PR + 0.0125, 0.0055, 5, 32), 0, 0, z)), Array.from({ length: 16 }, (_, k) => gAt(new THREE.SphereGeometry(0.006, 5, 3), Math.cos(k * Math.PI / 8) * (PR + 0.012), Math.sin(k * Math.PI / 8) * (PR + 0.012), 0.345))));
@@ -6043,8 +6049,9 @@
         // (the fan: a dark disc and its blades, with the spinner)
         const fan = new THREE.Group(); fan.position.z = 0.16; pg.add(fan);
         add(fan, new THREE.CircleGeometry(PR - 0.045, 28), M.black, 0, 0, 0.002, 0, Math.PI, 0, false);
-        for (let k = 0; k < 11; k++) { const b2 = add(fan, new THREE.BoxGeometry(0.01, PR - 0.06, 0.02), M.steel, 0, 0, -0.004, 0, 0, 0, false); b2.geometry.translate(0, (PR - 0.06) / 2, 0); b2.rotation.set(0, 0.45, k * 2 * Math.PI / 11, 'ZYX'); }
+        const bl = new THREE.Group(); fan.add(bl); for (let k = 0; k < 11; k++) { const b2 = add(bl, new THREE.BoxGeometry(0.01, PR - 0.06, 0.02), M.steel, 0, 0, -0.004, 0, 0, 0, false); b2.geometry.translate(0, (PR - 0.06) / 2, 0); b2.rotation.set(0, 0.45, k * 2 * Math.PI / 11, 'ZYX'); }
         add(fan, new THREE.ConeGeometry(0.035, 0.06, 14), M.lsSlat, 0, 0, -0.03, -Math.PI / 2, 0, 0, false);
+        const blur = add(pg, new THREE.CircleGeometry(PR - 0.047, 32), fanBlur, 0, 0, 0.144, 0, 0, 0, false); blur.visible = false; Object.assign(fan.userData, { bl, blur });
         P.jetFans.push(fan);
         // (the cowling's two bands and its ring of fasteners; the nozzle's rim and the vanes round its cone)
         add(pg, cowlGeo, M.lsPyl, 0, 0, 0, 0, 0, 0, false);
@@ -6575,7 +6582,9 @@
     // (the thrust tune grows the engine: the game hands over its diameter against stock)
     function setJetSize(sz) { if (jetSize && Math.abs(sz - jetSz) > 1e-3) { jetSz = sz; jetSize(sz); } }
     function setJet(N, ab, thr, dt) {
-      if (P.jetFans) for (const f of P.jetFans) f.rotation.z += N * 60 * dt;    // (the landspeeder's three turbines)
+      if (P.jetFans) for (const f of P.jetFans) {        // (the landspeeder's three turbines. Under half a blade's pitch a frame, or they seem to stand still)
+        const u = f.userData, fast = N > 0.42; f.rotation.z += Math.min(N * 60 * dt, 0.25); u.blur.rotation.z += Math.min(N * 38, 30) * Math.min(dt, 0.03); u.bl.visible = !fast; u.blur.visible = fast;
+      }
       if (!jetFx) return;
       if (jetFan) jetFan.rotation.z += N * 45 * dt;
       jetFx.set(ab, thr, dt);
@@ -6591,19 +6600,19 @@
       // (a frame's turn kept under half the pattern's pitch - the twelve blades' 30 deg, the blur's three streaks' 120 -
       // past which the frame rate's strobe would freeze it or run it backwards)
       c.cw.rotation.z = (c.cw.rotation.z + Math.min(c.w * dt, 0.24)) % (Math.PI * 2);
-      c.blur.rotation.z = (c.blur.rotation.z + Math.min(c.w * dt, 0.95)) % (Math.PI * 2);
-      // idle: the blades turning; spooling: they fade into a disc with its streaks whirling; past ~half boost the streaks
-      // smear out into an even, bright disc
+      c.blur.rotation.z = (c.blur.rotation.z + Math.min(c.w, 30) * Math.min(dt, 0.03)) % (Math.PI * 2);
+      // idle: the blades turning; spooling: they fade into a disc with its streaks whirling; past ~half boost the disc
+      // evens out and brightens, but the streaks stay: without them it looked as if it stood still (and they turn at a speed the eye can follow)
       const b = clamp((c.w - 20) / 160, 0, 1), sm = clamp((c.w - 250) / 550, 0, 1);
       c.bladeMat.opacity = 1 - b; c.blades.visible = b < 0.98;
-      c.blur.material.opacity = 0.95 * b * (1 - 0.8 * sm); c.blur.visible = b > 0.01;
-      c.smooth.material.opacity = 0.9 * sm; c.smooth.visible = sm > 0.01;
+      c.blur.material.opacity = 0.95 * b * (1 - 0.15 * sm); c.blur.visible = b > 0.01;
+      c.smooth.material.opacity = 0.3 * sm; c.smooth.visible = sm > 0.01;
     }
     rootG.traverse((o) => { if (o.isMesh && o.material && (o.material.transparent || (Array.isArray(o.material) && false))) o.castShadow = false; });
     return {
       root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW.sw, eye: toRoot(eye),
       exhaustTips: P.tips, sootTips: P.soot || null, materials: M, headlights: P.spots, tailLens: [], mirrors: P.mirrors || [],
-      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, jetFire: jetFx, variant: 'cc', cls: CAR,
+      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, setFlaps: flaps ? setFlaps : null, jetFire: jetFx, variant: 'cc', cls: CAR,
       setEngine: P.couchTurbo ? setEngine : undefined,
       setTurbo: P.setTurbo,
       afterWheels: P.rcSusp ? () => P.rcSusp(wheels) : P.tandem ? () => { for (const w of wheels) if (w.tag) w.tag.rotation.x = w.spin.rotation.x; } : undefined,

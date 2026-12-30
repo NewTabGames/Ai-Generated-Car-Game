@@ -529,7 +529,7 @@
           snd: { nEng: 1, cyl: 8, fmul: 0.84, deep: 0.6, loud: 1, open: 1, whK: 0.118, whPure: 0, whine: 1.6, rpmRef: 6000, race: 1, rough: 0.35 } },
       } },
     landspeeder: { btn: 'LANDSPEEDER', sub: 'Luke\'s X-34 · it floats half a metre up on its repulsors, no wheels · three turbines push it · ~155 mph', paint: 'Landspeeder Brown', tc: 1, cam: [0.95, 0.95], noPkg: true, road: true,
-      hint: 'Landspeeder: shift up (E) for DRIVE and open the throttle - the three turbines on the back spool up in a second and push it along on its repulsors, half a metre off the ground: no wheels, so it carves and slides the same over tarmac, dirt, sand and water. ~0.5 g off the line, ~155 mph flat out. The repulsors brake it (S) and back it up (R). It floats over the bumps - and drops off a crest like anything else.',
+      hint: 'Landspeeder: shift up (E) for DRIVE and open the throttle - the three turbines on the back spool up in a second and push it along on its repulsors, half a metre off the ground: no wheels, so it carves and slides the same over tarmac, dirt, sand and water. ~0.5 g off the line, ~155 mph flat out. The repulsors brake it (S) and back it up (R). It floats over the bumps - and off a jump, keep the throttle open and it glides: a few seconds of it, and you can steer.',
       info: 'The X-34 landspeeder, Luke\'s: a long low body with a blunt rounded nose and a flat deck, a long chrome grille down each flank in its recess, two vents behind it, a slot in the nose; a clear bubble far back over the two seats; three turbines on the back - two low on stalks off the corners (the left one\'s cowling long gone, its bare engine showing), one up on a swept pylon on the centre line - their intakes forward round red lips, the fans inside turning with the spool; the pilot on the right. Dusty tan-brown under a dark red stripe, sand-scoured to grey primer and to bare metal round the nose, a grille across the nose · repulsorlift: ~0.5 m off the ground, the same hold on any surface and over water · three turbines, ~2,600 N (585 lbf) between them · 2.95 m long (3.5 m over the turbines), 1.7 m wide · ~470 kg with the pilot · 0-60 ~6 s, ~155 mph',
       trans: 'Repulsorlift · turbine thrust', tyres: 'Repulsor field',
       snd: { jet: 1, nEng: 1, cyl: 8, ev: 0, whK: 0.3, whPure: 1, whine: 1.5, rpmRef: 10000, open: 1, fmul: 1.6, deep: 0, loud: 0.3, race: 0 } },
@@ -539,7 +539,7 @@
       trans: 'Reactor drive · 4-speed · four-unit steering', tyres: 'Crawler tracks',
       snd: { nEng: 2, cyl: 12, fmul: 0.35, deep: 1, loud: 1, open: 1, whK: 0.118, whPure: 0, whine: 0.3, rpmRef: 1900, race: 0.2, rough: 0.6, diesel: 0.4, treads: 0.75 } },
     firetruck: { btn: 'JET FIRE TRUCK', sub: 'ABLAZE - ALL STAR FIRE DEPT\'s monster fire truck · a J34 turbojet in the box, ~4,900 lbf with the afterburner and a flame out of the back · 66 in flotation tyres, four-wheel steer · ~135 mph', paint: 'Fire Engine Red', tc: 3, cam: [1.5, 1.85], map: 'arena',
-      hint: 'Jet fire truck: shift up (E) for DRIVE and open the throttle - the J34 in the box spools up in a couple of seconds and shoves; floor it and the afterburner lights, a long flame out of the tailpipe. Nothing drives the wheels: it rolls on them and brakes and steers with them - G cycles the rear steering (AUTO / CRAB / MANUAL with , and .). 0-60 ~11 s, ~135 mph, so brake early: it\'s 13,000 lb. R backs it up on a hydraulic motor.',
+      hint: 'Jet fire truck: shift up (E) for DRIVE and open the throttle - the J34 in the box spools up in a couple of seconds and shoves; floor it and the afterburner lights, a long flame out of the tailpipe. Nothing drives the wheels: it rolls on them and brakes and steers with them - G cycles the rear steering (OPPOSITE / CRAB / MANUAL with , and .). 0-60 ~11 s, ~135 mph, so brake early: it\'s 13,000 lb. R backs it up on a hydraulic motor.',
       info: 'ABLAZE, the All Star Monster Truck Tour\'s jet-powered, flame-throwing monster fire truck: a cab-forward fire engine\'s cab - the big two-pane windshield, ALLSTAR on the doors, a gold Maltese cross, the light bar - an open crew step, and the tall red box with its ribbed hose-bed band, the ABLAZE flame logo and ALL STAR FIRE DEPT. in gold leaf, a red ladder rack and a polished hood at the back; a Westinghouse J34 turbojet with an afterburner lies in the box, its grey tailpipe a metre out of the back · ~3,400 lbf dry, ~4,900 lbf lit · the monster truck\'s chassis on a 3.3 m wheelbase: 4-link, nitrogen shocks with yellow coils, planetary axles, four-wheel steer, 66 in flotation tyres on plain grey steel wheels · nothing drives the wheels forwards; a hydraulic motor backs it up · ~13,000 lb · 0-60 ~11 s, ~135 mph',
       trans: 'Jet thrust · hydraulic reverse · 4WS', tyres: '66 in flotation tyres',
       snd: { jet: 1, nEng: 1, cyl: 8, ev: 0, whK: 0.3, whPure: 1, whine: 0.9, rpmRef: 10000, open: 1, fmul: 0.9, deep: 0.5, loud: 1, race: 0 } },
@@ -861,7 +861,7 @@
   car.setTires(tireF(), tireR()); car.setTransmission(veh.transType);
   if (car.setTurbo) { car.setTurbo(tune.turboSize || 1); onTune = () => { ownDrop(); car.setTurbo(tune.turboSize || 1); }; }
 
-  const smoke = new FX.Particles(THREE, scene, 2800), sparks = new FX.Sparks(THREE, scene, 700);
+  const smoke = new FX.Particles(THREE, scene, 2800), sparks = new FX.Sparks(THREE, scene, 700), clods = new FX.Clods(THREE, scene, 1600);
   smoke.setCamera(camera);
   const skids = new FX.Skids(THREE, scene, 9000);
   const SOIL = [null, [0.3, 0.27, 0.22], [0.2, 0.19, 0.09], [0.27, 0.19, 0.11], null, null, [0.44, 0.32, 0.18]];   // rut colors: gravel, grass (torn turf), dirt, sand
@@ -892,7 +892,7 @@
     smk: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] };
   const cam = { mode: S.camMode | 0, fwd: new THREE.Vector3(0, 0, -1), off: new THREE.Vector3(), yS: 0, vyS: 0, orbitYaw: 0, orbitPitch: 0, orbitT: 0, dragging: false, hold: false, headYaw: 0, head: new THREE.Vector3(), zoom: 1, init: false };
   const TC_NAMES = ['STREET', 'SPORT', 'TRACK', 'OFF'];
-  const RS_NAMES = { auto: 'AUTO (counter-steer)', crab: 'CRAB', manual: 'MANUAL (, and .)', front: 'FRONT ONLY' };
+  const RS_NAMES = { auto: 'OPPOSITE (back wheels against the front)', crab: 'CRAB', manual: 'MANUAL (, and .)', front: 'FRONT ONLY' };
   const VIEW_NAMES = ['CHASE CAM', 'FAR CHASE CAM', 'COCKPIT'];
 
   // ------------------------------------------------------------------ helpers
@@ -990,7 +990,7 @@
       + (CARDEF.cls === 'rec' ? (S.map === 'straight' ? 'The Straightaway is its record strip: see how close to 150 you get.' : 'Its record strip is the Straightaway map (Esc → Play).')
         : MOWTRACK ? 'Laps are timed at the start / finish arch - left turns, anticlockwise.' : MOWCOURSE ? 'Laps are timed at the start / finish arch.' : 'Its home is the Mower Track map (Esc → Play); the Windy Mower Track twists.'), 11), 1600);
     else if (CC) setTimeout(() => hud.hint(CCD.hint + (CCD.map && S.map !== CCD.map && !(CCD.map === 'rally' && S.map === 'rallywind') ? ' Its home is the ' + (MAP_NAMES[CCD.map] || CCD.map) + ' map (Esc → Play).' : TRKMAP ? ' ' + TRACK_HINT[S.map] : DUNESMAP ? ' ' + DUNES_HINT : ''), 14), 1600);
-    else if (MONSTER) setTimeout(() => hud.hint('Monster truck: shift up (E) for DRIVE. All four wheels drive AND steer: G cycles the rear steering (AUTO / CRAB / MANUAL with , and .). '
+    else if (MONSTER) setTimeout(() => hud.hint('Monster truck: shift up (E) for DRIVE. All four wheels drive AND steer: G cycles the rear steering (OPPOSITE / CRAB / MANUAL with , and .). '
       + 'In the air, GAS lifts the nose and BRAKE drops it (air assist keeps it landable - turn it off in Esc → Car for flips). Rolled it? Steer left or right to flip it back over.'
       + (FREESTYLE ? '' : ' Its home is the Monster Arena map (Esc → Play); All Ramps is nothing but jumps.'), 12), 1600);
     else if (TRKMAP) setTimeout(() => hud.hint(TRACK_HINT[S.map], 10), 1600);
@@ -1390,8 +1390,8 @@
         seg([[true, CCD.toggle.on], [false, CCD.toggle.off]], P.tog ? P.tog.val : S[CCD.toggle.key] !== false, (v) => { if (carLocked()) return; P.tog = v === (S[CCD.toggle.key] !== false) ? null : { key: CCD.toggle.key, val: v }; })));
       if (MONSTER) {
         if (!CC) add(row('Monster truck', '12,000 lb · supercharged 540 ci methanol big-block, ~1,500 hp · 2-speed race automatic · locked transfer case, planetary axles with lockers - all four wheels always driven · 66x43.00-25 hand-cut tyres · 30 in of travel · no traction control, no ABS', el('<span></span>')));
-        add(row('Rear steering (G)', 'AUTO: the rears counter-steer at low speed for tight turns and straighten out as you go faster · CRAB: they follow the fronts, so it slides sideways · MANUAL: the real thing - hold , or . to swing them, they stay where you leave them · FRONT: rears locked straight',
-          seg([['auto', 'Auto'], ['crab', 'Crab'], ['manual', 'Manual'], ['front', 'Front only']], S.rsMode, (v) => { S.rsMode = v; G.rearMan = 0; })));
+        add(row('Rear steering (G)', 'OPPOSITE: the back wheels turn against the front ones, for the tightest turns - less of it the faster you go · CRAB: they follow the fronts, so it slides sideways · MANUAL: the real thing - hold , or . to swing them, they stay where you leave them · FRONT: rears locked straight',
+          seg([['auto', 'Opposite'], ['crab', 'Crab'], ['manual', 'Manual'], ['front', 'Front only']], S.rsMode, (v) => { S.rsMode = v; G.rearMan = 0; })));
         if (CC) add(row('In the air', 'Nothing drives the tyres, so the GAS does nothing to them in the air - the jet pushes along the truck as it flies; stab the BRAKE and the stopping tyres pitch it nose down. Land on the down slopes.', el('<span></span>')));
         else add(row('In the air', 'The tyres weigh 645 lb each: spin them up with the GAS and the truck rocks back (nose up); stab the BRAKE and it pitches nose down. Lift off the gas to fly level. Land on the down slopes.', el('<span></span>')));
         add(row('Air assist', 'On: like a seasoned driver’s feet plus a spotter - it looks ahead to the slope you’ll land on, eases off the gas (or brake) before the truck rotates past it, catches a nose that’s way off, gently levels the truck in pitch and roll while it flies, and feathers the gas as you touch down (spinning rears would kick it over backwards). Holding the gas over a jump no longer flips it; a truck that rolled over on a ramp’s edge before it took off is still a crash. Off: all yours - backflips, front flips and crashes',
@@ -1597,7 +1597,7 @@
     ['tcMode', 'DRIVE MODE', 'Cycle Street / Sport / Track / Off'],
     ['lookBack', 'LOOK BACK', ''], ['horn', 'HORN', ''], ['reverse', 'REVERSE', 'Toggle R ↔ D'],
     ['engine', 'ENGINE START/STOP', ''], ['lights', 'HEADLIGHTS', ''], ['autoManual', 'AUTO ↔ MANUAL SHIFTING', ''],
-    ['rearMode', 'REAR STEER MODE', 'Monster truck: cycle AUTO / CRAB / MANUAL / FRONT'], ['rearLeft', 'REAR STEER LEFT (hold)', 'Monster truck, manual rear steer'], ['rearRight', 'REAR STEER RIGHT (hold)', ''],
+    ['rearMode', 'REAR STEER MODE', 'Monster truck: cycle OPPOSITE / CRAB / MANUAL / FRONT'], ['rearLeft', 'REAR STEER LEFT (hold)', 'Monster truck, manual rear steer'], ['rearRight', 'REAR STEER RIGHT (hold)', ''],
   ];
   function startWizard() {
     openMenu(false); G.paused = true; input.stopRumble();
@@ -1727,7 +1727,7 @@
       if (P.rearMode) { const M4 = ['auto', 'crab', 'manual', 'front']; S.rsMode = M4[(M4.indexOf(S.rsMode) + 1) % 4]; G.rearMan = 0; saveS(); hud.toast('Rear steering: ' + RS_NAMES[S.rsMode], 1.4); }
       const v = Math.abs(veh.forwardSpeed), stv = input.state.steer, man = (A.rearRight ? 1 : 0) - (A.rearLeft ? 1 : 0);
       let rs = 0;
-      if (S.rsMode === 'auto') rs = -stv * clamp(1 - (v - 5) / 10, 0, 1);          // counter-steer, gone by ~34 mph
+      if (S.rsMode === 'auto') rs = -stv * clamp(1 - (v - 6) / 22, 0.2, 1);        // against the fronts: all of it up to ~13 mph, less and less by ~50 (it'd be over on its side)
       else if (S.rsMode === 'crab') rs = stv * clamp(1 - (v - 8) / 14, 0.25, 1);
       else if (S.rsMode === 'manual') { G.rearMan = clamp(G.rearMan + man * dt * 1.1, -1, 1); rs = G.rearMan; }
       if (S.rsMode !== 'manual' && man) rs = clamp(rs + man, -1, 1);                // (the switch works in any mode)
@@ -1771,7 +1771,30 @@
     return Math.max(7000, Math.ceil((top + 400) / 1000) * 1000);
   }
   // (Graphics → Tyre smoke & dust: Small keeps a few little puffs at the tyres - no drift smoke or dirt clouds to see through)
+  // What comes off a tyre (R: FX.wheel; for your car and everybody else's). Of the smoke and the dust, some goes round with the tread before
+  // it's let go, and the rest is blown out low behind it at a good part of the tread's speed: a: a puff's [_, alpha, size, shade, grow, life, up]
+  const WHL = new Map(), wheelOf = (o, i) => { let L = WHL.get(o); if (!L) { if (WHL.size > 40) WHL.clear(); WHL.set(o, L = [{}, {}, {}, {}]); } return L[i]; };
+  function puff(R, a, gy, dt) {
+    const r = Math.random, k = MINI < 1 && R.r < 0.1 ? MINI : 1, off = (r() - 0.5) * 2 * R.hw, back = clamp(R.back, -34, 34), spin = Math.abs(R.w * R.r), size = a[2] * (0.8 + r() * 0.4), life = a[5] * (0.7 + r() * 0.6), u = r() * dt;
+    // (only a tyre that's slipping wraps itself in it)
+    if (Math.abs(back) > 2.5 && spin > 2 && r() < 0.42) {
+      const i = smoke.emit(R.x, gy + 0.1 * k, R.z, 0, 0, 0, size * 0.62, a[4] * 0.8, life, a[1] * 0.85, a[3]), om = Math.sign(R.w) * Math.min(17, 4 + 0.3 * Math.abs(R.w)) * (0.65 + 0.5 * r());
+      smoke.ride(i, R, Math.sign(R.w) * (0.1 + 0.5 * r()), om, 0.08 + 0.27 * r(), off * 1.1); return;
+    }
+    const th = Math.sign(back) * (0.1 + 0.45 * r()), s = Math.sin(th), c = Math.cos(th), b = back * (0.22 + 0.42 * r()), side = (r() - 0.5) * (1.2 * k + 0.09 * Math.abs(back));
+    smoke.emit(R.x - R.vx * u - (R.fx * s + R.ux * c) * R.r + R.ax * off, Math.max(gy + 0.12 * k, R.y - (R.fy * s + R.uy * c) * R.r), R.z - R.vz * u - (R.fz * s + R.uz * c) * R.r + R.az * off,
+      R.vx * 0.3 - R.fx * b + R.ax * side, (0.35 + r() * (0.7 + a[6])) * Math.sqrt(k) + Math.abs(s * b) * 0.35, R.vz * 0.3 - R.fz * b + R.az * side, size, a[4], life, a[1], a[3]);
+  }
+  // Clods and crumbs, by the ground: gravel's stones, turf, earth, mud - wet, dark and in lumps - and sand, all crumbs. dig: 0..1.5, how hard
+  // it's tearing at it; roll: how fast it's only rolling along, m/s
+  const DUG = { 1: { c: [0.3, 0.28, 0.24], big: 0.02, lump: 0.4, stick: 0.5, n: 0.9 }, 2: { c: [0.13, 0.12, 0.045], big: 0.032, lump: 0.3, stick: 0.7, n: 0.6 }, 3: { c: [0.2, 0.125, 0.07], big: 0.032, lump: 0.26, stick: 0.75, n: 1 }, 4: { c: [0.15, 0.1, 0.062], big: 0.038, lump: 0.24, stick: 1.15, n: 2.1 }, 6: { c: [0.5, 0.37, 0.21], big: 0.012, lump: 0.08, stick: 0.8, n: 1.2 } };
+  function dug(R, surf, dig, roll, gy, dt, far) {
+    const T = DUG[surf]; if (!T || far > 130) return; const rate = T.n * (260 * dig + (surf === 4 ? 26 : 12) * clamp((roll - 6) / 20, 0, 1)) * clamp(R.hw / 0.13, 0.5, 2) * clamp(1.2 - far / 110, 0, 1) * (S.dust === 'small' ? 0.35 : 1) * clamp(1.6 - clods.n / 1000, 0.15, 1);
+    R.acc = Math.min(40, (R.acc || 0) + rate * dt); const n = Math.floor(R.acc); if (n > 0) { R.acc -= n; clods.fling(R, n, T, gy, dt, R.r < 0.1 ? 0.22 : clamp(R.r / 0.36, 0.7, 1.7)); }
+  }
+  const digOf = (slip, Fz) => clamp((slip - 1.5) / 11, 0, 1) * clamp(Fz / 3000, 0.35, 1.4), MUDDY = () => OFFMODE || !W.hasWater;
   const DUST_SMALL = { rate: 0.35, alpha: 0.3, size: 0.4, grow: 0.9, life: 0.9, up: 0.6 };
+  const PF = [0, 0, 0, 0, 0, 0, 0];
   function effects(dt) {
     const a = carAxes();
     const speed = Math.hypot(veh.vx, veh.vy, veh.vz);
@@ -1780,7 +1803,8 @@
       G.smk[i][0] = 0;
       if (!w.contact) { skids.break(i); continue; }
       const slip = w.slipSpeed;
-      const cs = Math.cos(w.steer), sn = Math.sin(w.steer);
+      const cs = Math.cos(w.steer), sn = Math.sin(w.steer), R = FX.wheel(THREE, wheelOf(veh, i), car.wheels[i].corner, car.root, w.steer, w.omega, w.radius, (w.tire.width || 0.3) / 2, veh.vx, veh.vy, veh.vz), gy = groundH(w.cpx, w.cpz);
+      if (!HOVER && (w.surface !== 4 || MUDDY())) dug(R, w.surface, digOf(slip, w.Fz), speed, gy, dt, 0);
       let fx = a.fx * cs + a.rx * sn, fz = a.fz * cs + a.rz * sn; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
       let rate = 0, alpha = 0, shade = 0, size = 0.55, grow = 2.0, life = 3, up = 0;
       // marks and smoke only from a tyre past its grip peak (spinning, sliding, locked): w.rho is the slip over the
@@ -1808,12 +1832,12 @@
         const amt = clamp((slip - 1.0) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((speed - 6) / 50, 0, 0.6), 0, 1);
         // a tyre spinning hard in loose ground throws a rooster tail of it, darker for dirt
         const roost = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5);
-        rate = amt * 32 + roost * 85; alpha = 0.07 + 0.18 * amt + 0.13 * roost;          // (thin enough to see the cars through it) shade = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1;
-        size = 0.45 + 0.4 * roost; grow = 1.2 + 1.4 * roost; life = 1.3 + 0.8 * amt + 0.6 * roost; up = roost * 3;
+        rate = amt * 26 + roost * 46; alpha = 0.05 + 0.08 * amt + 0.05 * roost; shade = w.surface === 3 ? 1.15 : w.surface === 6 ? 0.55 : 1;          // (thin enough to see the cars through it)
+        size = 0.42 + 0.3 * roost; grow = 1.2 + 1.1 * roost; life = 1.1 + 0.6 * amt + 0.3 * roost; up = roost * 3;
         // loose ground: a spinning or sliding tyre digs a soil-colored rut
         const rut = past * clamp((slip - 2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1) * 0.6;
         skids.add(i, w.cpx, w.cpz, fx, fz, w.tire.width * 1.1, rut, groundH, SOIL[w.surface]);
-      } else skids.break(i);
+      } else { skids.break(i); if (MUDDY()) { const q = digOf(slip, w.Fz); rate = 48 * q; alpha = 0.16 + 0.12 * q; size = 0.35; grow = 1; life = 0.7; up = 1.5 * q; shade = 1.7; } }       // (mud: hardly any dust in it, a dirty spray)
       if (MONSTER) { rate *= 1.5; size *= 2.1; grow *= 1.4; up *= 1.5; }   // 43 in wide paddle tyres throw a lot of dirt
       if (MINI < 1) { const k = Math.sqrt(MINI); rate *= 3 * k; size *= k * 0.6; grow *= k; up *= k; }   // (a scale model's: little puffs)
       { const m = G.smk[i]; m[0] = rate * tune.smoke; m[1] = alpha; m[2] = size; m[3] = shade; m[4] = grow; m[5] = life; m[6] = up; }
@@ -1823,15 +1847,10 @@
       const bud = smoke.budget;
       if (bud < 1) alpha = Math.min(0.85, 1 - Math.pow(1 - alpha, 1 / Math.max(0.35, bud)));
       G.emitAcc[i] += rate * dt * tune.smoke * bud;
-      if (G.emitAcc[i] >= 1) smoke.setGround(groundH(w.cpx, w.cpz));
+      if (G.emitAcc[i] >= 1) smoke.setGround(gy); PF[1] = alpha; PF[2] = size; PF[3] = shade; PF[4] = grow; PF[5] = life; PF[6] = up;
       while (G.emitAcc[i] >= 1) {
         G.emitAcc[i] -= 1;
-        // (off the back of the tyre at a good part of its tread's speed, some of it carried up round the tyre; spread along
-        // where the tyre's been since the last frame, so at speed it's a trail and not a row of dots)
-        const back = w.omega * w.radius - (veh.vx * fx + veh.vz * fz), u = Math.random() * dt, bk = clamp(back, -18, 18) * (0.12 + 0.2 * Math.random());
-        smoke.emit(w.cpx - veh.vx * u + (Math.random() - 0.5) * (w.tire.width || 0.3) * MINI, w.cpy + (0.15 + Math.random() * 0.1) * MINI, w.cpz - veh.vz * u + (Math.random() - 0.5) * (w.tire.width || 0.3) * MINI,
-          veh.vx * 0.3 - fx * bk + (Math.random() - 0.5) * 1.2 * MINI, (0.4 + Math.random() * (0.8 + up)) * Math.sqrt(MINI), veh.vz * 0.3 - fz * bk + (Math.random() - 0.5) * 1.2 * MINI,
-          size * (0.8 + Math.random() * 0.4), grow, life * (0.7 + Math.random() * 0.6), alpha, shade);
+        puff(R, PF, gy, dt);
       }
     }
     // nitro burns in the pipes: a Top Fuel engine under power lights all eight zoomies (alcohol burns nearly invisible)
@@ -1842,7 +1861,7 @@
     if (smoke.coverageAll > 0.6 * smoke.fill && G.fps) smoke.fill = clamp(smoke.fill * (G.fps < 50 ? 1 - dt * 0.8 : G.fps > 57 ? 1 + dt * 0.3 : 1), 4, 24);
     smokeLamps(a);
     smoke.update(dt, 1.3, 0.5);
-    smoke.setLight(world.sun.color, world.sun.intensity, world.preset, world.sunDir);
+    smoke.setLight(world.sun.color, world.sun.intensity, world.preset, world.sunDir); clods.light(smoke.uniforms); clods.update(dt, camera.position, groundH);
     flames.update(dt, veh.forwardSpeed);
     // (a jet's fire lights the ground and the dust behind it too)
     const J = car.jetFire, ab = J ? J.ab : 0;
@@ -1943,6 +1962,7 @@
     if (car.afterWheels) car.afterWheels();
     if (car.setRider) car.setRider(veh.forwardSpeed, veh);
     if (car.setEngine) car.setEngine(veh, dt);           // (moving engine parts: the couch's turbo)
+    if (car.setFlaps) car.setFlaps(veh.running && !veh.fuelCut ? veh.input.throttle : 0, dt);
     if (car.setJet) { car.setJetSize(jetSize()); car.setJet(veh.jetN || 0, veh.jetAB || 0, veh.thrEff || 0, dt); }
     // (somebody else driving it: their hands on the wheel, not yours)
     const wheelDeg = S.cockpitWheel === 'real' || CPU.auto ? veh.steerAngle * sp.steerRatio : (input.source === 'wheel' ? input.raw.steer * S.wheelDeg / 2 * Math.PI / 180 : veh.steerAngle / sp.maxSteer * S.wheelDeg / 2 * Math.PI / 180);
@@ -1971,7 +1991,7 @@
       shiftNow: veh.rpm() > (sp.shiftRpm || sp.redlineRpm) - 350 && veh.gear > 0, launch: veh.launchHold, chute: veh.chuteOut, brakeP: veh.input.brake * 1100 + (veh.launchHold ? 900 : 0),
       oil: veh.running ? Math.min(95, 22 + veh.rpm() * 0.0085) : 0, water: 176 + 14 * clamp(veh.thrEff, 0, 1), afr: veh.running ? (veh.thrEff > 0.6 ? 11.4 : 13.6) + Math.sin(G.time * 3) * 0.1 : 0,
       volts: veh.running ? 13.9 : 12.4, lastEt: DRAGMAP && DR.sp && DR.sp['s' + FINISH] ? DR.sp['s' + FINISH].toFixed(3) + ' @ ' + DR.sp['m' + FINISH].toFixed(1) : null,
-      rearSteer: sp.rearSteerMax ? (veh.rearSteerAngle || 0) / sp.rearSteerMax : 0, rsMode: MONSTER ? S.rsMode.toUpperCase() : '',
+      rearSteer: sp.rearSteerMax ? (veh.rearSteerAngle || 0) / sp.rearSteerMax : 0, rsMode: MONSTER ? (S.rsMode === 'auto' ? 'OPPOSITE' : S.rsMode.toUpperCase()) : '',
       gLat: veh.gLat, gLong: veh.gLong, clock: d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'),
       t60: perf.last.t60 !== undefined ? perf.last.t60.toFixed(2) + ' s' : null, t100: perf.last.t100 !== undefined ? perf.last.t100.toFixed(2) + ' s' : null,
       tq: perf.last.tq !== undefined ? perf.last.tq.toFixed(2) + ' s' : null, brk: perf.last.b60 !== undefined ? perf.last.b60.toFixed(0) + ' ft' : null,
@@ -2181,8 +2201,10 @@
   let dirtT = 0;
   function dirtTick(dt) {
     dirtT += dt; const L = [...ONLINE.ghosts.values()].filter((g) => g.model.dirt && g.st), go = dirtT > 0.4, T = dirtT; if (go) dirtT = 0;
-    const one = (m, x, y, z, v, s) => { if (go) { W.ground(x, z, _sg); if (y - s.cgHeight - _sg.h < 0.8) DIRT.drive(m.dirt, T, _sg.surface, v, W.hasWater && _sg.h < W.C.WATER_LEVEL - 0.15 && y - s.cgHeight < W.C.WATER_LEVEL, OFFMODE || !W.hasWater); } };
-    if (car.dirt) one(car, veh.px, veh.py, veh.pz, Math.hypot(veh.vx, veh.vz), sp); for (const g of L) { const p = g.model.root.position; one(g.model, p.x, p.y, p.z, g.st.spd, g.gv.spec); }
+    // (how hard the tyres dig: the computer's cars' as they are, another player's by the dust they send)
+    const dig = (v) => { let k = 0; for (const w of v.wheels) if (w.contact && DUG[w.surface]) k += digOf(w.slipSpeed, w.Fz); return k; }, sent = (g) => { const N = g.snaps && g.snaps[g.snaps.length - 1]; let k = 0; if (N && N.length > 60) for (let i = 0; i < 4; i++) if (N[36 + i * 7] > 0.3) k += clamp((N[39 + i * 7] || 0) / 3, 0, 1.2); return k; };
+    const one = (m, x, y, z, v, s, k) => { if (go) { W.ground(x, z, _sg); if (y - s.cgHeight - _sg.h < 0.8) DIRT.drive(m.dirt, T, _sg.surface, v, W.hasWater && _sg.h < W.C.WATER_LEVEL - 0.15 && y - s.cgHeight < W.C.WATER_LEVEL, OFFMODE || !W.hasWater, k); } };
+    if (!go) return; if (car.dirt) one(car, veh.px, veh.py, veh.pz, Math.hypot(veh.vx, veh.vz), sp, dig(veh)); for (const g of L) { const p = g.model.root.position; one(g.model, p.x, p.y, p.z, g.st.spd, g.gv.spec, g.cpu ? (g.cpu.v ? dig(g.cpu.v) : 0) : sent(g)); }
   }
   // (just before it's drawn: where each vehicle is, for the dirt on it)
   const dirtPlace = () => { if (car.dirt) DIRT.follow(car); for (const g of ONLINE.ghosts.values()) if (g.model.dirt && g.model.root.visible) { g.model.root.updateMatrixWorld(); DIRT.follow(g.model); } };
@@ -2243,7 +2265,7 @@
       { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : ROADW() ? 'Road tyres' : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
       { html: input.source === 'wheel' ? 'Wheel' : 'Keyboard' },
     ];
-    if (MONSTER) chips.push({ html: '4WS <b>' + S.rsMode.toUpperCase() + '</b>' });
+    if (MONSTER) chips.push({ html: '4WS <b>' + (S.rsMode === 'auto' ? 'OPPOSITE' : S.rsMode.toUpperCase()) + '</b>' });
     if (FREESTYLE) chips.push({ html: 'FREESTYLE <b>' + Math.round(FS.score).toLocaleString() + '</b>' });
     if (MOWTRACK && LAP.armed) chips.push({ html: 'LAP ' + (LAP.n + 1) + ' <b>' + (veh.time - LAP.t0).toFixed(1) + '</b>' + (S.mowBest && S.mowBest[TKEY] ? ' · best ' + S.mowBest[TKEY].toFixed(2) : '') });
     if (TRKMAP && LAP.armed) { const b = S.lapBest && S.lapBest[S.map] && S.lapBest[S.map][TKEY]; chips.push({ html: 'LAP ' + (LAP.n + 1) + ' <b>' + (veh.time - LAP.t0).toFixed(1) + '</b>' + (b ? ' · best ' + lapFmt(b) : '') }); }
@@ -2795,6 +2817,8 @@
       turn(0.35, 1), turn(-0.3, 2), turn(0, 0)];
     if (m.setRider) ex.push(() => m.setRider(25), () => m.setRider(8), () => m.setRider(0));
     if (m.setJet) ex.push(() => m.setJet(1, 1, 1, 0.1), () => m.setJet(0.4, 0, 0.5, 0.1), () => m.setJet(0, 0, 0, 0.1));
+    if (m.setEngine) for (const k of [0.3, 1]) ex.push(() => m.setEngine({ spec: {}, running: true, rpm: () => 8000, spool: k }, 0.1));
+    if (m.setFlaps) ex.push(() => m.setFlaps(1), () => m.setFlaps(0.5), () => m.setFlaps(0));
     if (m.setChute) ex.push(() => m.setChute(true, 1, 1), () => m.setChute(false, 0, 1));
     return ex;
   }
@@ -2982,6 +3006,8 @@
       const fl = N[25] | 0;
       m.setLights({ brake: !!(fl & 1), reverse: !!(fl & 2), headlights: !!(fl & 4), night });
       if (m.setChute) m.setChute(L(30) > 0.01, L(30), 1);
+      if (m.setFlaps) m.setFlaps(L(23), dt);
+      if (m.setEngine) { const E = g.eng || (g.eng = { spec: gv.spec, rpm: () => E.r }); E.r = L(21); E.running = !!(fl & 8); E.spool = L(24) / (gv.spec.boostMax || 1); m.setEngine(E, dt); }
       if (m.setJet) m.setJet(L(28), L(29), L(22), dt);
       // pops and gear changes since the last pose
       if (!g.ev) g.ev = [N[26], N[27]];
@@ -2992,7 +3018,7 @@
       // the name over it
       const top = (gv.spec.bodyTop || 1) + 1.0;
       g.dist = Math.hypot(x - cp.x, y - cp.y, z - cp.z); g.near = g.dist * 7 / earshot(gv.spec);          // (near: as loud as something ordinary that far off)
-      g.tag.visible = g.dist < 450 && G.started && !(cam.cine && g.dist < (g.cpu && g.cpu === CPU.eye ? 70 : 14));
+      g.tag.visible = g.dist < 450 && G.started && !(cam.cine && g.dist < 14);
       g.tag.position.set(x, y + top, z);
       g.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((g.dist - 30) / 200, 0, 1.5));
       // solid: a box on its footprint, moving with it (only when it's at our height - you can jump over one)
@@ -3009,21 +3035,18 @@
         // (dust a long way off: fewer puffs, and none too far away to see - or ten cars' worth of it leaves none for the ones in front of you)
         const far = Math.hypot(x - camera.position.x, z - camera.position.z), bud = far > 260 || !smoke.mesh.visible ? 0 : smoke.budget * clamp(1.25 - far / 160, 0.2, 1);
         for (let i = 0; bud && i < 4; i++) {
-          const k = 33 + i * 7, small = S.dust === 'small', rate = N[k] * (small ? DUST_SMALL.rate : 1);
-          if (!(rate > 0.5)) continue;
+          const k = 33 + i * 7, small = S.dust === 'small', rate = N[k] * (small ? DUST_SMALL.rate : 1), cw = g.cpu && g.cpu.v ? g.cpu.v.wheels[i] : null, vw = m.wheels[i], gw = gv.wheels[i];
+          if (!vw || (!(rate > 0.5) && !cw)) continue;
+          const R = FX.wheel(THREE, wheelOf(g, i), vw.corner, m.root, i < 2 ? steer : rs, L(17 + i), gw.radius || gv.spec.wheelRadius || 0.35, ((gw.tire && gw.tire.width) || 0.3) / 2, A[8], A[9], A[10]);
+          // (a landspeeder's wash over a lake comes off the water, not the bed)
+          const gy = gv.spec.hover && W.hasWater ? Math.max(groundH(R.x, R.z), W.C.WATER_LEVEL) : groundH(R.x, R.z);
+          // (the computer's cars: what they dig up is known. Another player's: told from the dust they send)
+          if (!gv.spec.hover && !g.cpu) { const sh = N[k + 3]; if (sh > 0.3) dug(R, sh > 1.5 ? 4 : sh > 1.1 ? 3 : sh < 0.8 ? 6 : 2, clamp(N[k + 6] / 3, 0, 1.2), 0, gy, dt, far); }
+          else if (cw && cw.contact && !gv.spec.hover && !(g.cpu.d && g.cpu.d.aloft) && (cw.surface !== 4 || MUDDY())) dug(R, cw.surface, digOf(cw.slipSpeed, cw.Fz), Math.hypot(A[8], A[10]), gy, dt, far);
           g.emit[i] += rate * dt * bud;
           if (g.emit[i] < 1) continue;
-          m.wheels[i].corner.getWorldPosition(_gv);
-          // (a landspeeder's wash over a lake comes off the water, not the bed)
-          const gy = gv.spec.hover && W.hasWater ? Math.max(groundH(_gv.x, _gv.z), W.C.WATER_LEVEL) : groundH(_gv.x, _gv.z); smoke.setGround(gy);
-          while (g.emit[i] >= 1) {
-            g.emit[i] -= 1;
-            const u = Math.random() * dt;
-            smoke.emit(_gv.x - A[8] * u + (Math.random() - 0.5) * 0.3, gy + 0.15 + Math.random() * 0.1, _gv.z - A[10] * u + (Math.random() - 0.5) * 0.3,
-              A[8] * 0.3 + (Math.random() - 0.5) * 1.2, 0.4 + Math.random() * (0.8 + (small ? Math.min(N[k + 6], DUST_SMALL.up) : N[k + 6])), A[10] * 0.3 + (Math.random() - 0.5) * 1.2,
-              (small ? Math.min(N[k + 2], DUST_SMALL.size) : N[k + 2]) * (0.8 + Math.random() * 0.4), small ? Math.min(N[k + 4], DUST_SMALL.grow) : N[k + 4],
-              (small ? Math.min(N[k + 5], DUST_SMALL.life) : N[k + 5]) * (0.7 + Math.random() * 0.6), small ? Math.min(N[k + 1], DUST_SMALL.alpha) : N[k + 1], N[k + 3]);
-          }
+          smoke.setGround(gy); PF[1] = small ? Math.min(N[k + 1], DUST_SMALL.alpha) : N[k + 1]; PF[2] = small ? Math.min(N[k + 2], DUST_SMALL.size) : N[k + 2]; PF[3] = N[k + 3]; PF[4] = small ? Math.min(N[k + 4], DUST_SMALL.grow) : N[k + 4]; PF[5] = small ? Math.min(N[k + 5], DUST_SMALL.life) : N[k + 5]; PF[6] = small ? Math.min(N[k + 6], DUST_SMALL.up) : N[k + 6];
+          while (g.emit[i] >= 1) { g.emit[i] -= 1; puff(R, PF, gy, dt); }
         }
       }
       // (a diesel's smoke: how far its turbo's up told from its boost)
@@ -3313,7 +3336,7 @@
   function autoOff() {
     if (!CPU.auto) { ownBest(); return; }
     if (seatTyres && !SEAT) { seatTyres = null; applyVehicleSettings(); }
-    eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = veh.edgeR = 1; veh.low = veh.keen = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
+    eyeOff(); input.still = false; CPU.auto = null; veh.edge = veh.edgeG = veh.edgeR = veh.tall = 1; veh.low = veh.keen = 0; veh.tcMode = S.tcMode; Object.assign(veh.input, { throttle: 0, brake: 0, handbrake: 0, steer: 0, revHold: false });
     if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); ownDrop(); car.setTransmission(S.trans); }
     ownBest();
   }
@@ -3522,7 +3545,7 @@
   function cpuCourse(dt) {
     const held = !RACE.on || raceHolding(), me = CPU.me, end = CRS_T.L * raceLaps(), L = CPU.list;
     me.drv = CPU.auto ? CPU.auto.d : null; const off = !!CPU.auto && !!CPU.auto.gone; me.x = off ? 1e7 : veh.px; me.z = off ? 1e7 : veh.pz; me.vx = veh.vx; me.vz = veh.vz; me.cda = me.cdaOf === sp ? me.cda : VEH.Vehicle.cdaOf(me.cdaOf = sp); me.tall = sp.cgHeight + sp.bodyTop; me.up = (CPU.auto && CPU.auto.d && CPU.auto.d.up) || 0; me.hw = sp.bodyHalfW; me.hl = (sp.bodyRear - sp.bodyFront) / 2; if (sp.solid) { const a = carAxes(), l = Math.hypot(a.fx, a.fz) || 1; me.fx = a.fx / l; me.fz = a.fz / l; me.solid = sp.solid; me.clear = sp.clear; }
-    if (!held) { const A = CPU.auto, ds = L.filter((q) => q.lvl !== 'god' && !q.fin && !q.out && q.going).map((q) => q.d); if (A && A.d && A.lvl !== 'god' && !ORACE.fin && !ORACE.out) ds.push(A.d); CPU.bunch(ds, A || ORACE.fin ? -Infinity : ORACE.dist); }
+    if (!held) { const A = CPU.auto, ds = L.filter((q) => q.lvl !== 'god' && !q.fin && !q.out && q.going).map((q) => q.d); if (A && A.d && A.lvl !== 'god' && !ORACE.fin && !ORACE.out) ds.push(A.d); CPU.bunch(ds, A || ORACE.fin ? -Infinity : ORACE.dist, dt); }
     for (const R of L) {
       const d = R.d; if (R.gone) continue;
       if (held) { R.going = false; d.grid(dt, cpuLeft()); continue; }
@@ -3678,7 +3701,8 @@
       if (!w.contact) return;
       if (v.spec.hover) { if (w.surface !== 0 && w.surface !== 5) { const a = clamp(spd / 30, 0, 1); m[0] = 26 * a; m[1] = 0.06 + 0.12 * a; m[2] = 0.5 + 0.4 * a; m[3] = w.surface === 3 ? 1.25 : 1; m[4] = 1.6 + a; m[5] = 1.2 + a; m[6] = 0.6; } }
       else if (w.surface === 0 || w.surface === 5) { const a = clamp((slip - 3.2) / 11, 0, 1) * clamp((w.temp - 40) / 55, 0.25, 1) * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1); m[0] = a * 150; m[1] = 0.28 + 0.4 * a; m[2] = 0.4; m[3] = 0; m[4] = 1.5 + 2.1 * a; m[5] = 2.8 + 3.2 * a; m[6] = 0; }
-      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 32 + q * 85; m[1] = 0.07 + 0.18 * a + 0.13 * q; m[2] = 0.45 + 0.4 * q; m[3] = w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.4 * q; m[5] = 1.3 + 0.8 * a + 0.6 * q; m[6] = q * 3; }
+      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 26 + q * 46; m[1] = 0.05 + 0.08 * a + 0.05 * q; m[2] = 0.42 + 0.3 * q; m[3] = w.surface === 3 ? 1.15 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.1 * q; m[5] = 1.1 + 0.6 * a + 0.3 * q; m[6] = q * 3; }
+      else if (MUDDY()) { const q = digOf(slip, w.Fz); m[0] = 48 * q; m[1] = 0.16 + 0.12 * q; m[2] = 0.35; m[3] = 1.7; m[4] = 1; m[5] = 0.7; m[6] = 1.5 * q; }
       if (big) { m[0] *= 1.5; m[2] *= 2.1; m[4] *= 1.4; m[6] *= 1.5; }
       if (v.spec.wheelRadius < 0.1) { m[0] *= 1; m[2] *= 0.21; m[4] *= 0.35; m[6] *= 0.35; }
     });
@@ -3710,7 +3734,9 @@
   // (the walls: this far from the centre line - 10 m past the road's edge on the rally stages, well into the trees; 6 m
   // on the mower tracks, well behind the bales. Far enough out that going off costs you - the trees, the grass, a quarter
   // of the points - instead of being a guard rail to bounce along; still no way through to another bit of the course)
+  // That's the nearest: RACE_FAR is where they stand if there's nothing to gain out there, see wallsOf in worldgen.js
   const RACE_WD = CRS_T ? CRS_T.W / 2 + (CRS_T.kind === 'rally' ? 10 : CRS_T.kind === 'offroad' ? 12 : CRS_T.kind === 'uni' ? 4 : 6) : 0;
+  const RACE_W = CRS_T ? W.wallsOf(CRS_T, RACE_WD, CRS_T.kind === 'uni' ? 16 : 60) : null;
   function raceTrack(x, z) {
     const T = CRS_T, n = T.n, X = T.x, Z = T.z;
     const d2 = (k) => (X[k] - x) * (X[k] - x) + (Z[k] - z) * (Z[k] - z);
@@ -3740,15 +3766,15 @@
     }
     RACE.sd = (x - RACE.px) * -RACE.tz + (z - RACE.pz) * RACE.tx;
   }
-  // the walls either side, for the next physics step: 10 m thick, 60 m long, lined up with the course where the car is
-  // (the inside of a tight turn: closer in, short of the turn's middle). They grip what scrapes them (mu 0.8)
+  // the walls either side, for the next physics step: 10 m thick, 60 m long, lined up with where they stand along the course by the car
+  // They grip what scrapes them (mu 0.8)
   function raceWalls() {
-    const R = CRS_T.R[RACE.i] || 1e4, inner = Math.max(CRS_T.W / 2 + 1.5, Math.min(RACE_WD, Math.abs(R) - 3)), tx = RACE.tx, tz = RACE.tz, HX = 5;
+    const T = CRS_T, tx = RACE.tx, tz = RACE.tz, HX = 5, n = T.n, d = T.L / n, i = Math.floor(RACE.s / d) % n, j = (i + 1) % n, u = clamp(RACE.s / d - i, 0, 1);
     RACE.walls.length = 0;
     for (const side of [1, -1]) {                       // (+1: on the right)
-      const w = (side > 0 ? R < 0 : R > 0) ? inner : RACE_WD, o = w + HX;
+      const A = side > 0 ? RACE_W.r : RACE_W.l, w = A[i] + (A[j] - A[i]) * u, k = (A[j] - A[i]) / d, l = Math.hypot(1, k), nx = -tz * side, nz = tx * side, ax = (tx + nx * k) / l, az = (tz + nz * k) / l, ox = (nx - tx * k) / l, oz = (nz - tz * k) / l;
       if (side > 0) RACE.wR = w; else RACE.wL = w;
-      RACE.walls.push({ x: RACE.px - tz * side * o, z: RACE.pz + tx * side * o, hx: HX, hz: 30, c: tz, s: tx, mu: 0.8, wall: true });
+      RACE.walls.push({ x: RACE.px + nx * w + ox * HX, z: RACE.pz + nz * w + oz * HX, hx: HX, hz: 30, c: az, s: ax, mu: 0.8, wall: true });
     }
   }
   // touching a wall is rough going - no riding along it: the speed bleeds off fast and the car's thrown about (hops,
@@ -3827,7 +3853,7 @@
     raceTrack(veh.px, veh.pz);
     // out past the walls (joined from off in the scenery, or somehow over them): back on the course - where it was on it
     // before (a car that jumped gains nothing from it)
-    if (Math.abs(RACE.sd) > RACE_WD + 3) {
+    if (Math.abs(RACE.sd) > (RACE.sd > 0 ? RACE_W.r : RACE_W.l)[Math.floor(RACE.s / CRS_T.L * CRS_T.n) % CRS_T.n] + 5) {
       if (was) [RACE.i, RACE.px, RACE.pz, RACE.tx, RACE.tz, RACE.s] = was;
       resetCar(true); return;
     }
@@ -4619,7 +4645,7 @@
   if (S.netRoom) onlineJoin(S.netRoom, true);
 
   if (cpuOn()) cpuBuild();        // (while it's loading, so its paint and all are ready before the first frame)
-  window.__hc = { DIRT, sparks, sunFx, CPU, hud, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
+  window.__hc = { DIRT, clods, sparks, sunFx, CPU, hud, cpuSet, veh, input, world, car, flames, camera, scene, renderer, AO, POST, S, G, W, perf, audio, cam, THREE, smoke, ONLINE, RACE, ORACE, offApply, offRestart, openModes: openPlay, openMenu, plan, planGo, planLoads, NAV, onlineHost, onlineJoin, onlineLeave };
   // (for the tests: every vehicle id and its options, and the builders the game itself uses - see tyreChoices)
   Object.assign(window.__hc, { VEH, DIRECT, SPOT, buildModel, ownExercise, ownParts: () => ownM, defOf, tyreChoices, carIds: ['hellcat', 'demon', 'dragpak', ...MORE_IDS],
     optionsOf: (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options.map((o) => o[0]) : [undefined]; } });

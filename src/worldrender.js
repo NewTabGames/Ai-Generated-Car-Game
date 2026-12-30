@@ -1082,35 +1082,56 @@ vec3 hcSway(vec3 p, mat4 im) {
     }
     // The few trees and bushes drawn in full: near, and not hidden behind others. Each is one mesh of its kind for the lot, wherever they
     // stand; on its own block of land the simple one's folded away to nothing meanwhile. Picked again every few metres
-    const FULL = 55, MOST = 220, full = { x: 1e9, y: 0, z: 0, zm: 1, ver: -1, n: 0, meshes: [] }, _none = new Array(16).fill(0);
+    const FULL = 105, MOST = 480, full = { t: 0, set: new Set(), mov: new Set(), x: 1e9, y: 0, z: 0, zm: 1, ver: -1, n: 0, meshes: [] }, _none = new Array(16).fill(0);
+    const ROOM = 640;            // (those on their way back to simple are drawn in full as well)
     const SIZE = [[2.0, 8], [2.6, 6.6], [1.4, 7], null, [1.2, 1.2]], BUSH = 4;            // (how wide and tall each kind is, at size 1)
     for (const k of [0, 1, 2, BUSH]) {
-      const m = full.meshes[k] = new THREE.InstancedMesh(k === BUSH ? GEO.bush : GEO.leaves[k], k === BUSH ? MAT.bush : MAT.leaves[k], MOST);
+      const m = full.meshes[k] = new THREE.InstancedMesh(k === BUSH ? GEO.bush : GEO.leaves[k], k === BUSH ? MAT.bush : MAT.leaves[k], ROOM);
       m.setColorAt(0, _c.setRGB(1, 1, 1)); m.count = 0; m.visible = false; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; group.add(m);
     }
     // (im: a block's simple ones, a: where they are)
     function ownTrees(im, k, a, x0, z0) {
       const L = { im, k, x0, z0, was: im.instanceMatrix.array.slice(), of: [] }, [r, h] = SIZE[k];
-      for (let i = 0; i < a.length; i += 6) L.of.push({ L, i: i / 6, x: a[i], y: a[i + 1], z: a[i + 2], r: r * a[i + 3], h: h * a[i + 3], k: k === BUSH ? 0.6 : 1, fine: false });
+      for (let i = 0; i < a.length; i += 6) L.of.push({ L, i: i / 6, x: a[i], y: a[i + 1], z: a[i + 2], r: r * a[i + 3], h: h * a[i + 3], k: k === BUSH ? 0.6 : 1, fine: false, s: 0 });
       return L;
     }
+    // (one that changes does it over a second: the simple one shrinks into the full one, or grows out of it. s: 0 simple .. 1 full)
+    const MID = [4.5, 4.7, 5.2, null, 0.4];
+    function turning() {
+      const now = performance.now(), dt = Math.min(0.1, (now - full.t) / 1000); full.t = now; if (!full.mov.size) return; let done = false;
+      for (const t of full.mov) {
+        t.s = Math.max(0, Math.min(1, t.s + (t.fine ? dt : -dt))); simple(t); if (t.s === (t.fine ? 1 : 0)) { full.mov.delete(t); if (!t.fine) { full.set.delete(t); done = true; } }
+      }
+      if (done) fill();
+    }
+    function simple(t) {
+      const A = t.L.im.instanceMatrix, a = A.array, o = t.i * 16, w = t.L.was, k = 1 - 0.24 * t.s * t.s * (3 - 2 * t.s), c = MID[t.L.k] * (1 - k); A.needsUpdate = true;
+      if (t.s >= 1) { a.set(_none, o); return; }
+      for (let j = 0; j < 12; j++) a[o + j] = w[o + j] * k; for (let j = 12; j < 15; j++) a[o + j] = w[o + j] + w[o + j - 8] * c; a[o + 15] = 1;
+    }
     function fullTrees(camera) {
+      turning();
       const e = camera.position, zm = camera.fov ? root.HCTreeLod.zoom(camera.fov) : 1;
       if (full.ver === propVer && Math.abs(zm / full.zm - 1) < 0.06 && (e.x - full.x) ** 2 + (e.y - full.y) ** 2 + (e.z - full.z) ** 2 < 12) return;
+      const cut = (e.x - full.x) ** 2 + (e.y - full.y) ** 2 + (e.z - full.z) ** 2 > 900 || Math.abs(zm / full.zm - 1) > 0.3;      // (another camera: nobody saw how they were)
       full.x = e.x; full.y = e.y; full.z = e.z; full.zm = zm; full.ver = propVer;
       const R = FULL * zm, all = []; camX = e.x; camZ = e.z;
       for (const ch of chunks.values()) if (ch.props && (ch.full || chunkDist(ch.cx, ch.cz) < R * 1.12)) for (const L of ch.props.userData.own) for (const t of L.of) all.push(t);
-      const now = new Set(root.HCTreeLod.pick(all, e, R, MOST)); let diff = now.size !== full.n; full.n = now.size;
+      const now = new Set(root.HCTreeLod.pick(all, e, R, MOST)); let diff = false; const had = new Set(all);
+      for (const t of full.set) if (!had.has(t)) { full.set.delete(t); full.mov.delete(t); diff = true; }
       for (const ch of chunks.values()) ch.full = false;
       for (const t of all) {
-        const on = now.has(t); if (on) t.L.full = true; if (on === t.fine) continue; t.fine = on; diff = true;
-        const A = t.L.im.instanceMatrix, o = t.i * 16; if (on) A.array.set(_none, o); else A.array.set(t.L.was.subarray(o, o + 16), o); A.needsUpdate = true;
+        const on = now.has(t); if (on !== t.fine) { t.fine = on; if (on && !full.set.has(t)) { full.set.add(t); diff = true; } if (!cut) full.mov.add(t); }
+        if (cut && t.s !== (on ? 1 : 0)) { t.s = on ? 1 : 0; full.mov.delete(t); if (!on) full.set.delete(t); diff = true; simple(t); }
+        if (full.set.has(t)) t.L.full = true;
       }
       for (const ch of chunks.values()) if (ch.props) for (const L of ch.props.userData.own) { if (L.full) ch.full = true; L.full = false; }
-      if (!diff) return;
+      if (diff) fill();
+    }
+    function fill() {
       for (const m of full.meshes) if (m) m.count = 0;
-      for (const t of now) {
-        const m = full.meshes[t.L.k], n = m.count++, o = n * 16, c = t.L.im.instanceColor.array; m.instanceMatrix.array.set(t.L.was.subarray(t.i * 16, t.i * 16 + 16), o); m.instanceMatrix.array[o + 12] += t.L.x0; m.instanceMatrix.array[o + 14] += t.L.z0;
+      for (const t of full.set) {
+        const m = full.meshes[t.L.k]; if (m.count >= ROOM) continue; const n = m.count++, o = n * 16, c = t.L.im.instanceColor.array; m.instanceMatrix.array.set(t.L.was.subarray(t.i * 16, t.i * 16 + 16), o); m.instanceMatrix.array[o + 12] += t.L.x0; m.instanceMatrix.array[o + 14] += t.L.z0;
         for (let j = 0; j < 3; j++) m.instanceColor.array[n * 3 + j] = c[t.i * 3 + j];
       }
       for (const m of full.meshes) if (m) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
@@ -1340,7 +1361,7 @@ vec3 hcSway(vec3 p, mat4 im) {
         } else if (!wantProps && d > q.propDist + 120 && ch.props) {
           group.remove(ch.props); disposeGroup(ch.props); ch.props = null; propVer++;
         }
-        if (ch.props && ch.props.userData.lods) { const far = d > (ch.far ? 140 : 155) * full.zm; if (far !== ch.far) { ch.far = far; for (const [m, a, b] of ch.props.userData.lods) m.geometry = far ? b : a; } }
+        if (ch.props && ch.props.userData.lods) { const far = d > (ch.far ? 225 : 245) * full.zm; if (far !== ch.far) { ch.far = far; for (const [m, a, b] of ch.props.userData.lods) m.geometry = far ? b : a; } }
       }
       for (const [key, ch] of chunks) {
         if (!want.has(key)) {

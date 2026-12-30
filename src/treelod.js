@@ -4,7 +4,7 @@
    middle), h (how tall), k (how far off it's still drawn in full, as a share of R), fine (it's drawn in full now) } */
 (function (root) {
   'use strict';
-  const N = 180, STEP = 2 * Math.PI / N, sky = new Float64Array(N), CLOSE = 15;
+  const N = 180, STEP = 2 * Math.PI / N, sky = new Float64Array(N), CLOSE = 45;
   function pick(list, eye, R, max) {
     const near = [];
     for (const t of list) {
@@ -18,7 +18,7 @@
     for (const t of near) {
       const top = (t.y + t.h - eye.y) / t.g, half = Math.atan(t.r / t.g), i0 = Math.floor((t.a - half) / STEP), i1 = Math.floor((t.a + half) / STEP); let hid = 0;
       for (let i = i0; i <= i1; i++) if (sky[((i % N) + N) % N] >= top) hid++;
-      if (out.length < max && (t.d < CLOSE || hid / (i1 - i0 + 1) < (t.fine ? 0.8 : 0.6))) out.push(t);
+      if (out.length < max && (t.d < CLOSE || hid / (i1 - i0 + 1) < (t.fine ? 0.97 : 0.9))) out.push(t);
       const c = Math.atan(0.8 * t.r / t.g), j1 = Math.floor((t.a + c) / STEP);        // (its edges are ragged: you see past them)
       for (let i = Math.ceil((t.a - c) / STEP); i <= j1; i++) { const q = ((i % N) + N) % N; if (top > sky[q]) sky[q] = top; }
     }

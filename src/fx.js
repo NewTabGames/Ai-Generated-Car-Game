@@ -50,6 +50,8 @@
       this.age = new Float32Array(max); this.life = new Float32Array(max);
       this.s0 = new Float32Array(max); this.gr = new Float32Array(max); this.a0 = new Float32Array(max);
       this.rot = new Float32Array(max); this.rv = new Float32Array(max); this.shade = new Float32Array(max); this.gnd = new Float32Array(max);
+      // (carried round by a tyre for a moment before it's let go: which wheel, where round it, how fast, till when, how far along the axle)
+      this.W = new Array(max).fill(null); this.th = new Float32Array(max); this.om = new Float32Array(max); this.hold = new Float32Array(max); this.off = new Float32Array(max);
       this.lit = new Float32Array(max); this.sky = new Float32Array(max); this.sd = new Float32Array(max); this.T = 0;
       // (an eight-sided billboard: the puffs are round, and a square's corners - a sixth of it - would be shaded for nothing)
       const base = new THREE.BufferGeometry(); { const p = [0, 0, 0], u = [0.5, 0.5], ix = [], r = 0.5 / Math.cos(Math.PI / 8); for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4, x = Math.cos(a) * r, y = Math.sin(a) * r; p.push(x, y, 0); u.push(x + 0.5, y + 0.5); ix.push(0, k + 1, (k + 1) % 8 + 1); } base.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); base.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); base.setIndex(ix); }
@@ -126,7 +128,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
   }
   if (a < 0.004) discard;
   // (shade: 0 tyre smoke white-grey .. 1 soil brown; below 0 a diesel's soot, -1 black)
-  vec3 base = vShade < 0.0 ? mix(vec3(0.9, 0.9, 0.92), vec3(0.07, 0.068, 0.066), min(1.0, -vShade)) : mix(vec3(0.9, 0.9, 0.92), vec3(0.72, 0.62, 0.49), vShade);
+  vec3 base = vShade < 0.0 ? mix(vec3(0.9, 0.9, 0.92), vec3(0.07, 0.068, 0.066), min(1.0, -vShade)) : mix(vec3(0.9, 0.9, 0.92), vec3(0.72, 0.62, 0.49), min(vShade, 1.3)); if (vShade > 1.5) base = vec3(0.34, 0.25, 0.17);     // (over 1.5: a spray of mud)
   vec2 q = t.rg * 2.0 - 1.0; q = vec2(q.x * vRot.x - q.y * vRot.y, q.x * vRot.y + q.y * vRot.x);
   float nz = sqrt(max(0.0, 1.0 - dot(q, q)));
   vec3 n = (vec4(q, nz, 0.0) * viewMatrix).xyz;                       // (the lobe's own facing, in the world)
@@ -165,8 +167,10 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
       this.V[i * 3] = vx; this.V[i * 3 + 1] = vy; this.V[i * 3 + 2] = vz;
       this.age[i] = 0; this.life[i] = life; this.s0[i] = size; this.gr[i] = grow; this.a0[i] = alpha;
       this.rot[i] = Math.random() * 6.28; this.rv[i] = (Math.random() - 0.5) * 2.2; this.lit[i] = -1; this.sd[i] = Math.random(); this.shade[i] = shade;
-      this.gnd[i] = this.groundY !== undefined ? this.groundY : y - 0.2;
+      this.gnd[i] = this.groundY !== undefined ? this.groundY : y - 0.2; this.W[i] = null; return i;
     }
+    // puff i goes round with wheel R (see Clods) for hold seconds: from th (0 where it touches the ground, going up the back of it) at om rad/s, off m along the axle
+    ride(i, R, th, om, hold, off) { this.W[i] = R; this.th[i] = th; this.om[i] = om; this.hold[i] = hold; this.off[i] = off; }
     // ground height under the next emissions (the particles fade out into it rather than cutting a hard line)
     setGround(h) { this.groundY = h; }
     // tyre k (0..3) for the soft intersections: centre, axle direction, radius, half width (r = 0 disables it)
@@ -182,8 +186,15 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
             V[i * 3] = V[j * 3]; V[i * 3 + 1] = V[j * 3 + 1]; V[i * 3 + 2] = V[j * 3 + 2];
             this.age[i] = this.age[j]; this.life[i] = this.life[j]; this.s0[i] = this.s0[j]; this.gr[i] = this.gr[j];
             this.a0[i] = this.a0[j]; this.rot[i] = this.rot[j]; this.rv[i] = this.rv[j]; this.shade[i] = this.shade[j]; this.gnd[i] = this.gnd[j]; this.lit[i] = this.lit[j]; this.sky[i] = this.sky[j]; this.sd[i] = this.sd[j];
+            this.W[i] = this.W[j]; this.th[i] = this.th[j]; this.om[i] = this.om[j]; this.hold[i] = this.hold[j]; this.off[i] = this.off[j];
           }
           i--; continue;
+        }
+        if (this.W[i]) {
+          const R = this.W[i], k = i * 3, th = this.th[i] += this.om[i] * dt, s = Math.sin(th), c = Math.cos(th), r = R.r + 0.22 * (this.s0[i] + this.gr[i] * Math.pow(this.age[i], 0.65)), v = this.om[i] * r, o = this.off[i];
+          P[k] = R.x - (R.fx * s + R.ux * c) * r + R.ax * o; P[k + 1] = Math.max(this.gnd[i] + 0.05, R.y - (R.fy * s + R.uy * c) * r + R.ay * o); P[k + 2] = R.z - (R.fz * s + R.uz * c) * r + R.az * o;
+          V[k] = R.vx + (R.ux * s - R.fx * c) * v; V[k + 1] = R.vy + (R.uy * s - R.fy * c) * v; V[k + 2] = R.vz + (R.uz * s - R.fz * c) * v; this.rot[i] += this.om[i] * dt * 0.6;
+          if (this.age[i] > this.hold[i]) this.W[i] = null; continue;
         }
         const k = i * 3, age = this.age[i], sh = this.shade[i], x = P[k], y = P[k + 1], z = P[k + 2], o = this.sd[i] * 1.5;
         // (thrown out fast, it's stopped by the air within a second and then goes where the air goes)
@@ -533,5 +544,81 @@ void main(){ float r = length(vP), age = vQ.x;
     }
   }
 
-  root.HCFx = { Particles, Skids, Flames, Sparks };
+  // What a tyre digs up: clods of earth, mud, gravel and torn turf, and a lot of crumbs. Little lumps with a shape and a light side, a dark
+  // one. The tread carries each one up its back and flings it off along the way it's going there: they fly, tumble, land, skip and lie
+  // about for a moment. A wheel's a record (wheel()): its middle, the way it rolls, up and its axle, its radius, its own speed, its spin
+  class Clods {
+    constructor(THREE, scene, max) {
+      const MAX = this.max = max || 1600, base = new THREE.IcosahedronGeometry(1, 0), p = base.attributes.position, g = this.geo = new THREE.InstancedBufferGeometry(); this.n = 0; this.S = new Float32Array(MAX * 16); this.q = 0;   // x y z  vx vy vz  age life  size ground turn turn-speed  r g b  kind
+      // (a lump, not a gem: each corner pushed in or out - the same corner the same way, or it comes apart)
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.78 + 0.34 * (0.5 + 0.5 * Math.sin(x * 12.9 + y * 78.2 + z * 37.7)); p.setXYZ(i, x * k * 1.15, y * k * 0.8, z * k); }
+      base.computeVertexNormals(); g.attributes.position = p; g.attributes.normal = base.attributes.normal;
+      const at = (name, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
+      this.iP = at('iP', 4); this.iV = at('iV', 4); this.iC = at('iC', 4); g.instanceCount = 0;
+      this.uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uLight: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) } }]);
+      this.mat = new THREE.ShaderMaterial({ uniforms: this.uniforms, fog: true,
+        vertexShader: `attribute vec4 iP; attribute vec4 iV; attribute vec4 iC; varying vec3 vN; varying vec4 vC;
+#include <fog_pars_vertex>
+mat3 turn(vec3 a, float t){ float s = sin(t), c = cos(t), o = 1.0 - c; return mat3(o*a.x*a.x+c, o*a.x*a.y+a.z*s, o*a.x*a.z-a.y*s, o*a.x*a.y-a.z*s, o*a.y*a.y+c, o*a.y*a.z+a.x*s, o*a.x*a.z+a.y*s, o*a.y*a.z-a.x*s, o*a.z*a.z+c); }
+void main(){ mat3 R = turn(normalize(vec3(sin(iC.w * 91.0), cos(iC.w * 57.0), sin(iC.w * 33.0) + 0.3)), iV.w); vec3 p = R * position * iP.w; vN = R * normal; vC = iC;
+  p += iV.xyz * dot(p, iV.xyz) / max(1e-6, dot(iV.xyz, iV.xyz)) * length(iV.xyz);      // (the crumbs drawn out along the way they fly)
+  vec4 mvPosition = viewMatrix * vec4(iP.xyz + p, 1.0); gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`,
+        fragmentShader: `varying vec3 vN; varying vec4 vC; uniform vec3 uLight; uniform vec3 uAmb; uniform vec3 uGnd; uniform vec3 uSun;
+#include <fog_pars_fragment>
+${DISP()}
+void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAmb, 0.5 + 0.5 * n.y) * 1.25 + uLight * 2.6 * max(0.0, dot(n, uSun))), 1.0);
+  #include <fog_fragment>
+  gl_FragColor.rgb = hcDisp(gl_FragColor.rgb);
+}` });
+      this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.visible = false; scene.add(this.mesh);
+    }
+    add(x, y, z, vx, vy, vz, size, life, gy, c, kind) {
+      let k = this.n < this.max ? this.n++ : (this.q = (this.q + 7) % this.max); k *= 16; const S = this.S, l = 0.72 + 0.56 * Math.random();
+      S[k] = x; S[k + 1] = y; S[k + 2] = z; S[k + 3] = vx; S[k + 4] = vy; S[k + 5] = vz; S[k + 6] = 0; S[k + 7] = life; S[k + 8] = size; S[k + 9] = gy; S[k + 10] = Math.random() * 6.28; S[k + 11] = (Math.random() - 0.5) * 30; S[k + 12] = c[0] * l; S[k + 13] = c[1] * l; S[k + 14] = c[2] * l; S[k + 15] = kind;
+    }
+    // n of them off wheel R. T: { c: color, big: m, the biggest; lump: the share of them that are lumps; stick: how long it hangs on to the tread }
+    fling(R, n, T, gy, dt, scale) {
+      const w = R.w * R.r, r = Math.random, z = scale || 1; if (Math.abs(w) < 0.5) return;
+      for (; n > 0; n--) {
+        const lump = r() < T.lump, th = Math.sign(w) * (0.12 + (lump ? 0.75 : 1.15) * T.stick * r() * r() + 0.25 * r()), s = Math.sin(th), c = Math.cos(th), o = (r() - 0.5) * 2 * R.hw, k = Math.min(1, 34 / Math.abs(w)) * w * (lump ? 0.4 + 0.4 * r() : 0.35 + 0.6 * r()), u = r() * dt, a = (r() - 0.5) * 0.16 * Math.abs(k) + o * 1.5, up = 0.05 * Math.abs(k) * r();
+        const size = (lump ? T.big * (0.35 + 0.65 * r() * r()) : 0.004 + 0.007 * r()) * z;
+        this.add(R.x - (R.fx * s + R.ux * c) * R.r + R.ax * o - R.vx * u, Math.max(gy + 0.02, R.y - (R.fy * s + R.uy * c) * R.r + R.ay * o), R.z - (R.fz * s + R.uz * c) * R.r + R.az * o - R.vz * u,
+          R.vx + (R.ux * s - R.fx * c) * k + R.ax * a, R.vy + (R.uy * s - R.fy * c) * k + up, R.vz + (R.uz * s - R.fz * c) * k + R.az * a, size, lump ? 2 + 1.4 * r() : 0.7 + 0.7 * r(), gy, T.c, lump ? 1 : 0);
+      }
+    }
+    update(dt, cam, ground) {
+      if (!this.n) { this.mesh.visible = false; return; }
+      const S = this.S, P = this.iP.array, V = this.iV.array, C = this.iC.array;
+      for (let i = 0; i < this.n; i++) {
+        const k = i * 16; if ((S[k + 6] += dt) >= S[k + 7]) { const j = --this.n; if (j !== i) S.copyWithin(k, j * 16, j * 16 + 16); i--; continue; }
+        const lump = S[k + 15] > 0, v = Math.hypot(S[k + 3], S[k + 4], S[k + 5]);
+        if (S[k + 15] < 2) {
+          const drag = Math.exp(-dt * (lump ? 0.12 : 0.9 + 0.05 * v)); S[k + 3] *= drag; S[k + 4] = S[k + 4] * drag - 9.81 * dt; S[k + 5] *= drag;
+          for (let q = 0; q < 3; q++) S[k + q] += S[k + 3 + q] * dt; S[k + 10] += S[k + 11] * dt;
+          if (S[k + 4] < 0 && S[k + 1] < S[k + 9] + 0.6 && ground) S[k + 9] += (ground(S[k], S[k + 2]) - S[k + 9]) * (S[k + 1] < S[k + 9] + 0.25 ? 1 : 0);
+          if (S[k + 1] < S[k + 9] + S[k + 8] * 0.5) {          // (down: a skip or two, and it lies there)
+            S[k + 1] = S[k + 9] + S[k + 8] * 0.5; if (!lump) S[k + 7] = Math.min(S[k + 7], S[k + 6] + 0.12);
+            if (S[k + 4] < -1.2 && lump) { S[k + 4] *= -0.24; S[k + 3] *= 0.5; S[k + 5] *= 0.5; S[k + 11] *= 0.6; } else { S[k + 3] = S[k + 4] = S[k + 5] = 0; S[k + 15] = 2 + S[k + 15]; }
+          }
+        }
+        // (never thinner than most of a pixel; it goes by sinking into the ground, not by fading)
+        const d = Math.hypot(S[k] - cam.x, S[k + 1] - cam.y, S[k + 2] - cam.z), size = Math.max(S[k + 8], d * 0.0007) * Math.min(1, (S[k + 7] - S[k + 6]) * 3), st = !lump && v > 1 ? Math.min(3.5, 0.0045 * v / S[k + 8]) / v : 0;
+        P[i * 4] = S[k]; P[i * 4 + 1] = S[k + 1]; P[i * 4 + 2] = S[k + 2]; P[i * 4 + 3] = size; V[i * 4] = S[k + 3] * st; V[i * 4 + 1] = S[k + 4] * st; V[i * 4 + 2] = S[k + 5] * st; V[i * 4 + 3] = S[k + 10]; C[i * 4] = S[k + 12]; C[i * 4 + 1] = S[k + 13]; C[i * 4 + 2] = S[k + 14]; C[i * 4 + 3] = S[k + 11] * 0.031;
+      }
+      this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; this.iP.needsUpdate = this.iV.needsUpdate = this.iC.needsUpdate = true;
+    }
+    // the light the smoke's in
+    light(U) { for (const k of ['uLight', 'uAmb', 'uGnd', 'uSun']) this.uniforms[k].value.copy(U[k].value); }
+  }
+  // a wheel, for what comes off it. corner: where it's drawn (its middle, its axle), root: the vehicle; steer: how far it's turned; w: rad/s, r, hw: its radius and half its width; v: how fast it's going
+  function wheel(THREE, R, corner, root, steer, w, r, hw, vx, vy, vz) {
+    const T = wheel.T || (wheel.T = { v: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Quaternion(), Y: new THREE.Vector3(0, 1, 0) });
+    corner.getWorldPosition(T.v); R.x = T.v.x; R.y = T.v.y; R.z = T.v.z; T.q.copy(root.quaternion).multiply(T.s.setFromAxisAngle(T.Y, -steer));
+    T.v.set(0, 0, -1).applyQuaternion(T.q); R.fx = T.v.x; R.fy = T.v.y; R.fz = T.v.z; T.v.set(0, 1, 0).applyQuaternion(T.q); R.ux = T.v.x; R.uy = T.v.y; R.uz = T.v.z; T.v.set(1, 0, 0).applyQuaternion(T.q); R.ax = T.v.x; R.ay = T.v.y; R.az = T.v.z;
+    R.w = w; R.r = r; R.hw = hw; R.vx = vx; R.vy = vy; R.vz = vz; R.back = w * r - (vx * R.fx + vy * R.fy + vz * R.fz); return R;
+  }
+
+  root.HCFx = { Particles, Skids, Flames, Sparks, Clods, wheel };
 })(typeof self !== 'undefined' ? self : this);
