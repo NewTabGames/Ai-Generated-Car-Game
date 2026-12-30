@@ -1430,7 +1430,26 @@
         for (let j = -half - 4; j <= half + 4; j++) { const i = (k + j + n) % n, t = Math.min(1, (half + 4 - Math.abs(j)) / 4); hc[i] -= 0.7 * t; if (Math.abs(j) <= half) zone[i] = 2; }
       }
     }
-    T.hc = Float32Array.from(hc); T.zone = zone; T.feats = feats;
+    T.hc = Float32Array.from(hc); T.zone = zone; T.feats = feats; offPatches(T, (cfg.seed || 0) % 9973);
+  }
+  // Each mud hole, wash and dry stretch its own shape (its own numbers, off the seed: nothing else about the course changes): longer or shorter
+  // than its dip, lying across the course at a slant, and a mud hole often only on one side or down the middle, so there's a way round it.
+  // ze: m from its end, inside +; zc, zw: how far off the middle it lies, half its width; zq: how much it slants
+  function offPatches(T, seed) {
+    const n = T.n, ds = T.L / n, hw = T.W / 2, Z = T.zone, ze = T.ze = new Float32Array(n).fill(-99), zc = T.zc = new Float32Array(n), zw = T.zw = new Float32Array(n).fill(99), zq = T.zq = new Float32Array(n), W0 = (i) => ((i % n) + n) % n; let c = 0;
+    for (let a = 0; a < n; a++) {
+      if (!Z[a] || Z[W0(a - 1)]) continue; let m = 1; while (m < n && Z[W0(a + m)]) m++; c++;
+      const r = (k) => { const q = Math.sin(seed * 12.9898 + c * 78.233 + k * 37.719) * 43758.5453; return q - Math.floor(q); }, kind = Z[a], half = m * ds / 2, grow = (r(1) - 0.45) * Math.min(9, half * 0.7), side = r(2) < 0.5 ? -1 : 1, how = kind === 1 ? r(3) : 1;
+      const at = how < 0.32 ? side * hw * 0.62 : how < 0.48 ? side * hw * 0.15 : 0, w = how < 0.32 ? hw * (0.62 + 0.25 * r(4)) : how < 0.48 ? hw * (0.5 + 0.2 * r(4)) : hw + 6, slant = kind === 3 ? 0 : (r(5) - 0.5) * (kind === 2 ? 1.3 : 0.7);
+      for (let j = -8; j < m + 8; j++) { const i = W0(a + j), e = half + grow - Math.abs((j + 0.5) * ds - half); if (e > ze[i]) { ze[i] = e; zc[i] = at; zw[i] = w; zq[i] = slant; } if (!Z[i]) T.zk = kind; }
+    }
+  }
+  // how far into one of them (x, z) is: 0 nowhere near, 0.5 its edge, 1 four metres in. Ragged, and the same for the tyres as for the eye.
+  // q: trackQuery's answer there, with sd
+  function patchAt(q, x, z) {
+    const T = TRK, i = q.i; if (i < 0 || !T.ze || T.ze[i] < -14) return 0;
+    const f = Math.min(T.ze[i] + q.sd * T.zq[i], T.zw[i] - Math.abs(q.sd - T.zc[i])) + 1.7 * nDet(x * 0.16 + 9, z * 0.16) + 0.8 * nDet(x * 0.5, z * 0.5 + 31);
+    return Math.max(0, Math.min(1, 0.5 + f / 8));
   }
   // the course's ground height s metres along it
   function offProfileAt(s) {
@@ -2542,7 +2561,7 @@
       // an offroad course: dunes all sand; the forest's dirt with mud holes in the dips; the desert's hardpack with sandy
       // washes across it, gravel at its edges, sand and gravel patches off it; the bog mud but for firm dirt over the
       // rises; the mountain's gravel, grass off it but gravel and scree on the steep bits
-      const q = trackQuery(x, z, _gtq, true), d = q.d, hw = TRK.W / 2, b = TRK.biome, zn = q.i >= 0 ? TRK.zone[q.i] : 0, nz = nDet(x * 0.05 + 40, z * 0.05);
+      const q = trackQuery(x, z, _gtq, true), d = q.d, hw = TRK.W / 2, b = TRK.biome, zn = d < hw + 0.4 && TRK.zk && patchAt(q, x, z) > 0.5 ? TRK.zk : 0, nz = nDet(x * 0.05 + 40, z * 0.05);
       out.roadD = d;
       if (b === 'road') {
         // (the asphalt and its kerbs - prepped or not - the gravel traps, mown grass)
@@ -3117,7 +3136,7 @@
     C, smooth, hash01, hashInt, mulberry32, makeSimplex,
     roadParams, roadCenter, roadSlope, roadInfo, roadPoint, roadUniforms, RAMP, rampsInChunk, rampHeight,
     lowHeight, terrainHeight, gridHeight, ground, forestDensity,
-    wallsOf, chunkProps, collidersNear, leaves, nearestRoadSpot,
+    wallsOf, patchAt, chunkProps, collidersNear, leaves, nearestRoadSpot,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = W;
   else root.HCWorld = W;
@@ -3762,9 +3781,23 @@
     if (R && t.cold < 1) { d.cold = t.cold * 0.93; d.coldT = 20; d.warmT = Math.max(t.warmT, 50); }
     TIRES[k + '~' + end] = d;
   }
+  // Sand paddles, for anything with wheels that hasn't its own (the buggy, the ATV, the trophy truck and the dragster do): in the vehicle's own
+  // size, made from the tyre they replace - 'street~P' the paddles, rubber scoops across a smooth carcass, for the wheels that drive it, 'street~S'
+  // a ribbed front that steers in sand. The grip in sand is the same for all of them, near enough: what matters there is the tread, not
+  // the rubber (PG: forwards and sideways in sand). A little less than the buggy's own; on tarmac, next to nothing
+  const PG = { P: [2.5, 1.15], S: [1.15, 1.35] };
+  for (const [k, t] of Object.entries(TIRES)) if (!t.roadOf && !t.dragOf) for (const end of ['P', 'S']) {
+    const P = end === 'P', [gx, gy] = PG[end], mx = Math.min(0.85, t.muX * 0.72), my = Math.min(0.7, t.muY * 0.68), kx = 1.5, ky = P ? 1.4 : 1.6, tall = (k === 'golf' || k === 'tiny10' ? 0.72 : 1) * clamp(t.muY / 0.85, 0.75, 1);      // (a golf cart, the porta potty: tippy, they'd be over)
+    TIRES[k + '~' + end] = Object.assign({}, t, { name: P ? 'Sand paddles' : 'Ribbed sand tyres', short: 'Sand paddles', sandOf: k, muX: mx, muY: my, loose: gx / (mx * kx), looseY: gy * tall / (my * ky),
+      looseKx: P ? [1, 0.8, 0.7, 0.9, 0.8, 1, kx] : [1, 1, 0.9, 1, 0.9, 1, kx], looseKy: [1, 0.9, 0.9, 0.95, 0.85, 1, ky], crr: [1.45, 1.25, 1.2, 1.1, 1, 1.45, 0.62], kappaPeak: P ? 0.28 : t.kappaPeak * 1.1, alphaPeak: Math.max(t.alphaPeak, 0.14),
+      width: t.width * (P ? 1.08 : 0.85), prep: 1, cold: 1, coldT: 0, warmT: 1, hotT: 200, overheat: 0.001, tcK: undefined, tcTargets: P ? [0.24, 0.3, 0.38] : undefined });
+  }
+  const SAND_OWN = ['buggy', 'atv', 'trophy', 'dragster'], SAND_OK = (car) => !['tank', 'sandcrawler', 'landspeeder', 'unicycle'].concat(SAND_OWN).includes(car);
+  // (s: its spec - what drives all four, or the fronts, has paddles all round)
+  const SAND_PKG = (front, rear, s) => ({ front: (DRAG_BASE(front) || front) + (s && (s.awd || s.fwd) ? '~P' : '~S'), rear: (DRAG_BASE(rear) || rear) + '~P' });
   // (the tyre a drag wheel stands in for, or null; and who can have them: not what floats, runs on tracks, balances on one
   // wheel, or is on drag slicks to begin with)
-  const DRAG_BASE = (n) => (TIRES[n] && (TIRES[n].dragOf || TIRES[n].roadOf)) || null;
+  const DRAG_BASE = (n) => (TIRES[n] && (TIRES[n].dragOf || TIRES[n].roadOf || TIRES[n].sandOf)) || null;
   const DRAG_OK = (car) => !['tank', 'sandcrawler', 'landspeeder', 'unicycle', 'dragster', 'dragpak'].includes(car);
   const DRAG_PKG = (front, rear) => ({ front: (DRAG_BASE(front) || front) + '~F', rear: (DRAG_BASE(rear) || rear) + '~R' });
   // the off-road package each vehicle gets (road cars: the KO2s + lift; the More Cars: what suits each of them).
@@ -4531,7 +4564,7 @@
           this.chuteInfl = infl * infl * (3 - 2 * infl) * clamp((speed - 2) / 6, 0, 1);
           const q = 0.5 * s.rho * s.chuteCdA * this.chuteInfl * speed;
           if (q > 0) {
-            const lz = s.chuteZ !== undefined ? s.chuteZ : s.bodyRear, ly = (s.chuteY !== undefined ? s.chuteY : 0.58) - s.cgHeight + (s.cgDrop || 0);
+            const lz = s.chuteZ !== undefined ? s.chuteZ : s.ptR !== undefined ? s.ptR : s.bodyRear, ly = (s.chuteY !== undefined ? s.chuteY : 0.58) - s.cgHeight + (s.cgDrop || 0);
             const rx = m01 * ly + m02 * lz, ry = m11 * ly + m12 * lz, rz = m21 * ly + m22 * lz;
             const cfx = -q * vx, cfy = -q * vy * 0.3, cfz = -q * vz;
             Fx += cfx; Fy += cfy; Fz += cfz;
@@ -4715,7 +4748,10 @@
       // (glide: off a jump with the throttle open its field holds most of its weight up, for a few seconds: less and less, so it always
       // comes down again. It can be steered up there, gently. Nothing for a hop over a bump)
       if (s.glide) {
-        const G0 = s.glide; if (this.airborne) this.glideT = (this.glideT || 0) + h; else this.glideT = Math.max(0, (this.glideT || 0) - 4 * h);
+        const G0 = s.glide;
+        // (and its stabilisers hold it steady - nose, sides and heading -, on the ground and off it: over a row of bumps the pads took hold and let go in turn, and it rocked)
+        if (this.running && anyContact) { const rP = wx * m00 + wy * m10 + wz * m20, rR = -(wx * m02 + wy * m12 + wz * m22), kP = -s.Ipitch * G0.still[0] * rP, kR = s.Iroll * G0.still[1] * rR, vv = Math.max(4, Math.abs(vFwd)), want = clamp(vFwd * Math.tan(this.steerAngle) / s.wheelbase, -7 / vv, 7 / vv), kY = -s.Iyaw * G0.still[2] * (wx * m01 + wy * m11 + wz * m21 + want); Tx += m00 * kP + m02 * kR + m01 * kY; Ty += m10 * kP + m12 * kR + m11 * kY; Tz += m20 * kP + m22 * kR + m21 * kY; }
+        if (this.airborne) this.glideT = (this.glideT || 0) + h; else this.glideT = Math.max(0, (this.glideT || 0) - 4 * h);
         const up = this.airborne && this.running && !this.park ? clamp((this.glideT - 0.12) / 0.25, 0, 1) * clamp(inp.throttle, 0, 1) * clamp(1.35 - this.glideT / G0.t, 0, 1) : 0; this.gliding = up;
         if (up > 0) { const st = clamp(inp.steer, -1, 1), a = up * G0.side * st * s.mass; Fy += up * G0.lift * s.mass * 9.81; Fx += m00 * a; Fz += m20 * a; Ty += s.Iyaw * 3 * (-st * G0.yaw * up - wy) * up; }
       }
@@ -5333,7 +5369,7 @@
       // (not while it's held on the brakes at the line: a big tune's afterburner out-pushes any tyres - it lights on the release)
       const abOn = this.running && cmd > 0.97 && N > 0.96 && !this.launchHold ? 1 : 0, ab0 = this.jetAB || 0;
       this.jetAB = ab0 + (abOn - ab0) * Math.min(1, h / (abOn ? 0.35 : 0.1));
-      this.jetF = J.thrust * (s.torqueScale || 1) * this.edge * x * (1 + J.ab * this.jetAB) * Math.max(0.5, 1 - J.ram * Math.max(0, this.forwardSpeed));
+      this.jetF = J.thrust * (s.torqueScale || 1) * this.edge * x * (1 + J.ab * this.jetAB) * Math.max(0.5, 1 - J.ram * Math.max(0, this.forwardSpeed)) * (J.vGov ? clamp((J.vGov + 1.5 - this.forwardSpeed) / 3, 0, 1) : 1);
       this.thrEff = clamp(x, 0, 1);
       if (this.gear < 0 && !this.park && this.running) {
         const t = clamp(inp.throttle, 0, 1) * clamp((J.revRpm - Math.abs(this.eOmega) * RAD2RPM) / 250, 0, 1);
@@ -5750,7 +5786,7 @@
     bodyPoints() {
       const s = this.spec;
       return this._bodyPts || (this._bodyPts = (() => {
-        const hw = s.bodyHalfW, f = s.bodyFront, r = s.bodyRear, d = s.cgDrop || 0, b = s.bodyBottom + d, t = s.bodyTop + d;
+        const hw = s.bodyHalfW, f = s.ptF !== undefined ? s.ptF : s.bodyFront, r = s.ptR !== undefined ? s.ptR : s.bodyRear, d = s.cgDrop || 0, b = s.bodyBottom + d, t = s.bodyTop + d;
         // (bodyPts: a vehicle shaped nothing like a car lists its own - the monster truck's tyres, body shell and roof)
         if (s.bodyPts) return s.bodyPts.map((p) => [p[0], p[1] + d, p[2]]);
         return [[-hw, b, f], [hw, b, f], [-hw, b, r], [hw, b, r], [0, b, 0.2],
@@ -6167,7 +6203,7 @@
   // chassis under a fiberglass body, the driver strapped in the middle of it. A supercharged 540 ci methanol big-block
   // (~1,500 hp) sits behind the driver, into a 2-speed race automatic, a locked transfer case and planetary axles with
   // lockers - all four wheels always driven. 4-link suspension on nitrogen coil-overs and bypass shocks, ~30 in of
-  // travel. Four-wheel steering: the fronts on the wheel, the rears on a thumb switch. 66 in BKT tyres, ~70 mph flat out.
+  // travel. Four-wheel steering: the fronts on the wheel, the rears on a thumb switch. 66 in BKT tyres, 103 mph flat out.
   // No traction control, no ABS. Physics extras: all-wheel drive (_driveline4), tyre envelope contacts, progressive
   // shocks, wheel-spin gyro (throttle / brake steer it in the air), its own body contact points.
   // (body contact points: the tyres' sidewalls and tops, the body shell's edges, the cab roof, the chassis rails and the
@@ -6198,8 +6234,8 @@
     torqueCurve: [[0, 480], [1000, 700], [2000, 900], [3000, 1080], [4000, 1230], [5000, 1300], [5500, 1292], [6000, 1258],
       [6500, 1210], [7000, 1130], [7500, 1010], [8000, 860], [9000, 500]],
     boostMax: 28,
-    // 2-speed race automatic (1.76 / 1.00) behind a ~4,000 rpm race converter; transfer case + planetaries ~19.5:1
-    autoRatios: [1.76, 1.0], autoRev: 1.76, autoFinal: 19.5, shiftTimeWOT: 0.15, shiftTimePart: 0.25, shiftCutDepth: 0.2,
+    // 2-speed race automatic (1.76 / 1.00) behind a ~4,000 rpm race converter; transfer case + planetaries ~13.5:1: 103 mph flat out
+    autoRatios: [1.9, 1.0], autoRev: 2.55, autoFinal: 13.5, shiftTimeWOT: 0.15, shiftTimePart: 0.25, shiftCutDepth: 0.2,
     noLockup: true, tcK: 0.0095, tcCouple: 0.88, tcStall: 2.0, driveEff: 0.82,
     awd: true, lsdPreload: 9000, lsdPreloadF: 9000, centerPreload: 16000, lsdRamp: 0.15,
     launchRpm: 3500, transbrake: true, noCoastBlip: true, blipMax: 0.2, tcRefBody: true,
@@ -6754,7 +6790,7 @@
     mass: 3300, Ipitch: 9800, Iyaw: 10500, Iroll: 1650, cgHeight: 0.82, wheelbase: 3.924, frontWeight: 0.6,
     trackF: 1.745, trackR: 1.925, wheelRadius: 0.395, wheelInertiaF: 2.4, wheelInertiaR: 4.6,
     frontTire: 'dieselLT', rearTire: 'dieselDual', Fz0: 7000, loadSens: 0.09,
-    springF: 69000, springR: 80000, dampBumpF: 3900, dampRebF: 6000, dampBumpR: 3400, dampRebR: 5200,
+    springF: 69000, springR: 80000, dampBumpF: 6500, dampRebF: 10500, dampBumpR: 5600, dampRebR: 9000, dampKnee: 0.4,      // (a heavy truck on stiff springs: shocks to match, or it goes on hopping after every bump)
     arbF: 30000, arbR: 16000, travelUp: 0.1, travelDown: 0.12, suspS0: 0.3,
     brakeTorqueF: 5400, brakeTorqueR: 3500, handbrakeTorque: 3500,
     maxSteer: 0.58, steerRate: 3.5, steerRatio: 17,
@@ -6983,8 +7019,8 @@
     mass: 18000, Ipitch: 300000, Iyaw: 295000, Iroll: 28000, cgHeight: 1.25, wheelbase: 7.685, frontWeight: 0.36,
     trackF: 2.15, trackR: 1.88, wheelRadius: 0.54, wheelInertiaF: 12, wheelInertiaR: 36,
     frontTire: 'coachSteer', rearTire: 'coachRear', Fz0: 30000, loadSens: 0.07,
-    springF: 170000, springR: 340000, dampBumpF: 11000, dampRebF: 17000, dampBumpR: 22000, dampRebR: 34000, dampKnee: 0.2,
-    arbF: 160000, arbR: 320000, travelUp: 0.09, travelDown: 0.09, suspS0: 0.28, bumpStopK: 4000000, bumpStopC: 30000, fzMax: 400000,
+    springF: 170000, springR: 340000, dampBumpF: 20000, dampRebF: 34000, dampBumpR: 40000, dampRebR: 68000, dampKnee: 0.4,
+    arbF: 160000, arbR: 320000, travelUp: 0.09, travelDown: 0.09, suspS0: 0.28, bumpStopK: 2500000, bumpStopC: 300000, bumpStopRebC: 200000, fzMax: 400000,
     brakeTorqueF: 9000, brakeTorqueR: 20000, handbrakeTorque: 25000,
     maxSteer: 0.6, steerRate: 1.6, steerRatio: 20, ackermann: 0.8,
     idleRpm: 600, limiterRpm: 2100, redlineRpm: 2000, shiftRpm: 1900, engineInertia: 3.0, fricA: 90, fricB: 70, starterTorque: 1600,
@@ -7030,7 +7066,7 @@
     bodyHalfW: 1.22, bodyFront: -4.15, bodyRear: 4.4, bodyBottom: -0.7, bodyTop: 1.9, bodyPts: derbyPts(1.15, 0.45, true),
   } };
   // (the cowcatcher off: 350 kg lighter, a touch less on the nose, the body ending at the bumper)
-  CARS.busderby.cow = { on: {}, off: { mass: 7450, frontWeight: 0.43, bodyFront: -3.35, bodyPts: derbyPts(1.15, 0.43, false) } };
+  CARS.busderby.cow = { on: {}, off: { mass: 7450, frontWeight: 0.43, bodyFront: -4.2, bodyPts: derbyPts(1.15, 0.43, false) } };
   // The X-34 landspeeder: 2.95 m of body (3.5 m over the turbines), 1.7 m wide, held ~half a metre off the ground by its
   // repulsors and pushed by three small turbines on the back - ~2,600 N between them (585 lbf). The physics' four
   // 'wheels' are the repulsor field's pads (hover): invisible, out at the body's edges (a narrower base tipped the inside
@@ -7060,7 +7096,7 @@
     // (the thrust through the CG, and the field's stabilisers level it in the air (airLevel - the air assist's nudge,
     // built in): off a steep kicker the pads still on the ramp throw the nose down as the fronts leave it, and with
     // nothing to answer that it pitched 70-90 deg over a long flight, landed on its nose and rolled)
-    jet: { thrust: 2600, ab: 0, idle: 0.3, rpm100: 10000, ram: 0.003, y: 0, z: 1.0, revTq: 22, revRpm: 3000, spool: 2.6 }, airLevel: true, glide: { lift: 0.85, t: 2.6, side: 3, yaw: 0.4 },
+    jet: { thrust: 2600, ab: 0, idle: 0.3, rpm100: 10000, ram: 0.003, y: 0, z: 1.0, revTq: 22, revRpm: 3000, spool: 2.6 }, airLevel: true, glide: { lift: 0.85, t: 2.6, side: 3, yaw: 0.4, still: [8, 24, 3] },
     // (the field resists a spin, more the faster it goes: with the fronts past their limit at speed nothing else damped
     // the yaw, and it snaked; without the rubber's give it needs it)
     aeroDamp: [0.5, 6, 25], CdA: 0.68, ClA: 0,
@@ -7072,7 +7108,7 @@
   // body. A Westinghouse J34 turbojet with an afterburner lies in the box, its tailpipe out
   // of the back: ~3,400 lbf dry, ~4,900 lit (a flame out of the back). It pushes the truck along; nothing drives the
   // wheels forwards (in R a hydraulic motor on the transfer case turns them). ~13,000 lb, the J34 and its fuel high up
-  // in the box. 0-60 in ~11.5 s, ~135 mph
+  // in the box. 0-60 in ~12.5 s, governed to 103 mph (vGov, m/s)
   const cgF = 1.4, fwF = 0.46, wbF = 3.3, zcF = wbF * (fwF - 0.5);
   const PF = (x, y, z) => [x, y - cgF, z + zcF];
   const fBody = [];
@@ -7091,7 +7127,7 @@
     electric: false, idleRpm: 3000, limiterRpm: 10500, redlineRpm: 10000, shiftRpm: 10500, engineInertia: 0.02, fricA: 0.3, fricB: 0, starterTorque: 0,
     torqueCurve: [[0, 0], [20000, 0]], boostMax: 0, popScale: 0, transbrake: false, launchRpm: undefined,
     autoRatios: [1], autoRev: 1.76, autoFinal: 19.5, noCoastBlip: true, engineTc: true, dragClutch: EV_CLUTCH,
-    jet: { thrust: 15100, ab: 0.45, idle: 0.3, rpm100: 10000, ram: 0.0012, y: 0, z: 2.0, revTq: 500, revRpm: 2500, spool: 1.7, size: 2.6 },
+    jet: { vGov: 46.05, thrust: 15100, ab: 0.45, idle: 0.3, rpm100: 10000, ram: 0.0012, y: 0, z: 2.0, revTq: 500, revRpm: 2500, spool: 1.7, size: 2.6 },
     CdA: 8.0,
     bodyHalfW: 1.9, bodyFront: -2.55 + zcF, bodyRear: 3.67 + zcF, bodyBottom: 0.95 - cgF, bodyTop: 3.94 - cgF, bodyPts: fBody,
   }) };
@@ -7979,7 +8015,19 @@
   }
   Vehicle.slipstream = slipstream; Vehicle.cdaOf = cdaOf;
 
-  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, ROAD_PKG, DRAG_BASE, DRAG_OK };
+  // How long each one really is, for bumping into (bodyFront, bodyRear): these are drawn longer than the body they were given - a nose, a plow, a
+  // wheelie bar, wheels out past the box - and went that far into whatever was in front of them. [m more at the front, at the back], measured
+  // off the models. What touches the ground stays as it was (ptF, ptR)
+  const HULL = { banana: [0.55, 0], potty: [0.8, 0.46], couch: [0.3, 0.56], scooter: [0.16, 0.52], bluebird: [0.72, 0], busderby: [1.08, 0.18], prius: [0.28, 0], chevelle: [0.28, 0], eggrod: [0, 0.55], golf: [0.1, 0.38], buggy: [0, 0.32], mini: [0.05, 0.15],
+    mower: [0, 0.19], monster: [0.1, 0.17], avenger: [0.12, 0.25], atv: [0.2, 0.08], trophy: [0.18, 0.17], superbird: [0.17, 0], razor: [0.15, 0.07], dragster: [0, 1.75], puller: [0, 1.9], rally: [0.08, 0.03] };
+  const longer = (s, f, r) => { if (s.bodyFront === undefined) return; s.ptF = s.bodyFront; s.ptR = s.bodyRear; s.bodyFront -= f; s.bodyRear += r; };
+  for (const id in HULL) {
+    const C = CARS[id], [f, r] = HULL[id]; if (!C) continue; const seen = new WeakSet(); if (C.spec) { longer(C.spec, f, r); seen.add(C.spec); }
+    // (its other versions: made from that one, or with a length of their own)
+    if (C.make) { const make = C.make; C.make = function (...a) { const D = make.apply(this, a), s = D && D.spec; if (s && !seen.has(s)) { seen.add(s); if (!C.spec || s.bodyFront !== C.spec.bodyFront || s.ptF === undefined) { const bf = C.spec && s.bodyFront === C.spec.bodyFront ? 0 : f, br = C.spec && s.bodyRear === C.spec.bodyRear ? 0 : r; if (bf || br) longer(s, bf, br); } } return D; }; }
+  }
+
+  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, ROAD_PKG, SAND_PKG, SAND_OK, SAND_OWN, DRAG_BASE, DRAG_OK };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HCVehicle = API;
 })(typeof self !== 'undefined' ? self : this);
@@ -8402,8 +8450,9 @@
       for (const d of L) { if (d.help === undefined || d.v.spec.hover) continue; const h = clamp(d.help + clamp((pack - d.dist - 25) / 80, -1, 1) * 0.04 * dt, 0, 1); if (Math.abs(h - d.help) > 1e-6) { d.help = h; if (Math.abs(h - d.helpWas) > 0.02 || (!h && d.helpWas)) { d.helpWas = h; d.juice(); } } }
     }
   }
+  let liftT = 0;
   function bunch(ds, front, dt) {
-    if (dt) lift(ds, dt);
+    if (dt && ((liftT += dt) >= 0.25 || ds.some((d) => d.help === undefined))) { lift(ds, liftT); liftT = 0; }          // (it changes over tens of seconds: four times a second will do)
     if (ds.length < 2) { for (const d of ds) { d.lope = 1; d.rank = 0; if (d.more) { d.more = 0; d.juice(); } } return; }
     ds.sort((a, b) => b.dist - a.dist); const lead = ds[0].dist, pack = ds[Math.max(1, Math.floor(ds.length * 0.4))].dist;
     ds.forEach((d, i) => { d.rank = 2 * i / (ds.length - 1) - 1; });
@@ -8792,8 +8841,8 @@
         this.short += ((Math.abs(kap) > 0.004 ? clamp(err * Math.sign(kap) / Math.abs(kap), -1, 1) : 0) - this.short) * Math.min(1, dt * 3);
         this.sI = clamp((this.sI || 0) * (1 - dt * 0.8) + err * dt * 3 * wb, -0.22, 0.22); d += (s.bike && !s.uni ? 0.15 : 1) * (wb * err * (s.wheelbase < 1.45 ? 0.2 : 0.6) + this.sI);       // (a bike leans before it turns: chasing that had it weaving from side to side)
       } else this.sI = 0;
-      // (sliding: some steering into it)
-      if (Math.abs(beta) > 0.07) d += (beta - Math.sign(beta) * 0.07) * 0.8;
+      // (sliding: some steering into it. A motorcycle on gravel always goes a bit sideways: a car's share of this stood it up in mid-bend, over and over)
+      { const b0 = s.bike && !s.uni ? 0.22 : 0.07; if (Math.abs(beta) > b0) d += (beta - Math.sign(beta) * b0) * (b0 > 0.1 ? 0.3 : 0.8); }
       const f = s.steerAScale ? Math.min(1, Math.atan(s.wheelbase * s.steerAScale / Math.max(0.25, spd * spd)) / s.maxSteer) : 1;
       const st = clamp(d / (s.maxSteer * f), -1, 1);
       v.input.steer = st;
@@ -8846,13 +8895,13 @@
       const far = 14 + spd * 1.2 + spd * spd / (2 * aB), step = Math.max(T.L / T.n, spd * 0.12), hc = this.hh;
       for (let a = 0; a < far; a += step) {
         pointAt(T, me.s + a, p);
-        const R = 1 / Math.max(1e-4, Math.abs(K[p.i])); const m = this.limits(this.sf[p.i]); let ac = m.lat * this.moreG * lv.corner * (s.bike && !uni ? 0.95 : 1) * slow * this.trust * this.ease[p.i] * (uni ? this.uniK : 1);
+        const R = 1 / Math.max(1e-4, Math.abs(K[p.i])); const m = this.limits(this.sf[p.i]); let ac = m.lat * this.moreG * lv.corner * (s.bike && !uni ? this.sf[p.i] ? 0.86 : 0.95 : 1) * slow * this.trust * this.ease[p.i] * (uni ? this.uniK : 1);
         if (uni) { const b = T.uTurns && T.uTurns.find((q) => p.i >= 0 && T.s[p.i] > q.s0 - 2 && T.s[p.i] < q.s1 + 2); if (b && b.H) ac += G * b.H / T.W * lv.corner * this.uniK; }
         else if (hc) { const gr = (hc[(p.i + 3) % T.n] - hc[p.i]) / (3 * T.L / T.n); if (gr < 0) ac *= Math.max(0.4, 1 + 2 * gr); }
-        // (a motorcycle leaves its braking more room: leant over, there's next to nothing left for it)
+        // (a motorcycle leaves its braking more room: leant over, there's next to nothing left for it - and downhill, that much more. On gravel it takes a bend with something in hand)
         // (over a crest it's lighter, and holds the road less; and what the tyres spend on cornering the brakes can't have)
         const w4 = Math.max(1, Math.round(8 / (T.L / n0))), kv = uni ? 0 : (hc[(p.i + n0 - w4) % n0] - 2 * hc[p.i] + hc[(p.i + w4) % n0]) / Math.pow(w4 * T.L / n0, 2) / (uni ? 1 : Math.pow(1 + send * this.land[p.i], 2));
-        const u = Math.min(1, spd * spd / (R * Math.max(0.5, ac * push))); if (a > 1.5 + spd * 0.12) room2 += 2 * step * Math.max(0.4, m.brk * this.moreG * (uni ? Math.min(0.62, lv.brake) : lv.brake * late) * (1 + 0.6 * (push - 1)) * (s.bike && !uni ? 0.7 * Math.sqrt(1 - 0.96 * u * u) : 0.88 * Math.sqrt(1 - 0.85 * u * u)));
+        const u = Math.min(1, spd * spd / (R * Math.max(0.5, ac * push))); if (a > 1.5 + spd * 0.12) room2 += 2 * step * Math.max(0.4, m.brk * this.moreG * (uni ? Math.min(0.62, lv.brake) : lv.brake * late) * (1 + 0.6 * (push - 1)) * (s.bike && !uni ? 0.7 * Math.sqrt(1 - 0.96 * u * u) : 0.88 * Math.sqrt(1 - 0.85 * u * u)) + (s.bike && !uni && hc ? Math.min(0, G * (hc[(p.i + 3) % T.n] - hc[p.i]) / (3 * T.L / T.n)) : 0));
         let vc = Math.sqrt(ac * R / Math.max(0.45, 1 + (kv < 0 ? -kv * ac * R / G : 0) - aero * Math.min(ac * R, fast * fast))); if (this.whoop[p.i]) vc = Math.min(vc, this.bumpV); if (a > toLine) vc *= 1.35;
         vt = Math.min(vt, Math.sqrt(vc * vc + room2));
       }
@@ -8982,7 +9031,7 @@
       if (air && !uni) this.aim(dt, me, spd, s); else if (air) v.input.steer = 0;
       // (up on the wheels of one side: it steers the way it's falling and lifts off, which puts it back down)
       const W4 = v.wheels, up2 = (a, b, c, d) => W4[a] && W4[c] && !W4[a].contact && !W4[b].contact && (W4[c].contact || W4[d].contact), lean = 2 * (v.qx * v.qy + v.qz * v.qw);       // (lean: + right side up)
-      const tip = uni || W4.length < 4 || s.steerAScale ? 0 : up2(0, 2, 1, 3) && lean < -0.06 ? 1 : up2(1, 3, 0, 2) && lean > 0.06 ? -1 : 0;
+      const tip = uni || s.hover || W4.length < 4 || s.steerAScale ? 0 : up2(0, 2, 1, 3) && lean < -0.06 ? 1 : up2(1, 3, 0, 2) && lean > 0.06 ? -1 : 0;
       if (tip) { this.tipT = 0.35; this.tipS = tip; } else this.tipT -= dt;
       if (tip && spd > 3) v.input.steer = clamp(v.input.steer * 0.3 + tip * (0.25 + 2.2 * Math.abs(lean)), -1, 1);
       const drift = this.drift(dt, me, spd, air, dirty || tip || this.slip, (near && near.gap < near.len + 1.5) || beside, vt); if (this.lv.drift || this.lv.want) this.juice();
@@ -9250,7 +9299,8 @@
       // and fro, backing up and driving into the same thing again: one go at backing out of it, and if that's no good, the reset)
       if (!uni && !this.done && this.t > 4 && !(this.boxedT > 0)) {
         if (this.dist > (this.far === undefined ? -1e9 : this.far) + 3 || this.dist < this.far - 40) { this.far = this.dist; this.farT = 0; } else this.farT = (this.farT || 0) + dt;
-        if (this.farT > 6.5 && may) return this.back('stuck');
+        // (a motorcycle off in the trees isn't going to back out of them)
+        if (this.farT > (v.spec.bike && !uni && Math.abs(this.me.sd) > this.T.W / 2 + 1 ? 2.6 : 6.5) && may) return this.back('stuck');
         // (and some things are plainly hopeless: hung up on its belly with nothing on the wheels that drive it, or propped
         // against something on two of them)
         let F = 0, N = 0; for (let i = v.spec.awd ? 0 : 2; i < v.wheels.length; i++) { F += v.wheels[i].contact ? v.wheels[i].Fz || 0 : 0; N++; }
@@ -9311,7 +9361,12 @@
       // out, then off it, then flat out again only rocks them back and forth: those squeeze it on, by how far there is to go)
       if (!air && spd > 2 && dt > 0) { if (this.thr > 0.3) this.acc += (clamp((spd - this.spd0) / dt / this.thr, 0, 30) - this.acc) * Math.min(1, dt * (nim ? 3 : 1.5)); } this.spd0 = spd;
       v.keen = this.paved && !this.done ? lv.gear || 0 : 0;
-      let thr = uni ? clamp(0.25 + e * 0.5, 0, gas) : this.go1 ? gas * clamp(0.15 + (es + 0.3) / (this.acc * 0.5), 0.15, 1) : nim ? 0.1 : clamp(0.45 + (es + 0.2) * 0.5, 0.1, 0.45), brk = e < -0.8 ? Math.min(uni ? 1 : 0.35 + 0.65 * lv.brake, (-e - 0.4) * (v.spec.bike && !uni ? 0.45 : 0.2)) : 0;
+      let thr = uni ? clamp(0.25 + e * 0.5, 0, gas) : this.go1 ? gas * clamp(0.15 + (es + 0.3) / (this.acc * 0.5), 0.15, 1) : nim ? 0.1 : clamp(0.45 + (es + 0.2) * 0.5, 0.1, 0.45), brk = 0;
+      // (the brakes the same: on once it's properly over, a steady push by how much, and off when it's down to it - not let go and stabbed at
+      // again each time what it dares moved by a hair. eb: how much it's over, steadied; far over, it's believed at once)
+      this.eb = this.eb === undefined || uni || Math.abs(e - this.eb) > 5 ? e : this.eb + (e - this.eb) * Math.min(1, dt * (e < this.eb ? 18 : nim ? 12 : 7)); const eb = this.eb;
+      if (eb < -0.75) this.slowing = true; else if (eb > -0.4 || e > 0.2) this.slowing = false;
+      if (uni ? e < -0.8 : this.slowing) brk = Math.min(uni ? 1 : 0.35 + 0.65 * lv.brake, Math.max(0.04, (-eb + 0.1) * (v.spec.bike && !uni ? 0.42 : 0.22)));
       // (no traction control: it feels the driven tyres go and eases off)
       if ((v.spec.noTC || v.tcMode === 3) && this.sf[this.me.i] !== 4 && !(this.noTc > 0)) {
         let rho = 0; for (const w of v.wheels) if (w.contact && Math.abs(w.omega * w.radius) > spd + 1) rho = Math.max(rho, w.rho);
@@ -9331,18 +9386,20 @@
       // (nothing else to stop the wheels running away then: it feathers the gas - spinning them flat out in mud only swings the back round)
       if (this.noTc > 0 && !uni) { let rim = 0; for (const w of v.wheels) rim = Math.max(rim, Math.abs(w.omega * w.radius)); thr *= clamp(1 - (rim - spd - RIM) * 0.12, 0.12, 1); }
       if (Math.abs(this.beta) > 0.35 && spd > 5) { thr *= 0.5; brk = Math.min(brk, 0.2); }
-      // (leant over, a bike's tyres have only so much left for the brakes)
-      if (brk > 0 && v.spec.bike && !uni) brk *= Math.sqrt(clamp(1 - this.use * this.use, 0.04, 1));
+      // (leant over, a bike's tyres have only so much left for the brakes: on loose ground by how far over it is right now)
+      if (brk > 0 && v.spec.bike && !uni) { const u = Math.max(this.useS, this.sf[this.me.i] ? 0.9 * Math.tan(Math.min(1.3, Math.abs(v.lean || 0))) * G / this.lat : 0); brk *= Math.sqrt(clamp(1 - u * u, 0.04, 1)); }
       // (no ABS: it feels a wheel lock and lets it roll again)
       if (brk > 0 && v.spec.noABS && !uni && spd > 4) {
         let q = 1; for (const w of v.wheels) if (w.contact && w.Fz > 200) q = Math.min(q, Math.abs(w.omega * w.radius) / spd);
-        this.bk = clamp(this.bk + (q < 0.85 ? -dt * 7 : dt * 2.5), 0.08, 1); brk *= this.bk;
+        this.bk = clamp(this.bk + (q < 0.85 ? -dt * 7 : dt * 1), 0.08, 1); brk *= this.bk;
       } else this.bk = Math.min(1, this.bk + dt);
       const quick = nim || mudN || this.rho > 2.5 || brk > 0 || e < -0.8 || this.noTc > 0 || this.lite < 0.4 || Math.abs(this.beta || 0) > 0.3 || this.nl > 0.6;
       this.thr += clamp(thr - this.thr, -dt * (quick ? 9 : 2.5), dt * (nim || mudN ? 4 : 3));
       // (off the ground over a bump it keeps its foot in; only a real jump has it ease off, and back on as it lands)
       this.airT = air ? (this.airT || 0) + dt : 0; if (this.airT > (nim ? 0.12 : 0.3)) this.thr = Math.max(Math.min(this.thr, 0.3), this.thr - dt * 4);
-      v.input.throttle = this.thr; v.input.brake = air ? 0 : brk; v.input.handbrake = 0;
+      // (a foot: hard on in a fifth of a second, eased off in a third)
+      const b0 = air || uni ? brk : this.brk || 0; this.brk = air ? 0 : b0 + clamp(brk - b0, -dt * (v.spec.noABS && this.bk < 0.9 ? 8 : 3), dt * (e < -3 ? 12 : 7));
+      v.input.throttle = this.thr; v.input.brake = this.brk; v.input.handbrake = 0;
     }
 
     // ---- the drag strip (down -z in its lane at x, the start line at z = 0)
@@ -9451,18 +9508,19 @@
   const LAPS = [1, 2, 3, 5, 10], LEN = ['short', 'medium', 'long'], TWIST = ['flowing', 'mixed', 'technical'], MOST = 12, LEAST = 2;
   const isMade = (c) => !!(COURSES[c] && COURSES[c][2]);         // (a course that's generated, so it has a length and corners to pick)
   // a race as it's set up in the menu: '' (or 0 laps) - surprise me
-  const raceNorm = (r) => ({ c: COURSES[r && r.c] ? r.c : '', laps: LAPS.includes(r && r.laps) ? r.laps : 0, len: LEN.includes(r && r.len) ? r.len : '', twist: TWIST.includes(r && r.twist) ? r.twist : '', kind: r && (r.kind === 'elim' || r.kind === 'laps') ? r.kind : '' });
+  const raceNorm = (r) => ({ c: COURSES[r && r.c] ? r.c : '', laps: LAPS.includes(r && r.laps) ? r.laps : 0, len: LEN.includes(r && r.len) ? r.len : '', twist: TWIST.includes(r && r.twist) ? r.twist : '' });
   function setupNorm(s) {
-    const q = Object.assign({ pts: 'classic', cars: 'same', elim: 'none' }, s), R = (Array.isArray(q.races) ? q.races : []).slice(0, MOST).map(raceNorm);
+    const q = Object.assign({ pts: 'classic' }, s), R = (Array.isArray(q.races) ? q.races : []).slice(0, MOST).map(raceNorm);
     while (R.length < (q.races ? LEAST : 6)) R.push(raceNorm());
-    return { races: R, pts: POINTS[q.pts] ? q.pts : 'classic', cars: q.cars === 'new' ? 'new' : 'same', elim: ['none', 'some', 'all'].includes(q.elim) ? q.elim : 'none', ko: elimNorm(q.ko) };
+    return { races: R, pts: POINTS[q.pts] ? q.pts : 'classic' };
   }
-  // everything left to chance: how many races, where, how long, what kind, what they're worth
+  // everything left to chance: how many races, where, how long, what they're worth. (all of them plain races, for the points, and
+  // everybody in the same car all season)
   function setupRandom(rnd) {
     const r = rnd || Math.random, of = (a) => a[Math.floor(r() * a.length)];
-    return setupNorm({ races: Array.from({ length: 4 + Math.floor(r() * 5) }, () => ({})), pts: of(['classic', 'classic', 'all']), cars: of(['same', 'same', 'new']), elim: of(['none', 'some', 'some']) });
+    return setupNorm({ races: Array.from({ length: 4 + Math.floor(r() * 5) }, () => ({})), pts: of(['classic', 'classic', 'all']) });
   }
-  // the season itself, every surprise settled: [{ c, map, cfg, laps, kind }]. No course twice till they've all been had, nor the
+  // the season itself, every surprise settled: [{ c, map, cfg, laps, kind: 'laps' }]. No course twice till they've all been had, nor the
   // same one twice running
   function schedule(setup, rnd) {
     const r = rnd || Math.random, of = (a) => a[Math.floor(r() * a.length)], all = Object.keys(COURSES).filter((k) => !COURSES[k][3]), used = setup.races.map((q) => q.c).filter(Boolean); let bag = all.filter((k) => !used.includes(k)), was = '';
@@ -9472,10 +9530,9 @@
         const next = setup.races[i + 1] ? setup.races[i + 1].c : ''; if (!bag.length) bag = all.slice();
         const ok = bag.filter((k) => k !== was && k !== next); c = of(ok.length ? ok : all.filter((k) => k !== was)); bag = bag.filter((k) => k !== c);
       }
-      was = c; const [, map, set] = COURSES[c], kind = q.kind || (setup.elim === 'all' || (setup.elim === 'some' && r() < 0.34) ? 'elim' : 'laps');
+      was = c; const [, map, set] = COURSES[c], kind = 'laps';
       const o = { c, map, kind, laps: q.laps || of(map === 'offroad' || map === 'road' ? [1, 2, 2, 3] : [2, 2, 3]) };
-      // (a knockout goes round a lot of times: a short lap, unless you say otherwise)
-      if (set) o.cfg = Object.assign({ len: q.len || (kind === 'elim' ? 'short' : of(['short', 'medium', 'medium'])), twist: q.twist || of(TWIST), width: of(['normal', 'normal', 'wide']), laps: o.laps, seed: 1 + Math.floor(r() * 2147483000) }, map === 'road' ? { hills: of(['flat', 'rolling', 'hilly']) } : { jumps: of(['some', 'some', 'lots']), whoops: of(['none', 'some', 'some']) }, set);
+      if (set) o.cfg = Object.assign({ len: q.len || of(['short', 'medium', 'medium']), twist: q.twist || of(TWIST), width: of(['normal', 'normal', 'wide']), laps: o.laps, seed: 1 + Math.floor(r() * 2147483000) }, map === 'road' ? { hills: of(['flat', 'rolling', 'hilly']) } : { jumps: of(['some', 'some', 'lots']), whoops: of(['none', 'some', 'some']) }, set);
       return o;
     });
   }
@@ -19367,7 +19424,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     // ---------------------------------------------------------------- Porta Potty
     B.potty = () => {
       WF = 0.076; WR = 0.076;
-      wheelStyle = { rim: 'hub', rimR: 0.07, tread: 'truck' };
+      wheelStyle = { rim: 'hub', rimR: 0.07, tread: 'ribs' };
       M.potty2 = new THREE.MeshStandardMaterial({ color: 0x5b95d8, roughness: 0.45 });
       const hw = 0.56, hd = 0.595, y0 = 0.36, y1 = 2.26;
       // the black base tray, walls with their moulded panels and ribs, the white door frame and roof
@@ -19453,7 +19510,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     // ---------------------------------------------------------------- Turbo Scooter 3000
     B.scooter = () => {
       WF = 0.08; WR = 0.09;
-      wheelStyle = { rim: 'alloy5', rimR: 0.075, tread: 'truck' };
+      wheelStyle = { rim: 'alloy5', rimR: 0.075, tread: 'ribs' };
       const BUSA = ENGINE === 'busa', sy = BUSA ? 0.06 : 0;       // (the seat sits a little higher over the Hayabusa)
       // front fairing with the lamp, the tiller rising from it, the low deck, the rear shell, the seat post and seat
       const nose = loft([{ z: -0.86, w: 0.12, yb: 0.12, yt: 0.34, n: 2.4 }, { z: -0.8, w: 0.24, yb: 0.08, yt: 0.44, n: 3 }, { z: -0.62, w: 0.3, yb: 0.1, yt: 0.48, n: 3.5, tw: 0.7 },
@@ -24037,6 +24094,11 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         for (let k = 0; k < N; k++) for (const sx of [-1, 1]) { const b = new THREE.BoxGeometry(W * 0.12, 0.008, 0.025); b.translate(sx * h * 0.93, c - 0.004, 0); b.rotateX(k * 2 * Math.PI / N); list.push(b); }
         return mergeGeos(list);
       }
+      if (kind === 'ribs') {
+        // (a small street tyre: fine ribs between the grooves round it, nothing sticking out)
+        for (const f of [-0.62, -0.21, 0.21, 0.62]) { const t = new THREE.TorusGeometry(c - 0.0006, W * 0.075, 6, 56); t.scale(1, 1, 1.15); t.rotateY(Math.PI / 2); t.translate(f * h, -0, 0); list.push(t); }
+        return mergeGeos(list);
+      }
       if (kind === 'knob') {
         const N = Math.round(2 * Math.PI * c / 0.05);
         for (let k = 0; k < N; k++) for (const f of (k & 1 ? [-0.55, 0.55] : [-0.85, 0, 0.85])) { const b = new THREE.BoxGeometry(W * 0.24, 0.018, 0.03); b.translate(f * h, c + 0.007, 0); b.rotateX(k * 2 * Math.PI / N); list.push(b); }
@@ -27722,7 +27784,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 /* Hellcat Drive — drag wheels, for anything with wheels: fat smooth slicks on deep polished beadlocks at the back, tall
    skinny front runners at the front. Built to each vehicle's own wheels (their radius, width and place), so the physics' tyres
    (vehicle.js: DRAG_PKG) and what's drawn agree. And road wheels for what's built for the dirt (ROAD_PKG): the same size all
-   round, a flat grooved tread on a satin five-spoke. Made the first time they're put on; the stock wheels are hidden, not lost. */
+   round, a flat grooved tread on a satin five-spoke. And sand tyres (SAND_PKG): paddles across a smooth carcass, ribbed fronts. Made the first time they're put on; the stock wheels are hidden, not lost. */
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2;
@@ -27757,7 +27819,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     q.fillStyle = '#060607'; for (const y of [206, 240, 272, 306]) q.fillRect(0, y - 5, 2048, 9);
     const map2 = new THREE.CanvasTexture(c2); map2.colorSpace = THREE.SRGBColorSpace; map2.wrapS = THREE.RepeatWrapping; map2.anisotropy = 8;
     return (shared = {
-      tyre: new THREE.MeshStandardMaterial({ map, roughness: 0.86, metalness: 0 }), tyreT: new THREE.MeshStandardMaterial({ map: map2, roughness: 0.84, metalness: 0 }),
+      tyre: new THREE.MeshStandardMaterial({ map, roughness: 0.86, metalness: 0 }), tyreT: new THREE.MeshStandardMaterial({ map: map2, roughness: 0.84, metalness: 0 }), tyreS: new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.88, metalness: 0 }),
       polishT: new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.42, metalness: 0.55, side: D }),
       polish: new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.2, metalness: 0.88, side: D }),
       dark: new THREE.MeshStandardMaterial({ color: 0x121315, roughness: 0.42, metalness: 0.55, side: D }),
@@ -27766,8 +27828,9 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 
   // one wheel, its outer face at +x. R, W: the tyre; rear: the slick on its beadlock; round: a bike's (it leans)
   const cache = new Map();
-  function wheelGeos(THREE, R, W, rear, round, road) {
-    const key = [R.toFixed(3), W.toFixed(3), rear, round, !!road].join();
+  // sand: 'p' paddles, 's' ribs - their tips on R, the carcass that much smaller
+  function wheelGeos(THREE, R0, W, rear, round, road, sand) {
+    const key = [R0.toFixed(3), W.toFixed(3), rear, round, !!road, sand || ''].join(), R = sand === 'p' ? R0 * 0.925 : sand ? R0 * 0.965 : R0;
     if (cache.has(key)) return cache.get(key);
     const h = W / 2, rr = R * (road ? 0.69 : rear ? 0.55 : 0.7), S = R - rr, rh = h * (rear || road ? 0.86 : 0.8);
     const X = (geo, x, y, z) => geo.translate(x, y, z), cyl = (r0, r1, w, n, open) => new THREE.CylinderGeometry(r0, r1, w, n, 1, !!open).rotateZ(-Math.PI / 2);
@@ -27805,7 +27868,23 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     drk.push(X(new THREE.CircleGeometry(rr * 0.98, 40).rotateY(Math.PI / 2), -rh * 0.35, 0, 0));
     // (the valve in the barrel)
     drk.push(X(cyl(T * 0.4, T * 0.4, R * 0.06, 6), rh * 0.75, Math.cos(0.63) * rr * 0.93, Math.sin(0.63) * rr * 0.93));
-    const out = { tyre: lathe, polish: merge(THREE, pol), dark: merge(THREE, drk) };
+    let tyre = lathe;
+    if (sand) {
+      const L = [lathe], up = R0 - R; lathe.deleteAttribute('uv'); lathe.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(lathe.attributes.position.count * 2), 2));
+      if (sand === 'p') {          // each paddle: a rubber blade right across the tread, cupped (its ends lead) on a thick root
+        const N = Math.max(12, Math.min(20, Math.round(TAU * R0 / (0.3 * R0 + 0.04))));
+        for (let k = 0; k < N; k++) for (const s of [-1, 0, 1]) {
+          const w = s ? h * 0.62 : h * 0.72, b = new THREE.BoxGeometry(w, up + R * 0.03, R0 * 0.034), p = b.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setZ(i, p.getZ(i) * 2); b.computeVertexNormals();
+          const drop = round && s ? R0 * 0.06 : s ? R0 * 0.012 : 0; if (s) { b.rotateZ(-s * (round ? 0.5 : 0.09)); b.rotateY(s * 0.3); }
+          b.translate(s * h * (round ? 0.5 : 0.6), (R0 + R * 0.97) / 2 - drop, s ? -R0 * 0.03 : 0); b.rotateX(k * TAU / N); L.push(b);
+        }
+      } else for (const f of round ? [0] : [-0.5, 0, 0.5]) {          // the ribs: three (a bike's: one) running round it
+        const w = h * (f ? 0.13 : 0.2), g = new THREE.CylinderGeometry(R0, R0, w, 56, 1, true).rotateZ(-Math.PI / 2).translate(f * h, 0, 0); L.push(g);
+        for (const s of [-1, 1]) { const q = new THREE.RingGeometry(R * 0.985, R0, 56).rotateY(s * Math.PI / 2).translate(f * h + s * w / 2, 0, 0); L.push(q); }
+      }
+      tyre = merge(THREE, L);
+    }
+    const out = { tyre, polish: merge(THREE, pol), dark: merge(THREE, drk) };
     cache.set(key, out); return out;
   }
 
@@ -27828,7 +27907,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const f = V.DRAG_BASE(front), r = V.DRAG_BASE(rear);
       own.call(model, f || front, r || rear);
       for (const w of model.wheels) {
-        const name = w.front ? front : rear, on = !!V.DRAG_BASE(name), road = on && !!V.TIRES[name].roadOf, q0 = road ? 't' : 'g';
+        const name = w.front ? front : rear, on = !!V.DRAG_BASE(name), road = on && !!V.TIRES[name].roadOf, sand = on && V.TIRES[name].sandOf ? (/~P$/.test(name) ? 'p' : 's') : '', q0 = road ? 't' : sand || 'g', fat = sand ? sand === 'p' : !w.front;
         for (const holder of [w.spin, w.tag]) {
           if (!holder) continue;
           let k = kit.find((x) => x.holder === holder);
@@ -27841,13 +27920,13 @@ registerProcessor('hellcat-synth', HellcatProcessor);
             const T = V.TIRES[V.DRAG_BASE(name)]; if (!k) { const m = measure(THREE, holder), stock = new THREE.Group(); for (const c of holder.children.slice()) stock.add(c); holder.add(stock); k = { holder, stock, m }; kit.push(k); }
             const m = k.m;
             const R = T && T.radius ? T.radius / holder.scale.x : opts && opts.radius ? opts.radius(w.front) : m.R, W0 = m.W;
-            const W = road ? W0 : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
-            const G = wheelGeos(THREE, R, W, !w.front, round, road), M = mats(THREE), g = new THREE.Group();
-            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], M[road && q !== 'dark' ? q + 'T' : q]); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
+            const W = road ? W0 : sand ? W0 * (sand === 'p' ? 1.08 : 0.88) : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
+            const G = wheelGeos(THREE, R, W, fat, round, road, sand), M = mats(THREE), g = new THREE.Group();
+            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], M[road && q !== 'dark' ? q + 'T' : sand && q === 'tyre' ? 'tyreS' : q]); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
             g.position.x = w.front ? 0 : round ? 0 : -(W - W0) * 0.25;      // (most of the extra width goes inboard)
             holder.add(g); k[q0] = g;
           }
-          k.stock.visible = !on; if (k.g) k.g.visible = on && !road; if (k.t) k.t.visible = road;
+          k.stock.visible = !on; for (const q of ['g', 't', 'p', 's']) if (k[q]) k[q].visible = on && q === q0;
         }
       }
     };
@@ -27877,7 +27956,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     skin: { t: [1.0, 0.34, 0.2], p: [0.05, 0.08, 0.4, 1.2] },
     cloth: { t: [1.05, 1.0, 0.95], p: [0.05, 0.001, 0.1, 1.9] },
   };
-  const api = { clouds: null };
+  const api = { clouds: null, hill: null, hillAt: null, HILLS: 256 };
   const f = (x) => { const s = String(+x.toFixed(6)); return /[.e]/.test(s) ? s : s + '.0'; };
 
   // BOX: the shadow camera's width and depth in metres (worldrender's)
@@ -27889,11 +27968,33 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     for (const k of ['standard', 'physical', 'lambert']) THREE.ShaderLib[k].uniforms.uHcCl = { value: cl };
     C.shadowmap_pars_fragment += `
 #if defined( STANDARD ) || defined( LAMBERT )
-uniform vec4 uHcCl;
+uniform vec4 uHcCl; varying float vHcHill;
 float hcClH(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float hcClN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hcClH(i), hcClH(i + vec2(1.0, 0.0)), f.x), mix(hcClH(i + vec2(0.0, 1.0)), hcClH(i + vec2(1.0, 1.0)), f.x), f.y); }
 float hcClouds(vec3 v){ if (uHcCl.z <= 0.0) return 1.0; vec3 w = cameraPosition - (vec4(v, 0.0) * viewMatrix).xyz; vec2 p = (w.xz - uHcCl.xy) * uHcCl.w;
   return 1.0 - uHcCl.z * smoothstep(0.5, 0.62, hcClN(p) * 0.7 + hcClN(p * 3.1 + 5.0) * 0.3); }
+#endif`;
+    // The hills' shadows: a map of the land round about, and for each spot of it how high up the sun's light passes over it - what's lower is in the
+    // shade of a hill (worldrender fills it in: hills()). Looked up at each corner of a thing, not each pixel: it changes over metres.
+    // (uHcHb: the map's corner x, z; one over its width, 0: none; the height it counts from)
+    const N = api.HILLS, hill = new THREE.DataTexture(new Uint16Array(N * N), N, N, THREE.RedFormat, THREE.HalfFloatType), hb = new THREE.Vector4(0, 0, 0, 0);
+    hill.minFilter = hill.magFilter = THREE.LinearFilter; hill.needsUpdate = true; hill.clone = () => hill; hb.clone = () => hb; api.hill = hill; api.hillAt = hb;
+    for (const k of ['standard', 'physical', 'lambert']) Object.assign(THREE.ShaderLib[k].uniforms, { uHcHill: { value: hill }, uHcHb: { value: hb } });
+    C.shadowmap_pars_vertex += `
+#if defined( STANDARD ) || defined( LAMBERT )
+uniform sampler2D uHcHill; uniform vec4 uHcHb; varying float vHcHill;
+#endif`;
+    C.shadowmap_vertex += `
+#if defined( STANDARD ) || defined( LAMBERT )
+  vHcHill = 1.0;
+  if (uHcHb.z > 0.0) {
+    vec4 hcW = vec4(transformed, 1.0);
+    #ifdef USE_INSTANCING
+      hcW = instanceMatrix * hcW;
+    #endif
+    hcW = modelMatrix * hcW; vec2 hcU = (hcW.xz - uHcHb.xy) * uHcHb.z, hcE = abs(hcU * 2.0 - 1.0);
+    vHcHill = mix(1.0, smoothstep(-0.25, 0.55, hcW.y - uHcHb.w - texture2D(uHcHill, hcU).r), 1.0 - smoothstep(0.85, 0.97, max(hcE.x, hcE.y)));
+  }
 #endif`;
     C.shadowmap_pars_fragment += `
 float hcThick = 0.0, hcIn = 0.0;      // what the light came through on its way here (m); 1 inside the shadow map, 0 out of it
@@ -27948,7 +28049,7 @@ vec3 hcScatter(vec3 sun, vec3 L, vec3 N, vec3 V, vec3 albedo) {
 }
 #endif`;
     const was = C.lights_fragment_begin;
-    C.lights_fragment_begin = ('#if defined( STANDARD ) || defined( LAMBERT )\n\tfloat hcCl = hcClouds( vViewPosition );\n#else\n\tconst float hcCl = 1.0;\n#endif\n' + was)
+    C.lights_fragment_begin = ('#if defined( STANDARD ) || defined( LAMBERT )\n\tfloat hcCl = hcClouds( vViewPosition ) * vHcHill;\n#else\n\tconst float hcCl = 1.0;\n#endif\n' + was)
       .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= hcCl;')
       .replace(/getShadow\( directionalShadowMap\[ i \]/, 'hcSun( directionalShadowMap[ i ]')
       .replace(/(directionalLightShadow\.shadowRadius, vDirectionalShadowCoord\[ i \] \) : 1\.0;\s*#endif\s*RE_Direct\([^;]*;)/, `$1
@@ -28200,13 +28301,13 @@ float lampLight(float lat, float al){
     const fNS = new Float32Array(60), fEW = new Float32Array(60);
     // the tracks (rally stages, the windy mower course, an offroad race's course): the distance from the centre line, baked
     // once into a texture from worldgen's own line (0.1 m steps to 25.5 m) - the shader paints the road, its edges and
-    // verges from it - and in its second channel the zone of the course there (an offroad course's mud holes, washes...)
+    // verges from it - and in its second channel how far into one of an offroad course's patches it is (mud holes, washes...: worldgen's patchAt)
     const TRK = W.track, ROAD = !!TRK && TRK.biome === 'road', trkBox = new THREE.Vector4(0, 0, 1, 1);
     let trkTex = null;
     if (TRK) {
       const M = 26, res = TRK.kind === 'mow' ? 0.5 : 1, bx0 = TRK.box[0] - M, bz0 = TRK.box[1] - M;
       const w = Math.ceil((TRK.box[2] - TRK.box[0] + 2 * M) / res), h = Math.ceil((TRK.box[3] - TRK.box[1] + 2 * M) / res);
-      const df = new Float32Array(w * h).fill(25.5), zf = new Uint8Array(w * h);
+      const df = new Float32Array(w * h).fill(25.5), zf = new Uint8Array(w * h), Q = {};
       for (let i = 0; i < TRK.n; i++) {
         const j = (i + 1) % TRK.n, ax = TRK.x[i], az = TRK.z[i], dx = TRK.x[j] - ax, dz = TRK.z[j] - az, l2 = dx * dx + dz * dz || 1;
         const ia = Math.max(0, Math.floor((Math.min(ax, ax + dx) - 25.5 - bx0) / res)), ib = Math.min(w - 1, Math.ceil((Math.max(ax, ax + dx) + 25.5 - bx0) / res));
@@ -28217,7 +28318,7 @@ float lampLight(float lat, float al){
             const px = bx0 + (a + 0.5) * res - ax;
             let t = (px * dx + pz * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
             const ex = px - dx * t, ez = pz - dz * t, d = Math.sqrt(ex * ex + ez * ez), k = b * w + a;
-            if (d < df[k]) { df[k] = d; zf[k] = TRK.zone ? TRK.zone[i] : 0; }
+            if (d < df[k]) { df[k] = d; zf[k] = TRK.ze && TRK.ze[i] > -14 ? 1 : 0; }
           }
         }
       }
@@ -28232,6 +28333,7 @@ float lampLight(float lat, float al){
         }
         trkTex = new THREE.DataTexture(f16, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
       } else {
+      for (let k = 0; k < w * h; k++) if (zf[k]) { const x = bx0 + (k % w + 0.5) * res, z = bz0 + (Math.floor(k / w) + 0.5) * res; zf[k] = df[k] < 14 ? Math.round(255 * W.patchAt(W.trackQuery(x, z, Q, true), x, z)) : 0; }
       const u8 = new Uint8Array(w * h * 2);
       for (let k = 0; k < w * h; k++) { u8[k * 2] = Math.round(Math.min(25.5, df[k]) * 10); u8[k * 2 + 1] = zf[k]; }
       trkTex = new THREE.DataTexture(u8, w, h, THREE.RGFormat, THREE.UnsignedByteType);
@@ -28347,11 +28449,13 @@ float lampLight(float lat, float al){
       rough = 0.97;
     } else if (uMap > 8.5) {
       // ---- an offroad race: the terrain painted its own way, the course worn into it. td: metres from the centre line;
-      // zone: the course's mud holes (forest, 1), sandy washes (desert, 2), firm dry stretches (the bog, 3)
+      // zs: how far into one of its patches - a mud hole (forest), a sandy wash (desert), firm dry ground (the bog): 0.5 at the edge of it, damp or
+      // dusted over for a few metres before that. wv: how wet, or how pale, this one is
       vec2 tuv = (P - uTrkBox.xy) * uTrkBox.zw;
       vec4 tt = tuv.x > 0.0 && tuv.x < 1.0 && tuv.y > 0.0 && tuv.y < 1.0 ? texture2D(uTrk, tuv) : vec4(1.0, 0.0, 0.0, 0.0);
-      float td = tt.r * 25.5, zn = tt.g * 255.0;
+      float td = tt.r * 25.5;
       float m1 = vnoise(P * 0.35), m2 = vnoise(P * 2.2), m3 = vnoise(P * 9.0);
+      float zs = tt.g + step(0.02, tt.g) * ((m2 - 0.5) * 0.12 + (m3 - 0.5) * 0.07), core = smoothstep(0.46, 0.56, zs), damp = smoothstep(0.1, 0.5, zs), wv = vnoise(P * 0.018 + 7.0), pud = 0.0;
       float edge = uTrkW + (vnoise(P * 0.9) - 0.5) * 0.9 + (m3 - 0.5) * 0.3;
       float onT = 1.0 - smoothstep(edge - 0.45, edge + 0.45, td);
       float verge = 1.0 - smoothstep(uTrkW + 0.5, uTrkW + 3.2, td);
@@ -28377,10 +28481,12 @@ float lampLight(float lat, float al){
       } else if (uBiome < 1.5) {
         // forest: the woodland floor as it is; a brown dirt track, the mud holes black and wet
         vec3 dirt = mix(vec3(0.2, 0.13, 0.075), vec3(0.27, 0.18, 0.1), m1) * (0.85 + 0.12 * m2 + 0.06 * m3) * (1.0 - 0.25 * ruts);
-        float mud = clamp(zn, 0.0, 1.0);
-        trk = mix(dirt, vec3(0.06, 0.045, 0.03) * (0.85 + 0.3 * m2), mud);
-        rT = mix(0.95, 0.32, mud * (0.6 + 0.4 * m1));
-        vg = mix(col, vec3(0.19, 0.14, 0.08) * (0.8 + 0.3 * m2), 0.65);
+        // (damp earth, then churned mud - sloppy and near black, or drying out and browner - with water lying in the low of it and in the wheel tracks)
+        vec3 mud = mix(vec3(0.058, 0.043, 0.029), vec3(0.125, 0.085, 0.05), smoothstep(0.35, 0.75, wv)) * (0.72 + 0.4 * m2 + 0.16 * m3) * (1.0 - 0.3 * ruts);
+        pud = core * smoothstep(0.5, 0.62, vnoise(P * 0.42 + 3.0) + 0.55 * (zs - 0.8) + 0.18 * ruts - 0.35 * smoothstep(0.4, 0.7, wv));
+        trk = mix(mix(dirt, dirt * 0.5, damp), mix(mud, vec3(0.042, 0.038, 0.03), pud), core);
+        rT = mix(mix(0.95, 0.72, damp), mix(0.42 + 0.25 * m2, 0.17, pud), core);
+        vg = mix(col, vec3(0.19, 0.14, 0.08) * (0.8 + 0.3 * m2), 0.65); vg = mix(vg * (1.0 - 0.35 * damp), mud, 0.7 * core);
       } else if (uBiome < 2.5) {
         // desert: pale khaki hardpan with reddish streaks and gravel patches, banded red rock up the mesas; the course a
         // lighter packed track, its washes pale loose sand, gravel thrown up along its edges
@@ -28391,8 +28497,12 @@ float lampLight(float lat, float al){
         vec3 band = mix(vec3(0.27, 0.13, 0.07), vec3(0.37, 0.2, 0.11), vnoise(vec2(P.x * 0.03 + P.y * 0.03, vWPos.y * 0.7)));
         base = mix(c, band, smoothstep(0.25, 0.45, slope));
         vec3 hard = mix(vec3(0.34, 0.26, 0.17), vec3(0.39, 0.3, 0.2), m1) * (0.9 + 0.08 * m2 + 0.05 * m3) * (1.0 - 0.2 * ruts);
-        trk = mix(hard, vec3(0.42, 0.3, 0.16) * (0.92 + 0.1 * m3), clamp(zn / 2.0, 0.0, 1.0));
-        vg = mix(base, vec3(0.23, 0.2, 0.17) * (0.85 + 0.3 * m3), 0.7);
+        // (sand drifted thin over the hardpan in streaks, then deep and rippled - pale, or redder, some still damp and dark down the middle)
+        vec3 sand = mix(vec3(0.43, 0.32, 0.185), vec3(0.4, 0.255, 0.135), smoothstep(0.3, 0.7, wv)) * (0.9 + 0.1 * m3 + 0.07 * sin(dot(P, vec2(3.1, 7.4)) + 5.0 * vnoise(P * 0.5))) * (1.0 - 0.16 * ruts);
+        sand = mix(sand, sand * 0.56, smoothstep(0.72, 0.95, zs) * smoothstep(0.55, 0.72, vnoise(P * 0.03 + 2.0)));
+        float drift = max(core, 0.75 * damp * smoothstep(0.42, 0.62, vnoise(vec2(P.x * 0.5 + P.y * 0.2, P.y * 1.6 - P.x * 0.6)) + 0.3 * damp - 0.12));
+        trk = mix(hard, sand, drift);
+        vg = mix(base, vec3(0.23, 0.2, 0.17) * (0.85 + 0.3 * m3), 0.7); vg = mix(vg, sand, 0.85 * drift);
       } else if (uBiome < 3.5) {
         // the bog: lush grass with soggy dark patches; the course dark glistening mud, water lying in the ruts, firmer
         // lighter dirt over the rises
@@ -28401,7 +28511,7 @@ float lampLight(float lat, float al){
         float wet = smoothstep(0.5, 0.72, vnoise(P * 0.22)) * clamp(ruts * 1.4, 0.0, 1.0);
         vec3 mud = mix(vec3(0.085, 0.06, 0.04), vec3(0.13, 0.095, 0.06), m2) * (0.9 + 0.1 * m3);
         mud = mix(mud, vec3(0.035, 0.04, 0.035), wet);
-        float dry = clamp(zn / 3.0, 0.0, 1.0);
+        float dry = max(core, 0.5 * damp * smoothstep(0.4, 0.6, m1 * 0.6 + m2 * 0.4));          // (drying out in patches before it's firm)
         trk = mix(mud, vec3(0.22, 0.15, 0.09) * (0.85 + 0.15 * m2) * (1.0 - 0.2 * ruts), dry);
         rT = mix(mix(0.5, 0.12, wet), 0.93, dry);
         vg = mix(base, mud, 0.6);
@@ -29469,10 +29579,14 @@ vec3 hcSway(vec3 p, mat4 im) {
       const dx = Math.max(x0 - camX, 0, camX - (x0 + CH)), dz = Math.max(z0 - camZ, 0, camZ - (z0 + CH));
       return Math.hypot(dx, dz);
     }
+    const last = { x: 1e9, z: 0, zm: 1, ver: -1, R: 0, P: 0 };
     function update(cam) {
       camX = cam.x; camZ = cam.z;
       W.roadUniforms(camX, camZ, fNS, fEW);
       for (let i = 0; i < 15; i++) { rns[i].fromArray(fNS, i * 4); rew[i].fromArray(fEW, i * 4); }
+      // (which blocks there should be: a few metres change nothing, so it's gone through every few metres and not every frame)
+      if ((camX - last.x) ** 2 + (camZ - last.z) ** 2 < 16 && last.zm === full.zm && last.ver === propVer && last.R === q.viewDist && last.P === q.propDist && chunks.size) return;
+      Object.assign(last, { x: camX, z: camZ, zm: full.zm, ver: propVer, R: q.viewDist, P: q.propDist });
       const R = q.viewDist, r = Math.ceil(R / CH);
       const ccx = Math.floor(camX / CH), ccz = Math.floor(camZ / CH);
       const want = new Set();
@@ -29739,6 +29853,38 @@ void main(){
         }
       }
     }
+    // The hills' shadows (softlight.js draws with it): the lie of the land in 6 m squares, 1.5 km across, and, going away from the sun, how high
+    // its light passes over each. The car's own shadow used to run down the dark side of a dune and come out again on the next one, where the
+    // first one's shadow should have been. Worked out whole at the start; as you move, a few squares of the new edge
+    // and then a few lines of it a frame
+    const HN = SOFT && SOFT.HILLS || 0, HC = 6, hl = { h: new Float32Array(HN * HN), s: new Float32Array(HN * HN), ox: 0, oz: 0, was: null, todo: null, k: 0, n: -1, sx: 9, sy: 9, sz: 9, g: {} };
+    const hillH = (ix, iz) => { hl.h[((iz & (HN - 1)) * HN) + (ix & (HN - 1))] = W.ground(ix * HC, iz * HC, hl.g).h; };
+    function hills(p) {
+      if (!HN || !SOFT.hill) return; const at = SOFT.hillAt;
+      if (arena || !q.shadows || sunDir.y > 0.75 || sunDir.y < 0.02) { at.z = 0; hl.sx = 9; return; }        // (the sun high up: nothing here's that steep)
+      const cx = Math.round(p.x / HC) - HN / 2, cz = Math.round(p.z / HC) - HN / 2;
+      if (!hl.was || (!hl.todo && hl.n < 0 && Math.max(Math.abs(cx - hl.ox), Math.abs(cz - hl.oz)) > 24)) {
+        const w = hl.was, T = []; for (let j = cz; j < cz + HN; j++) for (let i = cx; i < cx + HN; i++) if (!w || i < w[0] || i >= w[0] + HN || j < w[1] || j >= w[1] + HN) T.push(i, j);
+        hl.todo = T; hl.k = 0; hl.ox = cx; hl.oz = cz; if (!w) { while (hl.k < T.length) hillH(T[hl.k++], T[hl.k++]); }
+      }
+      const turned = hl.sx !== sunDir.x || hl.sy !== sunDir.y || hl.sz !== sunDir.z, all = !hl.was || turned;
+      if (hl.todo) { const T = hl.todo, e = Math.min(T.length, hl.k + (all ? 1e9 : 320)); while (hl.k < e) hillH(T[hl.k++], T[hl.k++]); if (hl.k < T.length) return; hl.todo = null; hl.was = [hl.ox, hl.oz]; hl.n = 0; } else if (turned) hl.n = 0; else if (hl.n < 0) return;
+      hl.sx = sunDir.x; hl.sy = sunDir.y; hl.sz = sunDir.z;
+      // (line by line away from the sun: over each square it's the higher of the land towards the sun and the light passing over that, less the fall)
+      const M = HN - 1, X = Math.abs(sunDir.x) >= Math.abs(sunDir.z), a = X ? sunDir.x : sunDir.z, b = X ? sunDir.z : sunDir.x, side = b / Math.abs(a), dir = a > 0 ? 1 : -1, fall = HC * Math.hypot(1, side) * sunDir.y / Math.hypot(sunDir.x, sunDir.z), S = hl.s, D = SOFT.hill.image.data;
+      const base = hl.h[(((hl.oz + HN / 2) & M) * HN) + ((hl.ox + HN / 2) & M)], half = THREE.DataUtils.toHalfFloat;
+      const n1 = Math.min(HN, all ? HN : hl.n + 20);
+      for (let n = hl.n; n < n1; n++) {
+        const u = dir > 0 ? HN - 1 - n : n, pu = u + dir;
+        for (let v = 0; v < HN; v++) {
+          let s = -900; const k = X ? v * HN + u : u * HN + v;
+          if (n) { const f = v + side, i0 = Math.floor(f), t = f - i0; if (i0 >= 0 && i0 < M) { const o = (m) => { const ix = X ? pu : m, iz = X ? m : pu; return Math.max(S[iz * HN + ix], hl.h[(((hl.oz + iz) & M) * HN) + ((hl.ox + ix) & M)] - base); }; s = o(i0) * (1 - t) + o(i0 + 1) * t - fall; } }
+          S[k] = s; D[k] = half(Math.max(-900, s));
+        }
+      }
+      if (n1 < HN) { hl.n = n1; return; } hl.n = -1;
+      SOFT.hill.needsUpdate = true; at.set((hl.ox - 0.5) * HC, (hl.oz - 0.5) * HC, 1 / (HN * HC), base);
+    }
     // (the gate: 0 up, 1 down - it swings over in a third of a second)
     function uniGate(open) { gate.want = open ? 1 : 0; if (!open) gate.a = 0; }
     function frame(dt, camera, focus) {
@@ -29754,7 +29900,7 @@ void main(){
       _tv.x = Math.round(_tv.x / texel) * texel; _tv.z = Math.round(_tv.z / texel) * texel;
       sun.target.position.copy(_tv);
       sun.position.copy(_tv).addScaledVector(sunDir, 200);
-      casters(_tv); fullTrees(camera);
+      casters(_tv); hills(focus); fullTrees(camera);
     }
     function setQuality(o) {
       Object.assign(q, o);
@@ -30445,15 +30591,16 @@ void main(){ vec2 p = 1.0 / vec2(textureSize(tS, 0)), uv = gl_FragCoord.xy * 2.0
   gl_FragColor = (texture2D(tS, uv + vec2(p.x, 0.0)) + texture2D(tS, uv - vec2(p.x, 0.0)) + texture2D(tS, uv + vec2(0.0, p.y)) + texture2D(tS, uv - vec2(0.0, p.y)) + 2.0 * (texture2D(tS, uv + h) + texture2D(tS, uv - h) + texture2D(tS, uv + q) + texture2D(tS, uv - q))) / 12.0; }`,
       { tS: { value: null }, uS: { value: new THREE.Vector2() } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
     // The sun's rays: the bright sky round it, wherever nothing's in the way, smeared outwards from it - what's in front of it leaves dark
-    // streaks between. A few short passes, each reaching further than the last, are as good as one long one
+    // streaks between. A few short passes, each reaching further than the last, are as good as one long one: each step so many
+    // times nearer the sun than the last, and the pass before fills in just that much (evenly spaced ones left gaps nearer the sun: lines across the light)
     const rt3 = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
     const U = { tS: { value: rt.texture }, tD: { value: AO.targets.rtD.depthTexture }, uV: { value: new THREE.Vector4() }, uSun: { value: new THREE.Vector3() } };
     const sky = pass(`uniform sampler2D tS; uniform highp sampler2D tD; uniform vec4 uV; uniform vec3 uSun; uniform vec2 uS; ${CODE}
 void main(){ vec2 uv = gl_FragCoord.xy / uS; vec3 c = min(dec(texture2D(tS, uv).rgb), vec3(3.0)); if (!(c.r + c.g + c.b < 1e4) || texture2D(tD, uv).r < 1.0) c = vec3(0.0);
   float sd = dot(normalize(vec3((uv * 2.0 - 1.0) * uV.xy, -1.0)), uSun), l = dot(c, vec3(0.3, 0.6, 0.1)); gl_FragColor = vec4(c * smoothstep(0.3, 0.9, l) * (0.35 * smoothstep(0.86, 0.985, sd) + 0.65 * smoothstep(0.97, 0.9985, sd)), 1.0); }`, { tS: U.tS, tD: U.tD, uV: U.uV, uSun: U.uSun, uS: { value: new THREE.Vector2() } });
     const smear = pass(`uniform sampler2D tS; uniform vec2 uS, uC; uniform float uL; uniform int uN;
-void main(){ vec2 uv = gl_FragCoord.xy / uS, d = (uC - uv) * uL / float(uN); vec3 s = vec3(0.0); float w = 0.0, k = 1.0;
-  for (int i = 0; i < 16; i++) { if (i >= uN) break; vec2 q = uv + d * float(i); if (q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0) s += texture2D(tS, q).rgb * k; w += k; k *= 0.95; } gl_FragColor = vec4(s / w, 1.0); }`, { tS: { value: null }, uS: { value: new THREE.Vector2() }, uC: { value: new THREE.Vector2() }, uL: { value: 1 }, uN: { value: 8 } });
+void main(){ vec2 uv = gl_FragCoord.xy / uS, d = uv - uC; vec3 s = vec3(0.0); float w = 0.0, k = 1.0, z = 1.0, f = pow(uL, 1.3);
+  for (int i = 0; i < 16; i++) { if (i >= uN) break; vec2 q = uC + d * z; z *= uL; if (q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0) s += texture2D(tS, q).rgb * k; w += k; k *= f; } gl_FragColor = vec4(s / w, 1.0); }`, { tS: { value: null }, uS: { value: new THREE.Vector2() }, uC: { value: new THREE.Vector2() }, uL: { value: 1 }, uN: { value: 8 } });
     const last = pass(`uniform sampler2D tS, tB; uniform float uB; ${CODE} ${ACES}
 uniform highp sampler2D tD; uniform sampler2D tM, tR; uniform vec4 uV, uRay, uFl; uniform mat4 uWas; uniform float uMB, uAsp; varying float vSee;
 vec3 at(ivec2 p){ vec3 c = texelFetch(tS, p, 0).rgb; if (!(c.r + c.g + c.b < 1e4)) c = vec3(0.0); return dec(c); }
@@ -30534,7 +30681,7 @@ void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); vSee = 0.0; if (uFl.z > 
           if (k > 0) {
             const rw = Math.max(2, w >> (R.cut + 0)), rh = Math.max(2, h >> (R.cut + 0)); if (rt3[0].width !== rw || rt3[0].height !== rh) rt3.forEach((t) => t.setSize(rw, rh));
             U.uSun.value.copy(_v); sky.uniforms.uS.value.set(rw, rh); draw(sky, rt3[0]); const S = smear.uniforms; S.uS.value.set(rw, rh); S.uC.value.set(x * 0.5 + 0.5, y * 0.5 + 0.5); S.uN.value = R.n;
-            let a = 0; for (let i = 0; i < R.L; i++) { const to = i & 1 ? 2 : 1; S.tS.value = rt3[a].texture; S.uL.value = 0.92 / Math.pow(R.n, R.L - 1 - i); draw(smear, rt3[to]); a = to; }
+            let a = 0; for (let i = 0; i < R.L; i++) { const to = i & 1 ? 2 : 1; S.tS.value = rt3[a].texture; S.uL.value = Math.pow(0.08, 1 / Math.pow(R.n, R.L - i)); draw(smear, rt3[to]); a = to; }
             L.tR.value = rt3[a].texture; L.uRay.value.set(this.sunCol.r, this.sunCol.g, this.sunCol.b, R.k * k); L.uFl.value.set(x * 0.5 + 0.5, y * 0.5 + 0.5, R.f * (1 - THREE.MathUtils.smoothstep(out, 0.95, 1.08)), R.fl);
           }
         }
@@ -30571,25 +30718,35 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     m.userData.dirt = D; const was = m.onBeforeCompile, P = THREE.Material.prototype, own = was !== P.onBeforeCompile, key = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null, K = { value: k };
     m.onBeforeCompile = function (s, r) {
       if (own) was.call(this, s, r);
-      s.uniforms.uDirt = D.u; s.uniforms.uDirtM = D.m; s.uniforms.uDirtB = D.b; s.uniforms.uDirtOn = on; s.uniforms.uDirtK = K; s.uniforms.uDirtW = D.w; s.uniforms.uDirtT = D.t;
+      s.uniforms.uDirt = D.u; s.uniforms.uDirtM = D.m; s.uniforms.uDirtB = D.b; s.uniforms.uDirtOn = on; s.uniforms.uDirtK = K; s.uniforms.uDirtW = D.w; s.uniforms.uDirtA = D.a; s.uniforms.uDirtT = D.t;
       // (vDtP: where on the part, for the pattern: it goes round with a wheel. vDtR: how high up the vehicle, 0 to 1, and which way it faces, up and back)
       // (vDtW: on a wheel, by how far out on it: the rim .5, the tread 1. A part's on a wheel if it's hung on its middle: height says nothing on
-      // something going round - the bottom third of it was always the dirty one)
-      s.vertexShader = 'uniform mat4 uDirtM; uniform vec2 uDirtB; uniform vec4 uDirtW[4]; varying vec3 vDtP; varying vec3 vDtR; varying float vDtW;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      // something going round - the bottom third of it was always the dirty one. Measured round its own axle (uDirtA), whichever way that's steered
+      // or tipped: measured square to the vehicle, the outside of a wide tyre on full lock was off the wheel, and its dirt went out along a line.
+      // And the pattern stays put on it: it isn't moved along by the suspension's going up and down)
+      s.vertexShader = 'uniform mat4 uDirtM; uniform vec2 uDirtB; uniform vec4 uDirtW[4]; uniform vec3 uDirtA[4]; varying vec3 vDtP; varying vec3 vDtR; varying float vDtW; uniform float uDirtT;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   { mat4 dm = uDirtM * modelMatrix; vec3 dn = objectNormal;
   #ifdef USE_INSTANCING
     dm = dm * instanceMatrix;
   #endif
-    vDtP = transformed * length(dm[0].xyz) + dm[3].xyz * 0.37; dn = normalize(mat3(dm) * dn); vDtR = vec3(((dm * vec4(transformed, 1.0)).y - uDirtB.x) / uDirtB.y, dn.y, dn.z);
-    vec3 dq = (dm * vec4(transformed, 1.0)).xyz; vDtW = 0.0; for (int k = 0; k < 4; k++) if (uDirtW[k].w > 0.0 && distance(dm[3].xyz, uDirtW[k].xyz) < 0.8 * uDirtW[k].w) { float r = length(dq.yz - uDirtW[k].yz) / uDirtW[k].w; if (r < 1.012) vDtW = max(vDtW, 0.45 + 0.55 * smoothstep(0.55, 0.9, r)); } }`);
+    vec3 dq = (dm * vec4(transformed, 1.0)).xyz; float ds = length(dm[0].xyz); vDtP = transformed * ds + dm[3].xyz * vec3(0.37, 0.0, 0.37); dn = normalize(mat3(dm) * dn); vDtR = vec3((dq.y - uDirtB.x) / uDirtB.y, dn.y, dn.z);
+    vDtW = 0.0; if (uDirtT > 0.002) for (int k = 0; k < 4; k++) if (uDirtW[k].w > 0.0 && distance(dm[3].xyz, uDirtW[k].xyz) < 0.8 * uDirtW[k].w) {
+      float r = length(cross(dq - uDirtW[k].xyz, uDirtA[k])) / uDirtW[k].w; if (r < 1.012) vDtW = max(vDtW, 0.45 + 0.55 * smoothstep(0.55, 0.9, r));
+      vDtP = transformed * ds + float(k) * 3.7;
+  #ifdef USE_INSTANCING
+      vDtP += instanceMatrix[3].xyz * 0.37;
+  #endif
+    } }`);
       s.fragmentShader = PARS + s.fragmentShader.replace('#include <lights_physical_fragment>', `float dtA = 0.0;
   if (max(uDirt.w, uDirtT) * uDirtOn > 0.002) {
     float n = dtN(vDtP * 3.3) * 0.5 + dtN(vDtP * 11.0 + 7.0) * 0.3 + dtN(vDtP * 37.0) * 0.2, low = 1.0 - smoothstep(0.08, 0.62, vDtR.x);
     float a = uDirt.w * uDirtK * (0.26 + 0.78 * low + 0.2 * max(vDtR.z, 0.0) + 0.05 * max(vDtR.y, 0.0));
-    float tw = smoothstep(0.02, 0.3, vDtW); a = mix(a, uDirtT * (0.35 + 0.75 * vDtW), tw);
+    float tw = smoothstep(0.02, 0.3, vDtW);
     // (splashes and patches, with the paint showing between them and a little through them)
-    dtA = max(mix(0.74, 0.88, tw) * smoothstep(0.0, 0.36, a - 0.13 - 0.95 * (n - 0.12)), 0.22 * smoothstep(0.05, 0.8, a) * (0.7 + 0.6 * n));
-    diffuseColor.rgb = mix(diffuseColor.rgb, uDirt.rgb * (0.62 + 0.76 * n), dtA); roughnessFactor = mix(roughnessFactor, 0.97, dtA); metalnessFactor *= 1.0 - dtA;
+    dtA = max(0.74 * smoothstep(0.0, 0.36, a - 0.13 - 0.95 * (n - 0.12)), 0.22 * smoothstep(0.05, 0.8, a) * (0.7 + 0.6 * n));
+    // (a tyre: a film of dust on black rubber, thicker in blotches, never a coat of it - that looked like a doughnut)
+    dtA = mix(dtA, uDirtT * (0.45 + 0.55 * vDtW) * clamp(0.08 + 0.62 * (n - 0.12), 0.08, 0.46), tw);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uDirt.rgb * (0.62 + 0.76 * n) * (1.0 - 0.25 * tw), dtA); roughnessFactor = mix(roughnessFactor, 0.97, dtA); metalnessFactor *= 1.0 - dtA;
     #ifndef OPAQUE
       diffuseColor.a = max(diffuseColor.a, dtA);
     #endif
@@ -30605,7 +30762,7 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   function dress(THREE, model, s) {
     // (a motorcycle's all wheels and low down: a little less of it, but it reaches further up)
     const all = s.bike ? 0.95 : 1, D = model.dirt || (model.dirt = { u: { value: new THREE.Vector4(0.27, 0.19, 0.11, 0) }, m: { value: new THREE.Matrix4() }, b: { value: new THREE.Vector2(-(s.cgHeight || 0.5) - (s.cgDrop || 0), Math.max(0.3, (s.cgHeight || 0.5) + (s.bodyTop || 0.8)) * (s.bike ? 1.7 : 1)) },
-      w: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, t: { value: 0 }, fast: s.bike ? 1.6 : 1 }), names = new Map(), M = model.materials || {};
+      w: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, a: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0, 0)) }, t: { value: 0 }, fast: s.bike ? 1.6 : 1 }), names = new Map(), M = model.materials || {};
     for (const n in M) if (M[n] && M[n].isMaterial) names.set(M[n], n);
     model.root.traverse((o) => { if (!o.isMesh || (o.userData.batch && o.userData.batch.shade)) return; for (const m of [].concat(o.material)) {
       if (!m || !m.isMeshStandardMaterial || m.userData.dirt || m.userData.hcLite) continue; const n = names.get(m) || m.name || '';
@@ -30615,7 +30772,7 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return model;
   }
   // how fast it gets dirty, a second at 20 m/s: gravel, grass, dirt, mud, sand; and the color of it
-  const RATE = { 1: 0.003, 2: 0.0022, 3: 0.006, 4: 0.02, 6: 0.0036 }, MOST = 0.75, COL = { 1: [0.36, 0.33, 0.28], 2: [0.2, 0.17, 0.08], 3: [0.3, 0.2, 0.11], 4: [0.12, 0.075, 0.04], 6: [0.56, 0.43, 0.26] };
+  const RATE = { 1: 0.003, 2: 0.0022, 3: 0.006, 4: 0.02, 6: 0.0036 }, MOST = 0.75, COL = { 1: [0.34, 0.335, 0.325], 2: [0.2, 0.17, 0.08], 3: [0.3, 0.2, 0.11], 4: [0.12, 0.075, 0.04], 6: [0.56, 0.43, 0.26] };
   // dt s on that ground at v m/s. wet: in water; mud: the wet ground is mud
   // (kick: how hard its tyres are digging, all of them together, 0 rolling .. 3 or so with every wheel spinning: what they throw up lands on it)
   function drive(D, dt, surf, v, wet, mud, kick) {
@@ -30626,13 +30783,16 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     if (r) { const add = Math.max(0, MOST - c.w) * (1 - Math.exp(-r * dt)), q = c.w < 0.02 ? 1 : Math.min(1, (add + 0.25 * r * dt) / Math.max(0.05, c.w)), k = COL[surf]; c.x += (k[0] - c.x) * q; c.y += (k[1] - c.y) * q; c.z += (k[2] - c.z) * q; c.w += add; }
     else if (c.w > 0.4) c.w -= 0.0025 * Math.min(2, v / 20) * dt;             // (on the road the loose of it blows off again, never all)
   }
+  // (a gravel road through grass, crushed stone: it's the stone's grey dust on everything there, whatever's next to the road. Desert gravel is as tan as the rest of it)
+  const ground = (kind) => { if (kind === 'stone') { COL[2] = [0.27, 0.265, 0.245]; COL[3] = [0.31, 0.3, 0.285]; } else if (kind === 'desert') { COL[1] = [0.4, 0.35, 0.28]; COL[3] = [0.42, 0.35, 0.26]; } };
   const clean = (D) => { D.u.value.w = 0; D.t.value = 0; };
   const follow = (model) => { const D = model.dirt; if (!D || Math.max(D.u.value.w, D.t.value) < 0.002) return; D.m.value.copy(model.root.matrixWorld).invert();
-    for (let i = 0; i < 4; i++) { const w = model.wheels && model.wheels[i]; if (w && w.corner) D.w.value[i].set(w.corner.position.x, w.corner.position.y, w.corner.position.z, w.dirtR || (w.dirtR = radius(w))); } };
+    for (let i = 0; i < 4; i++) { const w = model.wheels && model.wheels[i]; if (!w || !w.corner) continue; if (!w.dirtR) w.dirtR = radius(w);
+      w.spin.updateWorldMatrix(true, false); const e = w.spin.matrixWorld.elements, q = D.w.value[i], a = D.a.value[i]; a.set(e[12], e[13], e[14]).applyMatrix4(D.m.value); q.set(a.x, a.y, a.z, w.dirtR); a.set(e[0], e[1], e[2]).transformDirection(D.m.value); } };
   // (a wheel's own radius, as drawn: its furthest point from the axle. One with nothing in it - the other side of a motorcycle's - none)
   function radius(w) { let R = 0; w.corner.updateWorldMatrix(true, true); const T = w.corner.position.constructor, v = new T(), c = new T(), x = new T(); w.spin.getWorldPosition(c); w.spin.matrixWorld.extractBasis(x, new T(), new T()); x.normalize();
-    w.spin.traverse((o) => { if (!o.isMesh || !o.geometry.attributes.position) return; const p = o.geometry.attributes.position, n = Math.max(1, Math.floor(p.count / 400)); for (let i = 0; i < p.count; i += n) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).sub(c); const a = v.dot(x), q = v.lengthSq() - a * a; if (q > R) R = q; } }); return Math.sqrt(R) || 1e-4; }
-  root.HCDirt = { dress, lay, drive, clean, follow, set: (v) => { on.value = v ? 1 : 0; } };
+    w.spin.traverse((o) => { if (!o.isMesh || !o.geometry.attributes.position) return; const p = o.geometry.attributes.position, one = o.isInstancedMesh ? new (o.matrixWorld.constructor)() : null; for (let k = 0; k < (one ? o.count : 1); k++) { const N = one ? (o.getMatrixAt(k, one), one.premultiply(o.matrixWorld)) : o.matrixWorld; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(N).sub(c); const a = v.dot(x), q = v.lengthSq() - a * a; if (q > R) R = q; } } }); return Math.sqrt(R) || 1e-4; }
+  root.HCDirt = { dress, lay, drive, ground, clean, follow, set: (v) => { on.value = v ? 1 : 0; } };
 })(typeof module !== 'undefined' && module.exports ? module.exports : (typeof self !== 'undefined' ? self : this));
 
 </script>
@@ -30766,8 +30926,8 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
     if (th < 1e8) a *= smoothstep(0.0, 0.3, th - tf);
   }
   if (a < 0.004) discard;
-  // (shade: 0 tyre smoke white-grey .. 1 soil brown; below 0 a diesel's soot, -1 black)
-  vec3 base = vShade < 0.0 ? mix(vec3(0.9, 0.9, 0.92), vec3(0.07, 0.068, 0.066), min(1.0, -vShade)) : mix(vec3(0.9, 0.9, 0.92), vec3(0.72, 0.62, 0.49), min(vShade, 1.3)); if (vShade > 1.5) base = vec3(0.34, 0.25, 0.17);     // (over 1.5: a spray of mud)
+  // (shade: 0 tyre smoke white-grey .. 1 soil brown, 0.9 the grey dust off crushed stone; below 0 a diesel's soot, -1 black)
+  vec3 base = vShade < 0.0 ? mix(vec3(0.9, 0.9, 0.92), vec3(0.07, 0.068, 0.066), min(1.0, -vShade)) : mix(vec3(0.9, 0.9, 0.92), vec3(0.72, 0.62, 0.49), min(vShade, 1.3)); if (vShade > 1.5) base = vec3(0.34, 0.25, 0.17); if (abs(vShade - 0.9) < 0.03) base = vec3(0.67, 0.665, 0.655);     // (over 1.5: a spray of mud)
   vec2 q = t.rg * 2.0 - 1.0; q = vec2(q.x * vRot.x - q.y * vRot.y, q.x * vRot.y + q.y * vRot.x);
   float nz = sqrt(max(0.0, 1.0 - dot(q, q)));
   vec3 n = (vec4(q, nz, 0.0) * viewMatrix).xyz;                       // (the lobe's own facing, in the world)
@@ -30896,7 +31056,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         const ph = phA[i];
         if (ph < 0) continue;
         const f = Math.max(0, Math.min(1, (c0 - ph) / (0.3 * c0)));
-        if (f < 1) { const c = (1 - f) * alA[i] * 0.45 * arA[i]; clear *= 1 - c; vw += c; vs += c * this.shade[i]; }
+        if (f < 1) { const c = (1 - f) * alA[i] * 0.45 * arA[i]; clear *= 1 - c; vw += c; vs += c * (Math.abs(this.shade[i] - 0.9) < 0.03 ? 0.25 : this.shade[i]); }
         alA[i] *= f; if (f <= 0 || (alA[i] < 0.005 && this.age[i] > 0.2)) dr[i] = 0;               // (not drawn at all)
         cov += arA[i] * f;
       }
@@ -31217,12 +31377,12 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       let k = this.n < this.max ? this.n++ : (this.q = (this.q + 7) % this.max); k *= 16; const S = this.S, l = 0.72 + 0.56 * Math.random();
       S[k] = x; S[k + 1] = y; S[k + 2] = z; S[k + 3] = vx; S[k + 4] = vy; S[k + 5] = vz; S[k + 6] = 0; S[k + 7] = life; S[k + 8] = size; S[k + 9] = gy; S[k + 10] = Math.random() * 6.28; S[k + 11] = (Math.random() - 0.5) * 30; S[k + 12] = c[0] * l; S[k + 13] = c[1] * l; S[k + 14] = c[2] * l; S[k + 15] = kind;
     }
-    // n of them off wheel R. T: { c: color, big: m, the biggest; lump: the share of them that are lumps; stick: how long it hangs on to the tread }
+    // n of them off wheel R. T: { c: color, big: m, the biggest; lump: the share of them that are lumps; fine: how small the crumbs are, 1 as a rule; stick: how long it hangs on to the tread }
     fling(R, n, T, gy, dt, scale) {
       const w = R.w * R.r, r = Math.random, z = scale || 1; if (Math.abs(w) < 0.5) return;
       for (; n > 0; n--) {
         const lump = r() < T.lump, th = Math.sign(w) * (0.12 + (lump ? 0.75 : 1.15) * T.stick * r() * r() + 0.25 * r()), s = Math.sin(th), c = Math.cos(th), o = (r() - 0.5) * 2 * R.hw, k = Math.min(1, 34 / Math.abs(w)) * w * (lump ? 0.4 + 0.4 * r() : 0.35 + 0.6 * r()), u = r() * dt, a = (r() - 0.5) * 0.16 * Math.abs(k) + o * 1.5, up = 0.05 * Math.abs(k) * r();
-        const size = (lump ? T.big * (0.35 + 0.65 * r() * r()) : 0.004 + 0.007 * r()) * z;
+        const size = (lump ? T.big * (0.35 + 0.65 * r() * r()) : (0.004 + 0.007 * r()) * (T.fine || 1)) * z;
         this.add(R.x - (R.fx * s + R.ux * c) * R.r + R.ax * o - R.vx * u, Math.max(gy + 0.02, R.y - (R.fy * s + R.uy * c) * R.r + R.ay * o), R.z - (R.fz * s + R.uz * c) * R.r + R.az * o - R.vz * u,
           R.vx + (R.ux * s - R.fx * c) * k + R.ax * a, R.vy + (R.uy * s - R.fy * c) * k + up, R.vz + (R.uz * s - R.fz * c) * k + R.az * a, size, lump ? 2 + 1.4 * r() : 0.7 + 0.7 * r(), gy, T.c, lump ? 1 : 0);
       }
@@ -31242,11 +31402,11 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
             if (S[k + 4] < -1.2 && lump) { S[k + 4] *= -0.24; S[k + 3] *= 0.5; S[k + 5] *= 0.5; S[k + 11] *= 0.6; } else { S[k + 3] = S[k + 4] = S[k + 5] = 0; S[k + 15] = 2 + S[k + 15]; }
           }
         }
-        // (never thinner than most of a pixel; it goes by sinking into the ground, not by fading)
-        const d = Math.hypot(S[k] - cam.x, S[k + 1] - cam.y, S[k + 2] - cam.z), size = Math.max(S[k + 8], d * 0.0007) * Math.min(1, (S[k + 7] - S[k + 6]) * 3), st = !lump && v > 1 ? Math.min(3.5, 0.0045 * v / S[k + 8]) / v : 0;
+        // (never thinner than most of a pixel, nor a great slab right in front of the camera; it goes by sinking into the ground, not by fading)
+        const d = Math.hypot(S[k] - cam.x, S[k + 1] - cam.y, S[k + 2] - cam.z), size = Math.min(Math.max(S[k + 8], d * (S[k + 8] < 0.004 ? 0.0004 : 0.0007)), d * 0.012) * Math.min(1, (S[k + 7] - S[k + 6]) * 3), st = !lump && v > 1 ? Math.min(S[k + 8] < 0.004 ? 1 : 3.5, 0.0045 * v / S[k + 8]) / v : 0;      // (sand: grains, not flakes)
         P[i * 4] = S[k]; P[i * 4 + 1] = S[k + 1]; P[i * 4 + 2] = S[k + 2]; P[i * 4 + 3] = size; V[i * 4] = S[k + 3] * st; V[i * 4 + 1] = S[k + 4] * st; V[i * 4 + 2] = S[k + 5] * st; V[i * 4 + 3] = S[k + 10]; C[i * 4] = S[k + 12]; C[i * 4 + 1] = S[k + 13]; C[i * 4 + 2] = S[k + 14]; C[i * 4 + 3] = S[k + 11] * 0.031;
       }
-      this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; this.iP.needsUpdate = this.iV.needsUpdate = this.iC.needsUpdate = true;
+      this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; for (const a of [this.iP, this.iV, this.iC]) { if (a.addUpdateRange) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, this.n) * 4); } a.needsUpdate = true; }       // (only the ones there are)
     }
     // the light the smoke's in
     light(U) { for (const k of ['uLight', 'uAmb', 'uGnd', 'uSun']) this.uniforms[k].value.copy(U[k].value); }
@@ -31603,6 +31763,8 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   if (S.ver !== DEFAULTS.ver) { S.tcMode = DEFAULTS.tcMode; S.ver = DEFAULTS.ver; }
   // (once: the racing mowers used to start with traction control Off; and CPU cars' versions go by their level now, so the ones dealt before that)
   if (!S.fixA) { S.fixA = 1; if (S.car === 'mower' && S.tcMode > 1) S.tcMode = 1; for (const L of [S.cpus, S.champ && S.champ.field]) if (Array.isArray(L)) for (const e of L) if (e) delete e.o; }
+  // (once: a championship is points for where you finish, everybody in the same car all season. What's left of the one you're in goes that way too)
+  if (!S.fixB) { S.fixB = 1; const C = S.champ; if (C && Array.isArray(C.races)) { C.cars = 'same'; C.races.forEach((r, k) => { if (r && !(C.done && C.done[k])) r.kind = 'laps'; }); if (C.live && C.races[C.at] && C.races[C.at].kind === 'laps') S.raceKind = 'laps'; } }
   const saveS = () => { try { localStorage.setItem('hc_settings', JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
   // (the game modes' generated race tracks - Offroad Racing's courses, the Road Course's circuits and Unicycle Racing's BMX tracks: where their
   // settings are kept, their course codes)
@@ -31649,6 +31811,10 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   world.setTime(S.time, renderer);
   // (sun rays and motion blur: post.js. At night there's only the moon)
   const DIRT = window.HCDirt; DIRT.set(S.dirt !== false);
+  // (the gravel tracks: the rally stages and the mountain. What comes up off them is grey - dust, stones, ruts, and what sticks to the cars and their tires)
+  const DESERT = S.map === 'offroad' && W.offroad.biome === 'desert', STONE = !!W.track && (W.track.kind === 'rally' || W.track.biome === 'mountain'); DIRT.ground(STONE ? 'stone' : DESERT ? 'desert' : '');
+  // (the color of the dust off each kind of ground, see fx.js)
+  const dustShade = (surf) => surf === 1 ? (DESERT ? 1 : 0.9) : STONE && (surf === 2 || surf === 3) ? 0.9 : surf === 3 ? 1.15 : surf === 6 ? 0.55 : 1;
   const sunFx = () => { POST.sun = world.sunDir; POST.sunCol.copy(world.sun.color); POST.rays = world.preset === 'night' ? 'off' : S.rays || 'medium'; POST.blur = S.motionBlur !== false; }; sunFx();
 
   // ------------------------------------------------------------------ vehicle
@@ -32109,9 +32275,9 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       info: 'The Jawas\' sandcrawler, an old Corellia Mining Corporation digger crawler: the tall slab-sided hull leaning in a little towards the roof, the bridge\'s face with its row of small windows up front and the long bow sloping back under it to the tracks, the loading ramp let into it, the roof stepping down twice towards the sloped stern; a ledge round the lower hull with its ports, the dark hatch in the side, plates of every shade of rust riveted over each other, rust run down from the rivets, machinery, masts and a sensor dish on the roof, a crane over the stern, floodlights on the bow and lamps behind the windows at night · 36.8 m long (the Databank says 40 m), 20 m tall, ~15 m wide · ~1,200 t (no figure is given anywhere: NASA\'s crawler-transporter, near the same footprint but a third as tall, is 2,700 t) · four track units of 3.6 m steel shoes round 3.4 m sprockets, a short pair forward and a long pair aft, every one swinging to steer · a reactor feeding an ~8 MW (~10,700 hp) drive through a 4-speed drive transmission · 0-30 km/h in ~15 s in sand, governed at 30 km/h',
       trans: 'Reactor drive · 4-speed · four-unit steering', tyres: 'Crawler tracks',
       snd: { nEng: 2, cyl: 12, fmul: 0.35, deep: 1, loud: 1, open: 1, whK: 0.118, whPure: 0, whine: 0.3, rpmRef: 1900, race: 0.2, rough: 0.6, diesel: 0.4, treads: 0.75 } },
-    firetruck: { btn: 'JET FIRE TRUCK', sub: 'ABLAZE - ALL STAR FIRE DEPT\'s monster fire truck · a J34 turbojet in the box, ~4,900 lbf with the afterburner and a flame out of the back · 66 in flotation tyres, four-wheel steer · ~135 mph', paint: 'Fire Engine Red', tc: 3, cam: [1.5, 1.85], map: 'arena',
-      hint: 'Jet fire truck: shift up (E) for DRIVE and open the throttle - the J34 in the box spools up in a couple of seconds and shoves; floor it and the afterburner lights, a long flame out of the tailpipe. Nothing drives the wheels: it rolls on them and brakes and steers with them - G cycles the rear steering (OPPOSITE / CRAB / MANUAL with , and .). 0-60 ~11 s, ~135 mph, so brake early: it\'s 13,000 lb. R backs it up on a hydraulic motor.',
-      info: 'ABLAZE, the All Star Monster Truck Tour\'s jet-powered, flame-throwing monster fire truck: a cab-forward fire engine\'s cab - the big two-pane windshield, ALLSTAR on the doors, a gold Maltese cross, the light bar - an open crew step, and the tall red box with its ribbed hose-bed band, the ABLAZE flame logo and ALL STAR FIRE DEPT. in gold leaf, a red ladder rack and a polished hood at the back; a Westinghouse J34 turbojet with an afterburner lies in the box, its grey tailpipe a metre out of the back · ~3,400 lbf dry, ~4,900 lbf lit · the monster truck\'s chassis on a 3.3 m wheelbase: 4-link, nitrogen shocks with yellow coils, planetary axles, four-wheel steer, 66 in flotation tyres on plain grey steel wheels · nothing drives the wheels forwards; a hydraulic motor backs it up · ~13,000 lb · 0-60 ~11 s, ~135 mph',
+    firetruck: { btn: 'JET FIRE TRUCK', sub: 'ABLAZE - ALL STAR FIRE DEPT\'s monster fire truck · a J34 turbojet in the box, ~4,900 lbf with the afterburner and a flame out of the back · 66 in flotation tyres, four-wheel steer · 103 mph', paint: 'Fire Engine Red', tc: 3, cam: [1.5, 1.85], map: 'arena',
+      hint: 'Jet fire truck: shift up (E) for DRIVE and open the throttle - the J34 in the box spools up in a couple of seconds and shoves; floor it and the afterburner lights, a long flame out of the tailpipe. Nothing drives the wheels: it rolls on them and brakes and steers with them - G cycles the rear steering (OPPOSITE / CRAB / MANUAL with , and .). 0-60 ~12 s, 103 mph, so brake early: it\'s 13,000 lb. R backs it up on a hydraulic motor.',
+      info: 'ABLAZE, the All Star Monster Truck Tour\'s jet-powered, flame-throwing monster fire truck: a cab-forward fire engine\'s cab - the big two-pane windshield, ALLSTAR on the doors, a gold Maltese cross, the light bar - an open crew step, and the tall red box with its ribbed hose-bed band, the ABLAZE flame logo and ALL STAR FIRE DEPT. in gold leaf, a red ladder rack and a polished hood at the back; a Westinghouse J34 turbojet with an afterburner lies in the box, its grey tailpipe a metre out of the back · ~3,400 lbf dry, ~4,900 lbf lit · the monster truck\'s chassis on a 3.3 m wheelbase: 4-link, nitrogen shocks with yellow coils, planetary axles, four-wheel steer, 66 in flotation tyres on plain grey steel wheels · nothing drives the wheels forwards; a hydraulic motor backs it up · ~13,000 lb · 0-60 ~12 s, 103 mph',
       trans: 'Jet thrust · hydraulic reverse · 4WS', tyres: '66 in flotation tyres',
       snd: { jet: 1, nEng: 1, cyl: 8, ev: 0, whK: 0.3, whPure: 1, whine: 0.9, rpmRef: 10000, open: 1, fmul: 0.9, deep: 0.5, loud: 1, race: 0 } },
     unicycle: { btn: 'UNICYCLE', sub: 'A 24 in unicycle · pedal it (~14 mph), pedal a geared-hub one (~35 mph) or strap a jet engine behind the saddle (~85 mph) · lean into the turns', paint: 'Pitch Black', tc: 0, cam: [0.55, 0.85],
@@ -32169,7 +32335,9 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   const DRAGW = () => VEH.DRAG_OK(S.car) && !!S.offroad && S.offroad[S.car] === 'drag';
   // (or road tyres - 'road' - for the ones built for the dirt)
   const roadPkg = () => VEH.ROAD_PKG(carSpec.frontTire, carSpec.rearTire), ROADW = () => !!S.offroad && S.offroad[S.car] === 'road' && !!roadPkg();
-  const OFFROAD = () => !(CC && CCD.noPkg) && !!(S.offroad && S.offroad[S.car]) && S.offroad[S.car] !== 'drag' && S.offroad[S.car] !== 'road';
+  // (or sand paddles - 'sand' - on whatever hasn't a set of its own)
+  const SANDW = () => VEH.SAND_OK(S.car) && !!S.offroad && S.offroad[S.car] === 'sand';
+  const OFFROAD = () => !(CC && CCD.noPkg) && !!(S.offroad && S.offroad[S.car]) && !['drag', 'road', 'sand'].includes(S.offroad[S.car]);
   // (the trophy truck too: its mud-terrains - true - or sand paddles - 'paddle')
   const PKG_KIND = () => { const v = S.offroad && S.offroad[S.car]; return typeof v === 'string' ? v : null; };
   const pkg = () => VEH.OFFROAD_PKG(S.car, CARDEF.cls, PKG_KIND());
@@ -32196,8 +32364,9 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   // (a Car Crushers car with a choice of tyres - the RC truck's knobbies or slicks: S.ccTyre[car], the first the stock ones)
   const ccTyre = () => (CC && CCD.tyreOpts && S.ccTyre && CCD.tyreOpts.find((t) => t[0] === S.ccTyre[S.car])) || null;
   const dragW = () => VEH.DRAG_PKG(ccTyre() ? ccTyre()[0] : FIXED ? carSpec.frontTire || VEH.SPEC.frontTire : 'street', ccTyre() ? ccTyre()[0] : FIXED ? carSpec.rearTire || VEH.SPEC.rearTire : 'street');
-  const tireF = () => (seatTyres ? seatTyres.front : ROADW() ? roadPkg().front : DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
-  const tireR = () => (seatTyres ? seatTyres.rear : ROADW() ? roadPkg().rear : DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
+  const sandW = () => { const d = dragW(); return VEH.SAND_PKG(d.front, d.rear, carSpec); };
+  const tireF = () => (seatTyres ? seatTyres.front : SANDW() ? sandW().front : ROADW() ? roadPkg().front : DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
+  const tireR = () => (seatTyres ? seatTyres.rear : SANDW() ? sandW().rear : ROADW() ? roadPkg().rear : DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
   veh.setTires(tireF(), tireR());
   veh.tcMode = S.tcMode; veh.absOn = S.abs;
   const DRAGMAP = S.map === 'drag' || S.map === 'dirtdrag', DIRTSTRIP = S.map === 'dirtdrag', ARENAMAP = S.map === 'arena', MOWTRACK = S.map === 'mowtrack';
@@ -32238,14 +32407,14 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   if (UNIMODE) {
     const T = W.track, U = W.uni;
     TRACK_HINT.uni = 'Unicycle Racing: a ' + dist(T.L) + ' BMX track, ' + U.laps + (U.laps > 1 ? ' laps' : ' lap') + ' - down the start hill when the gate drops, over the rollers, doubles and tabletops, round the berms'
-      + (U.bank === 'flat' ? '' : ' (lean into them high up the bowl - the bank carries you round faster)') + '. The countdown starts by itself; Backspace puts you back on the track. Esc → Play for a new track.';
+      + (U.bank === 'flat' ? '' : ' (lean into them high up the bowl - the bank carries you round faster)') + '. Press Start race (or Enter) when you\'re ready; Backspace puts you back on the track. Esc → Play for a new track.';
   } else if (S.map === 'road') {
     const T = W.track, O = W.road;
-    TRACK_HINT.road = 'Road Course: ' + dist(T.L) + ' of ' + (T.prep ? 'prepped, sticky asphalt' : 'street asphalt') + ', ' + O.laps + (O.laps > 1 ? ' laps' : ' lap') + ' - curbs through the corners, gravel traps on the outside. The countdown starts by itself; Backspace puts you back on the track. Esc → Play for a new course.';
+    TRACK_HINT.road = 'Road Course: ' + dist(T.L) + ' of ' + (T.prep ? 'prepped, sticky asphalt' : 'street asphalt') + ', ' + O.laps + (O.laps > 1 ? ' laps' : ' lap') + ' - curbs through the corners, gravel traps on the outside. Press Start race (or Enter) when you\'re ready; Backspace puts you back on the track. Esc → Play for a new course.';
   } else if (OFFMODE) {
     const T = W.track, O = W.offroad, J = T.feats.filter((f) => f.kind === 'jump').length;
     TRACK_HINT.offroad = 'Offroad Race · ' + T.B.name + ': ' + dist(T.L) + ', ' + O.laps + (O.laps > 1 ? ' laps' : ' lap') + ' - follow the marker stakes' + (O.biome === 'dunes' ? ' (the orange flags)' : '')
-      + (J ? ', ' + J + ' jump' + (J > 1 ? 's' : '') + ' (a JUMP sign before each)' : '') + '. The countdown starts by itself; Backspace puts you back on the course. Esc → Play for a new course.';
+      + (J ? ', ' + J + ' jump' + (J > 1 ? 's' : '') + ' (a JUMP sign before each)' : '') + '. Press Start race (or Enter) when you\'re ready; Backspace puts you back on the course. Esc → Play for a new course.';
   }
   const spawn = S.netRoom && COURSE ? gridSpot(Math.floor(Math.random() * 8))        // (back in a room: somewhere on the grid)
     : DRAGMAP ? { x: W.DRAG.LANE, y: 0, z: W.DRAG.SPAWN_Z, tx: 0, tz: -1 }
@@ -32424,6 +32593,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     if (cc && cc.tyreOpts) for (const t of cc.tyreOpts) add(t[0], t[0]);
     if (VEH.DRAG_OK(id)) { const d = VEH.DRAG_PKG(f0, r0); add(d.front, d.rear); }
     { const d = VEH.ROAD_PKG(f0, r0); if (d) add(d.front, d.rear); }
+    if (VEH.SAND_OK(id)) { const d = VEH.SAND_PKG(f0, r0, def.spec); add(d.front, d.rear); }
     if (!(cc && cc.noPkg)) for (const k of id === 'trophy' ? [null, 'paddle'] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [null, 'knobby'] : [null]) { const p = VEH.OFFROAD_PKG(id, def.cls, k); add(p.front, p.rear); }
     return out;
   }
@@ -32435,7 +32605,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   const smoke = new FX.Particles(THREE, scene, 2800), sparks = new FX.Sparks(THREE, scene, 700), clods = new FX.Clods(THREE, scene, 1600);
   smoke.setCamera(camera);
   const skids = new FX.Skids(THREE, scene, 9000);
-  const SOIL = [null, [0.3, 0.27, 0.22], [0.2, 0.19, 0.09], [0.27, 0.19, 0.11], null, null, [0.44, 0.32, 0.18]];   // rut colors: gravel, grass (torn turf), dirt, sand
+  const SOIL = [null, DESERT ? [0.3, 0.27, 0.22] : [0.25, 0.245, 0.235], [0.2, 0.19, 0.09], [0.27, 0.19, 0.11], null, null, [0.44, 0.32, 0.18]];   // rut colors: gravel, grass (torn turf), dirt, sand
   // (a backfire's size goes with the engine's: a kart spits, a big V8 throws a yard of fire)
   function flameSize(s) { let T = 0; for (const [, t] of s.torqueCurve || []) T = Math.max(T, t); return clamp(Math.cbrt(T / 650), 0.4, 1.5); }
   const flames = new FX.Flames(THREE, car.root, car.exhaustTips, { light: true, size: flameSize(sp) });
@@ -32648,7 +32818,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         ['rec', 'Record mower', '999 cc superbike four · 189 hp · 6-speed + quickshifter · racing slicks · 0-100 mph in ~6.3 s · ~150 mph', 'TorRed', 1, 'straight'],
       ] },
     { id: 'monster', name: 'MONSTER TRUCK', paint: 'Go Mango', map: 'arena',
-      sub: '12,000 lb · 1,500 hp blown 540 · 66 in tyres · 30 in of travel · 4-wheel drive & 4-wheel steering · its own stadium',
+      sub: '12,000 lb · 1,500 hp blown 540 · 66 in tyres · 30 in of travel · 4-wheel drive & 4-wheel steering · 103 mph · its own stadium',
       desc: 'Built to the stadium freestyle spec: a chromoly tube chassis under a fiberglass body, the driver strapped in the middle, a supercharged methanol big-block behind them, planetary axles on nitrogen shocks with 30 inches of travel, and 66-inch tyres the crew hand-cuts into paddles. Both axles steer. It comes with the Monster Arena: a big gap jump, a tabletop, whoops and a pile of junk cars that really crush. Gas lifts the nose in the air, the brake drops it.',
       btn: 'MONSTER TRUCK', tc: 3 },
     { id: 'avenger', name: 'AVENGER MONSTER TRUCK', paint: 'Avenger Green', map: 'arena',
@@ -32975,7 +33145,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       }
       if (DRAGPAK) {
         add(row('Mopar Drag Pak (race car)', 'Supercharged 354 HEMI · race 3-speed auto, non-lockup converter · spool · wheelie bars · no ABS / ESC. Hold SPACE on the line (TransBrake), floor it, release SPACE to launch.', el('<span></span>')));
-        if (!OFFROAD()) add(row('Rear tyres', 'Slicks: fatter footprint, more grip (~7.5 s) · Radials: the 9-inch tyre NHRA Factory Stock requires (~7.7 s) · both need heat', seg([['etdrag', 'MT ET Drag 29.5x10.5 slicks'], ['etdragpro', 'MT ET Drag Pro 30x9 radials']], S.dpRear || 'etdrag', (v) => { if (carLocked()) return; S.dpRear = v; applyVehicleSettings(); })));
+        if (!OFFROAD() && !SANDW()) add(row('Rear tyres', 'Slicks: fatter footprint, more grip (~7.5 s) · Radials: the 9-inch tyre NHRA Factory Stock requires (~7.7 s) · both need heat', seg([['etdrag', 'MT ET Drag 29.5x10.5 slicks'], ['etdragpro', 'MT ET Drag Pro 30x9 radials']], S.dpRear || 'etdrag', (v) => { if (carLocked()) return; S.dpRear = v; applyVehicleSettings(); })));
         add(row('Parachute', 'F (or map a wheel button) pulls the 10 ft chute above ~10 mph · it deploys by itself past the drag-strip finish line · press again when stopped to repack', el('<span></span>')));
       }
       if (!FIXED) add(row('Transmission', 'TorqueFlite 8HP90 8-speed automatic with paddles, or Tremec TR-6060 6-speed manual', seg([['auto', '8-speed auto'], ['manual', '6-speed manual']], S.trans, (v) => { if (carLocked()) return; S.trans = v; applyVehicleSettings(); })));
@@ -32986,6 +33156,11 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         seg([[false, 'Off'], [true, 'Drag wheels']], DRAGW(), (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'drag' : false }); applyVehicleSettings();
+        })));
+      if (VEH.SAND_OK(S.car)) add(row('Sand paddles', 'Rubber scoops across a smooth tyre on the wheels that drive it' + (carSpec.awd || carSpec.fwd ? '' : ', ribbed ones up front to steer') + ', in this vehicle\'s own size: a huge bite in sand, and it floats over it instead of digging in · next to no grip on pavement',
+        seg([[false, 'Off'], [true, 'Sand paddles']], SANDW(), (v) => {
+          if (carLocked()) return;
+          S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'sand' : false }); applyVehicleSettings();
         })));
       if (roadPkg()) add(row('Road tyres', 'A flat, grooved tread on road wheels, in place of its dirt tyres: a lot more grip on tarmac, and very little anywhere else',
         seg([[false, 'Off'], [true, 'Road tyres']], ROADW(), (v) => {
@@ -33018,7 +33193,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         if (carLocked()) return;
         S.offroad = Object.assign({}, S.offroad, { [S.car]: v }); applyVehicleSettings();
       })));
-      if (!FIXED && !OFFROAD() && !DRAGW()) add(row('Rear tyres', 'Drag radials: huge launch grip once warm (do a burnout!), soft sidewall, less cornering grip, slick when cold', seg([['street', 'Pirelli P Zero 275/40ZR20'], ['drag', 'Nitto NT555R II 315/35R20 drag radials']], S.rearTire, (v) => { if (carLocked()) return; S.rearTire = v; applyVehicleSettings(); })));
+      if (!FIXED && !OFFROAD() && !DRAGW() && !SANDW()) add(row('Rear tyres', 'Drag radials: huge launch grip once warm (do a burnout!), soft sidewall, less cornering grip, slick when cold', seg([['street', 'Pirelli P Zero 275/40ZR20'], ['drag', 'Nitto NT555R II 315/35R20 drag radials']], S.rearTire, (v) => { if (carLocked()) return; S.rearTire = v; applyVehicleSettings(); })));
       add(row(DRAGPAK || PULLER || DRAGSTER || MONSTER ? 'Traction control' + (DRAGPAK ? ' (Holley EFI)' : DRAGSTER ? ' (clutch management)' : '') : 'Drive mode (ESC / traction)', DRAGPAK ? 'Timing-based wheel-speed traction management — Street: most intervention · Track: least · Off: all on you (no ESC on a race car)' : 'Street: full nannies · Sport: some slip · Track: TC only, ESC off · Off: everything off', seg(TC_NAMES.map((n, i) => [i, n]), S.tcMode, (v) => { S.tcMode = v; applyVehicleSettings(); })));
       if (!sp.noABS) add(row('ABS', '', seg([[true, 'On'], [false, 'Off']], S.abs, (v) => { S.abs = v; applyVehicleSettings(); })));
       const sw = el('<div class="swatches"></div>');
@@ -33273,7 +33448,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) { SPOT.byHand(20); watchNext(d); } }
       autoDrive(dt); return;
     }
-    if (P.shiftUp) veh.shiftUp();
+    if (P.shiftUp && !CPU.auto && raceWaits()) raceStart(); else if (P.shiftUp) veh.shiftUp();
     if (P.shiftDown) veh.shiftDown();
     if (P.reverse) veh.selectReverse();
     if (P.park) veh.selectPark();
@@ -33358,9 +33533,12 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   }
   // Clods and crumbs, by the ground: gravel's stones, turf, earth, mud - wet, dark and in lumps - and sand, all crumbs. dig: 0..1.5, how hard
   // it's tearing at it; roll: how fast it's only rolling along, m/s
-  const DUG = { 1: { c: [0.3, 0.28, 0.24], big: 0.02, lump: 0.4, stick: 0.5, n: 0.9 }, 2: { c: [0.13, 0.12, 0.045], big: 0.032, lump: 0.3, stick: 0.7, n: 0.6 }, 3: { c: [0.2, 0.125, 0.07], big: 0.032, lump: 0.26, stick: 0.75, n: 1 }, 4: { c: [0.15, 0.1, 0.062], big: 0.038, lump: 0.24, stick: 1.15, n: 2.1 }, 6: { c: [0.5, 0.37, 0.21], big: 0.012, lump: 0.08, stick: 0.8, n: 1.2 } };
+  const DUG = { 1: { c: [0.27, 0.267, 0.258], big: 0.02, lump: 0.4, stick: 0.5, n: 0.9 }, 2: { c: [0.13, 0.12, 0.045], big: 0.032, lump: 0.3, stick: 0.7, n: 0.6 }, 3: { c: [0.2, 0.125, 0.07], big: 0.032, lump: 0.26, stick: 0.75, n: 1 }, 4: { c: [0.15, 0.1, 0.062], big: 0.038, lump: 0.24, stick: 1.15, n: 2.1 }, 6: { c: [0.29, 0.23, 0.155], big: 0.006, lump: 0, stick: 0.8, n: 1, fine: 0.4 } };
+  // (the desert's bone dry: its dirt's dust and fine sand, no clods)
+  const DRY = { 1: { c: [0.27, 0.23, 0.18], big: 0.006, lump: 0, stick: 0.4, n: 0.5, fine: 0.45 }, 3: { c: [0.28, 0.235, 0.18], big: 0.006, lump: 0, stick: 0.5, n: 0.6, fine: 0.35 } };
+  const DUGOF = DESERT ? Object.assign({}, DUG, DRY) : STONE ? Object.assign({}, DUG, { 3: Object.assign({}, DUG[3], { c: [0.21, 0.2, 0.185] }) }) : DUG;
   function dug(R, surf, dig, roll, gy, dt, far) {
-    const T = DUG[surf]; if (!T || far > 130) return; const rate = T.n * (260 * dig + (surf === 4 ? 26 : 12) * clamp((roll - 6) / 20, 0, 1)) * clamp(R.hw / 0.13, 0.5, 2) * clamp(1.2 - far / 110, 0, 1) * (S.dust === 'small' ? 0.35 : 1) * clamp(1.6 - clods.n / 1000, 0.15, 1);
+    const T = DUGOF[surf]; if (!T || far > 130) return; const rate = T.n * (260 * dig + (surf === 4 ? 26 : 12) * clamp((roll - 6) / 20, 0, 1)) * clamp(R.hw / 0.13, 0.5, 2) * clamp(1.2 - far / 110, 0, 1) * (S.dust === 'small' ? 0.35 : 1) * clamp(1.6 - clods.n / 1000, 0.15, 1);
     R.acc = Math.min(40, (R.acc || 0) + rate * dt); const n = Math.floor(R.acc); if (n > 0) { R.acc -= n; clods.fling(R, n, T, gy, dt, R.r < 0.1 ? 0.22 : clamp(R.r / 0.36, 0.7, 1.7)); }
   }
   const digOf = (slip, Fz) => clamp((slip - 1.5) / 11, 0, 1) * clamp(Fz / 3000, 0.35, 1.4), MUDDY = () => OFFMODE || !W.hasWater;
@@ -33388,7 +33566,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         skids.break(i);
         if (w.surface !== 0 && w.surface !== 5) {
           const amt = clamp(speed / 30, 0, 1) * 0.7 + 0.3 * clamp(veh.thrEff, 0, 1);
-          rate = amt * (w.surface === 4 ? 40 : 26); alpha = 0.06 + 0.12 * amt; shade = w.surface === 4 ? 0.001 : w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1;
+          rate = amt * (w.surface === 4 ? 40 : 26); alpha = 0.06 + 0.12 * amt; shade = w.surface === 4 ? 0.001 : dustShade(w.surface);
           size = 0.5 + 0.4 * amt; grow = 1.6 + amt; life = 1.2 + amt; up = 0.6;
         }
       } else if (w.surface === 0 || w.surface === 5) {
@@ -33403,7 +33581,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         const amt = clamp((slip - 1.0) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((speed - 6) / 50, 0, 0.6), 0, 1);
         // a tyre spinning hard in loose ground throws a rooster tail of it, darker for dirt
         const roost = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5);
-        rate = amt * 26 + roost * 46; alpha = 0.05 + 0.08 * amt + 0.05 * roost; shade = w.surface === 3 ? 1.15 : w.surface === 6 ? 0.55 : 1;          // (thin enough to see the cars through it)
+        rate = amt * 26 + roost * 46; alpha = 0.05 + 0.08 * amt + 0.05 * roost; shade = dustShade(w.surface);          // (thin enough to see the cars through it)
         size = 0.42 + 0.3 * roost; grow = 1.2 + 1.1 * roost; life = 1.1 + 0.6 * amt + 0.3 * roost; up = roost * 3;
         // loose ground: a spinning or sliding tyre digs a soil-colored rut
         const rut = past * clamp((slip - 2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1) * 0.6;
@@ -33833,7 +34011,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       { html: '<b>' + CARDEF.short + '</b>' + (DEMON ? ' · ' + (S.fuel === 'e10' ? '91 oct' : 'E85') : DRAGPAK ? ' · race gas' : MONSTER || KART || MOWER || CC ? ' · ' + CARDEF.car : PULLER ? ' · ' + VEH.CARS.puller.engines[CARDEF.engine].short : DRAGSTER ? (NITRO ? ' · nitro' : ' · methanol') : '') },
       { html: CC ? CCD.trans : MOWER ? (CARDEF.cls === 'bp' ? '5-speed transaxle · foot clutch' : CARDEF.cls === 'fx' ? 'Centrifugal clutch · 3-speed · chain' : '6-speed + quickshifter · chain')
         : KART ? (CARDEF.cls === 'kz' ? '6-speed sequential · chain drive' : CARDEF.cls === 'sc' ? '6-speed + quickshifter · chain drive' : 'Centrifugal clutch · chain drive') : MONSTER ? '2-speed · 4x4 · lockers' : PULLER ? 'Slider clutch · 3-speed planetary' : DRAGSTER ? (NITRO ? 'Direct drive · 6-disc clutch' : '2-speed · 5-disc clutch') : veh.transType === 'auto' ? (DRAGPAK ? '3-speed race auto' : '8HP90 auto') : 'TR-6060 manual' + (veh.useClutchPedal ? ' · pedal' : '') },
-      { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : ROADW() ? 'Road tyres' : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
+      { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : ROADW() ? 'Road tyres' : SANDW() ? 'Sand paddles' : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
       { html: input.source === 'wheel' ? 'Wheel' : 'Keyboard' },
     ];
     if (MONSTER) chips.push({ html: '4WS <b>' + (S.rsMode === 'auto' ? 'OPPOSITE' : S.rsMode.toUpperCase()) + '</b>' });
@@ -33905,7 +34083,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       if (DR.state === 'done' && lead > 1) { dragReset(); }
       if (DR.state === 'idle') {
         if (staged && v < 0.3) DR.stagedT += dt; else DR.stagedT = 0;
-        if (DR.stagedT > 1.0) { DR.state = 'tree'; DR.treeT = DR.t; DR.side = side; DR.sp = {}; DR.trapT = {}; DR.red = false; DR.rt = null; renderSlip(); showSlip(true); }
+        if (DR.stagedT > 1.0 && !(CPU.auto && !CPU.goStrip && !inRoom())) { CPU.goStrip = false; DR.state = 'tree'; DR.treeT = DR.t; DR.side = side; DR.sp = {}; DR.trapT = {}; DR.red = false; DR.rt = null; renderSlip(); showSlip(true); }
       }
     }
     if (DR.state === 'tree' || DR.state === 'run') {
@@ -34612,7 +34790,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
           // (a landspeeder's wash over a lake comes off the water, not the bed)
           const gy = gv.spec.hover && W.hasWater ? Math.max(groundH(R.x, R.z), W.C.WATER_LEVEL) : groundH(R.x, R.z);
           // (the computer's cars: what they dig up is known. Another player's: told from the dust they send)
-          if (!gv.spec.hover && !g.cpu) { const sh = N[k + 3]; if (sh > 0.3) dug(R, sh > 1.5 ? 4 : sh > 1.1 ? 3 : sh < 0.8 ? 6 : 2, clamp(N[k + 6] / 3, 0, 1.2), 0, gy, dt, far); }
+          if (!gv.spec.hover && !g.cpu) { const sh = N[k + 3]; if (sh > 0.3) dug(R, sh > 1.5 ? 4 : sh > 1.1 ? 3 : sh < 0.8 ? 6 : sh < 0.95 ? 1 : 2, clamp(N[k + 6] / 3, 0, 1.2), 0, gy, dt, far); }
           else if (cw && cw.contact && !gv.spec.hover && !(g.cpu.d && g.cpu.d.aloft) && (cw.surface !== 4 || MUDDY())) dug(R, cw.surface, digOf(cw.slipSpeed, cw.Fz), Math.hypot(A[8], A[10]), gy, dt, far);
           g.emit[i] += rate * dt * bud;
           if (g.emit[i] < 1) continue;
@@ -34736,7 +34914,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   // each one's own settings: { l: level, c: car } and, only where they're not as it comes, o: which version of it, t: its tyres,
   // p: its color, w: its power and g: its grip, times stock. (one with a car like yours has your version, tyres and tune)
   const CPU_TYRES = [['', 'Best for the ground'], ['stock', 'As it comes'], ['road', 'Road tyres'], ['off', 'Off-road'], ['paddle', 'Sand paddles'], ['radial', 'Drag radials'], ['pro', 'Drag Pro radials'], ['drag', 'Drag wheels']],
-    tyreFits = (t, id) => (t === 'road' ? ['rally', 'trophy', 'buggy', 'atv'].includes(id) : t === 'drag' ? id === 'random' || VEH.DRAG_OK(id) : t === 'paddle' ? ['trophy', 'buggy', 'dragster', 'atv'].includes(id) : t === 'radial' ? id === 'hellcat' || id === 'demon' : t === 'pro' ? id === 'dragpak' : true), optsOf = (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options : null; };
+    tyreFits = (t, id) => (t === 'road' ? ['rally', 'trophy', 'buggy', 'atv'].includes(id) : t === 'drag' ? id === 'random' || VEH.DRAG_OK(id) : t === 'paddle' ? id === 'random' || VEH.SAND_OWN.includes(id) || VEH.SAND_OK(id) : t === 'radial' ? id === 'hellcat' || id === 'demon' : t === 'pro' ? id === 'dragpak' : true), optsOf = (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options : null; };
   // u: the rest of its tune, only what's been changed: what the Tune tab has, with the least and the most of each. (rel: goes for
   // any car, so a surprise one can have it too - the others are in rpm, psi, kg)
   const CPU_U = { boost: [0, 120], turboSize: [1, 1.55, 'rel'], stretch: [0.7, 5, 'rel'], limiter: [800, 30000], nolimit: ['rel'], idle: [200, 3000], inertia: [0.3, 2, 'rel'], nos: [0, 1000, 'rel'], pops: [0, 6, 'rel'], finalAuto: [0.3, 30], shiftTime: [0.05, 2], launch: [500, 9000], gov: ['rel'],
@@ -34761,7 +34939,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     const ok = (p) => p && TIRE_OK(p.front) && TIRE_OK(p.rear), s0 = def.spec, stock = { front: s0.frontTire || VEH.SPEC.frontTire || 'street', rear: s0.rearTire || VEH.SPEC.rearTire || 'street' };
     if (e.t === 'stock') return stock;
     if (e.t === 'radial' || e.t === 'pro') return { front: stock.front, rear: e.t === 'pro' ? 'etdragpro' : 'drag' };
-    if (e.t === 'paddle') { const p = VEH.OFFROAD_PKG(id, def.cls, 'paddle'); if (ok(p)) return p; }
+    if (e.t === 'paddle' && (VEH.SAND_OWN.includes(id) || VEH.SAND_OK(id))) { const p = VEH.SAND_OK(id) ? VEH.SAND_PKG(stock.front, stock.rear, s0) : VEH.OFFROAD_PKG(id, def.cls, 'paddle'); if (ok(p)) return p; }
     if (e.t === 'road') { const p = VEH.ROAD_PKG(stock.front, stock.rear); if (ok(p)) return p; }
     if (e.t === 'drag' && VEH.DRAG_OK(id)) { const p = VEH.DRAG_PKG(stock.front, stock.rear); if (ok(p)) return p; }
     if (e.t === 'off' && !(def.cc && def.cc.noPkg)) { const p = VEH.OFFROAD_PKG(id, def.cls, id === 'buggy' || id === 'dragster' || id === 'atv' ? 'knobby' : null); if (ok(p)) return p; }
@@ -34996,7 +35174,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     let sum = 0; for (const q in mix) sum += mix[q]; const sandy = (mix[6] || 0) > 0.4 * sum;
     // (road: road tyres on plain asphalt, drag wheels where it's prepped)
     if ((mix[5] || 0) > 0.6 * sum && VEH.DRAG_OK(id)) return (tyreKept[key] = VEH.DRAG_PKG(stock.front, stock.rear));
-    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock], flat = paved && VEH.ROAD_PKG(stock.front, stock.rear); if (flat) sets.push(flat); if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
+    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock], flat = paved && VEH.ROAD_PKG(stock.front, stock.rear); if (flat) sets.push(flat); if (sandy && VEH.SAND_OK(id)) sets.push(VEH.SAND_PKG(stock.front, stock.rear, s0)); if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
     let best = stock, top = -1, all = 0; for (const q in mix) all += mix[q];
     for (const p of sets) {
       if (!TIRE_OK(p.front) || !TIRE_OK(p.rear)) continue;
@@ -35261,7 +35439,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     const P = plan(), q = CUP.setupNorm(S.champSet), T = Object.keys(CAR.PAINTS), field = dealt(P.cpus.map(cpuEnt)), used = new Set(field.map((e) => e.p).concat(S.paint));
     // (a color each for the whole of it, so you know them again)
     field.forEach((e, k) => { if (e.p || (P.watch && !k && e.c === 'same')) return; const L = T.filter((t) => !used.has(t)), l = L.length ? L : T; e.p = l[Math.floor(Math.random() * l.length)]; used.add(e.p); });
-    S.champ = { races: CUP.schedule(q), done: [], at: 0, live: true, pts: q.pts, cars: q.cars, ko: q.ko, watch: P.watch, field, who: {} }; champGo(0);
+    S.champ = { races: CUP.schedule(q), done: [], at: 0, live: true, pts: q.pts, cars: 'same', watch: P.watch, field, who: {} }; champGo(0);
   }
   // (its tyre smoke and dust: what effects() works out for your car, without the skid marks)
   function cpuSmoke(R) {
@@ -35270,9 +35448,9 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       const m = R.smk[i], slip = w.slipSpeed; m[0] = 0;
       if (R.d && R.d.aloft) { const a = clamp(1 - R.d.up / 16, 0.15, 1); m[0] = 60 * a; m[1] = 0.1 + 0.16 * a; m[2] = 1.6; m[3] = 1; m[4] = 3.4; m[5] = 2.4; m[6] = 2 * a; return; }          // (God's Sandcrawler taking off, or coming down: what it blows up off the ground)
       if (!w.contact) return;
-      if (v.spec.hover) { if (w.surface !== 0 && w.surface !== 5) { const a = clamp(spd / 30, 0, 1); m[0] = 26 * a; m[1] = 0.06 + 0.12 * a; m[2] = 0.5 + 0.4 * a; m[3] = w.surface === 3 ? 1.25 : 1; m[4] = 1.6 + a; m[5] = 1.2 + a; m[6] = 0.6; } }
+      if (v.spec.hover) { if (w.surface !== 0 && w.surface !== 5) { const a = clamp(spd / 30, 0, 1); m[0] = 26 * a; m[1] = 0.06 + 0.12 * a; m[2] = 0.5 + 0.4 * a; m[3] = dustShade(w.surface); m[4] = 1.6 + a; m[5] = 1.2 + a; m[6] = 0.6; } }
       else if (w.surface === 0 || w.surface === 5) { const a = clamp((slip - 3.2) / 11, 0, 1) * clamp((w.temp - 40) / 55, 0.25, 1) * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1); m[0] = a * 150; m[1] = 0.28 + 0.4 * a; m[2] = 0.4; m[3] = 0; m[4] = 1.5 + 2.1 * a; m[5] = 2.8 + 3.2 * a; m[6] = 0; }
-      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 26 + q * 46; m[1] = 0.05 + 0.08 * a + 0.05 * q; m[2] = 0.42 + 0.3 * q; m[3] = w.surface === 3 ? 1.15 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.1 * q; m[5] = 1.1 + 0.6 * a + 0.3 * q; m[6] = q * 3; }
+      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 26 + q * 46; m[1] = 0.05 + 0.08 * a + 0.05 * q; m[2] = 0.42 + 0.3 * q; m[3] = dustShade(w.surface); m[4] = 1.2 + 1.1 * q; m[5] = 1.1 + 0.6 * a + 0.3 * q; m[6] = q * 3; }
       else if (MUDDY()) { const q = digOf(slip, w.Fz); m[0] = 48 * q; m[1] = 0.16 + 0.12 * q; m[2] = 0.35; m[3] = 1.7; m[4] = 1; m[5] = 0.7; m[6] = 1.5 * q; }
       if (big) { m[0] *= 1.5; m[2] *= 2.1; m[4] *= 1.4; m[6] *= 1.5; }
       if (v.spec.wheelRadius < 0.1) { m[0] *= 1; m[2] *= 0.21; m[4] *= 0.35; m[6] *= 0.35; }
@@ -35460,7 +35638,22 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     try { sessionStorage.setItem('hc_netPts', JSON.stringify({ code: ONLINE.net.code, r: RACE.go, p: RACE.savedP })); } catch (e) { /* storage unavailable */ }
   }
   window.addEventListener('pagehide', raceSave);
-  $('raceStartBtn').addEventListener('click', () => { if (inRoom() && ONLINE.net.isHost) ONLINE.net.startRace(); });
+  // Start race: the button, Enter, A on a controller (or the wheel's first button), or shifting up into drive. In a room, the host's
+  function raceStart() {
+    if (inRoom()) { if (ONLINE.net.isHost) ONLINE.net.startRace(); return; }
+    if (!raceWaits()) return; wakeAudio();
+    if (DRAGMAP) CPU.goStrip = true; else RACE.go = Date.now() + 4300;
+  }
+  // (racing alone, or watching: on the grid till it's pressed. On the strip only a race you're watching waits - in one you're driving, pulling up
+  // to the line is what starts it)
+  const raceWaits = () => !inRoom() && G.started && !G.paused && !G.menu && (DRAGMAP ? !!CPU.auto && DR.state === 'idle' && !CPU.goStrip : RACE.on && lapRace() && !RACE.go && !ORACE.fin);
+  let padWas = true;
+  function raceStartKeys() {          // (every frame: a button that was down already when the grid came up doesn't count)
+    let on = false; const L = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of L) if (p && p.buttons[0] && p.buttons[0].pressed) on = true;
+    if (on && !padWas && raceWaits()) raceStart(); padWas = on;
+  }
+  window.addEventListener('keydown', (e) => { if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && raceWaits() && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); raceStart(); } });
+  $('raceStartBtn').addEventListener('click', () => { raceStart(); $('raceStartBtn').blur(); });
   // the race: meta.go is when it starts (server time) - 0 while the room waits for the host to start one. Each start is a
   // new race: everyone back on the start grid with 0 points, held there (engine free to rev) till GO
   function raceMeta(m) {
@@ -35514,28 +35707,29 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12 * S.vol * S.fxVol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g).connect(audio.master); o.start(t); o.stop(t + d + 0.05);
   }
+  const raceWhat = () => (champLive() ? 'Championship, race ' + (S.champ.at + 1) + ' of ' + S.champ.races.length + ' · ' : '') + courseText() + ' · ' + (elimOn() ? 'elimination: ' + elimText(elimOn()) : raceLaps() + (raceLaps() > 1 ? ' laps' : ' lap')) + (cpuOn() ? ' · ' + cpuText() : '');
   // ---- the HUD: the points board (top right) and the reset timer (bottom left, over the map)
   function raceHud(dt) {
     const bd = $('netBoard'), rc = $('resetCd'), cd = $('raceCd'), RW = resetWait();
     bd.classList.toggle('hidden', !RACE.on); rc.classList.toggle('hidden', !RACE.on || !RW);
     $('perf').style.display = RACE.on ? 'none' : '';
     // the start: waiting for the host (who gets the Start button), then 3, 2, 1, GO. Racing offroad alone the countdown
-    // runs by itself (and starts over if the menu comes up before GO); finished in a room, your place and time
+    // starts when you say so (and has to be started again if the menu comes up before GO); finished in a room, your place and time
     let big = '', sub = '', btn = false;
     if (RACE.on) {
-      if (lapRace() && !inRoom() && !RACE.go && !G.paused && !ORACE.fin) RACE.go = Date.now() + 4300;
       const left = RACE.go ? RACE.go - raceNow() : Infinity, host = inRoom() && ONLINE.net.isHost;
       if (OFFMODE && inRoom() && ORACE.fin && (ORACE.finT > 0 || host)) {
         big = 'FINISHED · P' + offStandings().place; btn = host;
         sub = lapFmt(ORACE.fin) + (host ? ' - start the next race when everyone\'s in (Esc)' : ' - wait for the host to start the next one');
       } else if (!RACE.go) {
-        big = inRoom() ? 'ON THE GRID' : '';
-        sub = host ? 'Start the race when everyone\'s here (or Esc → Play) - you can rev meanwhile' : inRoom() ? 'Waiting for the host to start the race - you can rev meanwhile' : '';
-        btn = host;
-      } else if (left > 3000) { big = 'GET READY'; sub = lapRace() ? (champLive() ? 'Championship, race ' + (S.champ.at + 1) + ' of ' + S.champ.races.length + ' · ' : '') + courseText() + ' · ' + (elimOn() ? 'elimination: ' + elimText(elimOn()) : raceLaps() + (raceLaps() > 1 ? ' laps' : ' lap')) + (cpuOn() ? ' · ' + cpuText() : '') : 'The race starts in a moment'; }
+        const me = raceWaits(); big = inRoom() || me ? 'ON THE GRID' : '';
+        sub = host ? 'Start the race when everyone\'s here (or Esc → Play) - you can rev meanwhile' : inRoom() ? 'Waiting for the host to start the race - you can rev meanwhile' : me ? raceWhat() + ' · Enter, or A on a controller' : '';
+        btn = host || me;
+      } else if (left > 3000) { big = 'GET READY'; sub = lapRace() ? raceWhat() : 'The race starts in a moment'; }
       else if (left > 0) big = String(Math.ceil(left / 1000));
       else if (RACE.goT > 0) big = 'GO!';
-    }
+    } else if (raceWaits()) { big = 'AT THE LINE'; sub = 'Enter, or A on a controller'; btn = true; }
+    raceStartKeys();
     RACE.goT -= dt; ORACE.finT -= dt;
     if (big !== RACE.cd) {
       if (/^[123]$/.test(big)) raceBeep(false); else if (big === 'GO!') raceBeep(true);
@@ -35903,7 +36097,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   // (the season's: on with the race you're in, or the next one)
   const ownPicked = () => { const P = plan(); return !!P.car || !!P.fuel || !!P.tog; };
   function champButtons() {
-    const C = champ(), next = C ? C.done.length : 0; if (!C) return [['Start championship', champNew], ['Randomize everything', () => { S.champSet = CUP.setupRandom(); randomize(); renderMenu(); }, 'How many races, where, what kind and which cars: all left to chance']];
+    const C = champ(), next = C ? C.done.length : 0; if (!C) return [['Start championship', champNew], ['Randomize everything', () => { S.champSet = CUP.setupRandom(); randomize(); renderMenu(); }, 'How many races, where and which cars: all left to chance']];
     if (next >= C.races.length) return [['New championship', () => { delete S.champ; saveS(); PLAN = null; renderMenu(); }]];
     if (champLive() && raceOn() && !C.done[C.at] && ownPicked()) return [['Restart in ' + plannedLabel(), () => champGo(C.at), 'This race again from the start, in the car you\'ve picked'], ['Resume', () => { PLAN = null; enterGame(); }]];
     if (champLive() && raceOn() && !C.done[C.at]) return [['Resume', enterGame], ['Restart race', () => { PLAN = null; enterGame(); offRestart(); }]];
@@ -36095,16 +36289,12 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     add(el('<div class="sect">The championship</div>'));
     add(row('Races', '', slider(CUP.LEAST, CUP.MOST, 1, q.races.length, (v) => String(v), (v) => { while (q.races.length > v) q.races.pop(); while (q.races.length < v) q.races.push(CUP.raceNorm()); saveS(); clearTimeout(champT); champT = setTimeout(() => { if (G.menu && curTab === 'Play') renderMenu(); }, 350); })));
     add(row('Points', CUP.POINTS[q.pts][1], seg(Object.entries(CUP.POINTS).map(([k, t]) => [k, t[0]]), q.pts, (v) => { q.pts = v; })));
-    add(row('The CPUs\' cars', q.cars === 'new' ? 'Everybody gets a different car for each race' : 'Everybody keeps their car all season', seg([['same', 'Same all season'], ['new', 'New every race']], q.cars, (v) => { q.cars = v; })));
-    add(row('Elimination races', 'For the races where you haven\'t picked the kind', seg([['none', 'None'], ['some', 'Some'], ['all', 'All']], q.elim, (v) => { q.elim = v; })));
-    if (q.elim !== 'none' || q.races.some((r) => r.kind === 'elim')) renderKo(add, q.ko, '');
     { const w = el('<div class="btns"></div>'), b = el('<button class="btn small">Randomize everything</button>'), c = el('<button class="btn small ghost">All races to Surprise me</button>'); b.addEventListener('click', () => { S.champSet = CUP.setupRandom(); randomize(); saveS(); renderMenu(); }); c.addEventListener('click', () => { q.races = q.races.map(() => CUP.raceNorm()); saveS(); renderMenu(); }); w.appendChild(b); if (q.races.some((r) => JSON.stringify(r) !== JSON.stringify(CUP.raceNorm()))) w.appendChild(c);
-      add(row('Leave it to chance', 'How many races, where, what kind and which cars', w)); }
+      add(row('Leave it to chance', 'How many races, where and which cars', w)); }
     q.races.forEach((r, k) => {
-      const w = el('<div class="btns wrap"></div>'), ko = r.kind === 'elim' || (!r.kind && q.elim === 'all');
+      const w = el('<div class="btns wrap"></div>');
       w.appendChild(pick([['', any], ...Object.entries(CUP.COURSES).map(([c, t]) => [c, t[0]])], r.c, (v) => { r.c = v; }));
-      w.appendChild(pick([['', q.elim === 'none' ? 'Race' : q.elim === 'all' ? 'Elimination' : 'Either kind'], ...(q.elim === 'none' ? [] : [['laps', 'Race']]), ...(q.elim === 'all' ? [] : [['elim', 'Elimination']])], r.kind, (v) => { r.kind = v; }));
-      if (!ko) w.appendChild(pick([[0, 'Any laps'], ...CUP.LAPS.map((n) => [n, n + (n > 1 ? ' laps' : ' lap')])], r.laps, (v) => { r.laps = +v; }));
+      w.appendChild(pick([[0, 'Any laps'], ...CUP.LAPS.map((n) => [n, n + (n > 1 ? ' laps' : ' lap')])], r.laps, (v) => { r.laps = +v; }));
       if (!r.c || CUP.isMade(r.c)) { w.appendChild(pick([['', 'Any length'], ['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], r.len, (v) => { r.len = v; })); w.appendChild(pick([['', 'Any corners'], ['flowing', 'Flowing'], ['mixed', 'Mixed'], ['technical', 'Technical']], r.twist, (v) => { r.twist = v; })); }
       add(row('Race ' + (k + 1), '', w));
     });

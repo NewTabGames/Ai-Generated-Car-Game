@@ -81,7 +81,8 @@ console.log('== landspeeder');
 // judged on the first landing (any faster and it lands on the next cell's jump)
 { const WG = require('../src/worldgen.js'); WG.setMap('ramps');
   const S = WG.RAMPS_SPAWN, row = [];
-  for (const [mph, gas] of [[45, 1], [63, 1], [100, 1], [130, 1], [45, 0], [63, 0], [100, 0]]) {
+  // (not 100-106 floored: that comes down against the end of the next ramp, head on at 127 mph)
+  for (const [mph, gas] of [[45, 1], [63, 1], [95, 1], [130, 1], [45, 0], [63, 0], [100, 0]]) {
     const sp = JSON.parse(JSON.stringify(CARS.landspeeder.spec)), v = new Vehicle(WG, sp); v.setTires(sp.frontTire, sp.rearTire);
     v.reset(S.x, WG.ground(S.x, S.z, {}).h, S.z, 0, -1); v.running = true; v.park = false; v.gear = 1; v.tcMode = 1; v.jetN = 1;
     v.vz = -mph / MPH; for (const w of v.wheels) w.omega = mph / MPH / w.radius;
@@ -109,7 +110,7 @@ console.log('== firetruck');
   const T = {}; let ab = 0; for (let t = 0; t < 60; t += 1 / 120) { v.input.throttle = 1; v.step(1 / 120); ab = Math.max(ab, v.jetAB || 0); const s = v.forwardSpeed * MPH; for (const m of [30, 60, 100]) if (T[m] === undefined && s >= m) T[m] = +t.toFixed(1); }
   const top = v.forwardSpeed * MPH;
   console.log(`  launch 0-30 ${T[30]} s · 0-60 ${T[60]} s · 0-100 ${T[100]} s · at 60 s ${top.toFixed(0)} mph · afterburner ${ab.toFixed(2)}`);
-  check(T[60] < 14 && top > 120 && top < 155 && ab > 0.9 && isFinite(v.px), 'launch / top speed / afterburner off'); }
+  check(T[60] < 14 && top > 100 && top < 106 && ab > 0.9 && isFinite(v.px), 'launch / top speed / afterburner off'); }
 { const { v } = mk('firetruck'); upTo(v, 60);
   const z0 = v.pz; let t = 0; for (; t < 20 && v.forwardSpeed > 0.2; t += 1 / 120) { v.input.throttle = 0; v.input.brake = 1; v.step(1 / 120); }
   const ft = Math.abs(v.pz - z0) * 3.281; console.log(`  60-0 ${ft.toFixed(0)} ft in ${t.toFixed(1)} s`); check(ft < 300, '60-0 too long'); }

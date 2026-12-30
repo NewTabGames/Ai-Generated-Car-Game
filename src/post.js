@@ -53,15 +53,16 @@ void main(){ vec2 p = 1.0 / vec2(textureSize(tS, 0)), uv = gl_FragCoord.xy * 2.0
   gl_FragColor = (texture2D(tS, uv + vec2(p.x, 0.0)) + texture2D(tS, uv - vec2(p.x, 0.0)) + texture2D(tS, uv + vec2(0.0, p.y)) + texture2D(tS, uv - vec2(0.0, p.y)) + 2.0 * (texture2D(tS, uv + h) + texture2D(tS, uv - h) + texture2D(tS, uv + q) + texture2D(tS, uv - q))) / 12.0; }`,
       { tS: { value: null }, uS: { value: new THREE.Vector2() } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
     // The sun's rays: the bright sky round it, wherever nothing's in the way, smeared outwards from it - what's in front of it leaves dark
-    // streaks between. A few short passes, each reaching further than the last, are as good as one long one
+    // streaks between. A few short passes, each reaching further than the last, are as good as one long one: each step so many
+    // times nearer the sun than the last, and the pass before fills in just that much (evenly spaced ones left gaps nearer the sun: lines across the light)
     const rt3 = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
     const U = { tS: { value: rt.texture }, tD: { value: AO.targets.rtD.depthTexture }, uV: { value: new THREE.Vector4() }, uSun: { value: new THREE.Vector3() } };
     const sky = pass(`uniform sampler2D tS; uniform highp sampler2D tD; uniform vec4 uV; uniform vec3 uSun; uniform vec2 uS; ${CODE}
 void main(){ vec2 uv = gl_FragCoord.xy / uS; vec3 c = min(dec(texture2D(tS, uv).rgb), vec3(3.0)); if (!(c.r + c.g + c.b < 1e4) || texture2D(tD, uv).r < 1.0) c = vec3(0.0);
   float sd = dot(normalize(vec3((uv * 2.0 - 1.0) * uV.xy, -1.0)), uSun), l = dot(c, vec3(0.3, 0.6, 0.1)); gl_FragColor = vec4(c * smoothstep(0.3, 0.9, l) * (0.35 * smoothstep(0.86, 0.985, sd) + 0.65 * smoothstep(0.97, 0.9985, sd)), 1.0); }`, { tS: U.tS, tD: U.tD, uV: U.uV, uSun: U.uSun, uS: { value: new THREE.Vector2() } });
     const smear = pass(`uniform sampler2D tS; uniform vec2 uS, uC; uniform float uL; uniform int uN;
-void main(){ vec2 uv = gl_FragCoord.xy / uS, d = (uC - uv) * uL / float(uN); vec3 s = vec3(0.0); float w = 0.0, k = 1.0;
-  for (int i = 0; i < 16; i++) { if (i >= uN) break; vec2 q = uv + d * float(i); if (q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0) s += texture2D(tS, q).rgb * k; w += k; k *= 0.95; } gl_FragColor = vec4(s / w, 1.0); }`, { tS: { value: null }, uS: { value: new THREE.Vector2() }, uC: { value: new THREE.Vector2() }, uL: { value: 1 }, uN: { value: 8 } });
+void main(){ vec2 uv = gl_FragCoord.xy / uS, d = uv - uC; vec3 s = vec3(0.0); float w = 0.0, k = 1.0, z = 1.0, f = pow(uL, 1.3);
+  for (int i = 0; i < 16; i++) { if (i >= uN) break; vec2 q = uC + d * z; z *= uL; if (q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0) s += texture2D(tS, q).rgb * k; w += k; k *= f; } gl_FragColor = vec4(s / w, 1.0); }`, { tS: { value: null }, uS: { value: new THREE.Vector2() }, uC: { value: new THREE.Vector2() }, uL: { value: 1 }, uN: { value: 8 } });
     const last = pass(`uniform sampler2D tS, tB; uniform float uB; ${CODE} ${ACES}
 uniform highp sampler2D tD; uniform sampler2D tM, tR; uniform vec4 uV, uRay, uFl; uniform mat4 uWas; uniform float uMB, uAsp; varying float vSee;
 vec3 at(ivec2 p){ vec3 c = texelFetch(tS, p, 0).rgb; if (!(c.r + c.g + c.b < 1e4)) c = vec3(0.0); return dec(c); }
@@ -142,7 +143,7 @@ void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); vSee = 0.0; if (uFl.z > 
           if (k > 0) {
             const rw = Math.max(2, w >> (R.cut + 0)), rh = Math.max(2, h >> (R.cut + 0)); if (rt3[0].width !== rw || rt3[0].height !== rh) rt3.forEach((t) => t.setSize(rw, rh));
             U.uSun.value.copy(_v); sky.uniforms.uS.value.set(rw, rh); draw(sky, rt3[0]); const S = smear.uniforms; S.uS.value.set(rw, rh); S.uC.value.set(x * 0.5 + 0.5, y * 0.5 + 0.5); S.uN.value = R.n;
-            let a = 0; for (let i = 0; i < R.L; i++) { const to = i & 1 ? 2 : 1; S.tS.value = rt3[a].texture; S.uL.value = 0.92 / Math.pow(R.n, R.L - 1 - i); draw(smear, rt3[to]); a = to; }
+            let a = 0; for (let i = 0; i < R.L; i++) { const to = i & 1 ? 2 : 1; S.tS.value = rt3[a].texture; S.uL.value = Math.pow(0.08, 1 / Math.pow(R.n, R.L - i)); draw(smear, rt3[to]); a = to; }
             L.tR.value = rt3[a].texture; L.uRay.value.set(this.sunCol.r, this.sunCol.g, this.sunCol.b, R.k * k); L.uFl.value.set(x * 0.5 + 0.5, y * 0.5 + 0.5, R.f * (1 - THREE.MathUtils.smoothstep(out, 0.95, 1.08)), R.fl);
           }
         }

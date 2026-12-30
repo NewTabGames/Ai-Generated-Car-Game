@@ -1439,7 +1439,7 @@
     // ---------------------------------------------------------------- Porta Potty
     B.potty = () => {
       WF = 0.076; WR = 0.076;
-      wheelStyle = { rim: 'hub', rimR: 0.07, tread: 'truck' };
+      wheelStyle = { rim: 'hub', rimR: 0.07, tread: 'ribs' };
       M.potty2 = new THREE.MeshStandardMaterial({ color: 0x5b95d8, roughness: 0.45 });
       const hw = 0.56, hd = 0.595, y0 = 0.36, y1 = 2.26;
       // the black base tray, walls with their moulded panels and ribs, the white door frame and roof
@@ -1525,7 +1525,7 @@
     // ---------------------------------------------------------------- Turbo Scooter 3000
     B.scooter = () => {
       WF = 0.08; WR = 0.09;
-      wheelStyle = { rim: 'alloy5', rimR: 0.075, tread: 'truck' };
+      wheelStyle = { rim: 'alloy5', rimR: 0.075, tread: 'ribs' };
       const BUSA = ENGINE === 'busa', sy = BUSA ? 0.06 : 0;       // (the seat sits a little higher over the Hayabusa)
       // front fairing with the lamp, the tiller rising from it, the low deck, the rear shell, the seat post and seat
       const nose = loft([{ z: -0.86, w: 0.12, yb: 0.12, yt: 0.34, n: 2.4 }, { z: -0.8, w: 0.24, yb: 0.08, yt: 0.44, n: 3 }, { z: -0.62, w: 0.3, yb: 0.1, yt: 0.48, n: 3.5, tw: 0.7 },
@@ -6107,6 +6107,11 @@
         for (const f of [-0.8, -0.4, 0, 0.4, 0.8]) { const t = new THREE.TorusGeometry(c - 0.002, 0.0055, 4, 72); t.rotateY(Math.PI / 2); t.translate(f * h, 0, 0); list.push(t); }
         const N = Math.round(2 * Math.PI * c / 0.05);
         for (let k = 0; k < N; k++) for (const sx of [-1, 1]) { const b = new THREE.BoxGeometry(W * 0.12, 0.008, 0.025); b.translate(sx * h * 0.93, c - 0.004, 0); b.rotateX(k * 2 * Math.PI / N); list.push(b); }
+        return mergeGeos(list);
+      }
+      if (kind === 'ribs') {
+        // (a small street tyre: fine ribs between the grooves round it, nothing sticking out)
+        for (const f of [-0.62, -0.21, 0.21, 0.62]) { const t = new THREE.TorusGeometry(c - 0.0006, W * 0.075, 6, 56); t.scale(1, 1, 1.15); t.rotateY(Math.PI / 2); t.translate(f * h, -0, 0); list.push(t); }
         return mergeGeos(list);
       }
       if (kind === 'knob') {

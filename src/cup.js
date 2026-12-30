@@ -47,18 +47,19 @@
   const LAPS = [1, 2, 3, 5, 10], LEN = ['short', 'medium', 'long'], TWIST = ['flowing', 'mixed', 'technical'], MOST = 12, LEAST = 2;
   const isMade = (c) => !!(COURSES[c] && COURSES[c][2]);         // (a course that's generated, so it has a length and corners to pick)
   // a race as it's set up in the menu: '' (or 0 laps) - surprise me
-  const raceNorm = (r) => ({ c: COURSES[r && r.c] ? r.c : '', laps: LAPS.includes(r && r.laps) ? r.laps : 0, len: LEN.includes(r && r.len) ? r.len : '', twist: TWIST.includes(r && r.twist) ? r.twist : '', kind: r && (r.kind === 'elim' || r.kind === 'laps') ? r.kind : '' });
+  const raceNorm = (r) => ({ c: COURSES[r && r.c] ? r.c : '', laps: LAPS.includes(r && r.laps) ? r.laps : 0, len: LEN.includes(r && r.len) ? r.len : '', twist: TWIST.includes(r && r.twist) ? r.twist : '' });
   function setupNorm(s) {
-    const q = Object.assign({ pts: 'classic', cars: 'same', elim: 'none' }, s), R = (Array.isArray(q.races) ? q.races : []).slice(0, MOST).map(raceNorm);
+    const q = Object.assign({ pts: 'classic' }, s), R = (Array.isArray(q.races) ? q.races : []).slice(0, MOST).map(raceNorm);
     while (R.length < (q.races ? LEAST : 6)) R.push(raceNorm());
-    return { races: R, pts: POINTS[q.pts] ? q.pts : 'classic', cars: q.cars === 'new' ? 'new' : 'same', elim: ['none', 'some', 'all'].includes(q.elim) ? q.elim : 'none', ko: elimNorm(q.ko) };
+    return { races: R, pts: POINTS[q.pts] ? q.pts : 'classic' };
   }
-  // everything left to chance: how many races, where, how long, what kind, what they're worth
+  // everything left to chance: how many races, where, how long, what they're worth. (all of them plain races, for the points, and
+  // everybody in the same car all season)
   function setupRandom(rnd) {
     const r = rnd || Math.random, of = (a) => a[Math.floor(r() * a.length)];
-    return setupNorm({ races: Array.from({ length: 4 + Math.floor(r() * 5) }, () => ({})), pts: of(['classic', 'classic', 'all']), cars: of(['same', 'same', 'new']), elim: of(['none', 'some', 'some']) });
+    return setupNorm({ races: Array.from({ length: 4 + Math.floor(r() * 5) }, () => ({})), pts: of(['classic', 'classic', 'all']) });
   }
-  // the season itself, every surprise settled: [{ c, map, cfg, laps, kind }]. No course twice till they've all been had, nor the
+  // the season itself, every surprise settled: [{ c, map, cfg, laps, kind: 'laps' }]. No course twice till they've all been had, nor the
   // same one twice running
   function schedule(setup, rnd) {
     const r = rnd || Math.random, of = (a) => a[Math.floor(r() * a.length)], all = Object.keys(COURSES).filter((k) => !COURSES[k][3]), used = setup.races.map((q) => q.c).filter(Boolean); let bag = all.filter((k) => !used.includes(k)), was = '';
@@ -68,10 +69,9 @@
         const next = setup.races[i + 1] ? setup.races[i + 1].c : ''; if (!bag.length) bag = all.slice();
         const ok = bag.filter((k) => k !== was && k !== next); c = of(ok.length ? ok : all.filter((k) => k !== was)); bag = bag.filter((k) => k !== c);
       }
-      was = c; const [, map, set] = COURSES[c], kind = q.kind || (setup.elim === 'all' || (setup.elim === 'some' && r() < 0.34) ? 'elim' : 'laps');
+      was = c; const [, map, set] = COURSES[c], kind = 'laps';
       const o = { c, map, kind, laps: q.laps || of(map === 'offroad' || map === 'road' ? [1, 2, 2, 3] : [2, 2, 3]) };
-      // (a knockout goes round a lot of times: a short lap, unless you say otherwise)
-      if (set) o.cfg = Object.assign({ len: q.len || (kind === 'elim' ? 'short' : of(['short', 'medium', 'medium'])), twist: q.twist || of(TWIST), width: of(['normal', 'normal', 'wide']), laps: o.laps, seed: 1 + Math.floor(r() * 2147483000) }, map === 'road' ? { hills: of(['flat', 'rolling', 'hilly']) } : { jumps: of(['some', 'some', 'lots']), whoops: of(['none', 'some', 'some']) }, set);
+      if (set) o.cfg = Object.assign({ len: q.len || of(['short', 'medium', 'medium']), twist: q.twist || of(TWIST), width: of(['normal', 'normal', 'wide']), laps: o.laps, seed: 1 + Math.floor(r() * 2147483000) }, map === 'road' ? { hills: of(['flat', 'rolling', 'hilly']) } : { jumps: of(['some', 'some', 'lots']), whoops: of(['none', 'some', 'some']) }, set);
       return o;
     });
   }

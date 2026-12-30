@@ -32,6 +32,8 @@
   if (S.ver !== DEFAULTS.ver) { S.tcMode = DEFAULTS.tcMode; S.ver = DEFAULTS.ver; }
   // (once: the racing mowers used to start with traction control Off; and CPU cars' versions go by their level now, so the ones dealt before that)
   if (!S.fixA) { S.fixA = 1; if (S.car === 'mower' && S.tcMode > 1) S.tcMode = 1; for (const L of [S.cpus, S.champ && S.champ.field]) if (Array.isArray(L)) for (const e of L) if (e) delete e.o; }
+  // (once: a championship is points for where you finish, everybody in the same car all season. What's left of the one you're in goes that way too)
+  if (!S.fixB) { S.fixB = 1; const C = S.champ; if (C && Array.isArray(C.races)) { C.cars = 'same'; C.races.forEach((r, k) => { if (r && !(C.done && C.done[k])) r.kind = 'laps'; }); if (C.live && C.races[C.at] && C.races[C.at].kind === 'laps') S.raceKind = 'laps'; } }
   const saveS = () => { try { localStorage.setItem('hc_settings', JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
   // (the game modes' generated race tracks - Offroad Racing's courses, the Road Course's circuits and Unicycle Racing's BMX tracks: where their
   // settings are kept, their course codes)
@@ -78,6 +80,10 @@
   world.setTime(S.time, renderer);
   // (sun rays and motion blur: post.js. At night there's only the moon)
   const DIRT = window.HCDirt; DIRT.set(S.dirt !== false);
+  // (the gravel tracks: the rally stages and the mountain. What comes up off them is grey - dust, stones, ruts, and what sticks to the cars and their tires)
+  const DESERT = S.map === 'offroad' && W.offroad.biome === 'desert', STONE = !!W.track && (W.track.kind === 'rally' || W.track.biome === 'mountain'); DIRT.ground(STONE ? 'stone' : DESERT ? 'desert' : '');
+  // (the color of the dust off each kind of ground, see fx.js)
+  const dustShade = (surf) => surf === 1 ? (DESERT ? 1 : 0.9) : STONE && (surf === 2 || surf === 3) ? 0.9 : surf === 3 ? 1.15 : surf === 6 ? 0.55 : 1;
   const sunFx = () => { POST.sun = world.sunDir; POST.sunCol.copy(world.sun.color); POST.rays = world.preset === 'night' ? 'off' : S.rays || 'medium'; POST.blur = S.motionBlur !== false; }; sunFx();
 
   // ------------------------------------------------------------------ vehicle
@@ -538,9 +544,9 @@
       info: 'The Jawas\' sandcrawler, an old Corellia Mining Corporation digger crawler: the tall slab-sided hull leaning in a little towards the roof, the bridge\'s face with its row of small windows up front and the long bow sloping back under it to the tracks, the loading ramp let into it, the roof stepping down twice towards the sloped stern; a ledge round the lower hull with its ports, the dark hatch in the side, plates of every shade of rust riveted over each other, rust run down from the rivets, machinery, masts and a sensor dish on the roof, a crane over the stern, floodlights on the bow and lamps behind the windows at night · 36.8 m long (the Databank says 40 m), 20 m tall, ~15 m wide · ~1,200 t (no figure is given anywhere: NASA\'s crawler-transporter, near the same footprint but a third as tall, is 2,700 t) · four track units of 3.6 m steel shoes round 3.4 m sprockets, a short pair forward and a long pair aft, every one swinging to steer · a reactor feeding an ~8 MW (~10,700 hp) drive through a 4-speed drive transmission · 0-30 km/h in ~15 s in sand, governed at 30 km/h',
       trans: 'Reactor drive · 4-speed · four-unit steering', tyres: 'Crawler tracks',
       snd: { nEng: 2, cyl: 12, fmul: 0.35, deep: 1, loud: 1, open: 1, whK: 0.118, whPure: 0, whine: 0.3, rpmRef: 1900, race: 0.2, rough: 0.6, diesel: 0.4, treads: 0.75 } },
-    firetruck: { btn: 'JET FIRE TRUCK', sub: 'ABLAZE - ALL STAR FIRE DEPT\'s monster fire truck · a J34 turbojet in the box, ~4,900 lbf with the afterburner and a flame out of the back · 66 in flotation tyres, four-wheel steer · ~135 mph', paint: 'Fire Engine Red', tc: 3, cam: [1.5, 1.85], map: 'arena',
-      hint: 'Jet fire truck: shift up (E) for DRIVE and open the throttle - the J34 in the box spools up in a couple of seconds and shoves; floor it and the afterburner lights, a long flame out of the tailpipe. Nothing drives the wheels: it rolls on them and brakes and steers with them - G cycles the rear steering (OPPOSITE / CRAB / MANUAL with , and .). 0-60 ~11 s, ~135 mph, so brake early: it\'s 13,000 lb. R backs it up on a hydraulic motor.',
-      info: 'ABLAZE, the All Star Monster Truck Tour\'s jet-powered, flame-throwing monster fire truck: a cab-forward fire engine\'s cab - the big two-pane windshield, ALLSTAR on the doors, a gold Maltese cross, the light bar - an open crew step, and the tall red box with its ribbed hose-bed band, the ABLAZE flame logo and ALL STAR FIRE DEPT. in gold leaf, a red ladder rack and a polished hood at the back; a Westinghouse J34 turbojet with an afterburner lies in the box, its grey tailpipe a metre out of the back · ~3,400 lbf dry, ~4,900 lbf lit · the monster truck\'s chassis on a 3.3 m wheelbase: 4-link, nitrogen shocks with yellow coils, planetary axles, four-wheel steer, 66 in flotation tyres on plain grey steel wheels · nothing drives the wheels forwards; a hydraulic motor backs it up · ~13,000 lb · 0-60 ~11 s, ~135 mph',
+    firetruck: { btn: 'JET FIRE TRUCK', sub: 'ABLAZE - ALL STAR FIRE DEPT\'s monster fire truck · a J34 turbojet in the box, ~4,900 lbf with the afterburner and a flame out of the back · 66 in flotation tyres, four-wheel steer · 103 mph', paint: 'Fire Engine Red', tc: 3, cam: [1.5, 1.85], map: 'arena',
+      hint: 'Jet fire truck: shift up (E) for DRIVE and open the throttle - the J34 in the box spools up in a couple of seconds and shoves; floor it and the afterburner lights, a long flame out of the tailpipe. Nothing drives the wheels: it rolls on them and brakes and steers with them - G cycles the rear steering (OPPOSITE / CRAB / MANUAL with , and .). 0-60 ~12 s, 103 mph, so brake early: it\'s 13,000 lb. R backs it up on a hydraulic motor.',
+      info: 'ABLAZE, the All Star Monster Truck Tour\'s jet-powered, flame-throwing monster fire truck: a cab-forward fire engine\'s cab - the big two-pane windshield, ALLSTAR on the doors, a gold Maltese cross, the light bar - an open crew step, and the tall red box with its ribbed hose-bed band, the ABLAZE flame logo and ALL STAR FIRE DEPT. in gold leaf, a red ladder rack and a polished hood at the back; a Westinghouse J34 turbojet with an afterburner lies in the box, its grey tailpipe a metre out of the back · ~3,400 lbf dry, ~4,900 lbf lit · the monster truck\'s chassis on a 3.3 m wheelbase: 4-link, nitrogen shocks with yellow coils, planetary axles, four-wheel steer, 66 in flotation tyres on plain grey steel wheels · nothing drives the wheels forwards; a hydraulic motor backs it up · ~13,000 lb · 0-60 ~12 s, 103 mph',
       trans: 'Jet thrust · hydraulic reverse · 4WS', tyres: '66 in flotation tyres',
       snd: { jet: 1, nEng: 1, cyl: 8, ev: 0, whK: 0.3, whPure: 1, whine: 0.9, rpmRef: 10000, open: 1, fmul: 0.9, deep: 0.5, loud: 1, race: 0 } },
     unicycle: { btn: 'UNICYCLE', sub: 'A 24 in unicycle · pedal it (~14 mph), pedal a geared-hub one (~35 mph) or strap a jet engine behind the saddle (~85 mph) · lean into the turns', paint: 'Pitch Black', tc: 0, cam: [0.55, 0.85],
@@ -598,7 +604,9 @@
   const DRAGW = () => VEH.DRAG_OK(S.car) && !!S.offroad && S.offroad[S.car] === 'drag';
   // (or road tyres - 'road' - for the ones built for the dirt)
   const roadPkg = () => VEH.ROAD_PKG(carSpec.frontTire, carSpec.rearTire), ROADW = () => !!S.offroad && S.offroad[S.car] === 'road' && !!roadPkg();
-  const OFFROAD = () => !(CC && CCD.noPkg) && !!(S.offroad && S.offroad[S.car]) && S.offroad[S.car] !== 'drag' && S.offroad[S.car] !== 'road';
+  // (or sand paddles - 'sand' - on whatever hasn't a set of its own)
+  const SANDW = () => VEH.SAND_OK(S.car) && !!S.offroad && S.offroad[S.car] === 'sand';
+  const OFFROAD = () => !(CC && CCD.noPkg) && !!(S.offroad && S.offroad[S.car]) && !['drag', 'road', 'sand'].includes(S.offroad[S.car]);
   // (the trophy truck too: its mud-terrains - true - or sand paddles - 'paddle')
   const PKG_KIND = () => { const v = S.offroad && S.offroad[S.car]; return typeof v === 'string' ? v : null; };
   const pkg = () => VEH.OFFROAD_PKG(S.car, CARDEF.cls, PKG_KIND());
@@ -625,8 +633,9 @@
   // (a Car Crushers car with a choice of tyres - the RC truck's knobbies or slicks: S.ccTyre[car], the first the stock ones)
   const ccTyre = () => (CC && CCD.tyreOpts && S.ccTyre && CCD.tyreOpts.find((t) => t[0] === S.ccTyre[S.car])) || null;
   const dragW = () => VEH.DRAG_PKG(ccTyre() ? ccTyre()[0] : FIXED ? carSpec.frontTire || VEH.SPEC.frontTire : 'street', ccTyre() ? ccTyre()[0] : FIXED ? carSpec.rearTire || VEH.SPEC.rearTire : 'street');
-  const tireF = () => (seatTyres ? seatTyres.front : ROADW() ? roadPkg().front : DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
-  const tireR = () => (seatTyres ? seatTyres.rear : ROADW() ? roadPkg().rear : DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
+  const sandW = () => { const d = dragW(); return VEH.SAND_PKG(d.front, d.rear, carSpec); };
+  const tireF = () => (seatTyres ? seatTyres.front : SANDW() ? sandW().front : ROADW() ? roadPkg().front : DRAGW() ? dragW().front : OFFROAD() ? pkg().front : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.frontTire) : 'street');
+  const tireR = () => (seatTyres ? seatTyres.rear : SANDW() ? sandW().rear : ROADW() ? roadPkg().rear : DRAGW() ? dragW().rear : OFFROAD() ? pkg().rear : DRAGPAK ? (S.dpRear || 'etdrag') : FIXED ? (ccTyre() ? ccTyre()[0] : carSpec.rearTire) : S.rearTire);
   veh.setTires(tireF(), tireR());
   veh.tcMode = S.tcMode; veh.absOn = S.abs;
   const DRAGMAP = S.map === 'drag' || S.map === 'dirtdrag', DIRTSTRIP = S.map === 'dirtdrag', ARENAMAP = S.map === 'arena', MOWTRACK = S.map === 'mowtrack';
@@ -667,14 +676,14 @@
   if (UNIMODE) {
     const T = W.track, U = W.uni;
     TRACK_HINT.uni = 'Unicycle Racing: a ' + dist(T.L) + ' BMX track, ' + U.laps + (U.laps > 1 ? ' laps' : ' lap') + ' - down the start hill when the gate drops, over the rollers, doubles and tabletops, round the berms'
-      + (U.bank === 'flat' ? '' : ' (lean into them high up the bowl - the bank carries you round faster)') + '. The countdown starts by itself; Backspace puts you back on the track. Esc → Play for a new track.';
+      + (U.bank === 'flat' ? '' : ' (lean into them high up the bowl - the bank carries you round faster)') + '. Press Start race (or Enter) when you\'re ready; Backspace puts you back on the track. Esc → Play for a new track.';
   } else if (S.map === 'road') {
     const T = W.track, O = W.road;
-    TRACK_HINT.road = 'Road Course: ' + dist(T.L) + ' of ' + (T.prep ? 'prepped, sticky asphalt' : 'street asphalt') + ', ' + O.laps + (O.laps > 1 ? ' laps' : ' lap') + ' - curbs through the corners, gravel traps on the outside. The countdown starts by itself; Backspace puts you back on the track. Esc → Play for a new course.';
+    TRACK_HINT.road = 'Road Course: ' + dist(T.L) + ' of ' + (T.prep ? 'prepped, sticky asphalt' : 'street asphalt') + ', ' + O.laps + (O.laps > 1 ? ' laps' : ' lap') + ' - curbs through the corners, gravel traps on the outside. Press Start race (or Enter) when you\'re ready; Backspace puts you back on the track. Esc → Play for a new course.';
   } else if (OFFMODE) {
     const T = W.track, O = W.offroad, J = T.feats.filter((f) => f.kind === 'jump').length;
     TRACK_HINT.offroad = 'Offroad Race · ' + T.B.name + ': ' + dist(T.L) + ', ' + O.laps + (O.laps > 1 ? ' laps' : ' lap') + ' - follow the marker stakes' + (O.biome === 'dunes' ? ' (the orange flags)' : '')
-      + (J ? ', ' + J + ' jump' + (J > 1 ? 's' : '') + ' (a JUMP sign before each)' : '') + '. The countdown starts by itself; Backspace puts you back on the course. Esc → Play for a new course.';
+      + (J ? ', ' + J + ' jump' + (J > 1 ? 's' : '') + ' (a JUMP sign before each)' : '') + '. Press Start race (or Enter) when you\'re ready; Backspace puts you back on the course. Esc → Play for a new course.';
   }
   const spawn = S.netRoom && COURSE ? gridSpot(Math.floor(Math.random() * 8))        // (back in a room: somewhere on the grid)
     : DRAGMAP ? { x: W.DRAG.LANE, y: 0, z: W.DRAG.SPAWN_Z, tx: 0, tz: -1 }
@@ -853,6 +862,7 @@
     if (cc && cc.tyreOpts) for (const t of cc.tyreOpts) add(t[0], t[0]);
     if (VEH.DRAG_OK(id)) { const d = VEH.DRAG_PKG(f0, r0); add(d.front, d.rear); }
     { const d = VEH.ROAD_PKG(f0, r0); if (d) add(d.front, d.rear); }
+    if (VEH.SAND_OK(id)) { const d = VEH.SAND_PKG(f0, r0, def.spec); add(d.front, d.rear); }
     if (!(cc && cc.noPkg)) for (const k of id === 'trophy' ? [null, 'paddle'] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [null, 'knobby'] : [null]) { const p = VEH.OFFROAD_PKG(id, def.cls, k); add(p.front, p.rear); }
     return out;
   }
@@ -864,7 +874,7 @@
   const smoke = new FX.Particles(THREE, scene, 2800), sparks = new FX.Sparks(THREE, scene, 700), clods = new FX.Clods(THREE, scene, 1600);
   smoke.setCamera(camera);
   const skids = new FX.Skids(THREE, scene, 9000);
-  const SOIL = [null, [0.3, 0.27, 0.22], [0.2, 0.19, 0.09], [0.27, 0.19, 0.11], null, null, [0.44, 0.32, 0.18]];   // rut colors: gravel, grass (torn turf), dirt, sand
+  const SOIL = [null, DESERT ? [0.3, 0.27, 0.22] : [0.25, 0.245, 0.235], [0.2, 0.19, 0.09], [0.27, 0.19, 0.11], null, null, [0.44, 0.32, 0.18]];   // rut colors: gravel, grass (torn turf), dirt, sand
   // (a backfire's size goes with the engine's: a kart spits, a big V8 throws a yard of fire)
   function flameSize(s) { let T = 0; for (const [, t] of s.torqueCurve || []) T = Math.max(T, t); return clamp(Math.cbrt(T / 650), 0.4, 1.5); }
   const flames = new FX.Flames(THREE, car.root, car.exhaustTips, { light: true, size: flameSize(sp) });
@@ -1077,7 +1087,7 @@
         ['rec', 'Record mower', '999 cc superbike four · 189 hp · 6-speed + quickshifter · racing slicks · 0-100 mph in ~6.3 s · ~150 mph', 'TorRed', 1, 'straight'],
       ] },
     { id: 'monster', name: 'MONSTER TRUCK', paint: 'Go Mango', map: 'arena',
-      sub: '12,000 lb · 1,500 hp blown 540 · 66 in tyres · 30 in of travel · 4-wheel drive & 4-wheel steering · its own stadium',
+      sub: '12,000 lb · 1,500 hp blown 540 · 66 in tyres · 30 in of travel · 4-wheel drive & 4-wheel steering · 103 mph · its own stadium',
       desc: 'Built to the stadium freestyle spec: a chromoly tube chassis under a fiberglass body, the driver strapped in the middle, a supercharged methanol big-block behind them, planetary axles on nitrogen shocks with 30 inches of travel, and 66-inch tyres the crew hand-cuts into paddles. Both axles steer. It comes with the Monster Arena: a big gap jump, a tabletop, whoops and a pile of junk cars that really crush. Gas lifts the nose in the air, the brake drops it.',
       btn: 'MONSTER TRUCK', tc: 3 },
     { id: 'avenger', name: 'AVENGER MONSTER TRUCK', paint: 'Avenger Green', map: 'arena',
@@ -1404,7 +1414,7 @@
       }
       if (DRAGPAK) {
         add(row('Mopar Drag Pak (race car)', 'Supercharged 354 HEMI · race 3-speed auto, non-lockup converter · spool · wheelie bars · no ABS / ESC. Hold SPACE on the line (TransBrake), floor it, release SPACE to launch.', el('<span></span>')));
-        if (!OFFROAD()) add(row('Rear tyres', 'Slicks: fatter footprint, more grip (~7.5 s) · Radials: the 9-inch tyre NHRA Factory Stock requires (~7.7 s) · both need heat', seg([['etdrag', 'MT ET Drag 29.5x10.5 slicks'], ['etdragpro', 'MT ET Drag Pro 30x9 radials']], S.dpRear || 'etdrag', (v) => { if (carLocked()) return; S.dpRear = v; applyVehicleSettings(); })));
+        if (!OFFROAD() && !SANDW()) add(row('Rear tyres', 'Slicks: fatter footprint, more grip (~7.5 s) · Radials: the 9-inch tyre NHRA Factory Stock requires (~7.7 s) · both need heat', seg([['etdrag', 'MT ET Drag 29.5x10.5 slicks'], ['etdragpro', 'MT ET Drag Pro 30x9 radials']], S.dpRear || 'etdrag', (v) => { if (carLocked()) return; S.dpRear = v; applyVehicleSettings(); })));
         add(row('Parachute', 'F (or map a wheel button) pulls the 10 ft chute above ~10 mph · it deploys by itself past the drag-strip finish line · press again when stopped to repack', el('<span></span>')));
       }
       if (!FIXED) add(row('Transmission', 'TorqueFlite 8HP90 8-speed automatic with paddles, or Tremec TR-6060 6-speed manual', seg([['auto', '8-speed auto'], ['manual', '6-speed manual']], S.trans, (v) => { if (carLocked()) return; S.trans = v; applyVehicleSettings(); })));
@@ -1415,6 +1425,11 @@
         seg([[false, 'Off'], [true, 'Drag wheels']], DRAGW(), (v) => {
           if (carLocked()) return;
           S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'drag' : false }); applyVehicleSettings();
+        })));
+      if (VEH.SAND_OK(S.car)) add(row('Sand paddles', 'Rubber scoops across a smooth tyre on the wheels that drive it' + (carSpec.awd || carSpec.fwd ? '' : ', ribbed ones up front to steer') + ', in this vehicle\'s own size: a huge bite in sand, and it floats over it instead of digging in · next to no grip on pavement',
+        seg([[false, 'Off'], [true, 'Sand paddles']], SANDW(), (v) => {
+          if (carLocked()) return;
+          S.offroad = Object.assign({}, S.offroad, { [S.car]: v ? 'sand' : false }); applyVehicleSettings();
         })));
       if (roadPkg()) add(row('Road tyres', 'A flat, grooved tread on road wheels, in place of its dirt tyres: a lot more grip on tarmac, and very little anywhere else',
         seg([[false, 'Off'], [true, 'Road tyres']], ROADW(), (v) => {
@@ -1447,7 +1462,7 @@
         if (carLocked()) return;
         S.offroad = Object.assign({}, S.offroad, { [S.car]: v }); applyVehicleSettings();
       })));
-      if (!FIXED && !OFFROAD() && !DRAGW()) add(row('Rear tyres', 'Drag radials: huge launch grip once warm (do a burnout!), soft sidewall, less cornering grip, slick when cold', seg([['street', 'Pirelli P Zero 275/40ZR20'], ['drag', 'Nitto NT555R II 315/35R20 drag radials']], S.rearTire, (v) => { if (carLocked()) return; S.rearTire = v; applyVehicleSettings(); })));
+      if (!FIXED && !OFFROAD() && !DRAGW() && !SANDW()) add(row('Rear tyres', 'Drag radials: huge launch grip once warm (do a burnout!), soft sidewall, less cornering grip, slick when cold', seg([['street', 'Pirelli P Zero 275/40ZR20'], ['drag', 'Nitto NT555R II 315/35R20 drag radials']], S.rearTire, (v) => { if (carLocked()) return; S.rearTire = v; applyVehicleSettings(); })));
       add(row(DRAGPAK || PULLER || DRAGSTER || MONSTER ? 'Traction control' + (DRAGPAK ? ' (Holley EFI)' : DRAGSTER ? ' (clutch management)' : '') : 'Drive mode (ESC / traction)', DRAGPAK ? 'Timing-based wheel-speed traction management — Street: most intervention · Track: least · Off: all on you (no ESC on a race car)' : 'Street: full nannies · Sport: some slip · Track: TC only, ESC off · Off: everything off', seg(TC_NAMES.map((n, i) => [i, n]), S.tcMode, (v) => { S.tcMode = v; applyVehicleSettings(); })));
       if (!sp.noABS) add(row('ABS', '', seg([[true, 'On'], [false, 'Off']], S.abs, (v) => { S.abs = v; applyVehicleSettings(); })));
       const sw = el('<div class="swatches"></div>');
@@ -1702,7 +1717,7 @@
       { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) { SPOT.byHand(20); watchNext(d); } }
       autoDrive(dt); return;
     }
-    if (P.shiftUp) veh.shiftUp();
+    if (P.shiftUp && !CPU.auto && raceWaits()) raceStart(); else if (P.shiftUp) veh.shiftUp();
     if (P.shiftDown) veh.shiftDown();
     if (P.reverse) veh.selectReverse();
     if (P.park) veh.selectPark();
@@ -1787,9 +1802,12 @@
   }
   // Clods and crumbs, by the ground: gravel's stones, turf, earth, mud - wet, dark and in lumps - and sand, all crumbs. dig: 0..1.5, how hard
   // it's tearing at it; roll: how fast it's only rolling along, m/s
-  const DUG = { 1: { c: [0.3, 0.28, 0.24], big: 0.02, lump: 0.4, stick: 0.5, n: 0.9 }, 2: { c: [0.13, 0.12, 0.045], big: 0.032, lump: 0.3, stick: 0.7, n: 0.6 }, 3: { c: [0.2, 0.125, 0.07], big: 0.032, lump: 0.26, stick: 0.75, n: 1 }, 4: { c: [0.15, 0.1, 0.062], big: 0.038, lump: 0.24, stick: 1.15, n: 2.1 }, 6: { c: [0.5, 0.37, 0.21], big: 0.012, lump: 0.08, stick: 0.8, n: 1.2 } };
+  const DUG = { 1: { c: [0.27, 0.267, 0.258], big: 0.02, lump: 0.4, stick: 0.5, n: 0.9 }, 2: { c: [0.13, 0.12, 0.045], big: 0.032, lump: 0.3, stick: 0.7, n: 0.6 }, 3: { c: [0.2, 0.125, 0.07], big: 0.032, lump: 0.26, stick: 0.75, n: 1 }, 4: { c: [0.15, 0.1, 0.062], big: 0.038, lump: 0.24, stick: 1.15, n: 2.1 }, 6: { c: [0.29, 0.23, 0.155], big: 0.006, lump: 0, stick: 0.8, n: 1, fine: 0.4 } };
+  // (the desert's bone dry: its dirt's dust and fine sand, no clods)
+  const DRY = { 1: { c: [0.27, 0.23, 0.18], big: 0.006, lump: 0, stick: 0.4, n: 0.5, fine: 0.45 }, 3: { c: [0.28, 0.235, 0.18], big: 0.006, lump: 0, stick: 0.5, n: 0.6, fine: 0.35 } };
+  const DUGOF = DESERT ? Object.assign({}, DUG, DRY) : STONE ? Object.assign({}, DUG, { 3: Object.assign({}, DUG[3], { c: [0.21, 0.2, 0.185] }) }) : DUG;
   function dug(R, surf, dig, roll, gy, dt, far) {
-    const T = DUG[surf]; if (!T || far > 130) return; const rate = T.n * (260 * dig + (surf === 4 ? 26 : 12) * clamp((roll - 6) / 20, 0, 1)) * clamp(R.hw / 0.13, 0.5, 2) * clamp(1.2 - far / 110, 0, 1) * (S.dust === 'small' ? 0.35 : 1) * clamp(1.6 - clods.n / 1000, 0.15, 1);
+    const T = DUGOF[surf]; if (!T || far > 130) return; const rate = T.n * (260 * dig + (surf === 4 ? 26 : 12) * clamp((roll - 6) / 20, 0, 1)) * clamp(R.hw / 0.13, 0.5, 2) * clamp(1.2 - far / 110, 0, 1) * (S.dust === 'small' ? 0.35 : 1) * clamp(1.6 - clods.n / 1000, 0.15, 1);
     R.acc = Math.min(40, (R.acc || 0) + rate * dt); const n = Math.floor(R.acc); if (n > 0) { R.acc -= n; clods.fling(R, n, T, gy, dt, R.r < 0.1 ? 0.22 : clamp(R.r / 0.36, 0.7, 1.7)); }
   }
   const digOf = (slip, Fz) => clamp((slip - 1.5) / 11, 0, 1) * clamp(Fz / 3000, 0.35, 1.4), MUDDY = () => OFFMODE || !W.hasWater;
@@ -1817,7 +1835,7 @@
         skids.break(i);
         if (w.surface !== 0 && w.surface !== 5) {
           const amt = clamp(speed / 30, 0, 1) * 0.7 + 0.3 * clamp(veh.thrEff, 0, 1);
-          rate = amt * (w.surface === 4 ? 40 : 26); alpha = 0.06 + 0.12 * amt; shade = w.surface === 4 ? 0.001 : w.surface === 3 ? 1.25 : w.surface === 6 ? 0.55 : 1;
+          rate = amt * (w.surface === 4 ? 40 : 26); alpha = 0.06 + 0.12 * amt; shade = w.surface === 4 ? 0.001 : dustShade(w.surface);
           size = 0.5 + 0.4 * amt; grow = 1.6 + amt; life = 1.2 + amt; up = 0.6;
         }
       } else if (w.surface === 0 || w.surface === 5) {
@@ -1832,7 +1850,7 @@
         const amt = clamp((slip - 1.0) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((speed - 6) / 50, 0, 0.6), 0, 1);
         // a tyre spinning hard in loose ground throws a rooster tail of it, darker for dirt
         const roost = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5);
-        rate = amt * 26 + roost * 46; alpha = 0.05 + 0.08 * amt + 0.05 * roost; shade = w.surface === 3 ? 1.15 : w.surface === 6 ? 0.55 : 1;          // (thin enough to see the cars through it)
+        rate = amt * 26 + roost * 46; alpha = 0.05 + 0.08 * amt + 0.05 * roost; shade = dustShade(w.surface);          // (thin enough to see the cars through it)
         size = 0.42 + 0.3 * roost; grow = 1.2 + 1.1 * roost; life = 1.1 + 0.6 * amt + 0.3 * roost; up = roost * 3;
         // loose ground: a spinning or sliding tyre digs a soil-colored rut
         const rut = past * clamp((slip - 2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1) * 0.6;
@@ -2262,7 +2280,7 @@
       { html: '<b>' + CARDEF.short + '</b>' + (DEMON ? ' · ' + (S.fuel === 'e10' ? '91 oct' : 'E85') : DRAGPAK ? ' · race gas' : MONSTER || KART || MOWER || CC ? ' · ' + CARDEF.car : PULLER ? ' · ' + VEH.CARS.puller.engines[CARDEF.engine].short : DRAGSTER ? (NITRO ? ' · nitro' : ' · methanol') : '') },
       { html: CC ? CCD.trans : MOWER ? (CARDEF.cls === 'bp' ? '5-speed transaxle · foot clutch' : CARDEF.cls === 'fx' ? 'Centrifugal clutch · 3-speed · chain' : '6-speed + quickshifter · chain')
         : KART ? (CARDEF.cls === 'kz' ? '6-speed sequential · chain drive' : CARDEF.cls === 'sc' ? '6-speed + quickshifter · chain drive' : 'Centrifugal clutch · chain drive') : MONSTER ? '2-speed · 4x4 · lockers' : PULLER ? 'Slider clutch · 3-speed planetary' : DRAGSTER ? (NITRO ? 'Direct drive · 6-disc clutch' : '2-speed · 5-disc clutch') : veh.transType === 'auto' ? (DRAGPAK ? '3-speed race auto' : '8HP90 auto') : 'TR-6060 manual' + (veh.useClutchPedal ? ' · pedal' : '') },
-      { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : ROADW() ? 'Road tyres' : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
+      { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : ROADW() ? 'Road tyres' : SANDW() ? 'Sand paddles' : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
       { html: input.source === 'wheel' ? 'Wheel' : 'Keyboard' },
     ];
     if (MONSTER) chips.push({ html: '4WS <b>' + (S.rsMode === 'auto' ? 'OPPOSITE' : S.rsMode.toUpperCase()) + '</b>' });
@@ -2334,7 +2352,7 @@
       if (DR.state === 'done' && lead > 1) { dragReset(); }
       if (DR.state === 'idle') {
         if (staged && v < 0.3) DR.stagedT += dt; else DR.stagedT = 0;
-        if (DR.stagedT > 1.0) { DR.state = 'tree'; DR.treeT = DR.t; DR.side = side; DR.sp = {}; DR.trapT = {}; DR.red = false; DR.rt = null; renderSlip(); showSlip(true); }
+        if (DR.stagedT > 1.0 && !(CPU.auto && !CPU.goStrip && !inRoom())) { CPU.goStrip = false; DR.state = 'tree'; DR.treeT = DR.t; DR.side = side; DR.sp = {}; DR.trapT = {}; DR.red = false; DR.rt = null; renderSlip(); showSlip(true); }
       }
     }
     if (DR.state === 'tree' || DR.state === 'run') {
@@ -3041,7 +3059,7 @@
           // (a landspeeder's wash over a lake comes off the water, not the bed)
           const gy = gv.spec.hover && W.hasWater ? Math.max(groundH(R.x, R.z), W.C.WATER_LEVEL) : groundH(R.x, R.z);
           // (the computer's cars: what they dig up is known. Another player's: told from the dust they send)
-          if (!gv.spec.hover && !g.cpu) { const sh = N[k + 3]; if (sh > 0.3) dug(R, sh > 1.5 ? 4 : sh > 1.1 ? 3 : sh < 0.8 ? 6 : 2, clamp(N[k + 6] / 3, 0, 1.2), 0, gy, dt, far); }
+          if (!gv.spec.hover && !g.cpu) { const sh = N[k + 3]; if (sh > 0.3) dug(R, sh > 1.5 ? 4 : sh > 1.1 ? 3 : sh < 0.8 ? 6 : sh < 0.95 ? 1 : 2, clamp(N[k + 6] / 3, 0, 1.2), 0, gy, dt, far); }
           else if (cw && cw.contact && !gv.spec.hover && !(g.cpu.d && g.cpu.d.aloft) && (cw.surface !== 4 || MUDDY())) dug(R, cw.surface, digOf(cw.slipSpeed, cw.Fz), Math.hypot(A[8], A[10]), gy, dt, far);
           g.emit[i] += rate * dt * bud;
           if (g.emit[i] < 1) continue;
@@ -3165,7 +3183,7 @@
   // each one's own settings: { l: level, c: car } and, only where they're not as it comes, o: which version of it, t: its tyres,
   // p: its color, w: its power and g: its grip, times stock. (one with a car like yours has your version, tyres and tune)
   const CPU_TYRES = [['', 'Best for the ground'], ['stock', 'As it comes'], ['road', 'Road tyres'], ['off', 'Off-road'], ['paddle', 'Sand paddles'], ['radial', 'Drag radials'], ['pro', 'Drag Pro radials'], ['drag', 'Drag wheels']],
-    tyreFits = (t, id) => (t === 'road' ? ['rally', 'trophy', 'buggy', 'atv'].includes(id) : t === 'drag' ? id === 'random' || VEH.DRAG_OK(id) : t === 'paddle' ? ['trophy', 'buggy', 'dragster', 'atv'].includes(id) : t === 'radial' ? id === 'hellcat' || id === 'demon' : t === 'pro' ? id === 'dragpak' : true), optsOf = (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options : null; };
+    tyreFits = (t, id) => (t === 'road' ? ['rally', 'trophy', 'buggy', 'atv'].includes(id) : t === 'drag' ? id === 'random' || VEH.DRAG_OK(id) : t === 'paddle' ? id === 'random' || VEH.SAND_OWN.includes(id) || VEH.SAND_OK(id) : t === 'radial' ? id === 'hellcat' || id === 'demon' : t === 'pro' ? id === 'dragpak' : true), optsOf = (id) => { const m = MORE_CARS.find((x) => x.id === id); return m && m.options ? m.options : null; };
   // u: the rest of its tune, only what's been changed: what the Tune tab has, with the least and the most of each. (rel: goes for
   // any car, so a surprise one can have it too - the others are in rpm, psi, kg)
   const CPU_U = { boost: [0, 120], turboSize: [1, 1.55, 'rel'], stretch: [0.7, 5, 'rel'], limiter: [800, 30000], nolimit: ['rel'], idle: [200, 3000], inertia: [0.3, 2, 'rel'], nos: [0, 1000, 'rel'], pops: [0, 6, 'rel'], finalAuto: [0.3, 30], shiftTime: [0.05, 2], launch: [500, 9000], gov: ['rel'],
@@ -3190,7 +3208,7 @@
     const ok = (p) => p && TIRE_OK(p.front) && TIRE_OK(p.rear), s0 = def.spec, stock = { front: s0.frontTire || VEH.SPEC.frontTire || 'street', rear: s0.rearTire || VEH.SPEC.rearTire || 'street' };
     if (e.t === 'stock') return stock;
     if (e.t === 'radial' || e.t === 'pro') return { front: stock.front, rear: e.t === 'pro' ? 'etdragpro' : 'drag' };
-    if (e.t === 'paddle') { const p = VEH.OFFROAD_PKG(id, def.cls, 'paddle'); if (ok(p)) return p; }
+    if (e.t === 'paddle' && (VEH.SAND_OWN.includes(id) || VEH.SAND_OK(id))) { const p = VEH.SAND_OK(id) ? VEH.SAND_PKG(stock.front, stock.rear, s0) : VEH.OFFROAD_PKG(id, def.cls, 'paddle'); if (ok(p)) return p; }
     if (e.t === 'road') { const p = VEH.ROAD_PKG(stock.front, stock.rear); if (ok(p)) return p; }
     if (e.t === 'drag' && VEH.DRAG_OK(id)) { const p = VEH.DRAG_PKG(stock.front, stock.rear); if (ok(p)) return p; }
     if (e.t === 'off' && !(def.cc && def.cc.noPkg)) { const p = VEH.OFFROAD_PKG(id, def.cls, id === 'buggy' || id === 'dragster' || id === 'atv' ? 'knobby' : null); if (ok(p)) return p; }
@@ -3425,7 +3443,7 @@
     let sum = 0; for (const q in mix) sum += mix[q]; const sandy = (mix[6] || 0) > 0.4 * sum;
     // (road: road tyres on plain asphalt, drag wheels where it's prepped)
     if ((mix[5] || 0) > 0.6 * sum && VEH.DRAG_OK(id)) return (tyreKept[key] = VEH.DRAG_PKG(stock.front, stock.rear));
-    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock], flat = paved && VEH.ROAD_PKG(stock.front, stock.rear); if (flat) sets.push(flat); if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
+    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock], flat = paved && VEH.ROAD_PKG(stock.front, stock.rear); if (flat) sets.push(flat); if (sandy && VEH.SAND_OK(id)) sets.push(VEH.SAND_PKG(stock.front, stock.rear, s0)); if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
     let best = stock, top = -1, all = 0; for (const q in mix) all += mix[q];
     for (const p of sets) {
       if (!TIRE_OK(p.front) || !TIRE_OK(p.rear)) continue;
@@ -3690,7 +3708,7 @@
     const P = plan(), q = CUP.setupNorm(S.champSet), T = Object.keys(CAR.PAINTS), field = dealt(P.cpus.map(cpuEnt)), used = new Set(field.map((e) => e.p).concat(S.paint));
     // (a color each for the whole of it, so you know them again)
     field.forEach((e, k) => { if (e.p || (P.watch && !k && e.c === 'same')) return; const L = T.filter((t) => !used.has(t)), l = L.length ? L : T; e.p = l[Math.floor(Math.random() * l.length)]; used.add(e.p); });
-    S.champ = { races: CUP.schedule(q), done: [], at: 0, live: true, pts: q.pts, cars: q.cars, ko: q.ko, watch: P.watch, field, who: {} }; champGo(0);
+    S.champ = { races: CUP.schedule(q), done: [], at: 0, live: true, pts: q.pts, cars: 'same', watch: P.watch, field, who: {} }; champGo(0);
   }
   // (its tyre smoke and dust: what effects() works out for your car, without the skid marks)
   function cpuSmoke(R) {
@@ -3699,9 +3717,9 @@
       const m = R.smk[i], slip = w.slipSpeed; m[0] = 0;
       if (R.d && R.d.aloft) { const a = clamp(1 - R.d.up / 16, 0.15, 1); m[0] = 60 * a; m[1] = 0.1 + 0.16 * a; m[2] = 1.6; m[3] = 1; m[4] = 3.4; m[5] = 2.4; m[6] = 2 * a; return; }          // (God's Sandcrawler taking off, or coming down: what it blows up off the ground)
       if (!w.contact) return;
-      if (v.spec.hover) { if (w.surface !== 0 && w.surface !== 5) { const a = clamp(spd / 30, 0, 1); m[0] = 26 * a; m[1] = 0.06 + 0.12 * a; m[2] = 0.5 + 0.4 * a; m[3] = w.surface === 3 ? 1.25 : 1; m[4] = 1.6 + a; m[5] = 1.2 + a; m[6] = 0.6; } }
+      if (v.spec.hover) { if (w.surface !== 0 && w.surface !== 5) { const a = clamp(spd / 30, 0, 1); m[0] = 26 * a; m[1] = 0.06 + 0.12 * a; m[2] = 0.5 + 0.4 * a; m[3] = dustShade(w.surface); m[4] = 1.6 + a; m[5] = 1.2 + a; m[6] = 0.6; } }
       else if (w.surface === 0 || w.surface === 5) { const a = clamp((slip - 3.2) / 11, 0, 1) * clamp((w.temp - 40) / 55, 0.25, 1) * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1); m[0] = a * 150; m[1] = 0.28 + 0.4 * a; m[2] = 0.4; m[3] = 0; m[4] = 1.5 + 2.1 * a; m[5] = 2.8 + 3.2 * a; m[6] = 0; }
-      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 26 + q * 46; m[1] = 0.05 + 0.08 * a + 0.05 * q; m[2] = 0.42 + 0.3 * q; m[3] = w.surface === 3 ? 1.15 : w.surface === 6 ? 0.55 : 1; m[4] = 1.2 + 1.1 * q; m[5] = 1.1 + 0.6 * a + 0.3 * q; m[6] = q * 3; }
+      else if (w.surface !== 4) { const a = clamp((slip - 1) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((spd - 6) / 50, 0, 0.6), 0, 1), q = clamp((slip - 4) / 12, 0, 1) * clamp(w.Fz / 5000, 0.3, 1.5); m[0] = a * 26 + q * 46; m[1] = 0.05 + 0.08 * a + 0.05 * q; m[2] = 0.42 + 0.3 * q; m[3] = dustShade(w.surface); m[4] = 1.2 + 1.1 * q; m[5] = 1.1 + 0.6 * a + 0.3 * q; m[6] = q * 3; }
       else if (MUDDY()) { const q = digOf(slip, w.Fz); m[0] = 48 * q; m[1] = 0.16 + 0.12 * q; m[2] = 0.35; m[3] = 1.7; m[4] = 1; m[5] = 0.7; m[6] = 1.5 * q; }
       if (big) { m[0] *= 1.5; m[2] *= 2.1; m[4] *= 1.4; m[6] *= 1.5; }
       if (v.spec.wheelRadius < 0.1) { m[0] *= 1; m[2] *= 0.21; m[4] *= 0.35; m[6] *= 0.35; }
@@ -3889,7 +3907,22 @@
     try { sessionStorage.setItem('hc_netPts', JSON.stringify({ code: ONLINE.net.code, r: RACE.go, p: RACE.savedP })); } catch (e) { /* storage unavailable */ }
   }
   window.addEventListener('pagehide', raceSave);
-  $('raceStartBtn').addEventListener('click', () => { if (inRoom() && ONLINE.net.isHost) ONLINE.net.startRace(); });
+  // Start race: the button, Enter, A on a controller (or the wheel's first button), or shifting up into drive. In a room, the host's
+  function raceStart() {
+    if (inRoom()) { if (ONLINE.net.isHost) ONLINE.net.startRace(); return; }
+    if (!raceWaits()) return; wakeAudio();
+    if (DRAGMAP) CPU.goStrip = true; else RACE.go = Date.now() + 4300;
+  }
+  // (racing alone, or watching: on the grid till it's pressed. On the strip only a race you're watching waits - in one you're driving, pulling up
+  // to the line is what starts it)
+  const raceWaits = () => !inRoom() && G.started && !G.paused && !G.menu && (DRAGMAP ? !!CPU.auto && DR.state === 'idle' && !CPU.goStrip : RACE.on && lapRace() && !RACE.go && !ORACE.fin);
+  let padWas = true;
+  function raceStartKeys() {          // (every frame: a button that was down already when the grid came up doesn't count)
+    let on = false; const L = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of L) if (p && p.buttons[0] && p.buttons[0].pressed) on = true;
+    if (on && !padWas && raceWaits()) raceStart(); padWas = on;
+  }
+  window.addEventListener('keydown', (e) => { if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && raceWaits() && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); raceStart(); } });
+  $('raceStartBtn').addEventListener('click', () => { raceStart(); $('raceStartBtn').blur(); });
   // the race: meta.go is when it starts (server time) - 0 while the room waits for the host to start one. Each start is a
   // new race: everyone back on the start grid with 0 points, held there (engine free to rev) till GO
   function raceMeta(m) {
@@ -3943,28 +3976,29 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12 * S.vol * S.fxVol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g).connect(audio.master); o.start(t); o.stop(t + d + 0.05);
   }
+  const raceWhat = () => (champLive() ? 'Championship, race ' + (S.champ.at + 1) + ' of ' + S.champ.races.length + ' · ' : '') + courseText() + ' · ' + (elimOn() ? 'elimination: ' + elimText(elimOn()) : raceLaps() + (raceLaps() > 1 ? ' laps' : ' lap')) + (cpuOn() ? ' · ' + cpuText() : '');
   // ---- the HUD: the points board (top right) and the reset timer (bottom left, over the map)
   function raceHud(dt) {
     const bd = $('netBoard'), rc = $('resetCd'), cd = $('raceCd'), RW = resetWait();
     bd.classList.toggle('hidden', !RACE.on); rc.classList.toggle('hidden', !RACE.on || !RW);
     $('perf').style.display = RACE.on ? 'none' : '';
     // the start: waiting for the host (who gets the Start button), then 3, 2, 1, GO. Racing offroad alone the countdown
-    // runs by itself (and starts over if the menu comes up before GO); finished in a room, your place and time
+    // starts when you say so (and has to be started again if the menu comes up before GO); finished in a room, your place and time
     let big = '', sub = '', btn = false;
     if (RACE.on) {
-      if (lapRace() && !inRoom() && !RACE.go && !G.paused && !ORACE.fin) RACE.go = Date.now() + 4300;
       const left = RACE.go ? RACE.go - raceNow() : Infinity, host = inRoom() && ONLINE.net.isHost;
       if (OFFMODE && inRoom() && ORACE.fin && (ORACE.finT > 0 || host)) {
         big = 'FINISHED · P' + offStandings().place; btn = host;
         sub = lapFmt(ORACE.fin) + (host ? ' - start the next race when everyone\'s in (Esc)' : ' - wait for the host to start the next one');
       } else if (!RACE.go) {
-        big = inRoom() ? 'ON THE GRID' : '';
-        sub = host ? 'Start the race when everyone\'s here (or Esc → Play) - you can rev meanwhile' : inRoom() ? 'Waiting for the host to start the race - you can rev meanwhile' : '';
-        btn = host;
-      } else if (left > 3000) { big = 'GET READY'; sub = lapRace() ? (champLive() ? 'Championship, race ' + (S.champ.at + 1) + ' of ' + S.champ.races.length + ' · ' : '') + courseText() + ' · ' + (elimOn() ? 'elimination: ' + elimText(elimOn()) : raceLaps() + (raceLaps() > 1 ? ' laps' : ' lap')) + (cpuOn() ? ' · ' + cpuText() : '') : 'The race starts in a moment'; }
+        const me = raceWaits(); big = inRoom() || me ? 'ON THE GRID' : '';
+        sub = host ? 'Start the race when everyone\'s here (or Esc → Play) - you can rev meanwhile' : inRoom() ? 'Waiting for the host to start the race - you can rev meanwhile' : me ? raceWhat() + ' · Enter, or A on a controller' : '';
+        btn = host || me;
+      } else if (left > 3000) { big = 'GET READY'; sub = lapRace() ? raceWhat() : 'The race starts in a moment'; }
       else if (left > 0) big = String(Math.ceil(left / 1000));
       else if (RACE.goT > 0) big = 'GO!';
-    }
+    } else if (raceWaits()) { big = 'AT THE LINE'; sub = 'Enter, or A on a controller'; btn = true; }
+    raceStartKeys();
     RACE.goT -= dt; ORACE.finT -= dt;
     if (big !== RACE.cd) {
       if (/^[123]$/.test(big)) raceBeep(false); else if (big === 'GO!') raceBeep(true);
@@ -4332,7 +4366,7 @@
   // (the season's: on with the race you're in, or the next one)
   const ownPicked = () => { const P = plan(); return !!P.car || !!P.fuel || !!P.tog; };
   function champButtons() {
-    const C = champ(), next = C ? C.done.length : 0; if (!C) return [['Start championship', champNew], ['Randomize everything', () => { S.champSet = CUP.setupRandom(); randomize(); renderMenu(); }, 'How many races, where, what kind and which cars: all left to chance']];
+    const C = champ(), next = C ? C.done.length : 0; if (!C) return [['Start championship', champNew], ['Randomize everything', () => { S.champSet = CUP.setupRandom(); randomize(); renderMenu(); }, 'How many races, where and which cars: all left to chance']];
     if (next >= C.races.length) return [['New championship', () => { delete S.champ; saveS(); PLAN = null; renderMenu(); }]];
     if (champLive() && raceOn() && !C.done[C.at] && ownPicked()) return [['Restart in ' + plannedLabel(), () => champGo(C.at), 'This race again from the start, in the car you\'ve picked'], ['Resume', () => { PLAN = null; enterGame(); }]];
     if (champLive() && raceOn() && !C.done[C.at]) return [['Resume', enterGame], ['Restart race', () => { PLAN = null; enterGame(); offRestart(); }]];
@@ -4524,16 +4558,12 @@
     add(el('<div class="sect">The championship</div>'));
     add(row('Races', '', slider(CUP.LEAST, CUP.MOST, 1, q.races.length, (v) => String(v), (v) => { while (q.races.length > v) q.races.pop(); while (q.races.length < v) q.races.push(CUP.raceNorm()); saveS(); clearTimeout(champT); champT = setTimeout(() => { if (G.menu && curTab === 'Play') renderMenu(); }, 350); })));
     add(row('Points', CUP.POINTS[q.pts][1], seg(Object.entries(CUP.POINTS).map(([k, t]) => [k, t[0]]), q.pts, (v) => { q.pts = v; })));
-    add(row('The CPUs\' cars', q.cars === 'new' ? 'Everybody gets a different car for each race' : 'Everybody keeps their car all season', seg([['same', 'Same all season'], ['new', 'New every race']], q.cars, (v) => { q.cars = v; })));
-    add(row('Elimination races', 'For the races where you haven\'t picked the kind', seg([['none', 'None'], ['some', 'Some'], ['all', 'All']], q.elim, (v) => { q.elim = v; })));
-    if (q.elim !== 'none' || q.races.some((r) => r.kind === 'elim')) renderKo(add, q.ko, '');
     { const w = el('<div class="btns"></div>'), b = el('<button class="btn small">Randomize everything</button>'), c = el('<button class="btn small ghost">All races to Surprise me</button>'); b.addEventListener('click', () => { S.champSet = CUP.setupRandom(); randomize(); saveS(); renderMenu(); }); c.addEventListener('click', () => { q.races = q.races.map(() => CUP.raceNorm()); saveS(); renderMenu(); }); w.appendChild(b); if (q.races.some((r) => JSON.stringify(r) !== JSON.stringify(CUP.raceNorm()))) w.appendChild(c);
-      add(row('Leave it to chance', 'How many races, where, what kind and which cars', w)); }
+      add(row('Leave it to chance', 'How many races, where and which cars', w)); }
     q.races.forEach((r, k) => {
-      const w = el('<div class="btns wrap"></div>'), ko = r.kind === 'elim' || (!r.kind && q.elim === 'all');
+      const w = el('<div class="btns wrap"></div>');
       w.appendChild(pick([['', any], ...Object.entries(CUP.COURSES).map(([c, t]) => [c, t[0]])], r.c, (v) => { r.c = v; }));
-      w.appendChild(pick([['', q.elim === 'none' ? 'Race' : q.elim === 'all' ? 'Elimination' : 'Either kind'], ...(q.elim === 'none' ? [] : [['laps', 'Race']]), ...(q.elim === 'all' ? [] : [['elim', 'Elimination']])], r.kind, (v) => { r.kind = v; }));
-      if (!ko) w.appendChild(pick([[0, 'Any laps'], ...CUP.LAPS.map((n) => [n, n + (n > 1 ? ' laps' : ' lap')])], r.laps, (v) => { r.laps = +v; }));
+      w.appendChild(pick([[0, 'Any laps'], ...CUP.LAPS.map((n) => [n, n + (n > 1 ? ' laps' : ' lap')])], r.laps, (v) => { r.laps = +v; }));
       if (!r.c || CUP.isMade(r.c)) { w.appendChild(pick([['', 'Any length'], ['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], r.len, (v) => { r.len = v; })); w.appendChild(pick([['', 'Any corners'], ['flowing', 'Flowing'], ['mixed', 'Mixed'], ['technical', 'Technical']], r.twist, (v) => { r.twist = v; })); }
       add(row('Race ' + (k + 1), '', w));
     });

@@ -63,13 +63,13 @@ float lampLight(float lat, float al){
     const fNS = new Float32Array(60), fEW = new Float32Array(60);
     // the tracks (rally stages, the windy mower course, an offroad race's course): the distance from the centre line, baked
     // once into a texture from worldgen's own line (0.1 m steps to 25.5 m) - the shader paints the road, its edges and
-    // verges from it - and in its second channel the zone of the course there (an offroad course's mud holes, washes...)
+    // verges from it - and in its second channel how far into one of an offroad course's patches it is (mud holes, washes...: worldgen's patchAt)
     const TRK = W.track, ROAD = !!TRK && TRK.biome === 'road', trkBox = new THREE.Vector4(0, 0, 1, 1);
     let trkTex = null;
     if (TRK) {
       const M = 26, res = TRK.kind === 'mow' ? 0.5 : 1, bx0 = TRK.box[0] - M, bz0 = TRK.box[1] - M;
       const w = Math.ceil((TRK.box[2] - TRK.box[0] + 2 * M) / res), h = Math.ceil((TRK.box[3] - TRK.box[1] + 2 * M) / res);
-      const df = new Float32Array(w * h).fill(25.5), zf = new Uint8Array(w * h);
+      const df = new Float32Array(w * h).fill(25.5), zf = new Uint8Array(w * h), Q = {};
       for (let i = 0; i < TRK.n; i++) {
         const j = (i + 1) % TRK.n, ax = TRK.x[i], az = TRK.z[i], dx = TRK.x[j] - ax, dz = TRK.z[j] - az, l2 = dx * dx + dz * dz || 1;
         const ia = Math.max(0, Math.floor((Math.min(ax, ax + dx) - 25.5 - bx0) / res)), ib = Math.min(w - 1, Math.ceil((Math.max(ax, ax + dx) + 25.5 - bx0) / res));
@@ -80,7 +80,7 @@ float lampLight(float lat, float al){
             const px = bx0 + (a + 0.5) * res - ax;
             let t = (px * dx + pz * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
             const ex = px - dx * t, ez = pz - dz * t, d = Math.sqrt(ex * ex + ez * ez), k = b * w + a;
-            if (d < df[k]) { df[k] = d; zf[k] = TRK.zone ? TRK.zone[i] : 0; }
+            if (d < df[k]) { df[k] = d; zf[k] = TRK.ze && TRK.ze[i] > -14 ? 1 : 0; }
           }
         }
       }
@@ -95,6 +95,7 @@ float lampLight(float lat, float al){
         }
         trkTex = new THREE.DataTexture(f16, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
       } else {
+      for (let k = 0; k < w * h; k++) if (zf[k]) { const x = bx0 + (k % w + 0.5) * res, z = bz0 + (Math.floor(k / w) + 0.5) * res; zf[k] = df[k] < 14 ? Math.round(255 * W.patchAt(W.trackQuery(x, z, Q, true), x, z)) : 0; }
       const u8 = new Uint8Array(w * h * 2);
       for (let k = 0; k < w * h; k++) { u8[k * 2] = Math.round(Math.min(25.5, df[k]) * 10); u8[k * 2 + 1] = zf[k]; }
       trkTex = new THREE.DataTexture(u8, w, h, THREE.RGFormat, THREE.UnsignedByteType);
@@ -210,11 +211,13 @@ float lampLight(float lat, float al){
       rough = 0.97;
     } else if (uMap > 8.5) {
       // ---- an offroad race: the terrain painted its own way, the course worn into it. td: metres from the centre line;
-      // zone: the course's mud holes (forest, 1), sandy washes (desert, 2), firm dry stretches (the bog, 3)
+      // zs: how far into one of its patches - a mud hole (forest), a sandy wash (desert), firm dry ground (the bog): 0.5 at the edge of it, damp or
+      // dusted over for a few metres before that. wv: how wet, or how pale, this one is
       vec2 tuv = (P - uTrkBox.xy) * uTrkBox.zw;
       vec4 tt = tuv.x > 0.0 && tuv.x < 1.0 && tuv.y > 0.0 && tuv.y < 1.0 ? texture2D(uTrk, tuv) : vec4(1.0, 0.0, 0.0, 0.0);
-      float td = tt.r * 25.5, zn = tt.g * 255.0;
+      float td = tt.r * 25.5;
       float m1 = vnoise(P * 0.35), m2 = vnoise(P * 2.2), m3 = vnoise(P * 9.0);
+      float zs = tt.g + step(0.02, tt.g) * ((m2 - 0.5) * 0.12 + (m3 - 0.5) * 0.07), core = smoothstep(0.46, 0.56, zs), damp = smoothstep(0.1, 0.5, zs), wv = vnoise(P * 0.018 + 7.0), pud = 0.0;
       float edge = uTrkW + (vnoise(P * 0.9) - 0.5) * 0.9 + (m3 - 0.5) * 0.3;
       float onT = 1.0 - smoothstep(edge - 0.45, edge + 0.45, td);
       float verge = 1.0 - smoothstep(uTrkW + 0.5, uTrkW + 3.2, td);
@@ -240,10 +243,12 @@ float lampLight(float lat, float al){
       } else if (uBiome < 1.5) {
         // forest: the woodland floor as it is; a brown dirt track, the mud holes black and wet
         vec3 dirt = mix(vec3(0.2, 0.13, 0.075), vec3(0.27, 0.18, 0.1), m1) * (0.85 + 0.12 * m2 + 0.06 * m3) * (1.0 - 0.25 * ruts);
-        float mud = clamp(zn, 0.0, 1.0);
-        trk = mix(dirt, vec3(0.06, 0.045, 0.03) * (0.85 + 0.3 * m2), mud);
-        rT = mix(0.95, 0.32, mud * (0.6 + 0.4 * m1));
-        vg = mix(col, vec3(0.19, 0.14, 0.08) * (0.8 + 0.3 * m2), 0.65);
+        // (damp earth, then churned mud - sloppy and near black, or drying out and browner - with water lying in the low of it and in the wheel tracks)
+        vec3 mud = mix(vec3(0.058, 0.043, 0.029), vec3(0.125, 0.085, 0.05), smoothstep(0.35, 0.75, wv)) * (0.72 + 0.4 * m2 + 0.16 * m3) * (1.0 - 0.3 * ruts);
+        pud = core * smoothstep(0.5, 0.62, vnoise(P * 0.42 + 3.0) + 0.55 * (zs - 0.8) + 0.18 * ruts - 0.35 * smoothstep(0.4, 0.7, wv));
+        trk = mix(mix(dirt, dirt * 0.5, damp), mix(mud, vec3(0.042, 0.038, 0.03), pud), core);
+        rT = mix(mix(0.95, 0.72, damp), mix(0.42 + 0.25 * m2, 0.17, pud), core);
+        vg = mix(col, vec3(0.19, 0.14, 0.08) * (0.8 + 0.3 * m2), 0.65); vg = mix(vg * (1.0 - 0.35 * damp), mud, 0.7 * core);
       } else if (uBiome < 2.5) {
         // desert: pale khaki hardpan with reddish streaks and gravel patches, banded red rock up the mesas; the course a
         // lighter packed track, its washes pale loose sand, gravel thrown up along its edges
@@ -254,8 +259,12 @@ float lampLight(float lat, float al){
         vec3 band = mix(vec3(0.27, 0.13, 0.07), vec3(0.37, 0.2, 0.11), vnoise(vec2(P.x * 0.03 + P.y * 0.03, vWPos.y * 0.7)));
         base = mix(c, band, smoothstep(0.25, 0.45, slope));
         vec3 hard = mix(vec3(0.34, 0.26, 0.17), vec3(0.39, 0.3, 0.2), m1) * (0.9 + 0.08 * m2 + 0.05 * m3) * (1.0 - 0.2 * ruts);
-        trk = mix(hard, vec3(0.42, 0.3, 0.16) * (0.92 + 0.1 * m3), clamp(zn / 2.0, 0.0, 1.0));
-        vg = mix(base, vec3(0.23, 0.2, 0.17) * (0.85 + 0.3 * m3), 0.7);
+        // (sand drifted thin over the hardpan in streaks, then deep and rippled - pale, or redder, some still damp and dark down the middle)
+        vec3 sand = mix(vec3(0.43, 0.32, 0.185), vec3(0.4, 0.255, 0.135), smoothstep(0.3, 0.7, wv)) * (0.9 + 0.1 * m3 + 0.07 * sin(dot(P, vec2(3.1, 7.4)) + 5.0 * vnoise(P * 0.5))) * (1.0 - 0.16 * ruts);
+        sand = mix(sand, sand * 0.56, smoothstep(0.72, 0.95, zs) * smoothstep(0.55, 0.72, vnoise(P * 0.03 + 2.0)));
+        float drift = max(core, 0.75 * damp * smoothstep(0.42, 0.62, vnoise(vec2(P.x * 0.5 + P.y * 0.2, P.y * 1.6 - P.x * 0.6)) + 0.3 * damp - 0.12));
+        trk = mix(hard, sand, drift);
+        vg = mix(base, vec3(0.23, 0.2, 0.17) * (0.85 + 0.3 * m3), 0.7); vg = mix(vg, sand, 0.85 * drift);
       } else if (uBiome < 3.5) {
         // the bog: lush grass with soggy dark patches; the course dark glistening mud, water lying in the ruts, firmer
         // lighter dirt over the rises
@@ -264,7 +273,7 @@ float lampLight(float lat, float al){
         float wet = smoothstep(0.5, 0.72, vnoise(P * 0.22)) * clamp(ruts * 1.4, 0.0, 1.0);
         vec3 mud = mix(vec3(0.085, 0.06, 0.04), vec3(0.13, 0.095, 0.06), m2) * (0.9 + 0.1 * m3);
         mud = mix(mud, vec3(0.035, 0.04, 0.035), wet);
-        float dry = clamp(zn / 3.0, 0.0, 1.0);
+        float dry = max(core, 0.5 * damp * smoothstep(0.4, 0.6, m1 * 0.6 + m2 * 0.4));          // (drying out in patches before it's firm)
         trk = mix(mud, vec3(0.22, 0.15, 0.09) * (0.85 + 0.15 * m2) * (1.0 - 0.2 * ruts), dry);
         rT = mix(mix(0.5, 0.12, wet), 0.93, dry);
         vg = mix(base, mud, 0.6);
@@ -1332,10 +1341,14 @@ vec3 hcSway(vec3 p, mat4 im) {
       const dx = Math.max(x0 - camX, 0, camX - (x0 + CH)), dz = Math.max(z0 - camZ, 0, camZ - (z0 + CH));
       return Math.hypot(dx, dz);
     }
+    const last = { x: 1e9, z: 0, zm: 1, ver: -1, R: 0, P: 0 };
     function update(cam) {
       camX = cam.x; camZ = cam.z;
       W.roadUniforms(camX, camZ, fNS, fEW);
       for (let i = 0; i < 15; i++) { rns[i].fromArray(fNS, i * 4); rew[i].fromArray(fEW, i * 4); }
+      // (which blocks there should be: a few metres change nothing, so it's gone through every few metres and not every frame)
+      if ((camX - last.x) ** 2 + (camZ - last.z) ** 2 < 16 && last.zm === full.zm && last.ver === propVer && last.R === q.viewDist && last.P === q.propDist && chunks.size) return;
+      Object.assign(last, { x: camX, z: camZ, zm: full.zm, ver: propVer, R: q.viewDist, P: q.propDist });
       const R = q.viewDist, r = Math.ceil(R / CH);
       const ccx = Math.floor(camX / CH), ccz = Math.floor(camZ / CH);
       const want = new Set();
@@ -1602,6 +1615,38 @@ void main(){
         }
       }
     }
+    // The hills' shadows (softlight.js draws with it): the lie of the land in 6 m squares, 1.5 km across, and, going away from the sun, how high
+    // its light passes over each. The car's own shadow used to run down the dark side of a dune and come out again on the next one, where the
+    // first one's shadow should have been. Worked out whole at the start; as you move, a few squares of the new edge
+    // and then a few lines of it a frame
+    const HN = SOFT && SOFT.HILLS || 0, HC = 6, hl = { h: new Float32Array(HN * HN), s: new Float32Array(HN * HN), ox: 0, oz: 0, was: null, todo: null, k: 0, n: -1, sx: 9, sy: 9, sz: 9, g: {} };
+    const hillH = (ix, iz) => { hl.h[((iz & (HN - 1)) * HN) + (ix & (HN - 1))] = W.ground(ix * HC, iz * HC, hl.g).h; };
+    function hills(p) {
+      if (!HN || !SOFT.hill) return; const at = SOFT.hillAt;
+      if (arena || !q.shadows || sunDir.y > 0.75 || sunDir.y < 0.02) { at.z = 0; hl.sx = 9; return; }        // (the sun high up: nothing here's that steep)
+      const cx = Math.round(p.x / HC) - HN / 2, cz = Math.round(p.z / HC) - HN / 2;
+      if (!hl.was || (!hl.todo && hl.n < 0 && Math.max(Math.abs(cx - hl.ox), Math.abs(cz - hl.oz)) > 24)) {
+        const w = hl.was, T = []; for (let j = cz; j < cz + HN; j++) for (let i = cx; i < cx + HN; i++) if (!w || i < w[0] || i >= w[0] + HN || j < w[1] || j >= w[1] + HN) T.push(i, j);
+        hl.todo = T; hl.k = 0; hl.ox = cx; hl.oz = cz; if (!w) { while (hl.k < T.length) hillH(T[hl.k++], T[hl.k++]); }
+      }
+      const turned = hl.sx !== sunDir.x || hl.sy !== sunDir.y || hl.sz !== sunDir.z, all = !hl.was || turned;
+      if (hl.todo) { const T = hl.todo, e = Math.min(T.length, hl.k + (all ? 1e9 : 320)); while (hl.k < e) hillH(T[hl.k++], T[hl.k++]); if (hl.k < T.length) return; hl.todo = null; hl.was = [hl.ox, hl.oz]; hl.n = 0; } else if (turned) hl.n = 0; else if (hl.n < 0) return;
+      hl.sx = sunDir.x; hl.sy = sunDir.y; hl.sz = sunDir.z;
+      // (line by line away from the sun: over each square it's the higher of the land towards the sun and the light passing over that, less the fall)
+      const M = HN - 1, X = Math.abs(sunDir.x) >= Math.abs(sunDir.z), a = X ? sunDir.x : sunDir.z, b = X ? sunDir.z : sunDir.x, side = b / Math.abs(a), dir = a > 0 ? 1 : -1, fall = HC * Math.hypot(1, side) * sunDir.y / Math.hypot(sunDir.x, sunDir.z), S = hl.s, D = SOFT.hill.image.data;
+      const base = hl.h[(((hl.oz + HN / 2) & M) * HN) + ((hl.ox + HN / 2) & M)], half = THREE.DataUtils.toHalfFloat;
+      const n1 = Math.min(HN, all ? HN : hl.n + 20);
+      for (let n = hl.n; n < n1; n++) {
+        const u = dir > 0 ? HN - 1 - n : n, pu = u + dir;
+        for (let v = 0; v < HN; v++) {
+          let s = -900; const k = X ? v * HN + u : u * HN + v;
+          if (n) { const f = v + side, i0 = Math.floor(f), t = f - i0; if (i0 >= 0 && i0 < M) { const o = (m) => { const ix = X ? pu : m, iz = X ? m : pu; return Math.max(S[iz * HN + ix], hl.h[(((hl.oz + iz) & M) * HN) + ((hl.ox + ix) & M)] - base); }; s = o(i0) * (1 - t) + o(i0 + 1) * t - fall; } }
+          S[k] = s; D[k] = half(Math.max(-900, s));
+        }
+      }
+      if (n1 < HN) { hl.n = n1; return; } hl.n = -1;
+      SOFT.hill.needsUpdate = true; at.set((hl.ox - 0.5) * HC, (hl.oz - 0.5) * HC, 1 / (HN * HC), base);
+    }
     // (the gate: 0 up, 1 down - it swings over in a third of a second)
     function uniGate(open) { gate.want = open ? 1 : 0; if (!open) gate.a = 0; }
     function frame(dt, camera, focus) {
@@ -1617,7 +1662,7 @@ void main(){
       _tv.x = Math.round(_tv.x / texel) * texel; _tv.z = Math.round(_tv.z / texel) * texel;
       sun.target.position.copy(_tv);
       sun.position.copy(_tv).addScaledVector(sunDir, 200);
-      casters(_tv); fullTrees(camera);
+      casters(_tv); hills(focus); fullTrees(camera);
     }
     function setQuality(o) {
       Object.assign(q, o);

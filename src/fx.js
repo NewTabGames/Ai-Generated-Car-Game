@@ -127,8 +127,8 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
     if (th < 1e8) a *= smoothstep(0.0, 0.3, th - tf);
   }
   if (a < 0.004) discard;
-  // (shade: 0 tyre smoke white-grey .. 1 soil brown; below 0 a diesel's soot, -1 black)
-  vec3 base = vShade < 0.0 ? mix(vec3(0.9, 0.9, 0.92), vec3(0.07, 0.068, 0.066), min(1.0, -vShade)) : mix(vec3(0.9, 0.9, 0.92), vec3(0.72, 0.62, 0.49), min(vShade, 1.3)); if (vShade > 1.5) base = vec3(0.34, 0.25, 0.17);     // (over 1.5: a spray of mud)
+  // (shade: 0 tyre smoke white-grey .. 1 soil brown, 0.9 the grey dust off crushed stone; below 0 a diesel's soot, -1 black)
+  vec3 base = vShade < 0.0 ? mix(vec3(0.9, 0.9, 0.92), vec3(0.07, 0.068, 0.066), min(1.0, -vShade)) : mix(vec3(0.9, 0.9, 0.92), vec3(0.72, 0.62, 0.49), min(vShade, 1.3)); if (vShade > 1.5) base = vec3(0.34, 0.25, 0.17); if (abs(vShade - 0.9) < 0.03) base = vec3(0.67, 0.665, 0.655);     // (over 1.5: a spray of mud)
   vec2 q = t.rg * 2.0 - 1.0; q = vec2(q.x * vRot.x - q.y * vRot.y, q.x * vRot.y + q.y * vRot.x);
   float nz = sqrt(max(0.0, 1.0 - dot(q, q)));
   vec3 n = (vec4(q, nz, 0.0) * viewMatrix).xyz;                       // (the lobe's own facing, in the world)
@@ -257,7 +257,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         const ph = phA[i];
         if (ph < 0) continue;
         const f = Math.max(0, Math.min(1, (c0 - ph) / (0.3 * c0)));
-        if (f < 1) { const c = (1 - f) * alA[i] * 0.45 * arA[i]; clear *= 1 - c; vw += c; vs += c * this.shade[i]; }
+        if (f < 1) { const c = (1 - f) * alA[i] * 0.45 * arA[i]; clear *= 1 - c; vw += c; vs += c * (Math.abs(this.shade[i] - 0.9) < 0.03 ? 0.25 : this.shade[i]); }
         alA[i] *= f; if (f <= 0 || (alA[i] < 0.005 && this.age[i] > 0.2)) dr[i] = 0;               // (not drawn at all)
         cov += arA[i] * f;
       }
@@ -578,12 +578,12 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       let k = this.n < this.max ? this.n++ : (this.q = (this.q + 7) % this.max); k *= 16; const S = this.S, l = 0.72 + 0.56 * Math.random();
       S[k] = x; S[k + 1] = y; S[k + 2] = z; S[k + 3] = vx; S[k + 4] = vy; S[k + 5] = vz; S[k + 6] = 0; S[k + 7] = life; S[k + 8] = size; S[k + 9] = gy; S[k + 10] = Math.random() * 6.28; S[k + 11] = (Math.random() - 0.5) * 30; S[k + 12] = c[0] * l; S[k + 13] = c[1] * l; S[k + 14] = c[2] * l; S[k + 15] = kind;
     }
-    // n of them off wheel R. T: { c: color, big: m, the biggest; lump: the share of them that are lumps; stick: how long it hangs on to the tread }
+    // n of them off wheel R. T: { c: color, big: m, the biggest; lump: the share of them that are lumps; fine: how small the crumbs are, 1 as a rule; stick: how long it hangs on to the tread }
     fling(R, n, T, gy, dt, scale) {
       const w = R.w * R.r, r = Math.random, z = scale || 1; if (Math.abs(w) < 0.5) return;
       for (; n > 0; n--) {
         const lump = r() < T.lump, th = Math.sign(w) * (0.12 + (lump ? 0.75 : 1.15) * T.stick * r() * r() + 0.25 * r()), s = Math.sin(th), c = Math.cos(th), o = (r() - 0.5) * 2 * R.hw, k = Math.min(1, 34 / Math.abs(w)) * w * (lump ? 0.4 + 0.4 * r() : 0.35 + 0.6 * r()), u = r() * dt, a = (r() - 0.5) * 0.16 * Math.abs(k) + o * 1.5, up = 0.05 * Math.abs(k) * r();
-        const size = (lump ? T.big * (0.35 + 0.65 * r() * r()) : 0.004 + 0.007 * r()) * z;
+        const size = (lump ? T.big * (0.35 + 0.65 * r() * r()) : (0.004 + 0.007 * r()) * (T.fine || 1)) * z;
         this.add(R.x - (R.fx * s + R.ux * c) * R.r + R.ax * o - R.vx * u, Math.max(gy + 0.02, R.y - (R.fy * s + R.uy * c) * R.r + R.ay * o), R.z - (R.fz * s + R.uz * c) * R.r + R.az * o - R.vz * u,
           R.vx + (R.ux * s - R.fx * c) * k + R.ax * a, R.vy + (R.uy * s - R.fy * c) * k + up, R.vz + (R.uz * s - R.fz * c) * k + R.az * a, size, lump ? 2 + 1.4 * r() : 0.7 + 0.7 * r(), gy, T.c, lump ? 1 : 0);
       }
@@ -603,11 +603,11 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
             if (S[k + 4] < -1.2 && lump) { S[k + 4] *= -0.24; S[k + 3] *= 0.5; S[k + 5] *= 0.5; S[k + 11] *= 0.6; } else { S[k + 3] = S[k + 4] = S[k + 5] = 0; S[k + 15] = 2 + S[k + 15]; }
           }
         }
-        // (never thinner than most of a pixel; it goes by sinking into the ground, not by fading)
-        const d = Math.hypot(S[k] - cam.x, S[k + 1] - cam.y, S[k + 2] - cam.z), size = Math.max(S[k + 8], d * 0.0007) * Math.min(1, (S[k + 7] - S[k + 6]) * 3), st = !lump && v > 1 ? Math.min(3.5, 0.0045 * v / S[k + 8]) / v : 0;
+        // (never thinner than most of a pixel, nor a great slab right in front of the camera; it goes by sinking into the ground, not by fading)
+        const d = Math.hypot(S[k] - cam.x, S[k + 1] - cam.y, S[k + 2] - cam.z), size = Math.min(Math.max(S[k + 8], d * (S[k + 8] < 0.004 ? 0.0004 : 0.0007)), d * 0.012) * Math.min(1, (S[k + 7] - S[k + 6]) * 3), st = !lump && v > 1 ? Math.min(S[k + 8] < 0.004 ? 1 : 3.5, 0.0045 * v / S[k + 8]) / v : 0;      // (sand: grains, not flakes)
         P[i * 4] = S[k]; P[i * 4 + 1] = S[k + 1]; P[i * 4 + 2] = S[k + 2]; P[i * 4 + 3] = size; V[i * 4] = S[k + 3] * st; V[i * 4 + 1] = S[k + 4] * st; V[i * 4 + 2] = S[k + 5] * st; V[i * 4 + 3] = S[k + 10]; C[i * 4] = S[k + 12]; C[i * 4 + 1] = S[k + 13]; C[i * 4 + 2] = S[k + 14]; C[i * 4 + 3] = S[k + 11] * 0.031;
       }
-      this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; this.iP.needsUpdate = this.iV.needsUpdate = this.iC.needsUpdate = true;
+      this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; for (const a of [this.iP, this.iV, this.iC]) { if (a.addUpdateRange) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, this.n) * 4); } a.needsUpdate = true; }       // (only the ones there are)
     }
     // the light the smoke's in
     light(U) { for (const k of ['uLight', 'uAmb', 'uGnd', 'uSun']) this.uniforms[k].value.copy(U[k].value); }

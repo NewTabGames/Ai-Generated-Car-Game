@@ -35,11 +35,11 @@ for (let s = 1; s < 400; s++) {
   const r = rng(s), q = s % 3 ? C.setupRandom(r) : C.setupNorm({ races: [{ c: 'mud', laps: 5, kind: 'elim' }, {}, { c: 'mowwind' }, { len: 'long', twist: 'flowing', c: 'prep' }, {}], elim: 'none', pts: 'nonsense', cars: 7 }), P = C.schedule(q, r);
   ok(P.length === q.races.length && P.length >= 2 && P.length <= C.MOST, 'as many races');
   P.forEach((e, i) => {
-    ok(C.COURSES[e.c] && C.COURSES[e.c][1] === e.map && (e.kind === 'elim' || e.kind === 'laps') && C.LAPS.includes(e.laps), 'a whole race'); ok(!i || P[i - 1].c !== e.c, 'not the same one twice running');
+    ok(C.COURSES[e.c] && C.COURSES[e.c][1] === e.map && e.kind === 'laps' && C.LAPS.includes(e.laps), 'a whole race'); ok(!i || P[i - 1].c !== e.c, 'not the same one twice running');
     if (e.cfg) { const N = (e.map === 'road' ? W.roadNormalize : W.offNormalize)(e.cfg); ok(Object.keys(e.cfg).every((k) => N[k] === e.cfg[k]), 'settings the course generator knows: ' + JSON.stringify(e.cfg)); }
     if (q.races[i].c) ok(e.c === q.races[i].c, 'where you said');
   });
-  if (!(s % 3)) { ok(P[0].laps === 5 && P[0].kind === 'elim' && P[3].cfg.len === 'long' && P[3].cfg.twist === 'flowing' && P[3].cfg.surf === 'prep' && q.pts === 'classic' && q.cars === 'same', 'custom settings kept'); }
+  if (!(s % 3)) { ok(P[0].laps === 5 && P[0].kind === 'laps' && P[3].cfg.len === 'long' && P[3].cfg.twist === 'flowing' && P[3].cfg.surf === 'prep' && q.pts === 'classic', 'custom settings kept'); }
   else { const c = P.map((e) => e.c); ok(P.length > 9 || new Set(c).size === c.length, 'no course twice till they have all been had'); }
 }
 console.log(bad ? bad + ' failed' : 'championship and elimination: all good'); process.exit(bad ? 1 : 0);

@@ -16,7 +16,7 @@
     skin: { t: [1.0, 0.34, 0.2], p: [0.05, 0.08, 0.4, 1.2] },
     cloth: { t: [1.05, 1.0, 0.95], p: [0.05, 0.001, 0.1, 1.9] },
   };
-  const api = { clouds: null };
+  const api = { clouds: null, hill: null, hillAt: null, HILLS: 256 };
   const f = (x) => { const s = String(+x.toFixed(6)); return /[.e]/.test(s) ? s : s + '.0'; };
 
   // BOX: the shadow camera's width and depth in metres (worldrender's)
@@ -28,11 +28,33 @@
     for (const k of ['standard', 'physical', 'lambert']) THREE.ShaderLib[k].uniforms.uHcCl = { value: cl };
     C.shadowmap_pars_fragment += `
 #if defined( STANDARD ) || defined( LAMBERT )
-uniform vec4 uHcCl;
+uniform vec4 uHcCl; varying float vHcHill;
 float hcClH(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float hcClN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hcClH(i), hcClH(i + vec2(1.0, 0.0)), f.x), mix(hcClH(i + vec2(0.0, 1.0)), hcClH(i + vec2(1.0, 1.0)), f.x), f.y); }
 float hcClouds(vec3 v){ if (uHcCl.z <= 0.0) return 1.0; vec3 w = cameraPosition - (vec4(v, 0.0) * viewMatrix).xyz; vec2 p = (w.xz - uHcCl.xy) * uHcCl.w;
   return 1.0 - uHcCl.z * smoothstep(0.5, 0.62, hcClN(p) * 0.7 + hcClN(p * 3.1 + 5.0) * 0.3); }
+#endif`;
+    // The hills' shadows: a map of the land round about, and for each spot of it how high up the sun's light passes over it - what's lower is in the
+    // shade of a hill (worldrender fills it in: hills()). Looked up at each corner of a thing, not each pixel: it changes over metres.
+    // (uHcHb: the map's corner x, z; one over its width, 0: none; the height it counts from)
+    const N = api.HILLS, hill = new THREE.DataTexture(new Uint16Array(N * N), N, N, THREE.RedFormat, THREE.HalfFloatType), hb = new THREE.Vector4(0, 0, 0, 0);
+    hill.minFilter = hill.magFilter = THREE.LinearFilter; hill.needsUpdate = true; hill.clone = () => hill; hb.clone = () => hb; api.hill = hill; api.hillAt = hb;
+    for (const k of ['standard', 'physical', 'lambert']) Object.assign(THREE.ShaderLib[k].uniforms, { uHcHill: { value: hill }, uHcHb: { value: hb } });
+    C.shadowmap_pars_vertex += `
+#if defined( STANDARD ) || defined( LAMBERT )
+uniform sampler2D uHcHill; uniform vec4 uHcHb; varying float vHcHill;
+#endif`;
+    C.shadowmap_vertex += `
+#if defined( STANDARD ) || defined( LAMBERT )
+  vHcHill = 1.0;
+  if (uHcHb.z > 0.0) {
+    vec4 hcW = vec4(transformed, 1.0);
+    #ifdef USE_INSTANCING
+      hcW = instanceMatrix * hcW;
+    #endif
+    hcW = modelMatrix * hcW; vec2 hcU = (hcW.xz - uHcHb.xy) * uHcHb.z, hcE = abs(hcU * 2.0 - 1.0);
+    vHcHill = mix(1.0, smoothstep(-0.25, 0.55, hcW.y - uHcHb.w - texture2D(uHcHill, hcU).r), 1.0 - smoothstep(0.85, 0.97, max(hcE.x, hcE.y)));
+  }
 #endif`;
     C.shadowmap_pars_fragment += `
 float hcThick = 0.0, hcIn = 0.0;      // what the light came through on its way here (m); 1 inside the shadow map, 0 out of it
@@ -87,7 +109,7 @@ vec3 hcScatter(vec3 sun, vec3 L, vec3 N, vec3 V, vec3 albedo) {
 }
 #endif`;
     const was = C.lights_fragment_begin;
-    C.lights_fragment_begin = ('#if defined( STANDARD ) || defined( LAMBERT )\n\tfloat hcCl = hcClouds( vViewPosition );\n#else\n\tconst float hcCl = 1.0;\n#endif\n' + was)
+    C.lights_fragment_begin = ('#if defined( STANDARD ) || defined( LAMBERT )\n\tfloat hcCl = hcClouds( vViewPosition ) * vHcHill;\n#else\n\tconst float hcCl = 1.0;\n#endif\n' + was)
       .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= hcCl;')
       .replace(/getShadow\( directionalShadowMap\[ i \]/, 'hcSun( directionalShadowMap[ i ]')
       .replace(/(directionalLightShadow\.shadowRadius, vDirectionalShadowCoord\[ i \] \) : 1\.0;\s*#endif\s*RE_Direct\([^;]*;)/, `$1

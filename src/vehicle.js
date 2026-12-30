@@ -635,9 +635,23 @@
     if (R && t.cold < 1) { d.cold = t.cold * 0.93; d.coldT = 20; d.warmT = Math.max(t.warmT, 50); }
     TIRES[k + '~' + end] = d;
   }
+  // Sand paddles, for anything with wheels that hasn't its own (the buggy, the ATV, the trophy truck and the dragster do): in the vehicle's own
+  // size, made from the tyre they replace - 'street~P' the paddles, rubber scoops across a smooth carcass, for the wheels that drive it, 'street~S'
+  // a ribbed front that steers in sand. The grip in sand is the same for all of them, near enough: what matters there is the tread, not
+  // the rubber (PG: forwards and sideways in sand). A little less than the buggy's own; on tarmac, next to nothing
+  const PG = { P: [2.5, 1.15], S: [1.15, 1.35] };
+  for (const [k, t] of Object.entries(TIRES)) if (!t.roadOf && !t.dragOf) for (const end of ['P', 'S']) {
+    const P = end === 'P', [gx, gy] = PG[end], mx = Math.min(0.85, t.muX * 0.72), my = Math.min(0.7, t.muY * 0.68), kx = 1.5, ky = P ? 1.4 : 1.6, tall = (k === 'golf' || k === 'tiny10' ? 0.72 : 1) * clamp(t.muY / 0.85, 0.75, 1);      // (a golf cart, the porta potty: tippy, they'd be over)
+    TIRES[k + '~' + end] = Object.assign({}, t, { name: P ? 'Sand paddles' : 'Ribbed sand tyres', short: 'Sand paddles', sandOf: k, muX: mx, muY: my, loose: gx / (mx * kx), looseY: gy * tall / (my * ky),
+      looseKx: P ? [1, 0.8, 0.7, 0.9, 0.8, 1, kx] : [1, 1, 0.9, 1, 0.9, 1, kx], looseKy: [1, 0.9, 0.9, 0.95, 0.85, 1, ky], crr: [1.45, 1.25, 1.2, 1.1, 1, 1.45, 0.62], kappaPeak: P ? 0.28 : t.kappaPeak * 1.1, alphaPeak: Math.max(t.alphaPeak, 0.14),
+      width: t.width * (P ? 1.08 : 0.85), prep: 1, cold: 1, coldT: 0, warmT: 1, hotT: 200, overheat: 0.001, tcK: undefined, tcTargets: P ? [0.24, 0.3, 0.38] : undefined });
+  }
+  const SAND_OWN = ['buggy', 'atv', 'trophy', 'dragster'], SAND_OK = (car) => !['tank', 'sandcrawler', 'landspeeder', 'unicycle'].concat(SAND_OWN).includes(car);
+  // (s: its spec - what drives all four, or the fronts, has paddles all round)
+  const SAND_PKG = (front, rear, s) => ({ front: (DRAG_BASE(front) || front) + (s && (s.awd || s.fwd) ? '~P' : '~S'), rear: (DRAG_BASE(rear) || rear) + '~P' });
   // (the tyre a drag wheel stands in for, or null; and who can have them: not what floats, runs on tracks, balances on one
   // wheel, or is on drag slicks to begin with)
-  const DRAG_BASE = (n) => (TIRES[n] && (TIRES[n].dragOf || TIRES[n].roadOf)) || null;
+  const DRAG_BASE = (n) => (TIRES[n] && (TIRES[n].dragOf || TIRES[n].roadOf || TIRES[n].sandOf)) || null;
   const DRAG_OK = (car) => !['tank', 'sandcrawler', 'landspeeder', 'unicycle', 'dragster', 'dragpak'].includes(car);
   const DRAG_PKG = (front, rear) => ({ front: (DRAG_BASE(front) || front) + '~F', rear: (DRAG_BASE(rear) || rear) + '~R' });
   // the off-road package each vehicle gets (road cars: the KO2s + lift; the More Cars: what suits each of them).
@@ -1404,7 +1418,7 @@
           this.chuteInfl = infl * infl * (3 - 2 * infl) * clamp((speed - 2) / 6, 0, 1);
           const q = 0.5 * s.rho * s.chuteCdA * this.chuteInfl * speed;
           if (q > 0) {
-            const lz = s.chuteZ !== undefined ? s.chuteZ : s.bodyRear, ly = (s.chuteY !== undefined ? s.chuteY : 0.58) - s.cgHeight + (s.cgDrop || 0);
+            const lz = s.chuteZ !== undefined ? s.chuteZ : s.ptR !== undefined ? s.ptR : s.bodyRear, ly = (s.chuteY !== undefined ? s.chuteY : 0.58) - s.cgHeight + (s.cgDrop || 0);
             const rx = m01 * ly + m02 * lz, ry = m11 * ly + m12 * lz, rz = m21 * ly + m22 * lz;
             const cfx = -q * vx, cfy = -q * vy * 0.3, cfz = -q * vz;
             Fx += cfx; Fy += cfy; Fz += cfz;
@@ -1588,7 +1602,10 @@
       // (glide: off a jump with the throttle open its field holds most of its weight up, for a few seconds: less and less, so it always
       // comes down again. It can be steered up there, gently. Nothing for a hop over a bump)
       if (s.glide) {
-        const G0 = s.glide; if (this.airborne) this.glideT = (this.glideT || 0) + h; else this.glideT = Math.max(0, (this.glideT || 0) - 4 * h);
+        const G0 = s.glide;
+        // (and its stabilisers hold it steady - nose, sides and heading -, on the ground and off it: over a row of bumps the pads took hold and let go in turn, and it rocked)
+        if (this.running && anyContact) { const rP = wx * m00 + wy * m10 + wz * m20, rR = -(wx * m02 + wy * m12 + wz * m22), kP = -s.Ipitch * G0.still[0] * rP, kR = s.Iroll * G0.still[1] * rR, vv = Math.max(4, Math.abs(vFwd)), want = clamp(vFwd * Math.tan(this.steerAngle) / s.wheelbase, -7 / vv, 7 / vv), kY = -s.Iyaw * G0.still[2] * (wx * m01 + wy * m11 + wz * m21 + want); Tx += m00 * kP + m02 * kR + m01 * kY; Ty += m10 * kP + m12 * kR + m11 * kY; Tz += m20 * kP + m22 * kR + m21 * kY; }
+        if (this.airborne) this.glideT = (this.glideT || 0) + h; else this.glideT = Math.max(0, (this.glideT || 0) - 4 * h);
         const up = this.airborne && this.running && !this.park ? clamp((this.glideT - 0.12) / 0.25, 0, 1) * clamp(inp.throttle, 0, 1) * clamp(1.35 - this.glideT / G0.t, 0, 1) : 0; this.gliding = up;
         if (up > 0) { const st = clamp(inp.steer, -1, 1), a = up * G0.side * st * s.mass; Fy += up * G0.lift * s.mass * 9.81; Fx += m00 * a; Fz += m20 * a; Ty += s.Iyaw * 3 * (-st * G0.yaw * up - wy) * up; }
       }
@@ -2206,7 +2223,7 @@
       // (not while it's held on the brakes at the line: a big tune's afterburner out-pushes any tyres - it lights on the release)
       const abOn = this.running && cmd > 0.97 && N > 0.96 && !this.launchHold ? 1 : 0, ab0 = this.jetAB || 0;
       this.jetAB = ab0 + (abOn - ab0) * Math.min(1, h / (abOn ? 0.35 : 0.1));
-      this.jetF = J.thrust * (s.torqueScale || 1) * this.edge * x * (1 + J.ab * this.jetAB) * Math.max(0.5, 1 - J.ram * Math.max(0, this.forwardSpeed));
+      this.jetF = J.thrust * (s.torqueScale || 1) * this.edge * x * (1 + J.ab * this.jetAB) * Math.max(0.5, 1 - J.ram * Math.max(0, this.forwardSpeed)) * (J.vGov ? clamp((J.vGov + 1.5 - this.forwardSpeed) / 3, 0, 1) : 1);
       this.thrEff = clamp(x, 0, 1);
       if (this.gear < 0 && !this.park && this.running) {
         const t = clamp(inp.throttle, 0, 1) * clamp((J.revRpm - Math.abs(this.eOmega) * RAD2RPM) / 250, 0, 1);
@@ -2623,7 +2640,7 @@
     bodyPoints() {
       const s = this.spec;
       return this._bodyPts || (this._bodyPts = (() => {
-        const hw = s.bodyHalfW, f = s.bodyFront, r = s.bodyRear, d = s.cgDrop || 0, b = s.bodyBottom + d, t = s.bodyTop + d;
+        const hw = s.bodyHalfW, f = s.ptF !== undefined ? s.ptF : s.bodyFront, r = s.ptR !== undefined ? s.ptR : s.bodyRear, d = s.cgDrop || 0, b = s.bodyBottom + d, t = s.bodyTop + d;
         // (bodyPts: a vehicle shaped nothing like a car lists its own - the monster truck's tyres, body shell and roof)
         if (s.bodyPts) return s.bodyPts.map((p) => [p[0], p[1] + d, p[2]]);
         return [[-hw, b, f], [hw, b, f], [-hw, b, r], [hw, b, r], [0, b, 0.2],
@@ -3040,7 +3057,7 @@
   // chassis under a fiberglass body, the driver strapped in the middle of it. A supercharged 540 ci methanol big-block
   // (~1,500 hp) sits behind the driver, into a 2-speed race automatic, a locked transfer case and planetary axles with
   // lockers - all four wheels always driven. 4-link suspension on nitrogen coil-overs and bypass shocks, ~30 in of
-  // travel. Four-wheel steering: the fronts on the wheel, the rears on a thumb switch. 66 in BKT tyres, ~70 mph flat out.
+  // travel. Four-wheel steering: the fronts on the wheel, the rears on a thumb switch. 66 in BKT tyres, 103 mph flat out.
   // No traction control, no ABS. Physics extras: all-wheel drive (_driveline4), tyre envelope contacts, progressive
   // shocks, wheel-spin gyro (throttle / brake steer it in the air), its own body contact points.
   // (body contact points: the tyres' sidewalls and tops, the body shell's edges, the cab roof, the chassis rails and the
@@ -3071,8 +3088,8 @@
     torqueCurve: [[0, 480], [1000, 700], [2000, 900], [3000, 1080], [4000, 1230], [5000, 1300], [5500, 1292], [6000, 1258],
       [6500, 1210], [7000, 1130], [7500, 1010], [8000, 860], [9000, 500]],
     boostMax: 28,
-    // 2-speed race automatic (1.76 / 1.00) behind a ~4,000 rpm race converter; transfer case + planetaries ~19.5:1
-    autoRatios: [1.76, 1.0], autoRev: 1.76, autoFinal: 19.5, shiftTimeWOT: 0.15, shiftTimePart: 0.25, shiftCutDepth: 0.2,
+    // 2-speed race automatic (1.76 / 1.00) behind a ~4,000 rpm race converter; transfer case + planetaries ~13.5:1: 103 mph flat out
+    autoRatios: [1.9, 1.0], autoRev: 2.55, autoFinal: 13.5, shiftTimeWOT: 0.15, shiftTimePart: 0.25, shiftCutDepth: 0.2,
     noLockup: true, tcK: 0.0095, tcCouple: 0.88, tcStall: 2.0, driveEff: 0.82,
     awd: true, lsdPreload: 9000, lsdPreloadF: 9000, centerPreload: 16000, lsdRamp: 0.15,
     launchRpm: 3500, transbrake: true, noCoastBlip: true, blipMax: 0.2, tcRefBody: true,
@@ -3627,7 +3644,7 @@
     mass: 3300, Ipitch: 9800, Iyaw: 10500, Iroll: 1650, cgHeight: 0.82, wheelbase: 3.924, frontWeight: 0.6,
     trackF: 1.745, trackR: 1.925, wheelRadius: 0.395, wheelInertiaF: 2.4, wheelInertiaR: 4.6,
     frontTire: 'dieselLT', rearTire: 'dieselDual', Fz0: 7000, loadSens: 0.09,
-    springF: 69000, springR: 80000, dampBumpF: 3900, dampRebF: 6000, dampBumpR: 3400, dampRebR: 5200,
+    springF: 69000, springR: 80000, dampBumpF: 6500, dampRebF: 10500, dampBumpR: 5600, dampRebR: 9000, dampKnee: 0.4,      // (a heavy truck on stiff springs: shocks to match, or it goes on hopping after every bump)
     arbF: 30000, arbR: 16000, travelUp: 0.1, travelDown: 0.12, suspS0: 0.3,
     brakeTorqueF: 5400, brakeTorqueR: 3500, handbrakeTorque: 3500,
     maxSteer: 0.58, steerRate: 3.5, steerRatio: 17,
@@ -3856,8 +3873,8 @@
     mass: 18000, Ipitch: 300000, Iyaw: 295000, Iroll: 28000, cgHeight: 1.25, wheelbase: 7.685, frontWeight: 0.36,
     trackF: 2.15, trackR: 1.88, wheelRadius: 0.54, wheelInertiaF: 12, wheelInertiaR: 36,
     frontTire: 'coachSteer', rearTire: 'coachRear', Fz0: 30000, loadSens: 0.07,
-    springF: 170000, springR: 340000, dampBumpF: 11000, dampRebF: 17000, dampBumpR: 22000, dampRebR: 34000, dampKnee: 0.2,
-    arbF: 160000, arbR: 320000, travelUp: 0.09, travelDown: 0.09, suspS0: 0.28, bumpStopK: 4000000, bumpStopC: 30000, fzMax: 400000,
+    springF: 170000, springR: 340000, dampBumpF: 20000, dampRebF: 34000, dampBumpR: 40000, dampRebR: 68000, dampKnee: 0.4,
+    arbF: 160000, arbR: 320000, travelUp: 0.09, travelDown: 0.09, suspS0: 0.28, bumpStopK: 2500000, bumpStopC: 300000, bumpStopRebC: 200000, fzMax: 400000,
     brakeTorqueF: 9000, brakeTorqueR: 20000, handbrakeTorque: 25000,
     maxSteer: 0.6, steerRate: 1.6, steerRatio: 20, ackermann: 0.8,
     idleRpm: 600, limiterRpm: 2100, redlineRpm: 2000, shiftRpm: 1900, engineInertia: 3.0, fricA: 90, fricB: 70, starterTorque: 1600,
@@ -3903,7 +3920,7 @@
     bodyHalfW: 1.22, bodyFront: -4.15, bodyRear: 4.4, bodyBottom: -0.7, bodyTop: 1.9, bodyPts: derbyPts(1.15, 0.45, true),
   } };
   // (the cowcatcher off: 350 kg lighter, a touch less on the nose, the body ending at the bumper)
-  CARS.busderby.cow = { on: {}, off: { mass: 7450, frontWeight: 0.43, bodyFront: -3.35, bodyPts: derbyPts(1.15, 0.43, false) } };
+  CARS.busderby.cow = { on: {}, off: { mass: 7450, frontWeight: 0.43, bodyFront: -4.2, bodyPts: derbyPts(1.15, 0.43, false) } };
   // The X-34 landspeeder: 2.95 m of body (3.5 m over the turbines), 1.7 m wide, held ~half a metre off the ground by its
   // repulsors and pushed by three small turbines on the back - ~2,600 N between them (585 lbf). The physics' four
   // 'wheels' are the repulsor field's pads (hover): invisible, out at the body's edges (a narrower base tipped the inside
@@ -3933,7 +3950,7 @@
     // (the thrust through the CG, and the field's stabilisers level it in the air (airLevel - the air assist's nudge,
     // built in): off a steep kicker the pads still on the ramp throw the nose down as the fronts leave it, and with
     // nothing to answer that it pitched 70-90 deg over a long flight, landed on its nose and rolled)
-    jet: { thrust: 2600, ab: 0, idle: 0.3, rpm100: 10000, ram: 0.003, y: 0, z: 1.0, revTq: 22, revRpm: 3000, spool: 2.6 }, airLevel: true, glide: { lift: 0.85, t: 2.6, side: 3, yaw: 0.4 },
+    jet: { thrust: 2600, ab: 0, idle: 0.3, rpm100: 10000, ram: 0.003, y: 0, z: 1.0, revTq: 22, revRpm: 3000, spool: 2.6 }, airLevel: true, glide: { lift: 0.85, t: 2.6, side: 3, yaw: 0.4, still: [8, 24, 3] },
     // (the field resists a spin, more the faster it goes: with the fronts past their limit at speed nothing else damped
     // the yaw, and it snaked; without the rubber's give it needs it)
     aeroDamp: [0.5, 6, 25], CdA: 0.68, ClA: 0,
@@ -3945,7 +3962,7 @@
   // body. A Westinghouse J34 turbojet with an afterburner lies in the box, its tailpipe out
   // of the back: ~3,400 lbf dry, ~4,900 lit (a flame out of the back). It pushes the truck along; nothing drives the
   // wheels forwards (in R a hydraulic motor on the transfer case turns them). ~13,000 lb, the J34 and its fuel high up
-  // in the box. 0-60 in ~11.5 s, ~135 mph
+  // in the box. 0-60 in ~12.5 s, governed to 103 mph (vGov, m/s)
   const cgF = 1.4, fwF = 0.46, wbF = 3.3, zcF = wbF * (fwF - 0.5);
   const PF = (x, y, z) => [x, y - cgF, z + zcF];
   const fBody = [];
@@ -3964,7 +3981,7 @@
     electric: false, idleRpm: 3000, limiterRpm: 10500, redlineRpm: 10000, shiftRpm: 10500, engineInertia: 0.02, fricA: 0.3, fricB: 0, starterTorque: 0,
     torqueCurve: [[0, 0], [20000, 0]], boostMax: 0, popScale: 0, transbrake: false, launchRpm: undefined,
     autoRatios: [1], autoRev: 1.76, autoFinal: 19.5, noCoastBlip: true, engineTc: true, dragClutch: EV_CLUTCH,
-    jet: { thrust: 15100, ab: 0.45, idle: 0.3, rpm100: 10000, ram: 0.0012, y: 0, z: 2.0, revTq: 500, revRpm: 2500, spool: 1.7, size: 2.6 },
+    jet: { vGov: 46.05, thrust: 15100, ab: 0.45, idle: 0.3, rpm100: 10000, ram: 0.0012, y: 0, z: 2.0, revTq: 500, revRpm: 2500, spool: 1.7, size: 2.6 },
     CdA: 8.0,
     bodyHalfW: 1.9, bodyFront: -2.55 + zcF, bodyRear: 3.67 + zcF, bodyBottom: 0.95 - cgF, bodyTop: 3.94 - cgF, bodyPts: fBody,
   }) };
@@ -4852,7 +4869,19 @@
   }
   Vehicle.slipstream = slipstream; Vehicle.cdaOf = cdaOf;
 
-  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, ROAD_PKG, DRAG_BASE, DRAG_OK };
+  // How long each one really is, for bumping into (bodyFront, bodyRear): these are drawn longer than the body they were given - a nose, a plow, a
+  // wheelie bar, wheels out past the box - and went that far into whatever was in front of them. [m more at the front, at the back], measured
+  // off the models. What touches the ground stays as it was (ptF, ptR)
+  const HULL = { banana: [0.55, 0], potty: [0.8, 0.46], couch: [0.3, 0.56], scooter: [0.16, 0.52], bluebird: [0.72, 0], busderby: [1.08, 0.18], prius: [0.28, 0], chevelle: [0.28, 0], eggrod: [0, 0.55], golf: [0.1, 0.38], buggy: [0, 0.32], mini: [0.05, 0.15],
+    mower: [0, 0.19], monster: [0.1, 0.17], avenger: [0.12, 0.25], atv: [0.2, 0.08], trophy: [0.18, 0.17], superbird: [0.17, 0], razor: [0.15, 0.07], dragster: [0, 1.75], puller: [0, 1.9], rally: [0.08, 0.03] };
+  const longer = (s, f, r) => { if (s.bodyFront === undefined) return; s.ptF = s.bodyFront; s.ptR = s.bodyRear; s.bodyFront -= f; s.bodyRear += r; };
+  for (const id in HULL) {
+    const C = CARS[id], [f, r] = HULL[id]; if (!C) continue; const seen = new WeakSet(); if (C.spec) { longer(C.spec, f, r); seen.add(C.spec); }
+    // (its other versions: made from that one, or with a length of their own)
+    if (C.make) { const make = C.make; C.make = function (...a) { const D = make.apply(this, a), s = D && D.spec; if (s && !seen.has(s)) { seen.add(s); if (!C.spec || s.bodyFront !== C.spec.bodyFront || s.ptF === undefined) { const bf = C.spec && s.bodyFront === C.spec.bodyFront ? 0 : f, br = C.spec && s.bodyRear === C.spec.bodyRear ? 0 : r; if (bf || br) longer(s, bf, br); } } return D; }; }
+  }
+
+  const API = { Vehicle, SPEC, TIRES, CARS, MF, curveAt, RAD2RPM, RPM2RAD, LBFT, tuneSpec, windage, OFFROAD_PKG, DRAG_PKG, ROAD_PKG, SAND_PKG, SAND_OK, SAND_OWN, DRAG_BASE, DRAG_OK };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.HCVehicle = API;
 })(typeof self !== 'undefined' ? self : this);

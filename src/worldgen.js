@@ -782,7 +782,26 @@
         for (let j = -half - 4; j <= half + 4; j++) { const i = (k + j + n) % n, t = Math.min(1, (half + 4 - Math.abs(j)) / 4); hc[i] -= 0.7 * t; if (Math.abs(j) <= half) zone[i] = 2; }
       }
     }
-    T.hc = Float32Array.from(hc); T.zone = zone; T.feats = feats;
+    T.hc = Float32Array.from(hc); T.zone = zone; T.feats = feats; offPatches(T, (cfg.seed || 0) % 9973);
+  }
+  // Each mud hole, wash and dry stretch its own shape (its own numbers, off the seed: nothing else about the course changes): longer or shorter
+  // than its dip, lying across the course at a slant, and a mud hole often only on one side or down the middle, so there's a way round it.
+  // ze: m from its end, inside +; zc, zw: how far off the middle it lies, half its width; zq: how much it slants
+  function offPatches(T, seed) {
+    const n = T.n, ds = T.L / n, hw = T.W / 2, Z = T.zone, ze = T.ze = new Float32Array(n).fill(-99), zc = T.zc = new Float32Array(n), zw = T.zw = new Float32Array(n).fill(99), zq = T.zq = new Float32Array(n), W0 = (i) => ((i % n) + n) % n; let c = 0;
+    for (let a = 0; a < n; a++) {
+      if (!Z[a] || Z[W0(a - 1)]) continue; let m = 1; while (m < n && Z[W0(a + m)]) m++; c++;
+      const r = (k) => { const q = Math.sin(seed * 12.9898 + c * 78.233 + k * 37.719) * 43758.5453; return q - Math.floor(q); }, kind = Z[a], half = m * ds / 2, grow = (r(1) - 0.45) * Math.min(9, half * 0.7), side = r(2) < 0.5 ? -1 : 1, how = kind === 1 ? r(3) : 1;
+      const at = how < 0.32 ? side * hw * 0.62 : how < 0.48 ? side * hw * 0.15 : 0, w = how < 0.32 ? hw * (0.62 + 0.25 * r(4)) : how < 0.48 ? hw * (0.5 + 0.2 * r(4)) : hw + 6, slant = kind === 3 ? 0 : (r(5) - 0.5) * (kind === 2 ? 1.3 : 0.7);
+      for (let j = -8; j < m + 8; j++) { const i = W0(a + j), e = half + grow - Math.abs((j + 0.5) * ds - half); if (e > ze[i]) { ze[i] = e; zc[i] = at; zw[i] = w; zq[i] = slant; } if (!Z[i]) T.zk = kind; }
+    }
+  }
+  // how far into one of them (x, z) is: 0 nowhere near, 0.5 its edge, 1 four metres in. Ragged, and the same for the tyres as for the eye.
+  // q: trackQuery's answer there, with sd
+  function patchAt(q, x, z) {
+    const T = TRK, i = q.i; if (i < 0 || !T.ze || T.ze[i] < -14) return 0;
+    const f = Math.min(T.ze[i] + q.sd * T.zq[i], T.zw[i] - Math.abs(q.sd - T.zc[i])) + 1.7 * nDet(x * 0.16 + 9, z * 0.16) + 0.8 * nDet(x * 0.5, z * 0.5 + 31);
+    return Math.max(0, Math.min(1, 0.5 + f / 8));
   }
   // the course's ground height s metres along it
   function offProfileAt(s) {
@@ -1894,7 +1913,7 @@
       // an offroad course: dunes all sand; the forest's dirt with mud holes in the dips; the desert's hardpack with sandy
       // washes across it, gravel at its edges, sand and gravel patches off it; the bog mud but for firm dirt over the
       // rises; the mountain's gravel, grass off it but gravel and scree on the steep bits
-      const q = trackQuery(x, z, _gtq, true), d = q.d, hw = TRK.W / 2, b = TRK.biome, zn = q.i >= 0 ? TRK.zone[q.i] : 0, nz = nDet(x * 0.05 + 40, z * 0.05);
+      const q = trackQuery(x, z, _gtq, true), d = q.d, hw = TRK.W / 2, b = TRK.biome, zn = d < hw + 0.4 && TRK.zk && patchAt(q, x, z) > 0.5 ? TRK.zk : 0, nz = nDet(x * 0.05 + 40, z * 0.05);
       out.roadD = d;
       if (b === 'road') {
         // (the asphalt and its kerbs - prepped or not - the gravel traps, mown grass)
@@ -2469,7 +2488,7 @@
     C, smooth, hash01, hashInt, mulberry32, makeSimplex,
     roadParams, roadCenter, roadSlope, roadInfo, roadPoint, roadUniforms, RAMP, rampsInChunk, rampHeight,
     lowHeight, terrainHeight, gridHeight, ground, forestDensity,
-    wallsOf, chunkProps, collidersNear, leaves, nearestRoadSpot,
+    wallsOf, patchAt, chunkProps, collidersNear, leaves, nearestRoadSpot,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = W;
   else root.HCWorld = W;

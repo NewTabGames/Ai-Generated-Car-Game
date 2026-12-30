@@ -1,7 +1,7 @@
 /* Hellcat Drive — drag wheels, for anything with wheels: fat smooth slicks on deep polished beadlocks at the back, tall
    skinny front runners at the front. Built to each vehicle's own wheels (their radius, width and place), so the physics' tyres
    (vehicle.js: DRAG_PKG) and what's drawn agree. And road wheels for what's built for the dirt (ROAD_PKG): the same size all
-   round, a flat grooved tread on a satin five-spoke. Made the first time they're put on; the stock wheels are hidden, not lost. */
+   round, a flat grooved tread on a satin five-spoke. And sand tyres (SAND_PKG): paddles across a smooth carcass, ribbed fronts. Made the first time they're put on; the stock wheels are hidden, not lost. */
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2;
@@ -36,7 +36,7 @@
     q.fillStyle = '#060607'; for (const y of [206, 240, 272, 306]) q.fillRect(0, y - 5, 2048, 9);
     const map2 = new THREE.CanvasTexture(c2); map2.colorSpace = THREE.SRGBColorSpace; map2.wrapS = THREE.RepeatWrapping; map2.anisotropy = 8;
     return (shared = {
-      tyre: new THREE.MeshStandardMaterial({ map, roughness: 0.86, metalness: 0 }), tyreT: new THREE.MeshStandardMaterial({ map: map2, roughness: 0.84, metalness: 0 }),
+      tyre: new THREE.MeshStandardMaterial({ map, roughness: 0.86, metalness: 0 }), tyreT: new THREE.MeshStandardMaterial({ map: map2, roughness: 0.84, metalness: 0 }), tyreS: new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.88, metalness: 0 }),
       polishT: new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.42, metalness: 0.55, side: D }),
       polish: new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.2, metalness: 0.88, side: D }),
       dark: new THREE.MeshStandardMaterial({ color: 0x121315, roughness: 0.42, metalness: 0.55, side: D }),
@@ -45,8 +45,9 @@
 
   // one wheel, its outer face at +x. R, W: the tyre; rear: the slick on its beadlock; round: a bike's (it leans)
   const cache = new Map();
-  function wheelGeos(THREE, R, W, rear, round, road) {
-    const key = [R.toFixed(3), W.toFixed(3), rear, round, !!road].join();
+  // sand: 'p' paddles, 's' ribs - their tips on R, the carcass that much smaller
+  function wheelGeos(THREE, R0, W, rear, round, road, sand) {
+    const key = [R0.toFixed(3), W.toFixed(3), rear, round, !!road, sand || ''].join(), R = sand === 'p' ? R0 * 0.925 : sand ? R0 * 0.965 : R0;
     if (cache.has(key)) return cache.get(key);
     const h = W / 2, rr = R * (road ? 0.69 : rear ? 0.55 : 0.7), S = R - rr, rh = h * (rear || road ? 0.86 : 0.8);
     const X = (geo, x, y, z) => geo.translate(x, y, z), cyl = (r0, r1, w, n, open) => new THREE.CylinderGeometry(r0, r1, w, n, 1, !!open).rotateZ(-Math.PI / 2);
@@ -84,7 +85,23 @@
     drk.push(X(new THREE.CircleGeometry(rr * 0.98, 40).rotateY(Math.PI / 2), -rh * 0.35, 0, 0));
     // (the valve in the barrel)
     drk.push(X(cyl(T * 0.4, T * 0.4, R * 0.06, 6), rh * 0.75, Math.cos(0.63) * rr * 0.93, Math.sin(0.63) * rr * 0.93));
-    const out = { tyre: lathe, polish: merge(THREE, pol), dark: merge(THREE, drk) };
+    let tyre = lathe;
+    if (sand) {
+      const L = [lathe], up = R0 - R; lathe.deleteAttribute('uv'); lathe.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(lathe.attributes.position.count * 2), 2));
+      if (sand === 'p') {          // each paddle: a rubber blade right across the tread, cupped (its ends lead) on a thick root
+        const N = Math.max(12, Math.min(20, Math.round(TAU * R0 / (0.3 * R0 + 0.04))));
+        for (let k = 0; k < N; k++) for (const s of [-1, 0, 1]) {
+          const w = s ? h * 0.62 : h * 0.72, b = new THREE.BoxGeometry(w, up + R * 0.03, R0 * 0.034), p = b.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setZ(i, p.getZ(i) * 2); b.computeVertexNormals();
+          const drop = round && s ? R0 * 0.06 : s ? R0 * 0.012 : 0; if (s) { b.rotateZ(-s * (round ? 0.5 : 0.09)); b.rotateY(s * 0.3); }
+          b.translate(s * h * (round ? 0.5 : 0.6), (R0 + R * 0.97) / 2 - drop, s ? -R0 * 0.03 : 0); b.rotateX(k * TAU / N); L.push(b);
+        }
+      } else for (const f of round ? [0] : [-0.5, 0, 0.5]) {          // the ribs: three (a bike's: one) running round it
+        const w = h * (f ? 0.13 : 0.2), g = new THREE.CylinderGeometry(R0, R0, w, 56, 1, true).rotateZ(-Math.PI / 2).translate(f * h, 0, 0); L.push(g);
+        for (const s of [-1, 1]) { const q = new THREE.RingGeometry(R * 0.985, R0, 56).rotateY(s * Math.PI / 2).translate(f * h + s * w / 2, 0, 0); L.push(q); }
+      }
+      tyre = merge(THREE, L);
+    }
+    const out = { tyre, polish: merge(THREE, pol), dark: merge(THREE, drk) };
     cache.set(key, out); return out;
   }
 
@@ -107,7 +124,7 @@
       const f = V.DRAG_BASE(front), r = V.DRAG_BASE(rear);
       own.call(model, f || front, r || rear);
       for (const w of model.wheels) {
-        const name = w.front ? front : rear, on = !!V.DRAG_BASE(name), road = on && !!V.TIRES[name].roadOf, q0 = road ? 't' : 'g';
+        const name = w.front ? front : rear, on = !!V.DRAG_BASE(name), road = on && !!V.TIRES[name].roadOf, sand = on && V.TIRES[name].sandOf ? (/~P$/.test(name) ? 'p' : 's') : '', q0 = road ? 't' : sand || 'g', fat = sand ? sand === 'p' : !w.front;
         for (const holder of [w.spin, w.tag]) {
           if (!holder) continue;
           let k = kit.find((x) => x.holder === holder);
@@ -120,13 +137,13 @@
             const T = V.TIRES[V.DRAG_BASE(name)]; if (!k) { const m = measure(THREE, holder), stock = new THREE.Group(); for (const c of holder.children.slice()) stock.add(c); holder.add(stock); k = { holder, stock, m }; kit.push(k); }
             const m = k.m;
             const R = T && T.radius ? T.radius / holder.scale.x : opts && opts.radius ? opts.radius(w.front) : m.R, W0 = m.W;
-            const W = road ? W0 : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
-            const G = wheelGeos(THREE, R, W, !w.front, round, road), M = mats(THREE), g = new THREE.Group();
-            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], M[road && q !== 'dark' ? q + 'T' : q]); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
+            const W = road ? W0 : sand ? W0 * (sand === 'p' ? 1.08 : 0.88) : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
+            const G = wheelGeos(THREE, R, W, fat, round, road, sand), M = mats(THREE), g = new THREE.Group();
+            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], M[road && q !== 'dark' ? q + 'T' : sand && q === 'tyre' ? 'tyreS' : q]); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
             g.position.x = w.front ? 0 : round ? 0 : -(W - W0) * 0.25;      // (most of the extra width goes inboard)
             holder.add(g); k[q0] = g;
           }
-          k.stock.visible = !on; if (k.g) k.g.visible = on && !road; if (k.t) k.t.visible = road;
+          k.stock.visible = !on; for (const q of ['g', 't', 'p', 's']) if (k[q]) k[q].visible = on && q === q0;
         }
       }
     };
