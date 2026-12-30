@@ -6324,6 +6324,9 @@
         add(body, mergeGeos(hoses), M.black, 0, 0, 0, 0, 0, 0, false); add(body, mergeGeos(fl), M.alu, 0, 0, 0, 0, 0, 0, false);
       }
     };
+    // (the wish list's 26: their shapes are in wishlist.js and wishcars*.js)
+    if (!B[CAR] && root.HCWishlist) Object.assign(B, root.HCWishlist({ THREE, CAR, M, P, body, model, add, addM, rbox, tubeAB, cylX, cylZ, latheX, mergeGeos, canvasTex, V3, toRoot, clamp, slab, mvG, rodG, bentG, smoothNormals, person, steering, spots, ctbl, regPlate, coilover, beltsG, zF, zR, RF, RR, trackF, trackR, paintHex,
+      set: (o) => { if (o.WF) WF = o.WF; if (o.WR) WR = o.WR; if (o.wheelStyle) { wheelStyle = o.wheelStyle; if (wheelStyle.fn) wheelStyle.rim = 'wish'; } if (o.SW) SW = o.SW; if (o.cluster) cluster = o.cluster; if (o.driver) driver = o.driver; }, get: () => driver }));
     (B[CAR] || B.couch)();
     model.add(driver);
     const eye = driver.userData.eye;
@@ -6418,6 +6421,7 @@
     // (an open surface - a rim's barrel - drawn on both sides: single-sided, it vanished seen from inside it)
     const dbl = (m) => m.side === THREE.DoubleSide ? m : m.userData.dbl || (m.userData.dbl = Object.assign(m.clone(), { side: THREE.DoubleSide }));
     function rim(g, R, W, rimR, style) {
+      if (style === 'wish' && wheelStyle.raw) { wheelStyle.fn(g, R, W, rimR); return; }
       const mat = RIM[style] || RIM.steel;
       // the barrel, bead to bead, both sides of it, and a dark backing plate across its inboard end - the brake's backing
       // plate the axle runs into. Seen from inside the car, the single-sided barrel and the tyre's inside vanished: the
@@ -6427,6 +6431,7 @@
       add(g, cylX(rimR * 0.98, rimR * 0.98, Math.min(0.008, W * 0.04), 32), M.black, -bw / 2 + Math.min(0.01, W * 0.05), 0, 0);
       add(g, cylX(rimR * 0.3, rimR * 0.3, Math.min(0.04, W * 0.2), 20), M.black, -bw / 2 + Math.min(0.01, W * 0.05) - Math.min(0.02, W * 0.1), 0, 0);
       const fx = W * 0.3;
+      if (style === 'wish') { wheelStyle.fn(g, R, W, rimR); return; }
       if (style === 'disc' || style === 'discAlu') {
         // a flat white disc, domed a little, with a small hubcap (the Silver Bullet's: polished aluminium, a dark ring
         // round its hub)
@@ -6720,16 +6725,16 @@
       const flip = new THREE.Group(); if (left) flip.rotation.y = Math.PI; corner.add(flip);
       const spin = new THREE.Group(); flip.add(spin);
       // (the landspeeder has none: its four corners are the repulsors' pads, invisible)
-      if (P.noWheels) { wheels.push({ corner, flip, spin, left, front: frontW, side, stock: [], pkg: [] }); continue; }
+      if (P.noWheels || (P.single === (frontW ? 'F' : 'R') && left)) { wheels.push({ corner, flip, spin, left, front: frontW, side, stock: [], pkg: [] }); continue; }
       const stock = [add(spin, G.carc, M.rubber, 0, 0, 0)].concat(G.tr ? [add(spin, left ? G.trL : G.tr, M.rubber, 0, 0, 0)] : []);
       const pkg = [add(spin, G.pk.carc, M.rubber, 0, 0, 0), add(spin, G.pk.tr, M.rubber, 0, 0, 0)]; for (const m of pkg) m.visible = false;
       rim(spin, G.R, G.W, G.rimR, CAR === 'diesel' && !frontW ? 'dualR' : wheelStyle.rim);
       // (the valve stem: on whatever of the wheel's face stands furthest out near its lip - a spoke, the barrel's edge)
-      if (CAR !== 'rc' && G.rimR > 0.1) {
+      if (CAR !== 'rc' && G.rimR > 0.1 && !wheelStyle.raw) {
         let vb = null; for (const f of [0.9, 0.82, 0.74]) for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6 + 0.13, h = hb(V3(-1, 0, 0), Math.cos(a) * G.rimR * f, Math.sin(a) * G.rimR * f, spin); if (h && h.n.x > 0.5 && (!vb || h.p.x > vb.p.x + 0.004)) vb = h; }
         if (vb) add(spin, cylX(0.005, 0.0065, 0.036, 6), M.chrome, vb.p.x + 0.012, vb.p.y, vb.p.z, 0, 0, 0, false);
       }
-      if (frontW && CAR !== 'rc') add(flip, cylX(0.02, 0.02, 0.08, 8), M.steel, -G.W / 2 - 0.03, 0, 0);
+      if (frontW && CAR !== 'rc' && !wheelStyle.raw) add(flip, cylX(0.02, 0.02, 0.08, 8), M.steel, -G.W / 2 - 0.03, 0, 0);
       if (CAR === 'rc') add(flip, rbox(0.012, 0.03, 0.026, 0.004), M.rcPlast, -G.W / 2 - 0.008, 0, 0);    // (the hub carrier)
       if (CAR === 'rally') {
         add(spin, cylX(0.15, 0.15, 0.026, 36), M.steel, -0.03, 0, 0);
@@ -6742,7 +6747,7 @@
         const rl = new THREE.TorusGeometry(G.R - 0.055, 0.0045, 4, 48); rl.rotateY(Math.PI / 2);
         stock.push(add(spin, rl, M.redline || (M.redline = new THREE.MeshStandardMaterial({ color: 0xb01018, roughness: 0.6 })), G.W / 2 + 0.001, 0, 0, 0, 0, 0, false));
       }
-      if (CAR === 'gtr' || CAR === 'sixseven' || CAR === 'viper' || CAR === 'culara') {
+      if (CAR === 'gtr' || CAR === 'sixseven' || CAR === 'viper' || CAR === 'culara' || wheelStyle.brakes) {
         // the big brakes behind the spokes: a drilled-look disc turning with the wheel, the caliper fixed at its trailing top
         add(spin, cylX(0.19, 0.19, 0.03, 40), M.steel, -0.02, 0, 0);
         add(spin, cylX(0.1, 0.1, 0.034, 24), M.black, -0.02, 0, 0);
@@ -6755,8 +6760,8 @@
     }
     // the dually: two tyres each end of the rear axle - the physics' wheel is the pair, the outer tyre drawn outboard of its
     // centre with the deep-dished wheel, the inner one inboard (its tyre and a plain wheel)
-    if (CAR === 'diesel' || CAR === 'busderby') for (const w of wheels) if (!w.front) {
-      const off = CAR === 'busderby' ? 0.15 : 0.137;
+    if (CAR === 'diesel' || CAR === 'busderby' || wheelStyle.duals) for (const w of wheels) if (!w.front || wheelStyle.duals) {
+      const off = wheelStyle.duals || (CAR === 'busderby' ? 0.15 : 0.137);
       for (const m of w.spin.children.slice()) m.position.x += off;
       const inner = new THREE.Group(); inner.position.x = -off; w.spin.add(inner);
       for (const m of w.stock.slice()) { const c = add(inner, m.geometry, M.rubber, 0, 0, 0); w.stock.push(c); }
@@ -6831,7 +6836,7 @@
     function setTransmission() {}
     function setTires(front, rear) {
       for (const w of wheels) {
-        const t = w.front ? front : rear, on = t === 'ccKnob' || t === 'carKnob' || t === 'truckMud' || t === 'rallyKnob' || t === 'rallyKnobW' || t === 'offroad' || t === 'rcSlick';
+        const t = w.front ? front : rear, on = t === 'ccKnob' || t === 'carKnob' || t === 'truckMud' || t === 'semiMud' || t === 'rallyKnob' || t === 'rallyKnobW' || t === 'offroad' || t === 'rcSlick';
         for (const m of w.stock) m.visible = !on; for (const m of w.pkg) m.visible = on;
       }
     }

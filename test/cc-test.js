@@ -8,8 +8,9 @@ const flat = (surf, water) => ({ C: { WATER_LEVEL: water === undefined ? -1e4 : 
 // the traction-control mode each starts on in the game
 const TC = { couch: 2, bluebird: 2, scooter: 1 };
 const TARGET = { hellcat: 199, couch: 190, eggrod: 142, banana: 100, bluebird: 301, gtr: 196, viper: 177, culara: 205, mini: 55, potty: 45, scooter: 119, razor: 142,
-  'mini:twinair': 100, 'scooter:busa': 160, 'scooter:v8': 171, 'razor:ls': 165, golf: 19, 'golf:lsv': 35, 'golf:hot': 84, 'golf:busa': 119, 'golf:jet': 187, 'golf:mega': 600, rally: 116, 'rally:r2': 120, 'rally:gb': 140, cyber: 112, 'cyber:rwd': 112, 'cyber:beast': 130 };
-const ALL = 'couch,eggrod,banana,bluebird,gtr,viper,culara,mini,potty,scooter,razor,mini:twinair,scooter:busa,scooter:v8,razor:ls,golf,golf:lsv,golf:hot,golf:busa,golf:jet,golf:mega,rally,rally:r2,rally:gb,cyber:rwd,cyber,cyber:beast';
+  'mini:twinair': 100, 'scooter:busa': 160, 'scooter:v8': 171, 'razor:ls': 165, golf: 19, 'golf:lsv': 35, 'golf:hot': 84, 'golf:busa': 119, 'golf:jet': 187, 'golf:mega': 600, rally: 116, 'rally:r2': 120, 'rally:gb': 140, cyber: 112, 'cyber:rwd': 112, 'cyber:beast': 130,
+  vigot: 211, centio: 211, estopia: 210, exelsio: 212, arego: 253, jesko: 272, spider: 197, sunny: 202, hyero: 225, merc: 212, darkhorse: 161, beat: 146, porsch: 191, tricera: 219, tpeak: 164, vision: 224, hoonbow: 186, hoover: 167, storm: 179, raptor: 115, exo: 147, osiris: 223, peel: 37, quadv8: 172, triple: 160, nightmare: 122 };
+const ALL = 'couch,eggrod,banana,bluebird,gtr,viper,culara,mini,potty,scooter,razor,mini:twinair,scooter:busa,scooter:v8,razor:ls,golf,golf:lsv,golf:hot,golf:busa,golf:jet,golf:mega,rally,rally:r2,rally:gb,cyber:rwd,cyber,cyber:beast,vigot,centio,estopia,exelsio,arego,jesko,spider,sunny,hyero,merc,darkhorse,beat,porsch,tricera,tpeak,vision,hoonbow,hoover,storm,raptor,exo,osiris,peel,quadv8,triple,nightmare';
 const defOf = (key) => { const [id, eng] = key.split(':'); return eng ? CARS[id].make(eng) : CARS[id]; };
 function mk(key, surf, water) {
   const id = key.split(':')[0];
