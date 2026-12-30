@@ -141,7 +141,7 @@
       if ((opt && opt.lite === false) || !plainMat(THREE, mt)) continue; const k = S[0].a.uuid + '|' + mt.side + '|' + mt.envMapIntensity, G = lite.get(k) || lite.set(k, { a: S[0].a, side: mt.side, env: mt.envMapIntensity, sets: new Set(), L: [] }).get(k);
       G.sets.add(S); G.L.push(...S); S.lite = G;
     }
-    for (const G of lite.values()) { if (G.sets.size < 2) { for (const S of G.sets) S.lite = null; continue; } const m = liteMesh(THREE, G.L, G.side, G.env, model.dirt); G.a.add(m); out.lite.push(m); for (const S of G.sets) if (S.length < 2) out.near.push(S[0].o); }
+    for (const G of lite.values()) { if (G.sets.size < 2) { for (const S of G.sets) S.lite = null; continue; } const m = liteMesh(THREE, G.L, G.side, G.env, model.dirt); G.a.add(m); out.lite.push(m); G.mesh = m; for (const S of G.sets) if (S.length < 2) out.near.push(S[0].o); }
     for (const S of sets.values()) {
       if (S.length < 2) continue;
       S.sort((a, b) => b.r - a.r);                // (biggest first: far off, only the first so many of them are drawn)
@@ -176,6 +176,9 @@
       const mesh = shadeMesh(THREE, L.map((m) => ({ g: m.geometry })).concat((O || []).map((e) => ({ g: e.o.geometry, m: e.m }))), side, cast); mesh.userData.batch.rides = rides.has(a); a.add(mesh); out.shade.push(mesh);
     }
     for (const e of out.odd) { e.o.castShadow = false; e.o.userData.shaded = true; }
+    // (a plain one with something in it that no merged mesh stands in for - a wheel already made one mesh to a material, a motorcycle's or
+    // a tractor's - goes in the depth pass itself: left out, the motion blur took the wheel for road and smeared it)
+    { const stood = new Set(out.odd.map((e) => e.o)); for (const G of lite.values()) if (G.mesh) for (const S of G.sets) if (S.length < 2 ? !stood.has(S[0].o) : !shadeable(S[0].o.material)) { G.mesh.userData.shaded = false; break; } }
     // the rest of it, for a car a long way off: the small bits left over
     out.loose = []; const gone = new Set(out.hid), sc = new THREE.Vector3(); root.traverse((o) => { if (!o.isMesh || gone.has(o) || o.userData.batch || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.getWorldScale(sc); out.loose.push({ o, r: o.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z), c: o.castShadow }); });
     // (the merged parts are taken off their parents' lists of children too, though they still know whose they are: three.js goes
