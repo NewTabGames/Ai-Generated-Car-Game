@@ -222,7 +222,7 @@
         const g = s.cvt ? s.cvt.hi : s.autoRatios ? s.autoRatios[s.autoRatios.length - 1] : 0, f = g * (s.autoFinal || 0) * (v.finalK || 1), vt = f > 0 ? (s.limiterRpm || 0) / 9.549 / f * (s.wheelRadiusR || s.wheelRadius) : 0; this.short0 = vt > 0 && !s.tracks ? clamp(38 / vt, 1, 2.2) - 1 : 0; }
       this.acc = 6; this.spd0 = 0; this.lite = 1; this.bk = 1; this.hands = !!o.put;       // (driving somebody else's car - yours, when you'd rather watch: it only works the controls, and whoever's car it is runs it and puts it back on the road)
       this.hw = s.bodyHalfW || s.trackF / 2 + 0.15; this.hl = (s.bodyRear - s.bodyFront) / 2 || s.wheelbase * 0.75;
-      this.can = {}; this.nose = s.cgHeight / s.wheelbase > 0.28 && !s.bike;
+      this.can = {}; this.nose = (s.cgHeight / s.wheelbase > 0.28 && !s.bike) || (!!s.steerAScale && !s.uni);
       // (a sandcrawler fills the road and more: there's no going round anybody in it, nor getting out of their way. It keeps to the
       // middle and lets them find their own way past - low ones drive under it, between its tracks. top: how tall it is, against that)
       this.fills = !!this.T && !o.uni && this.hw > this.T.W / 2 - 0.6; this.long = this.hl > 7; this.top = s.cgHeight + s.bodyTop;
@@ -316,9 +316,9 @@
     limits(surface) {
       let c = this.can[surface]; if (c) return c;
       const s = this.v.spec;
-      if (this.o.Vehicle && !s.steerAScale) c = Object.assign({}, measure(this.o.Vehicle, this.v, surface));
+      if (this.o.Vehicle && !(s.steerAScale && s.uni)) c = Object.assign({}, measure(this.o.Vehicle, this.v, surface));
       else { const m = this.grip(surface) * G; c = { lat: m * 0.85, brk: m * 0.8 }; }
-      if (s.steerAScale) c.lat = s.steerAScale * 0.75;
+      if (s.steerAScale) c.lat = s.uni ? s.steerAScale * 0.75 : Math.min(c.lat, s.steerAScale * 0.75);
       return (this.can[surface] = c);
     }
     // (what its car has over yours just now. Sideways it has a bit more again, or every drift would cost it the place)
@@ -584,7 +584,9 @@
         // (short: how much of the turn it's asking for it isn't getting - 0: it's coming round fine)
         this.short += ((Math.abs(kap) > 0.004 ? clamp(err * Math.sign(kap) / Math.abs(kap), -1, 1) : 0) - this.short) * Math.min(1, dt * 3);
         this.sI = clamp((this.sI || 0) * (1 - dt * 0.8) + err * dt * 3 * wb, -0.22, 0.22); d += (s.bike && !s.uni ? 0.15 : 1) * (wb * err * (s.wheelbase < 1.45 ? 0.2 : 0.6) + this.sI);       // (a bike leans before it turns: chasing that had it weaving from side to side)
-      } else this.sI = 0;
+      } else {
+        this.sI = 0; if (s.steerAScale && !s.uni && spd > 3 && dt) { this.ask = Math.abs(kap); this.short += ((Math.abs(kap) > 0.004 ? clamp((kap + v.wy / spd) * Math.sign(kap) / Math.abs(kap), -1, 1) : 0) - this.short) * Math.min(1, dt * 6); }
+      }
       // (sliding: some steering into it. A motorcycle on gravel always goes a bit sideways: a car's share of this stood it up in mid-bend, over and over)
       { const b0 = s.bike && !s.uni ? 0.22 : 0.07; if (Math.abs(beta) > b0) d += (beta - Math.sign(beta) * b0) * (b0 > 0.1 ? 0.3 : 0.8); }
       const f = s.steerAScale ? Math.min(1, Math.atan(s.wheelbase * s.steerAScale / Math.max(0.25, spd * spd)) / s.maxSteer) : 1;

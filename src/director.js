@@ -51,9 +51,11 @@
       }
       let x = c.x + (K.pair ? 0 : f.gx), z = c.z + (K.pair ? 0 : f.gz), y = f.y, D = (g.d * U + g.m * S.size) * BACK;
       if (K.pair && S.mate) { const m = S.mate, w = f.pair * smooth((FIGHT * 1.5 - Math.hypot(m.x - c.x, m.z - c.z)) / (FIGHT * 0.5)); x += (m.x - c.x) * 0.42 * w; z += (m.z - c.z) * 0.42 * w; y += (m.y - c.y) * 0.42 * w; D += 0.65 * Math.hypot(m.x - c.x, m.z - c.z) * w; }
-      else D += f.gr;          // (room for the rest of them: over towards them a bit, and further back the more spread out they are)
-      const a = g.yaw, X = K.slow ? f.sx : f.x, Z = K.slow ? f.sz : f.z, dx = X * Math.cos(a) - Z * Math.sin(a), dz = Z * Math.cos(a) + X * Math.sin(a), h = (g.h * U + (g.up || 0) * Math.max(0.35, S.size)) * BACK;
-      return { px: x - dx * D, pz: z - dz * D, py: y + c.mid + h, tx: x + X * (g.ahead || 0.1 * U), ty: y + c.mid + 0.05 * U, tz: z + Z * (g.ahead || 0.1 * U), fov: o.fov + g.fov };
+      else D += f.gr * Math.min(1, S.U0 / 3);          // (room for the rest of them: over towards them a bit, and further back the more spread out they are. Not for an RC truck: it'd be a speck)
+      // (looking on up the road from up high - not so far up it that something small drops out of the bottom of the picture)
+      const on = g.ahead ? g.ahead * Math.min(1, S.size * 1.5) : 0.1 * U;
+      const a = g.yaw, X = K.slow ? f.sx : f.x, Z = K.slow ? f.sz : f.z, dx = X * Math.cos(a) - Z * Math.sin(a), dz = Z * Math.cos(a) + X * Math.sin(a), h = (g.h * U + (g.up || 0) * Math.max(0.2, S.size)) * BACK;
+      return { px: x - dx * D, pz: z - dz * D, py: y + c.mid + h, tx: x + X * on, ty: y + c.mid + 0.05 * U, tz: z + Z * on, fov: o.fov + g.fov };
     }
     // is the camera somewhere it can see it from? (0: yes; more: how badly it's in the way)
     blocked(P, S, o) {
