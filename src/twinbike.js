@@ -237,13 +237,13 @@
     // to a pair of little wheels close together, so it can still lean. On the swingarm, so it goes up and down with the wheel
     let bar = null;
     if (!DRAG) {
-      bar = new THREE.Group(); bar.visible = false; swing.add(bar); const g = [], x = arm + 0.03, yW = 0.14 - RR, L = 0.85, Q = (sx, k, h) => V3(sx * [x, x, 0.052][k], ay + [[0, -0.075, yW + 0.045], [0.075, 0.005, yW + 0.09]][h][k], az + [0.012, 0.43, L - 0.02][k]);
+      bar = new THREE.Group(); bar.visible = false; swing.add(bar); const g = [], x = arm + 0.03, yW = 0.08 - RR, L = 0.85, Q = (sx, k, h) => V3(sx * [x, x, 0.052][k], ay + [[-0.045, -0.155, yW + 0.04], [0.03, -0.08, yW + 0.085]][h][k], az + [0.012, 0.43, L - 0.02][k]);
       for (const sx of [-1, 1]) {
         for (const h of [0, 1]) g.push(rodG(Q(sx, 0, h), Q(sx, 1, h), 0.0115, 12), rodG(Q(sx, 1, h), Q(sx, 2, h), 0.0115, 12), put(new THREE.SphereGeometry(0.0125, 12, 8), ...Q(sx, 1, h).toArray()));
-        g.push(rodG(Q(sx, 1, 0), Q(sx, 1, 1), 0.009, 10), rodG(Q(sx, 0, 0).lerp(Q(sx, 1, 0), 0.45), Q(sx, 1, 1), 0.007, 8), rodG(Q(sx, 1, 0), Q(sx, 1, 1).lerp(Q(sx, 2, 1), 0.55), 0.007, 8), put(bx(0.012, 0.12, 0.05, 0.005), sx * x, ay + 0.037, az + 0.012), put(bx(0.008, 0.11, 0.045, 0.003), sx * 0.052, ay + yW + 0.035, az + L));
+        g.push(rodG(Q(sx, 1, 0), Q(sx, 1, 1), 0.009, 10), rodG(Q(sx, 0, 0).lerp(Q(sx, 1, 0), 0.45), Q(sx, 1, 1), 0.007, 8), rodG(Q(sx, 1, 0), Q(sx, 1, 1).lerp(Q(sx, 2, 1), 0.55), 0.007, 8), put(bx(0.012, 0.13, 0.05, 0.005), sx * x, ay - 0.005, az + 0.012), put(bx(0.008, 0.11, 0.045, 0.003), sx * 0.052, ay + yW + 0.035, az + L));
       }
       for (const h of [0, 1]) g.push(rodG(Q(-1, 1, h), Q(1, 1, h), 0.01, 10)); g.push(put(cylX(0.008, 0.008, 0.16, 10), 0, ay + yW, az + L));
-      add(bar, mergeG(g), M.steel, 0, 0, 0); add(bar, mergeG([-1, 1].map((s) => put(cylX(0.04, 0.04, 0.034, 24), s * 0.028, ay + yW, az + L))), M.rubber, 0, 0, 0);
+      add(bar, mergeG(g), M.steel, 0, 0, 0); add(bar, mergeG([-1, 1].map((s) => put(cylX(0.035, 0.035, 0.034, 24), s * 0.028, ay + yW, az + L))), M.rubber, 0, 0, 0);
     }
     // the wheelie bars: two long rails a side off the axle plates, braced, to a pair of little wheels a finger off the ground; the 'chute's pack on top of them
     if (DRAG) {

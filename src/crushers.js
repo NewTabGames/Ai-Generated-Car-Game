@@ -660,17 +660,17 @@
       tubeAB(body, V3(-0.8, RF, zF), V3(0.8, RF, zF), 0.022, M.black); tubeAB(body, V3(-0.8, RR, zR), V3(0.8, RR, zR), 0.03, M.black);
       tubeAB(body, V3(-0.5, 0.2, 0.9), V3(0.5, 0.2, 0.9), 0.025, M.black);
       for (const sx of [-1, 1]) { add(body, cylZ(0.04, 0.036, 0.04, 20), M.black, sx * 0.42, 0.205, 0.94); add(body, cylZ(0.033, 0.033, 0.012, 20), M.tail, sx * 0.42, 0.205, 0.964, 0, 0, 0, false); }          // (trailer lamps on it)
-      // wheelie bars: two arms off the rear axle back to small wheels 2.5 cm off the road, 0.75 m behind it, braced to the
+      // wheelie bars: two arms off the rear axle back to small wheels 3 cm off the road, 1.2 m behind it, braced to the
       // frame's back cross tube (the physics' wheelieBar)
       for (const sx of [-1, 1]) {
-        const wz = zR + 0.75;
-        tubeAB(body, V3(sx * 0.3, RR, zR), V3(sx * 0.3, 0.075, wz - 0.03), 0.018, M.black);
-        tubeAB(body, V3(sx * 0.3, 0.2, 0.9), V3(sx * 0.3, 0.09, wz - 0.06), 0.013, M.black);
-        add(body, cylX(0.035, 0.035, 0.03, 18), M.rubber, sx * 0.3, 0.06, wz);
-        add(body, cylX(0.016, 0.016, 0.034, 12), M.alu, sx * 0.3, 0.06, wz);
-        for (const dx of [-0.022, 0.022]) add(body, new THREE.BoxGeometry(0.006, 0.05, 0.05), M.black, sx * 0.3 + dx, 0.075, wz - 0.015);
+        const wz = zR + 1.2;
+        tubeAB(body, V3(sx * 0.3, RR, zR), V3(sx * 0.3, 0.08, wz - 0.03), 0.018, M.black);
+        tubeAB(body, V3(sx * 0.3, 0.2, 0.9), V3(sx * 0.3, 0.095, wz - 0.06), 0.013, M.black);
+        add(body, cylX(0.035, 0.035, 0.03, 18), M.rubber, sx * 0.3, 0.065, wz);
+        add(body, cylX(0.016, 0.016, 0.034, 12), M.alu, sx * 0.3, 0.065, wz);
+        for (const dx of [-0.022, 0.022]) add(body, new THREE.BoxGeometry(0.006, 0.05, 0.05), M.black, sx * 0.3 + dx, 0.08, wz - 0.015);
       }
-      tubeAB(body, V3(-0.3, 0.085, zR + 0.69), V3(0.3, 0.085, zR + 0.69), 0.013, M.black);
+      for (const [y, z] of [[0.09, 1.13], [0.15, 0.65]]) tubeAB(body, V3(-0.3, y, zR + z), V3(0.3, y, zR + z), 0.013, M.black);
       const stk = [V3(-0.4, 0.18, -0.82), V3(-0.4, 0.42, -0.8), V3(-0.4, 0.62, -0.72), V3(-0.4, 0.8, -0.6)];
       pipe(body, stk, 0.018, M.grey);
       SW = steering(V3(-0.4, 0.82, -0.58), 0.9, 0.13, 'thin');

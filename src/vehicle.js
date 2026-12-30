@@ -3365,12 +3365,13 @@
     autoRatios: [2.6, 1.85, 1.42, 1.15, 0.96], autoRev: 2.6, autoFinal: 2.56, shiftTimeWOT: 0.06, shiftTimePart: 0.1, shiftCutDepth: 0.6,
     // (off the line at 3,500: at 5,500, on full boost, it jumped, lit the tyres, had everything cut and all but stopped again before it went)
     launchRpm: 3500, tcTd: 0.01, engineTc: true, noCoastBlip: true, blipMax: 0.3,
-    // wheelie bars: two small wheels on arms 0.75 m behind the rear axle, 2.5 cm off the road. On its wide rears it
+    // wheelie bars: two small wheels on arms 1.2 m behind the rear axle, 3 cm off the road (at 0.75 m they
+    // couldn't hold an Unhinged one: it rocked up and down on them all the way to 100 mph). On its wide rears it
     // stands up on a launch - the fronts left the road - and wheelie control alone held it by pulling the torque as the
     // nose rose and giving it back as it fell: pitching about on its stiff short springs, the revs sawed up and down
     // with it (worst with Track's traction control). The bars hold the nose at ~2 deg instead, so the drive stays on;
     // wheelie control's left as a backstop past them
-    wheelieBar: { len: 0.75, clr: 0.06, halfW: 0.3, r: 0.035, k: 150000, damp: 4000, Fmax: 9000 }, wheelieCtl: 3,
+    wheelieBar: { len: 1.2, clr: 0.065, halfW: 0.3, r: 0.035, k: 150000, damp: 10000, Fmax: 9000 }, wheelieCtl: 3,
     dragClutch: { rpm0: 3000, rpm1: 5600, kc: 0, base: [[0, 1400]], muSlip: 0.2, slipRef: 200, rev: 400 },
     lsdPreload: 250, lsdRamp: 0.3, driveEff: 0.9,
     CdA: 1.18,
@@ -4580,8 +4581,8 @@
     oneWheel: true, lsdPreload: 400, lsdRamp: 0, driveEff: 0.91,
     CdA: 0.5,
     bodyHalfW: 0.38, bodyFront: -1.15, bodyRear: 1.15, bodyBottom: -0.3, bodyTop: 0.62, bodyPts: fbPts,
-    // (a wheelie bar, on an Unhinged one only: tuneSpec. Its two wheels close together and well up, so it can lean)
-    tunedBar: { len: 0.85, clr: 0.14, halfW: 0.05, r: 0.04, k: 160000, damp: 6000, Fmax: 14000 },
+    // (a wheelie bar, on an Unhinged one only: tuneSpec. Its two wheels low, and close together so it can still lean)
+    tunedBar: { len: 0.85, clr: 0.08, halfW: 0.028, r: 0.035, k: 160000, damp: 6000, Fmax: 14000 },
   } };
   ccEngines('fatbike', {
     turbo: { label: 'Turbo', car: '1,500 CC TURBO V-TWIN', hp: 320, tq: 232, spec: {
