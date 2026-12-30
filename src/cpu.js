@@ -171,7 +171,10 @@
       a += (Math.abs(dh) * 60 * sp - a) * 0.05; const beta = Math.abs(v.forwardSpeed) / sp; if (t > 0.5 && beta > 0.9) lat = Math.max(lat, a);
     } }
     { const v = mk(spd); let t = 0; for (; t < 5 && v.forwardSpeed > spd * 0.3; t += 1 / 60) { v.input.brake = 1; v.input.throttle = 0; v.step(1 / 60); } brk = spd * 0.7 / Math.max(0.1, t); }
-    const out = { lat: clamp(lat * tip, 0.8, 25), brk: clamp(brk, 0.8, 25) }; tried.set(key, out); return out;
+    const out = { lat: clamp(lat * tip, 0.8, 25), brk: clamp(brk, 0.8, 25) };
+    // (an RC truck: how much less it turns than its steering asks for, the faster it goes - in mud at 25 mph, not half of it. lazy: per (m/s)2)
+    if (s0.steerAScale && !s0.uni) { const v = mk(11), st = 0.12; let a = 0, w = 0, n = 0; for (let t = 0; t < 3; t += 1 / 60) { const sp = Math.hypot(v.vx, v.vz); v.input.steer = t < 0.5 ? 0 : st; v.input.throttle = clamp(0.25 + (11 - sp) * 0.35, 0, 1); v.step(1 / 60); if (t > 2) { a += Math.abs(v.wy) * sp; w += sp; n++; } } out.lazy = clamp((st * s0.steerAScale / Math.max(0.05, a / n) - 1) / (w / n) ** 2, 0, 0.03); }
+    tried.set(key, out); return out;
   }
 
   // A race, not a procession: with a whole field of them the one in front has the road to itself, while those behind hold each
@@ -185,7 +188,7 @@
     for (const L of by.values()) {
       const pack = L.length > 1 ? L.map((d) => d.dist).sort((a, b) => b - a)[Math.floor(L.length * 0.4)] : -Infinity;
       // (one that's a lot weaker than the rest of them starts out with some)
-      if (L.length > 1 && L.some((d) => d.help === undefined)) { const m = L.map((d) => d.weak).sort((a, b) => a - b)[L.length >> 1]; for (const d of L) if (d.help === undefined) d.help = d.v.spec.hover ? 0 : clamp(0.25 * (d.weak - m), 0, 0.8); }
+      if (L.length > 1 && L.some((d) => d.help === undefined)) { const m = L.map((d) => d.weak).sort((a, b) => a - b)[L.length >> 1]; for (const d of L) if (d.help === undefined) d.help = d.v.spec.hover ? 0 : clamp(0.25 * (d.weak - m), 0, d.v.spec.steerAScale ? 1 : 0.8); }
       for (const d of L) { if (d.help === undefined || d.v.spec.hover) continue; const h = clamp(d.help + clamp((pack - d.dist - 25) / 80, -1, 1) * 0.04 * dt, 0, 1); if (Math.abs(h - d.help) > 1e-6) { d.help = h; if (Math.abs(h - d.helpWas) > 0.02 || (!h && d.helpWas)) { d.helpWas = h; d.juice(); } } }
     }
   }
@@ -217,7 +220,7 @@
       this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch|razor/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards, and the Razors Edge, short and light, slides off the far side)
       this.more = 0; this.moreG = 1; this.g = {}; this.help = undefined; this.helpWas = 0;
       // (weak: how short of power it is for its weight, against a car that isn't)
-      { let top = 0; for (const [n, t] of s.torqueCurve || []) top = Math.max(top, n * t / 5252); this.weak = s.jet || !top ? 0 : clamp(0.3 * s.mass / (top * (s.torqueScale || 1)) - 1, 0, 5);
+      { let top = 0; for (const [n, t] of s.torqueCurve || []) top = Math.max(top, n * t / 5252); this.weak = s.jet || !top ? 0 : clamp(0.3 * s.mass / (top * (s.torqueScale || 1)) - 1, 0, 5); if (s.steerAScale && !s.uni) this.weak = Math.max(this.weak, 8);          // (an RC truck's strong for its weight, and still flat out at 45: against real cars it needs more help than an ATV does, and it's last for all that)
         // (short: how much taller its gears would have to be for 85 mph)
         const g = s.cvt ? s.cvt.hi : s.autoRatios ? s.autoRatios[s.autoRatios.length - 1] : 0, f = g * (s.autoFinal || 0) * (v.finalK || 1), vt = f > 0 ? (s.limiterRpm || 0) / 9.549 / f * (s.wheelRadiusR || s.wheelRadius) : 0; this.short0 = vt > 0 && !s.tracks ? clamp(38 / vt, 1, 2.2) - 1 : 0; }
       this.acc = 6; this.spd0 = 0; this.lite = 1; this.bk = 1; this.hands = !!o.put;       // (driving somebody else's car - yours, when you'd rather watch: it only works the controls, and whoever's car it is runs it and puts it back on the road)
@@ -323,9 +326,9 @@
     }
     // (what its car has over yours just now. Sideways it has a bit more again, or every drift would cost it the place)
     juice() {
-      const v = this.v, d = this.dr && this.dr.on ? 1 : 0, q = this.soft || 0, Q = this.straight ? 1 : 1.3;
+      const v = this.v, s0 = v.spec, d = this.dr && this.dr.on ? 1 : 0, q = this.soft || 0, Q = this.straight ? 1 : 1.3;
       // (soft: God holding back - its car no better than a good driver's)
-      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * (this.more + WANT * this.att) + (0.25 + 0.15 * this.weak) * (this.help || 0) + FORM * (this.form || 0)) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * (this.more + WANT * this.att) + 0.12 * (this.help || 0) + FORM * (this.form || 0)); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : this.rwd; v.tall = 1 + this.short0 * 0.7 * (this.help || 0);
+      v.edge = (this.edge0 + (Math.min(Q, this.edge0) - this.edge0) * q) * (1 + 0.3 * (this.more + WANT * this.att) + (0.25 + 0.15 * this.weak) * (this.help || 0) + FORM * (this.form || 0)) * (1 + 0.6 * d); this.moreG = (1 + (Math.min(1, Q / this.edgeG0) - 1) * q) * (1 + 0.3 * (this.more + WANT * this.att) + (0.12 + (s0.steerAScale && !s0.uni ? 0.35 : 0)) * (this.help || 0) + FORM * (this.form || 0)); v.edgeG = this.edgeG0 * this.moreG * (1 + SLIDE * d); v.edgeR = this.dr ? (d ? LOOSE : KICK) : this.rwd; v.tall = 1 + this.short0 * (s0.steerAScale && !s0.uni ? 1 : 0.7) * (this.help || 0);
       v.low = this.T && !this.straight ? 1 - Math.min(1, this.most * (d ? 0.8 : 1) / v.edgeG) : 0;             // (corners are where it's won: the extra grip mustn't tip it over)
     }
     // God won't be beaten: gap - how far ahead of it you are, m (- behind). The longer you're ahead, the more its car has; once
@@ -570,8 +573,9 @@
     steerTo(x, z, la, dt, turn) {
       const v = this.v, s = v.spec, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), rx = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), rz = 2 * (v.qx * v.qz - v.qy * v.qw);
       const dx = x - v.px, dz = z - v.pz, al = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz), spd = Math.hypot(v.vx, v.vz);
-      const kap = turn !== undefined ? turn : 2 * Math.sin(clamp(al, -1.5, 1.5)) / la;
-      const vf = v.vx * fx + v.vz * fz, vr = v.vx * rx + v.vz * rz, beta = vf > 3 ? Math.atan2(vr, vf) : 0; this.beta = beta;
+      let kap = turn !== undefined ? turn : 2 * Math.sin(clamp(al, -1.5, 1.5)) / la;
+      const vf = v.vx * fx + v.vz * fz, vr = v.vx * rx + v.vz * rz, beta = vf > 3 ? Math.atan2(vr, vf) : 0; this.beta = beta; if (s.steerAScale && !s.uni && turn === undefined)          // (so light it's always sliding a little: it's where it's going that it steers by, not where it's pointing)
+        kap = 2 * Math.sin(clamp(al - clamp(beta, -0.35, 0.35), -1.5, 1.5)) / la;
       if (s.tracks) {      // (tracks: the wheel asks for a rate of turn)
         const st = clamp((kap * spd + al * 0.5) / (s.tracks.dv / s.trackF), -1, 1); v.input.steer = st; return st;
       }
@@ -585,6 +589,9 @@
         this.short += ((Math.abs(kap) > 0.004 ? clamp(err * Math.sign(kap) / Math.abs(kap), -1, 1) : 0) - this.short) * Math.min(1, dt * 3);
         this.sI = clamp((this.sI || 0) * (1 - dt * 0.8) + err * dt * 3 * wb, -0.22, 0.22); d += (s.bike && !s.uni ? 0.15 : 1) * (wb * err * (s.wheelbase < 1.45 ? 0.2 : 0.6) + this.sI);       // (a bike leans before it turns: chasing that had it weaving from side to side)
       } else {
+        // (an RC truck: turned as far as it takes to get the bend it's after, as it answers on this ground - not what would do it if its tyres didn't slip.
+        // Short of it, it was late into every bend in the mud and late out again, from one side of the road to the other)
+        if (s.steerAScale && !s.uni && this.sf && this.me) { const c = this.limits(this.sf[this.me.i]), u = Math.min(0.9, Math.abs(kap) * spd * spd / (c.lat * this.moreG)); this.kapW = clamp(kap, -c.lat * this.moreG / Math.max(9, spd * spd), c.lat * this.moreG / Math.max(9, spd * spd)); d *= (1 + (c.lazy || 0) * spd * spd) / Math.pow(1 - Math.pow(u, 2.5), 0.4); }
         this.sI = 0; if (s.steerAScale && !s.uni && spd > 3 && dt) { this.ask = Math.abs(kap); this.short += ((Math.abs(kap) > 0.004 ? clamp((kap + v.wy / spd) * Math.sign(kap) / Math.abs(kap), -1, 1) : 0) - this.short) * Math.min(1, dt * 6); }
       }
       // (sliding: some steering into it. A motorcycle on gravel always goes a bit sideways: a car's share of this stood it up in mid-bend, over and over)
@@ -627,7 +634,7 @@
       // (downforce: wings push the tyres into the road, harder the faster it goes - that much more grip per (m/s)^2, a bit less
       // than in proportion. What limits() tried out was at a speed where there's hardly any)
       const fast = s.dfV || 90, aero = uni || !this.o.Vehicle ? 0 : 0.8 * 0.5 * (s.rho || 1.2) * ((s.ClA || 0) + (s.wings || []).reduce((t, w) => t + w.ClA, 0)) / (s.mass * G), push = 1 + aero * Math.min(spd, fast) ** 2;
-      const m0 = this.limits(this.sf[me.i]), here = m0.lat * lv.corner * this.trust * this.moreG * push;
+      const m0 = this.limits(this.sf[me.i]), here = Math.min(s.cpuTip || 99, m0.lat * lv.corner * this.trust * this.moreG * push);
       const aB = Math.max(0.5, m0.brk * this.moreG * lv.brake * late * 0.85); this.lat = m0.lat; let room2 = 0;       // (room2: what the brakes can take off its speed squared on the way there)
       // how fast it can go here: the corners coming (and the time to slow for them), then the brows and the rough
       // (toLine: m to the flag. Near it there's nothing left to save the car for: flat out, and what's on the far side of the
@@ -641,7 +648,7 @@
       const far = 14 + spd * 1.2 + spd * spd / (2 * aB), step = Math.max(T.L / T.n, spd * 0.12), hc = this.hh;
       for (let a = 0; a < far; a += step) {
         pointAt(T, me.s + a, p);
-        const R = 1 / Math.max(1e-4, Math.abs(K[p.i])); const m = this.limits(this.sf[p.i]); let ac = m.lat * this.moreG * lv.corner * (s.bike && !uni ? this.sf[p.i] ? 0.86 : 0.95 : 1) * slow * this.trust * this.ease[p.i] * (uni ? this.uniK : 1);
+        const R = 1 / Math.max(1e-4, Math.abs(K[p.i])); const m = this.limits(this.sf[p.i]); let ac = m.lat * this.moreG * lv.corner * (s.bike && !uni ? this.sf[p.i] ? 0.86 : 0.95 : 1) * slow * this.trust * this.ease[p.i] * (uni ? this.uniK : 1); if (s.cpuTip && ac > s.cpuTip) ac = s.cpuTip;          // (cpuTip: it lifts its inside wheels there, whatever its tyres can do)
         if (uni) { const b = T.uTurns && T.uTurns.find((q) => p.i >= 0 && T.s[p.i] > q.s0 - 2 && T.s[p.i] < q.s1 + 2); if (b && b.H) ac += G * b.H / T.W * lv.corner * this.uniK; }
         else if (hc) { const gr = (hc[(p.i + 3) % T.n] - hc[p.i]) / (3 * T.L / T.n); if (gr < 0) ac *= Math.max(0.4, 1 + 2 * gr); }
         // (a motorcycle leaves its braking more room: leant over, there's next to nothing left for it - and downhill, that much more. On gravel it takes a bend with something in hand)
@@ -782,6 +789,8 @@
         const fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), rx = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), rz = 2 * (v.qx * v.qz - v.qy * v.qw), dx = p.x - p.tz * this.lane - v.px, dz = p.z + p.tx * this.lane - v.pz, al = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
         v.wy += (-clamp(1.3 * al, -0.7, 0.7) - v.wy) * Math.min(1, 3 * clamp((0.3 - s.maxSteer) / 0.1, 0, 1) * clamp((spd - 0.4) / 1.5, 0, 1) * dt);
       }
+      // (an RC truck has a gyro that holds it straight: a CPU's is a good one. With the power it's given to keep up, its back swung out and in again faster than anybody steers)
+      else if (s.steerAScale && !uni && !this.done && spd > 4 && dt > 0 && v.wheels.filter((w) => w.contact).length > 1 && this.kapW !== undefined) v.wy += (-this.kapW * spd - v.wy) * Math.min(1, 12 * dt);
       // (up on the wheels of one side: it steers the way it's falling and lifts off, which puts it back down)
       const W4 = v.wheels, up2 = (a, b, c, d) => W4[a] && W4[c] && !W4[a].contact && !W4[b].contact && (W4[c].contact || W4[d].contact), lean = 2 * (v.qx * v.qy + v.qz * v.qw);       // (lean: + right side up)
       const tip = uni || s.hover || W4.length < 4 || s.steerAScale ? 0 : up2(0, 2, 1, 3) && lean < -0.06 ? 1 : up2(1, 3, 0, 2) && lean > 0.06 ? -1 : 0;

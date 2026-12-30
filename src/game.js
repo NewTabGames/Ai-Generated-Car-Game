@@ -74,6 +74,12 @@
 
   // (an offroad race, a unicycle race: its track from the settings - the room's, online)
   if (GMODES[S.map]) GMODES[S.map].set(S[GMODES[S.map].key] || null);
+  // (a drag strip: a lane for every car in the race - three for the Sandcrawler, it's that wide - and two when there's no race. In a room,
+  // two: everyone there has to have the same strip)
+  const laneNeed = (id) => { const q = VEH.CARS[id]; return q && q.spec.bodyHalfW > 3 ? 3 : 1; };
+  const lanesFor = (map, on, cpus, watch) => { if (!/drag/.test(map) || !on) return 2; const L = (Array.isArray(cpus) ? cpus : []).map((e) => laneNeed(e && e.c !== 'same' && VEH.CARS[e.c] ? e.c : e && e.c === 'random' ? '' : S.car)); return Math.max(2, Math.min(60, (watch ? 0 : laneNeed(S.car)) + L.reduce((a, b) => a + b, 0))); };
+  const myLane = () => W.DRAG.N - (laneNeed(S.car) > 1 && W.DRAG.N > 2 ? 2 : 1);
+  W.setLanes(lanesFor(S.map, !S.netRoom && S.cpu && S.cpu !== 'off', S.cpus, S.cpuWatch));
   W.setMap(S.map);
   const NMAP = NMAPS.get(THREE);
   const world = WR.create(THREE, scene, W, { viewDist: S.viewDist, treeDensity: S.treeDensity, shadows: S.shadows, soft: S.softShadows, sss: S.sss, relief: S.relief });
@@ -104,7 +110,7 @@
         ['hot', 'Hot Rod', 'A 45 kW / 160 Nm AC motor and a lithium pack · lowered, roof off, a roll hoop · 0-60 ~6 s · ~84 mph', 'Plum Crazy', 1],
         ['busa', 'Record (Hayabusa)', 'Built like the 118 mph world-record cart: a Hayabusa 1,340 cc four behind the seats, a 6-speed on a quickshifter · 0-60 ~4.8 s · ~120 mph', 'Go Mango', 1],
         ['jet', 'Jet', 'A surplus turbojet slung low behind the seats · 590 lbf of thrust, 810 with the afterburner · no driven wheels · 0-60 ~4 s · ~185 mph · built to stay straight flat out', 'B5 Blue', 1],
-        ['mega', 'Mega Jet', 'An afterburning fighter-trainer turbojet, half as big again as the Unhinged jet, in a streamliner · 3,300 lbf dry, 4,600 lit · 0-60 in 0.8 s once spooled · 600 mph (Stage 2 700, Unhinged 800) · built to stay straight flat out', 'TorRed', 1],
+        ['mega', 'Mega Jet', 'An afterburning fighter-trainer turbojet, half as big again as the Unhinged jet, on a longer, wider cart · 3,300 lbf dry, 4,600 lit · 0-60 in 0.8 s once spooled · 600 mph (Stage 2 700, Unhinged 800) · built to stay straight flat out', 'TorRed', 1],
       ],
       eng: {
         lsv: { hint: 'Golf cart (Street LSV): shift up (E) for DRIVE - a 72 V AC conversion, 12 kW, 35 mph, with brakes on all four wheels, lights, mirrors and a windscreen.',
@@ -687,7 +693,7 @@
       + (J ? ', ' + J + ' jump' + (J > 1 ? 's' : '') + ' (a JUMP sign before each)' : '') + '. Press Start race (or Enter) when you\'re ready; Backspace puts you back on the course. Esc → Play for a new course.';
   }
   const spawn = S.netRoom && COURSE ? gridSpot(Math.floor(Math.random() * 8))        // (back in a room: somewhere on the grid)
-    : DRAGMAP ? { x: W.DRAG.LANE, y: 0, z: W.DRAG.SPAWN_Z, tx: 0, tz: -1 }
+    : DRAGMAP ? { x: W.DRAG.laneX(myLane()), y: 0, z: W.DRAG.SPAWN_Z, tx: 0, tz: -1 }
     : ARENAMAP ? W.nearestRoadSpot(W.ARENA.SPAWN_X, W.ARENA.SPAWN_Z, 0, -1)
     : RAMPSMAP ? { x: W.RAMPS_SPAWN.x, y: 0, z: W.RAMPS_SPAWN.z, tx: 0, tz: -1 }
     : MOWTRACK ? { x: W.MOWT.SPAWN_X, y: 0, z: W.MOWT.SPAWN_Z, tx: 0, tz: -1 }
@@ -903,6 +909,8 @@
     smk: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] };
   const cam = { mode: S.camMode | 0, fwd: new THREE.Vector3(0, 0, -1), off: new THREE.Vector3(), yS: 0, vyS: 0, orbitYaw: 0, orbitPitch: 0, orbitT: 0, dragging: false, hold: false, headYaw: 0, head: new THREE.Vector3(), zoom: 1, init: false };
   const TC_NAMES = ['STREET', 'SPORT', 'TRACK', 'OFF'];
+  // (your own setting is yours: a CPU at the wheel turns the back wheels against the front)
+  const rsNow = () => (S.rsMode === 'auto' || CPU.auto ? 'OPPOSITE' : S.rsMode.toUpperCase());
   const RS_NAMES = { auto: 'OPPOSITE (back wheels against the front)', crab: 'CRAB', manual: 'MANUAL (, and .)', front: 'FRONT ONLY' };
   const VIEW_NAMES = ['CHASE CAM', 'FAR CHASE CAM', 'COCKPIT'];
 
@@ -925,6 +933,8 @@
     veh.time = clock;              // (a race's clock runs on it: a reset costs time, it doesn't give any back)
     veh.running = keepRunning;
     if (!keepRunning) veh.startEngine();
+    // (back at the line with the engine at idle: a jet still wound up from the run pushed it over the line, and it never got the lights)
+    if (DRAGMAP) { if (sp.jet) { veh.jetN = sp.jet.idle; veh.jetAB = 0; veh.jetF = 0; } if (veh.running) veh.eOmega = Math.min(veh.eOmega, sp.idleRpm / 9.549); veh.input.throttle = 0; }
     if (veh.transType === 'auto') { veh.park = false; veh.gear = 1; }
     skids.last = [null, null, null, null];
     if (!watched()) cam.init = false;          // (or it cut the shot of whatever car you're watching)
@@ -1716,13 +1726,13 @@
     if (P.pause && !(NAV.menuButtonBusy && !input.kb('pause'))) { menuKey(); if (!G.started) return; }
     if (G.menu || !G.started || input.wizard) return;
     // (auto-spectate's own cameras come first, then the usual three)
-    if (P.camera && S.autoSpec && CPU.auto && COURSE && (!cam.plain || cam.mode === 2)) { cam.plain = !cam.plain; cam.mode = 0; cam.mine = 0; cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; cam.zoom = 1; cam.init = false; hud.toast(cam.plain ? VIEW_NAMES[0] : 'Cinematic', 1.2); }
+    if (P.camera && S.autoSpec && CPU.auto && (COURSE || DRAGMAP) && (!cam.plain || cam.mode === 2)) { cam.plain = !cam.plain; cam.mode = 0; cam.mine = 0; cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; cam.zoom = 1; cam.init = false; hud.toast(cam.plain ? VIEW_NAMES[0] : 'Cinematic', 1.2); }
     else if (P.camera) { const e = watched(); cam.mode = (cam.mode + 1) % 3; if (!e) { S.camMode = cam.mode; saveS(); } cam.init = false; hud.toast(VIEW_NAMES[cam.mode], 1.2); if (TANK || cam.hold) { cam.orbitYaw = 0; cam.orbitPitch = 0; cam.hold = false; } }
     if (CPU.auto) {        // (you're only watching: the cameras, the lights and starting again are yours)
       G.horn = false; G.lookBack = !!A.lookBack; if (P.lights) G.lightsOn = !G.lightsOn;
       if (P.reset && ORACE.mine) { CPU.over = true; champDone(); myResults(); return; }          // (you've seen enough of the rest)
       if (P.reset) { cpuAgain(); return; }
-      { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) { SPOT.byHand(20); watchNext(d); } }
+      { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) { SPOT.byHand(20); SC.hand = 12; watchNext(d); } }
       autoDrive(dt); return;
     }
     // (shifting by hand is a setting: with it on the bumpers / paddles are the gears, with it off they go through the drive modes -
@@ -2024,7 +2034,7 @@
       shiftNow: veh.rpm() > (sp.shiftRpm || sp.redlineRpm) - 350 && veh.gear > 0, launch: veh.launchHold, chute: veh.chuteOut, brakeP: veh.input.brake * 1100 + (veh.launchHold ? 900 : 0),
       oil: veh.running ? Math.min(95, 22 + veh.rpm() * 0.0085) : 0, water: 176 + 14 * clamp(veh.thrEff, 0, 1), afr: veh.running ? (veh.thrEff > 0.6 ? 11.4 : 13.6) + Math.sin(G.time * 3) * 0.1 : 0,
       volts: veh.running ? 13.9 : 12.4, lastEt: DRAGMAP && DR.sp && DR.sp['s' + FINISH] ? DR.sp['s' + FINISH].toFixed(3) + ' @ ' + DR.sp['m' + FINISH].toFixed(1) : null,
-      rearSteer: sp.rearSteerMax ? (veh.rearSteerAngle || 0) / sp.rearSteerMax : 0, rsMode: MONSTER ? (S.rsMode === 'auto' ? 'OPPOSITE' : S.rsMode.toUpperCase()) : '',
+      rearSteer: sp.rearSteerMax ? (veh.rearSteerAngle || 0) / sp.rearSteerMax : 0, rsMode: MONSTER ? rsNow() : '',
       gLat: veh.gLat, gLong: veh.gLong, clock: d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'),
       t60: perf.last.t60 !== undefined ? perf.last.t60.toFixed(2) + ' s' : null, t100: perf.last.t100 !== undefined ? perf.last.t100.toFixed(2) + ' s' : null,
       tq: perf.last.tq !== undefined ? perf.last.tq.toFixed(2) + ' s' : null, brk: perf.last.b60 !== undefined ? perf.last.b60.toFixed(0) + ' ft' : null,
@@ -2084,7 +2094,7 @@
     stickCam(dt);
     const E = watched(); seatIn(E && cam.mode === 2 ? E.g : null);
     if (cam.mine > 0 && !cam.dragging && (cam.mine -= dt) <= 0) { cam.hold = false; cam.orbitYaw = cam.orbitPitch = 0; cam.zoom = 1; DIRECT.reset(); }
-    if (cam.mode === 2 && !cam.plain && S.autoSpec && CPU.auto && COURSE) cam.mode = 0;
+    if (cam.mode === 2 && !cam.plain && S.autoSpec && CPU.auto && (COURSE || DRAGMAP)) cam.mode = 0;
     const cine = cineOn(); if (cine !== !!cam.cine) { cam.cine = cine; DIRECT.reset(); cam.init = false; document.body.classList.toggle('cine', cine); hud.mmWide = cine; }
     if (cine) { cineCamera(dt); return; }
     if (E) { if (cam.mode === 2) seatCamera(E, dt); else followCamera(E, dt); return; }
@@ -2299,7 +2309,7 @@
       { html: seatTyres ? VEH.TIRES[seatTyres.rear].short || VEH.TIRES[seatTyres.rear].name : ROADW() ? 'Road tyres' : SANDW() ? 'Sand paddles' : DRAGW() ? 'Drag wheels' : OFFROAD() ? (PKG_KIND() === 'knobby' ? 'Off-road knobbies' : PKG_KIND() === 'paddle' ? 'Sand paddles' : PKG_UI[0]) : CC ? (ccTyre() ? ccTyre()[2] : CCD.tyres) : MOWER ? (CARDEF.cls === 'bp' ? 'Turf tyres' : CARDEF.cls === 'fx' ? 'Kart dirt tyres' : 'Racing slicks') : KART ? (CARDEF.cls === 'rental' ? 'Hard rental tyres' : 'Kart slicks') : MONSTER ? '66x43.00-25 paddles' : PULLER ? '30.5L-32 pulling tyres' : DRAGSTER ? (NITRO ? '36x17.5 slicks' : '34.5x17 slicks') : veh.spec.rearTire === 'drag' ? 'Drag radials' : veh.spec.rearTire === 'etstreet' ? 'ET Street R' : veh.spec.rearTire === 'etdragpro' ? 'ET Drag Pro' : veh.spec.rearTire === 'etdrag' ? 'ET Drag slicks' : 'P Zero' },
       { html: input.source === 'wheel' ? 'Wheel' : 'Keyboard' },
     ];
-    if (MONSTER) chips.push({ html: '4WS <b>' + (S.rsMode === 'auto' ? 'OPPOSITE' : S.rsMode.toUpperCase()) + '</b>' });
+    if (MONSTER) chips.push({ html: '4WS <b>' + rsNow() + '</b>' });
     if (FREESTYLE) chips.push({ html: 'FREESTYLE <b>' + Math.round(FS.score).toLocaleString() + '</b>' });
     if (MOWTRACK && LAP.armed) chips.push({ html: 'LAP ' + (LAP.n + 1) + ' <b>' + (veh.time - LAP.t0).toFixed(1) + '</b>' + (S.mowBest && S.mowBest[TKEY] ? ' · best ' + S.mowBest[TKEY].toFixed(2) : '') });
     if (TRKMAP && LAP.armed) { const b = S.lapBest && S.lapBest[S.map] && S.lapBest[S.map][TKEY]; chips.push({ html: 'LAP ' + (LAP.n + 1) + ' <b>' + (veh.time - LAP.t0).toFixed(1) + '</b>' + (b ? ' · best ' + lapFmt(b) : '') }); }
@@ -2331,13 +2341,14 @@
   // leaves the stage beam (~1 ft of rollout); splits when the leading edge crosses 60/330/660/1000/1320 ft.
   const HC = 0.152;   // half-chord of the tyre at beam height
   const MARKS = [[18.288, 's60'], [100.584, 's330'], [201.168, 's660'], [304.8, 's1000'], [402.336, 's1320']];
-  const DR = { state: 'idle', t: 0, stagedT: 0, treeT: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1, lastT: 0, side: 1 };
+  const DR = { state: 'idle', t: 0, stagedT: 0, cd: 0, treeT: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1, lastT: 0, side: 1 };
   const slipEl = $('slip'), treeEl = $('dtree');
-  function dragReset() { Object.assign(DR, { state: 'idle', stagedT: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1 }); showSlip(false); if (CPU.built) cpuPlace(); }
+  function dragReset() { CPU.goStrip = false; Object.assign(DR, { state: 'idle', stagedT: 0, cd: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1 }); showSlip(false); if (CPU.built) cpuPlace(); }
   function showSlip(v) { slipEl.classList.toggle('hidden', !v); }
   function renderSlip() {
     const f = (x, d) => (x === undefined || x === null ? '—' : x.toFixed(d === undefined ? 3 : d));
     const r = DR.sp;
+    if (CPU.auto && CPU.list.length > 1) { slipEl.innerHTML = `<h4>DRAG RACE · ${FINISH === 1000 ? '1,000 FT' : '¼ MILE'}</h4><table>${cpuSlip()}</table>`; return; }          // (watching a lot of them: all of them, and nobody's in particular)
     slipEl.innerHTML = `<h4>${CARDEF.short.toUpperCase()} · TIME SLIP</h4><table>
       <tr><td>R/T</td><td class="${DR.red ? 'red' : ''}">${DR.rt === null ? '—' : (DR.red ? 'RED ' : '') + DR.rt.toFixed(3)}</td></tr>
       <tr><td>60'</td><td>${f(r.s60)}</td></tr><tr><td>330'</td><td>${f(r.s330)}</td></tr>
@@ -2357,8 +2368,8 @@
     // front wheels off the line - Funny Car, Drag Pak on its bars - started the clock late and read a bogus 60 ft)
     const cpz = (f0.hz + f1.hz) / 2, cpx = (f0.hx + f1.hx) / 2;
     const lead = cpz - HC, trail = cpz + HC;
-    const side = cpx >= 0 ? 1 : -1;
-    const inLane = Math.abs(Math.abs(cpx) - W.DRAG.LANE) < 2.6;
+    const lane = W.DRAG.laneOf(cpx);
+    const inLane = Math.abs(cpx - W.DRAG.laneX(lane)) < 2.6;
     const pre = inLane && lead < 0.178 && trail > 0.178 - 0.35;
     const staged = inLane && lead < 0.02 && lead > -0.3;
     const v = Math.abs(veh.forwardSpeed);
@@ -2368,7 +2379,9 @@
       if (DR.state === 'done' && lead > 1) { dragReset(); }
       if (DR.state === 'idle') {
         if (staged && v < 0.3) DR.stagedT += dt; else DR.stagedT = 0;
-        if (DR.stagedT > 1.0 && !(CPU.auto && !CPU.goStrip && !inRoom())) { CPU.goStrip = false; DR.state = 'tree'; DR.treeT = DR.t; DR.side = side; DR.sp = {}; DR.trapT = {}; DR.red = false; DR.rt = null; renderSlip(); showSlip(true); }
+        // (three, two, one, and then the lights)
+        DR.cd = DR.stagedT > 0.3 && !(CPU.auto && !CPU.goStrip && !inRoom()) ? DR.cd + dt : 0;
+        if (DR.cd >= 3) { CPU.goStrip = false; DR.cd = 0; DR.state = 'tree'; DR.treeT = DR.t; DR.lane = lane; DR.sp = {}; DR.trapT = {}; DR.red = false; DR.rt = null; renderSlip(); showSlip(true); }
       }
     }
     if (DR.state === 'tree' || DR.state === 'run') {
@@ -2403,8 +2416,9 @@
             DR.state = 'done';
             const et = DR.sp['s' + FINISH], mph = DR.sp['m' + FINISH];
             if (sp.chuteCdA && !veh.chuteOut && veh.forwardSpeed * MPH > 100) { veh.toggleChute(); hud.hint(DRAGSTER ? 'CHUTES!' : 'CHUTE!', 1.5); }
-            world.drag.setBoard(et, mph, DR.rt);
-            hud.toast(`${et.toFixed(3)} s @ ${mph.toFixed(2)} mph` + (CPU.g ? ' · ' + stripVerdict() : ''), 4);
+            if (!CPU.auto || stripOrder()[0].me) world.drag.setBoard(et, mph, DR.rt);          // (watching: the winner's)
+            if (CPU.auto && CPU.list.length > 1) { if (stripOrder()[0].me) hud.toast(CPU.auto.n.toUpperCase() + ' WINS! ' + et.toFixed(3) + ' s @ ' + mph.toFixed(1) + ' mph', 4); }
+            else hud.toast(`${et.toFixed(3)} s @ ${mph.toFixed(2)} mph` + (CPU.g ? ' · ' + stripVerdict() : ''), 4);
             if (!CPU.auto && perf.rec(FINISH === 1000 ? 'et1000' : 'et', et, true)) hud.hint(FINISH === 1000 ? 'NEW BEST 1,000 FT ET!' : 'NEW BEST ¼ MILE ET!', 3);
           }
         }
@@ -2413,13 +2427,14 @@
       if (DR.state === 'run' && T - DR.startT > 3 && v < 1) { DR.state = 'done'; }
     }
     if (DR.state !== 'idle') tree.pre = tree.pre || DR.state === 'tree';
-    world.drag.setTree(DR.side = (DR.state === 'idle' ? side : DR.side), tree);
+    if (DR.state === 'idle') { if (DR.lane !== undefined && DR.lane !== lane) world.drag.setTree(DR.lane, {}); DR.lane = lane; }
+    world.drag.setTree(DR.lane, tree);
     DR.near = inLane && lead < 6 && lead > -0.5;
     if (CPU.g) {
-      const C = CPU.strip, lit = (DR.state === 'tree' || DR.state === 'run') && DR.t - DR.treeT >= (pro ? 0.4 : 1.5);
-      world.drag.setTree(-DR.side, { pre: C.st !== 'go', stage: C.st !== 'go', a1: tree.a1, a2: tree.a2, a3: tree.a3, green: lit && !C.red, red: C.red });
+      const lit = (DR.state === 'tree' || DR.state === 'run') && DR.t - DR.treeT >= (pro ? 0.4 : 1.5);
+      for (const { strip: C } of CPU.list) if (C.lane !== DR.lane) world.drag.setTree(C.lane, { pre: C.st !== 'go', stage: C.st !== 'go', a1: tree.a1, a2: tree.a2, a3: tree.a3, green: lit && !C.red, red: C.red });
     }
-    const showTree = DR.state === 'tree' || (DR.state === 'run' && DR.t - DR.startT < 2) || (DR.state === 'idle' && (pre || staged || (inLane && lead < 3 && lead > -0.5)));
+    const showTree = DR.state === 'tree' || (DR.state === 'run' && DR.t - DR.startT < 2) || (DR.state === 'idle' && !DR.cd && !(CPU.auto && !inRoom()) && (pre || staged || (inLane && lead < 3 && lead > -0.5)));
     treeEl.classList.toggle('hidden', !showTree);
     if (showTree) {
       setTreeHUD(Object.assign({}, tree, { a1: tree.a1, a2: tree.a2, a3: tree.a3 }));
@@ -2801,7 +2816,8 @@
     const key = [prof.c, prof.o, prof.tf, prof.tr].join('|');
     if (g && g.key === key) {
       if (g.prof.p !== prof.p) { g.model.setPaint(prof.p); ghostBatch(g); g.warm = false; }
-      if (g.model.setJetSize) g.model.setJetSize(prof.js || 1);
+      // (its engine a different size: merged again round the new one, or the fan stuck out of a casing still the old size)
+      if (g.model.setJetSize && (g.prof.js || 1) !== (prof.js || 1)) { if (g.bat) { g.bat.undo(); g.bat = null; } g.model.setJetSize(prof.js || 1); ghostBatch(g); g.warm = false; }
       if (g.name !== prof.n) setTag(g, prof.n);
       g.prof = prof;
       renderOnlineIfOpen();
@@ -3198,7 +3214,7 @@
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
     medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has up to 10% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind',
     impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 20% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. It plays along for most of the race, then its car has twice the grip and power of yours, and more for as long as you\'re ahead. You won\'t beat it' };
-  const CPU_MAX = 60, stripNew = () => ({ st: 'wait', side: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 }), NOSTRIP = stripNew();
+  const CPU_MAX = 60, stripNew = () => ({ st: 'wait', lane: 0, x: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 }), NOSTRIP = stripNew();
   // (list: the computer's cars. auto: the driver in yours, when you're only watching. g, v, d, fin, strip: the first one's)
   const CPU = { bunch: window.HCCpu.bunch, list: [], auto: null, eye: null, built: false, begun: false, over: false, winT: 0, me: {},
     get g() { return this.list.length ? this.list[0].g : null; }, get v() { return this.list.length ? this.list[0].v : null; }, get d() { return this.list.length ? this.list[0].d : null; },
@@ -3288,7 +3304,7 @@
   }
   // ...and films it (director.js): a camera crew of its own in place of the chase cameras, unless you've gone back to those with C, or taken
   // hold of the camera yourself - then it's yours till you've left it alone for a while
-  const cineOn = () => !!S.autoSpec && !!CPU.auto && (!!CPU.auto.d || (CPU.auto.you && !!watched())) && COURSE && CPU.built && !cam.plain && cam.mode !== 2 && !G.lookBack && !(cam.mine > 0);
+  const cineOn = () => !!S.autoSpec && !!CPU.auto && (!!CPU.auto.d || (CPU.auto.you && !!watched())) && (COURSE || DRAGMAP) && CPU.built && !cam.plain && cam.mode !== 2 && !G.lookBack && !(cam.mine > 0);
   const _cC = [], _cB = [], _cp = {}, cineMe = {};
   function cineCar(R) {
     const v = R ? R.v : veh, s = v.spec; const q = R ? R.cine || (R.cine = {}) : cineMe;          // (kept on the car itself, so it goes when the car does)
@@ -3301,7 +3317,39 @@
     trunk(x, z, r) { W.collidersNear(x, z, r + 2, _cC, _cB); for (const c of _cC) if (Math.hypot(c.x - x, c.z - z) < c.r + r) { const g = groundH(c.x, c.z); if (W.leaves(c.x, g, c.z, c.x, g + 9, c.z) > 0) return true; } return false; },
     // (a building or the stands between the two of them)
     wall(x0, z0, x1, z1) { const l = Math.hypot(x1 - x0, z1 - z0); if (l < 1) return false; W.collidersNear((x0 + x1) / 2, (z0 + z1) / 2, l / 2, _cC, _cB); for (const b of _cB) for (let k = 1; k < 8; k++) { const x = x0 + (x1 - x0) * k / 8, z = z0 + (z1 - z0) * k / 8, dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz) return true; } return false; } };
+  // ...and on a drag strip: along the noses of everybody at the line; from behind them for the countdown and the lights; then just
+  // ahead of whoever's in front, looking back at them and the rest coming; and round the winner once they're home
+  const SC = { shot: '', t: 0, x: 0, z: 0, look: 0, hand: 0, R: null, swap: 0 };
+  function stripCamera(dt) {
+    const wide = W.DRAG.EDGE, run = DR.state === 'run' || DR.state === 'done', count = DR.cd > 0 || DR.state === 'tree', cars = [null, ...CPU.list].filter((R) => !R || R.v), at = (R) => (R ? R.v : veh), nose = (R) => at(R).pz - (at(R).spec.cgToFront || 1.4);
+    let lead = CPU.eye || null; const first = cars.reduce((b, R) => (nose(R) < nose(b) ? R : b), cars[0]), far = nose(first), order = stripOrder(), home = order[0].et !== null && !order[0].red;
+    SC.hand = Math.max(0, SC.hand - dt);
+    const go = far < -9 || (SC.shot === 'lead' || SC.shot === 'round') && far < -2, want = go ? (home && -nose(order[0].R) > FINISH * 0.3048 + 70 ? 'round' : 'lead') : count || run ? 'lights' : 'line';
+    // (whoever's in front - but not to and fro between two of them nose to nose)
+    if (want === 'lead' || want === 'round') {
+      const to = home ? order[0].R : first; SC.swap = to !== lead && (home || SC.shot !== want || nose(lead) - nose(to) > 1.2) ? SC.swap + dt : 0;
+      if (!SC.hand && to !== lead && (SC.shot !== want || SC.swap > 0.35)) { watchCar(to, home ? 'the winner' : 'in the lead'); lead = to; SC.swap = 0; }
+    }
+    const cut = SC.shot !== want; if (cut) { SC.shot = want; SC.t = 0; } SC.t += dt;
+    const v = at(lead), s = v.spec, len = s.bodyRear - s.bodyFront || 4.8, U = clamp(len, 2.4, 11), high = Math.max(0.5, (s.cgHeight || 0.5) + (s.bodyTop || 0.6)), T = SC.t; let px, py, pz, tx, ty, tz, fov = S.chaseFov - 4;
+    if (want === 'line') {           // (slowly from one end of the line to the other and back, low down in front of them)
+      const u = Math.cos(T * 0.2 * Math.min(1, 9 / wide) + 0.35); px = u * wide * 0.96; py = 1.15; pz = -5.3; tx = u * wide * 0.3; ty = 0.7; tz = 2; fov += 4;          // (this side of the poles of lights)
+    } else if (want === 'lights') {  // (coming down behind them)
+      const u = Math.min(1, T / 4.2), k = u * u * (3 - 2 * u), D = 9 + wide * 0.62; px = (0.45 - 0.3 * k) * wide; pz = D * (1.25 - 0.25 * k) + 4; py = (4.6 - 2.3 * k) * (0.8 + wide * 0.035); tx = 0; ty = 1.3; tz = -10;
+    } else {
+      // (the car's place eased, so a new leader is a quick swing over and not a jump)
+      const e = cut ? 1 : 1 - Math.exp(-dt * 5), side = lead && at(null).px > v.px || !lead && cars.length < 2 ? 1 : v.px > 0.5 ? -1 : 1;
+      if (cut || SC.R !== lead) { SC.dz = cut ? 0 : SC.z - nose(lead); SC.dx = cut ? 0 : SC.x - v.px; SC.side = cut ? side : SC.side; SC.R = lead; }
+      SC.dz -= SC.dz * e; SC.dx -= SC.dx * e; SC.side += (side - SC.side) * (cut ? 1 : 1 - Math.exp(-dt * 1.5));
+      SC.z = nose(lead) + SC.dz; SC.x = v.px + SC.dx;
+      if (want === 'lead') { const D = 3.4 + U * 0.95, sway = Math.sin(T * 0.5) * 0.35; px = SC.x + SC.side * (1.9 + 0.1 * U) + sway; py = 0.85 + high * 0.38; pz = SC.z - D; tx = SC.x + SC.side * 1.25; ty = high * 0.62 + 0.25; tz = SC.z + U * 0.8; }
+      else { const a = 0.3 + T * 0.33, D = 3.6 + U * 1.15, cz = SC.z + len * 0.5; px = SC.x + SC.side * Math.sin(a) * D; pz = cz - Math.cos(a) * D; py = 1 + high * 0.6; tx = SC.x; ty = high * 0.5; tz = cz; const m = W.DRAG.WALL - 0.6; if (Math.abs(px) > m) { py += Math.min(2.5, (Math.abs(px) - m) * 0.8); } }
+    }
+    camera.position.set(px, py + groundH(px, pz), pz); camera.lookAt(_v.set(tx, ty, tz)); camera.near = 0.12 * clamp(len / 4.8, 0.25, 1); camera.fov = fov; camera.updateProjectionMatrix();
+    cam.init = false; G.shake = 0; car.setInteriorVisible(true, false);
+  }
   function cineCamera(dt) {
+    if (!COURSE) { stripCamera(dt); return; }
     const E = watched(), c = cineCar(E), o = cineO; o.W = CRS_T.W; o.fov = S.chaseFov - 4; o.cars.length = 0;
     for (const R of [null, ...CPU.list]) if (R !== E && (R ? R.v && !R.gone && !R.out : !CPU.auto.gone && !ORACE.out)) o.cars.push(cineCar(R));
     const P = DIRECT.update(dt, c, o); camera.position.set(P.px, P.py, P.pz); camera.lookAt(_v.set(P.tx, P.ty, P.tz)); camera.near = 0.12 * clamp(c.len / 4.8, 0.25, 1); camera.fov = P.fov; camera.updateProjectionMatrix();
@@ -3429,7 +3477,7 @@
     const fresh = () => { const T = new Set(F.map((e) => e.p).concat(S.paint, CPU.list.map((R) => R.prof.p))), all = Object.keys(CAR.PAINTS), left = all.filter((p) => !T.has(p)); return rnd(left.length ? left : all); };
     F.forEach((e, k) => {
       if (w && !k) return;
-      if (DRAGMAP && CPU.list.length) return;             // (two lanes)
+      if (DRAGMAP && CPU.list.length >= W.DRAG.N - 1) return;             // (a lane each)
       let id = e.c;
       const old = kept[k];
       if (id === 'random' && old && old.r && cpuPool(S.map).includes(old.c)) id = old.c;
@@ -3469,7 +3517,7 @@
     let sum = 0; for (const q in mix) sum += mix[q]; const sandy = (mix[6] || 0) > 0.4 * sum;
     // (road: road tyres on plain asphalt, drag wheels where it's prepped)
     if ((mix[5] || 0) > 0.6 * sum && VEH.DRAG_OK(id)) return (tyreKept[key] = VEH.DRAG_PKG(stock.front, stock.rear));
-    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock], flat = paved && VEH.ROAD_PKG(stock.front, stock.rear); if (flat) sets.push(flat); if (sandy && VEH.SAND_OK(id)) sets.push(VEH.SAND_PKG(stock.front, stock.rear, s0)); if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
+    const paved = (mix[0] || 0) + (mix[5] || 0) > 0.6 * sum, sets = [stock], flat = paved && (stock.rear === 'rcKnob' ? { front: 'rcSlick', rear: 'rcSlick' } : VEH.ROAD_PKG(stock.front, stock.rear)); if (flat) sets.push(flat); if (sandy && VEH.SAND_OK(id)) sets.push(VEH.SAND_PKG(stock.front, stock.rear, s0)); if (!noPkg && !paved) for (const k of id === 'trophy' ? [sandy ? 'paddle' : null] : id === 'buggy' || id === 'dragster' || id === 'atv' ? [sandy ? null : 'knobby'] : [null]) sets.push(VEH.OFFROAD_PKG(id, def.cls, k));
     let best = stock, top = -1, all = 0; for (const q in mix) all += mix[q];
     for (const p of sets) {
       if (!TIRE_OK(p.front) || !TIRE_OK(p.rear)) continue;
@@ -3514,17 +3562,18 @@
     if (!CPU.built || !cpuOn()) return;
     CPU.over = false; CPU.winT = 0; CPU.me.on = 0; CPU.me.prey = true; CPU.me.m = sp.mass; CPU.me.me = !CPU.auto; CPU.me.god = !!CPU.auto && CPU.auto.lvl === 'god';       // (prey: fair game for playing dirty with - everybody is. me: you)
     const spots = COURSE ? cpuGrid(CPU.list.map((R) => (R.same ? sp : R.def.spec))) : null;
+    const lanes = COURSE ? null : stripLanes();
     CPU.list.forEach((R, k) => {
       const v = R.v = R.g.gv = cpuVehicle(R), d = R.d = cpuDriver(R, v);
       R.rv.on = 0; R.going = false; R.fin = R.out = 0; R.gone = false; R.wait = d.reaction(Math.random()); R.g.ev = null; R.box = null;
       if (COURSE) { const p = spots[k]; d.place(p.x, p.z, p.tx, p.tz); }
-      else { stripReady(R, veh.px >= 0 && !CPU.auto ? -1 : CPU.auto ? -1 : 1); d.place(R.strip.side * W.DRAG.LANE, v.spec.cgToFront + 0.1, 0, -1); d.warmTyres(); }
+      else { stripReady(R, lanes[k]); d.place(R.strip.x, v.spec.cgToFront + 0.1, 0, -1); d.warmTyres(); }
       for (let i = 0; i < 40; i++) COURSE ? d.hold(1 / 60, 0) : d.stage(1 / 60, false);
     });
     const A = CPU.auto;
     if (A) {
       A.d = null; A.gone = false; veh.tcMode = cpuTc(A);
-      if (!COURSE) { stripReady(A, 1); putCar({ x: W.DRAG.LANE, y: 0, z: sp.cgToFront + 0.1, tx: 0, tz: -1 }); }
+      if (!COURSE) { stripReady(A, myLane()); putCar({ x: A.strip.x, y: 0, z: sp.cgToFront + 0.1, tx: 0, tz: -1 }); }
       A.d = cpuDriver(A, veh, (x, y, z, tx, tz) => { putCar({ x, y, z, tx, tz }); veh.selectDrive(); }); A.going = false; A.wait = A.d.reaction(Math.random());
       if (!COURSE) A.d.warmTyres();
       A.others = CPU.list.map((R) => R.rv); if (CPU.list.length) hud.hint('Watching: bumpers, paddles or E / Q for the next car · C for the view, its driver\'s seat included · drag or left stick to look round, mouse wheel or triggers to zoom', 5);
@@ -3538,18 +3587,27 @@
     R.rv.prey = true; R.rv.drv = R.d; R.rv.m = s.mass; R.rv.god = R.lvl === 'god'; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl; R.rv.cda = R.cda || (R.cda = VEH.Vehicle.cdaOf(s)); R.rv.fx = fx / l; R.rv.fz = fz / l; R.rv.solid = s.solid; R.rv.clear = s.clear; R.rv.tall = s.cgHeight + s.bodyTop; R.rv.up = b.up = (R.d && R.d.up) || 0;
     b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0; b.zc = zc; b.solid = s.solid; b.clear = s.clear; b.h = s.cgHeight + s.bodyTop;
   }
-  function stripReady(R, side) {
-    const C = R.strip, k = JSON.stringify(R.same ? sp : R.def.spec) + R.lvl + JSON.stringify(R.ent || {});
-    if (!C.roll || C.forV !== k) { C.forV = k; C.roll = stripRoll(R); }
-    Object.assign(C, { st: 'wait', side, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 });
+  function stripReady(R, lane) {
+    Object.assign(R.strip, { st: 'wait', lane, x: W.DRAG.laneX(lane), red: false, start: null, mrt: null, et: null, mph: 0, z: 0 });
   }
-  // how long its front wheels take to leave the beam once it goes: tried out beforehand, so it can time its reaction
+  // which lane's whose: you (or CPU 1, when you're watching) on the right, or wherever you've driven to, and the rest from there to the left
+  function stripLanes() {
+    const N = W.DRAG.N, used = new Set(), take = (c, n) => { for (let i = 0; i < n; i++) used.add(c - (n - 1) / 2 + i); };
+    take(CPU.auto || Math.abs(veh.px) > W.DRAG.EDGE ? myLane() : W.DRAG.laneOf(veh.px), laneNeed(S.car));
+    return CPU.list.map((R) => {
+      const n = laneNeed(R.prof.c); let at = -1;
+      for (let c = N - 1; c >= 0 && at < 0; c--) { let ok = true; for (let i = 0; i < n; i++) { const q = c - (n - 1) / 2 + i; if (used.has(q) || (n > 1 && N > 2 && (q < 0 || q >= N))) ok = false; } if (ok) at = c; }
+      if (at < 0) for (at = N - 1; at > 0 && used.has(at);) at--;
+      take(at, n); return at;
+    });
+  }
+  // how long its front wheels take to leave the beam once it goes: tried out beforehand, for one that's going to go red
   // (staged a short while and a long one - a blower or a turbo's further up by then - and the quickest of them, plus a hair:
   // better a hundredth late than red)
   function stripRoll(R) {
     let best = 9;
     for (const wait of [40, 90, 200]) {
-      const v = cpuVehicle(R), d = cpuDriver(R, v), X = -W.DRAG.LANE; d.place(X, v.spec.cgToFront + 0.1, 0, -1); d.warmTyres();
+      const v = cpuVehicle(R), d = cpuDriver(R, v), X = 0; d.place(X, v.spec.cgToFront + 0.1, 0, -1); d.warmTyres();
       for (let i = 0; i < 40; i++) d.stage(1 / 60, false); for (let i = 0; i < wait; i++) d.stage(1 / 60, true);
       d.go(); let t = 0; for (; t < 3; t += 1 / 240) { d.strip(1 / 240, X, FINISH * 0.3048); if ((v.wheels[0].hz + v.wheels[1].hz) / 2 + HC < 0) break; }
       best = Math.min(best, t);
@@ -3632,42 +3690,59 @@
   function cpuStrip(R, dt) {
     const C = R.strip, d = R.d, v = R.v, lv = d.lv, fin = FINISH * 0.3048;
     const running = DR.state === 'tree' || DR.state === 'run' || DR.state === 'done';
+    if (R.auto && C.st !== 'go') { v.px = C.x; v.pz = v.spec.cgToFront + 0.1; v.vx = v.vz = 0; v.wy = 0; }          // (held at the line till it goes, like the rest of them)
     if (C.st === 'wait') {
-      // (you've picked its lane: it takes the other)
-      if (!CPU.auto && DR.state === 'idle' && Math.abs(veh.px) > 1.2 && Math.sign(veh.px) === C.side) { cpuPlace(); return; }
-      if (DR.state === 'tree') { C.st = 'ready'; C.rt = Math.random() < lv.red ? -(0.02 + 0.1 * Math.random()) : d.reaction(Math.random()); }
-      d.stage(dt, C.st === 'ready' || (DR.near && !R.auto)); if (C.st === 'wait') return;
+      // (you've picked its lane: it takes another)
+      if (!CPU.auto && DR.state === 'idle' && Math.abs(veh.px - C.x) < 1.9) { cpuPlace(); return; }
+      if (DR.state === 'tree') { C.st = 'ready'; C.rt = Math.random() < lv.red ? -(0.02 + 0.1 * Math.random()) - stripRoll(R) : d.reaction(Math.random()); }
+      // (idling till the countdown, then everybody brings it up together. And they all let go on the green, whatever they're in)
+      d.stage(dt, C.st === 'ready' || DR.cd > 0.8); if (C.st === 'wait') return;
     } else if (C.st === 'ready') {
       if (!running) { cpuPlace(); return; }
       const green = DR.treeT + (S.tree !== 'sportsman' ? 0.4 : 1.5);
-      if (DR.t < green + C.rt - C.roll) { d.stage(dt, true); return; }
+      if (DR.t < green + C.rt) { d.stage(dt, true); return; }
       C.st = 'go'; C.green = green; d.go(); C.z = -1; C.t = DR.t;
     }
     if (C.st !== 'go') return;
-    { const o = R.auto ? CPU.list[0] : CPU.auto || { lvl: '' }, ov = R.auto ? o && o.v : veh; if (R.lvl === 'god' && ov && o.lvl !== 'god' && -v.pz < fin) d.huntStrip(dt, Math.max(0, -ov.pz) + v.pz, Math.max(-ov.pz, -v.pz) / fin); }          // (as on the courses)
-    d.strip(dt, C.side * W.DRAG.LANE, fin);
+    if (R.lvl === 'god' && -v.pz < fin) { let ov = null; for (const q of [CPU.auto || { lvl: '' }].concat(CPU.list)) { const qv = q === CPU.auto || !q.strip ? veh : q.v; if (q !== R && q.lvl !== 'god' && qv && (!ov || qv.pz < ov.pz)) ov = qv; } if (ov) d.huntStrip(dt, Math.max(0, -ov.pz) + v.pz, Math.max(-ov.pz, -v.pz) / fin); }          // (as on the courses)
+    d.strip(dt, C.x, fin);
     if (R.auto) return;                // (yours is timed like any run of yours)
     const z = -(v.wheels[0].hz + v.wheels[1].hz) / 2, z0 = C.z, t1 = DR.t, t0 = t1 - dt, at = (m) => t0 + dt * clamp((m - z0) / Math.max(1e-6, z - z0), 0, 1);
     if (C.start === null && z - HC > 0) { C.start = at(HC); C.mrt = C.start - C.green; C.red = C.mrt < 0; }
     if (C.start !== null && C.et === null && z + HC >= fin) {
       C.et = at(fin - HC) - C.start; C.mph = v.forwardSpeed * MPH; renderSlip();
-      if (DR.state === 'done' && DR.sp['s' + FINISH] !== undefined) hud.toast(stripVerdict(), 3); else if (!C.red) hud.toast((CPU.auto ? R.n : 'CPU') + ' ' + C.et.toFixed(3) + ' s @ ' + C.mph.toFixed(1) + ' mph', 2);
+      const first = stripOrder()[0].s === C; if (first && CPU.auto) world.drag.setBoard(C.et, C.mph, C.mrt);
+      if (CPU.list.length > 1) { if (first) hud.toast(R.n.toUpperCase() + ' WINS! ' + C.et.toFixed(3) + ' s @ ' + C.mph.toFixed(1) + ' mph', 4); }
+      else if (DR.state === 'done' && DR.sp['s' + FINISH] !== undefined) hud.toast(stripVerdict(), 3); else if (!C.red) hud.toast((CPU.auto ? R.n : 'CPU') + ' ' + C.et.toFixed(3) + ' s @ ' + C.mph.toFixed(1) + ' mph', 2);
     }
     C.z = z;
   }
+  // everybody on the strip, best first: home, by the light and the clock together; then those still running, by how far they are; red lights last
+  function stripOrder() {
+    const key = 's' + FINISH, L = [{ me: true, n: CPU.auto ? CPU.auto.n : 'You', R: null, red: DR.red, rt: DR.rt, et: DR.sp[key] === undefined ? null : DR.sp[key], mph: DR.sp['m' + FINISH], z: veh.pz }];
+    for (const R of CPU.list) L.push({ n: R.n, R, s: R.strip, red: R.strip.red, rt: R.strip.mrt, et: R.strip.et, mph: R.strip.mph, z: R.v ? R.v.pz : 0 });
+    const k = (e) => (e.red ? 2e6 : 0) + (e.et !== null ? e.rt + e.et : 1e6 + e.z);
+    return L.sort((x, y) => k(x) - k(y));
+  }
   // who won: a red light loses, or else whoever's there first - reaction and all
   function stripVerdict() {
-    const C = CPU.strip, et = DR.sp['s' + FINISH], A = CPU.auto, me = A ? A.n.toUpperCase() + ' WINS' : 'YOU WIN', it = A ? CPU.list[0] ? CPU.list[0].n.toUpperCase() + ' WINS' : '' : 'THE CPU WINS';
-    if (!CPU.list.length) return A.n;
-    if (DR.red && !C.red) return A ? A.n + ' went red - ' + it : 'you went red - THE CPU WINS'; if (C.red && !DR.red) return A ? CPU.list[0].n + ' went red - ' + me : 'the CPU went red - YOU WIN!';
-    if (DR.red) return 'both red - no winner';
-    if (C.et === null) return me + '!';
-    const by = C.mrt + C.et - DR.rt - et; return (by > 0 ? me : it) + ' by ' + Math.abs(by).toFixed(3) + ' s';
+    if (!CPU.list.length) return CPU.auto ? CPU.auto.n : '';
+    const L = stripOrder(), w = L[0], q = L[1], solo = CPU.list.length === 1 && !CPU.auto;
+    if (w.red) return (L.length > 2 ? 'everybody' : 'both') + ' went red - no winner';
+    const who = w.me && !CPU.auto ? 'YOU WIN' : (solo ? 'THE CPU' : w.n.toUpperCase()) + ' WINS';
+    if (q.red && L.length === 2) return (q.me && !CPU.auto ? 'you' : solo ? 'the CPU' : q.n) + ' went red - ' + who;
+    return who + (q.red || q.et === null ? '!' : ' by ' + (q.rt + q.et - w.rt - w.et).toFixed(3) + ' s');
   }
   function cpuSlip() {
-    const C = CPU.strip, f = (x, n) => (x === null || x === undefined ? '—' : x.toFixed(n)), fin = C.et !== null || C.red;
-    return `<tr><td colspan="2" style="padding-top:8px;opacity:0.7">${esc(CPU.g.prof.n)}</td></tr><tr><td>R/T</td><td class="${C.red ? 'red' : ''}">${C.red ? 'RED ' : ''}${f(C.mrt, 3)}</td></tr>
-      <tr class="big"><td>ET</td><td>${f(C.et, 3)}</td></tr><tr class="big"><td>MPH</td><td>${C.et === null ? '—' : f(C.mph, 2)}</td></tr>${fin && DR.sp['s' + FINISH] !== undefined ? `<tr><td colspan="2"><b>${stripVerdict()}</b></td></tr>` : ''}`;
+    const f = (x, n) => (x === null || x === undefined ? '—' : x.toFixed(n)), won = DR.sp['s' + FINISH] !== undefined ? `<tr><td colspan="4"><b>${stripVerdict()}</b></td></tr>` : '';
+    if (CPU.list.length === 1) {
+      const C = CPU.strip;
+      return `<tr><td colspan="2" style="padding-top:8px;opacity:0.7">${esc(CPU.g.prof.n)}</td></tr><tr><td>R/T</td><td class="${C.red ? 'red' : ''}">${C.red ? 'RED ' : ''}${f(C.mrt, 3)}</td></tr>
+      <tr class="big"><td>ET</td><td>${f(C.et, 3)}</td></tr><tr class="big"><td>MPH</td><td>${C.et === null ? '—' : f(C.mph, 2)}</td></tr>${C.et !== null || C.red ? won : ''}`;
+    }
+    // (more of them: everybody's in one table, as they come home)
+    const L = stripOrder(), top = L.slice(0, 8);
+    return `</table><table class="all"><tr><td></td><td></td><td>R/T</td><td>ET</td><td>MPH</td></tr>${top.map((e, k) => `<tr${e.R === watched() ? ' class="on"' : ''}><td>${e.et !== null && !e.red ? k + 1 : ''}</td><td>${esc(e.n)}</td><td class="${e.red ? 'red' : ''}">${e.red ? 'RED' : f(e.rt, 3)}</td><td>${f(e.et, 3)}</td><td>${e.et === null ? '—' : f(e.mph, 0)}</td></tr>`).join('')}${L.length > 8 ? `<tr><td></td><td colspan="4">and ${L.length - 8} more</td></tr>` : ''}${won ? `<tr><td colspan="5"><b>${stripVerdict()}</b></td></tr>` : ''}`;
   }
   // everybody in order: those home by their time, the rest by how far they've got
   function cpuOrder() {
@@ -4023,7 +4098,8 @@
       } else if (left > 3000) { big = 'GET READY'; sub = lapRace() ? raceWhat() : 'The race starts in a moment'; }
       else if (left > 0) big = String(Math.ceil(left / 1000));
       else if (RACE.goT > 0) big = 'GO!';
-    } else if (raceWaits()) { big = 'AT THE LINE'; sub = 'Enter, or A on a controller'; btn = true; }
+    } else if (DRAGMAP && DR.state === 'idle' && DR.cd > 0) big = String(Math.ceil(3 - DR.cd));
+    else if (raceWaits()) { big = 'AT THE LINE'; sub = 'Enter, or A on a controller'; btn = true; }
     raceStartKeys();
     RACE.goT -= dt; ORACE.finT -= dt;
     if (big !== RACE.cd) {
@@ -4318,7 +4394,7 @@
   }
   const planLevel = () => { const P = plan(); return !inRoom() && P.who === 'cpu' && CPU_MAPS.includes(P.map) ? P.cpus[0].l : 'off'; };
   // (what needs the game loaded again, and what only needs the race set up again)
-  function planLoads() { const P = plan(); return !guestHere() && (P.map !== S.map || seatWant() !== seatNow() || seatSet() !== ((SEAT && SEAT.set) || '') || !!courseDiff(P.map) || (!!P.car && P.map !== 'uni') || !!P.fuel || !!P.tog); }
+  function planLoads() { const P = plan(); return !guestHere() && (P.map !== S.map || seatWant() !== seatNow() || seatSet() !== ((SEAT && SEAT.set) || '') || (/drag/.test(P.map) && lanesFor(P.map, planLevel() !== 'off', P.cpus, P.watch) !== W.DRAG.N) || !!courseDiff(P.map) || (!!P.car && P.map !== 'uni') || !!P.fuel || !!P.tog); }
   // (what kind of race the plan's for: the one picked, or what the season's next one is)
   const planElim = () => { const P = plan(), C = champ(); return P.kind === 'champ' ? !!C && !!C.races[C.at] && C.races[C.at].kind === 'elim' : P.kind === 'elim' && !/drag/.test(P.map); };
   const planRace = () => { const P = plan(); return planLevel() !== (cpuLevel() || 'off') || (planLevel() !== 'off' && (JSON.stringify(P.cpus.map(cpuEnt)) !== JSON.stringify(cpuField()) || P.watch !== !!S.cpuWatch || P.laps !== raceLapsSet() || planElim() !== (S.raceKind === 'elim') || (planElim() && JSON.stringify(P.ko) !== JSON.stringify(CUP.elimNorm(S.elim))))); };
@@ -4484,8 +4560,8 @@
         if (season) { renderSeason(add, season); return; }
         sect(many ? 'The CPUs · ' + Q.length : 'The CPU');
         add(row('You', P.watch ? 'Just watching, from CPU 1 to start with: every camera works on that one. The bumpers, paddles or E / Q switch to the others. Reset starts it again' : 'In the race, in your own car', seg([['race', 'Race them'], ['watch', 'Just watch']], P.watch ? 'watch' : 'race', (v) => { P.watch = v === 'watch'; if (P.watch && P.cpus.length < 2) P.cpus.push(another(P.cpus[0])); })));
-        if (P.watch && P.map !== 'uni' && !/drag/.test(P.map)) {
-          add(row('Auto-spectate', 'A camera crew of its own: it goes to whoever\'s fighting for a place, sliding, crashing or about to be knocked out, stays for as long as it\'s worth it, and films it from the roadside, the air, alongside... Take hold of the camera and it\'s yours for a while; C goes round the usual ones', seg([[false, 'Off'], [true, 'On']], !!S.autoSpec, (v) => { S.autoSpec = v; SPOT.reset(); DIRECT.reset(); cam.plain = false; })));
+        if (P.watch && P.map !== 'uni') {
+          add(autoRow());
         }
         add(row(many ? 'Everyone\'s level' : 'Level', one ? CPU_TXT[Q[0].l] : 'A mix: set each one below, or pick a level for all of them', seg(many ? LV.concat([['mix', 'Mixed']]) : LV, one ? Q[0].l : 'mix', (v) => { P.cpus.forEach((e, k) => { e.l = v === 'mix' ? LV[LV.length - 1 - k % LV.length][0] : v; }); })));
         if (P.map !== 'uni' && !many) add(row('It drives', Q[0].c === 'same' ? 'Your car with your tune, so it comes down to the driving' : 'As it comes, on its own tyres', dice(pick(CARS, Q[0].c, (v) => setCar(P.cpus[0], v)))));
@@ -4494,7 +4570,7 @@
         if (P.map !== 'uni') add(row('Crazy cars', 'What a random car can be, in every kind of race. On: anything at all, the Sandcrawler, the tank, the buses, the fire truck, the dragsters and the RC truck too', seg([[false, 'Off'], [true, 'On']], !!S.crazy, (v) => { S.crazy = v; if (S.cpuRnd) randomize(); })));
         const w = el('<div class="btns"></div>'), more = (n) => { for (let k = 0; k < n && P.cpus.length < CPU_MAX; k++) P.cpus.push(another(P.cpus[P.cpus.length - 1])); renderMenu(); };
         for (const [t, f, on] of [['+ Add a CPU', () => more(1), Q.length < CPU_MAX], ['+ Add 5', () => more(5), Q.length < CPU_MAX], ['Just one', () => { P.cpus.length = 1; P.watch = false; renderMenu(); }, many], ['All back to stock', () => { for (const e of P.cpus) { bare(e); delete e.p; } renderMenu(); }, many && Q.some((e) => entSet(e))]]) if (on) { const b = el(`<button class="btn small">${t}</button>`); b.addEventListener('click', f); w.appendChild(b); }
-        add(row('More of them', /drag/.test(P.map) && Q.length > (P.watch ? 2 : 1) ? 'The strip only has two lanes, so the rest sit this one out' : Q.length >= 16 ? 'That\'s a lot of cars to draw: if it gets slow, take some out' : 'Each new one has the same level and car as the last, with nothing changed on it', w));
+        add(row('More of them', Q.length >= 16 ? 'That\'s a lot of cars to draw: if it gets slow, take some out' : 'Each new one has the same level and car as the last, with nothing changed on it', w));
         // (each one's own settings, under it: all there is on the Car and Tune tabs, for that one only)
         const own = (e, k) => {
           const mine = e.c === 'same', any = e.c === 'random', V = optsOf(e.c), put = (n) => { n.classList.add('cpuSet'); add(n); }, pct = (x) => Math.round(x * 100) + '%', set = (q) => (v) => { if (v === '') delete e[q]; else e[q] = v; };
@@ -4607,8 +4683,11 @@
   }
   let champT = 0;
   // the one you're in the middle of: the table, and the races
+  // (in the race's own settings while you're only watching, and in a championship's)
+  const autoRow = () => row('Auto-spectate', /drag/.test(plan().map) ? 'A camera crew of its own: along the cars at the line, behind them for the lights, and then just ahead of whoever\'s winning, looking back. Take hold of the camera and it\'s yours for a while; C goes round the usual ones' : 'A camera crew of its own: it goes to whoever\'s fighting for a place, sliding, crashing or about to be knocked out, stays for as long as it\'s worth it, and films it from the roadside, the air, alongside... Take hold of the camera and it\'s yours for a while; C goes round the usual ones', seg([[false, 'Off'], [true, 'On']], !!S.autoSpec, (v) => { S.autoSpec = v; SPOT.reset(); DIRECT.reset(); cam.plain = false; }));
   function renderSeason(add, C) {
     const over = C.done.length >= C.races.length, w = C.who || {};
+    if (!over) add(autoRow());          // (racing in it yourself, you watch the rest of them home)
     add(el(`<div class="sect">${over ? 'How it ended' : 'The table'}</div>`));
     add(C.done.length ? el('<div class="season">' + champTable(60) + '</div>') : el('<div class="note">No races done yet.</div>'));
     if (!over) { const b = el('<button class="btn small">Change it</button>'); b.addEventListener('click', () => { curTab = 'Car'; renderMenu(); });
@@ -4661,7 +4740,7 @@
     } else if (P.who === 'cpu' && !/drag/.test(k)) { if (!koRace) add(row('Laps', '', seg([[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10']], P.laps, (v) => { P.laps = v; }))); }
     else if (P.who === 'friends' && ['rally', 'rallywind', 'mowtrack', 'mowwind'].includes(k)) add(el('<div class="note">Everyone waits on the grid until the host starts the race. Points for ground covered on the road, with a streak for staying on it; hitting a bale costs ' + HAY_PTS + '.</div>'));
     if (P.who === 'solo' && (gm || ['rally', 'rallywind', 'mowtrack', 'mowwind'].includes(k))) { const has = k === S.map && GH.box.best(ghostCourse(), 'f', TKEY) || (k === S.map && OFFMODE && GH.box.best(ghostCourse(), 's', TKEY)); add(row('Ghost car', 'Race your own best lap: a see-through car drives it again beside you' + (has ? ' · yours here ' + lapFmt(has.t) + (has.c === S.car ? '' : ' in the ' + carLabel(has.c, has.o)) : k === S.map && COURSE ? ' · none here yet: drive a lap' : ''), seg([[true, 'On'], [false, 'Off']], S.ghost !== false, (v) => { S.ghost = v; if (!v) { const r = GH.rec; ghostStop(); GH.rec = r; } }))); }
-    if (/drag/.test(k)) add(row('Christmas tree', 'Pro: all ambers, green 0.4 s later · Sportsman: ambers 0.5 s apart', seg([['pro', 'Pro .400'], ['sportsman', 'Sportsman .500']], S.tree, (v) => { S.tree = v; })));
+    if (/drag/.test(k)) add(row('Starting lights', 'The pole of lights at the line (drag racers call it the Christmas tree). After the 3, 2, 1: Pro flashes all three ambers at once, then green 0.4 s later. Sportsman lights the ambers one by one, half a second apart, then green', seg([['pro', 'Pro .400'], ['sportsman', 'Sportsman .500']], S.tree, (v) => { S.tree = v; })));
     if (box.children.length) put(box);
   }
   function openPlay(who) { curTab = 'Play'; if (who) plan().who = inRoom() ? 'friends' : who; openMenu(true); }

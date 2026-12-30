@@ -108,7 +108,7 @@ float lampLight(float lat, float al){
     const NM = root.HCNormalMap.get(THREE);                  // (normal maps for what's built: walls, roofs, stands, bales, ramps)
     const uRelief = { value: q.relief === false ? 0 : 1 };
     const terrUniforms = { uRelief, uRNS: { value: rns }, uREW: { value: rew }, uWater: { value: TRK || DUNEMAP ? -1e4 : C.WATER_LEVEL },   // (no lakes by the tracks, none in the desert)
-      uMap: { value: DUNEMAP ? 8 : ROAD ? 11 : TRK ? (TRK.kind === 'uni' ? 10 : TRK.kind === 'offroad' ? 9 : TRK.kind === 'mow' ? 7 : 6) : W.map === 'drag' || W.map === 'dirtdrag' ? 2 : W.map === 'tarmac' ? 3 : W.map === 'arena' || W.map === 'ramps' ? 4 : W.map === 'mowtrack' ? 5 : 0 }, uLamp: { value: 0 }, uDirt: { value: W.map === 'dirtdrag' ? 1 : 0 }, uPrep: { value: W.prep || (ROAD && TRK.prep) ? 1 : 0 }, uRamps: { value: W.map === 'ramps' ? 1 : 0 },
+      uLanes: { value: W.DRAG.N }, uMap: { value: DUNEMAP ? 8 : ROAD ? 11 : TRK ? (TRK.kind === 'uni' ? 10 : TRK.kind === 'offroad' ? 9 : TRK.kind === 'mow' ? 7 : 6) : W.map === 'drag' || W.map === 'dirtdrag' ? 2 : W.map === 'tarmac' ? 3 : W.map === 'arena' || W.map === 'ramps' ? 4 : W.map === 'mowtrack' ? 5 : 0 }, uLamp: { value: 0 }, uDirt: { value: W.map === 'dirtdrag' ? 1 : 0 }, uPrep: { value: W.prep || (ROAD && TRK.prep) ? 1 : 0 }, uRamps: { value: W.map === 'ramps' ? 1 : 0 },
       uTrk: { value: trkTex }, uTrkBox: { value: trkBox }, uTrkW: { value: TRK ? TRK.W / 2 : 0 },
       uBiome: { value: TRK && TRK.kind === 'offroad' ? ['dunes', 'forest', 'desert', 'mud', 'mountain'].indexOf(TRK.biome) : 0 } };
     const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); terrainMat.defines.HC_LIT = '';      // (post: the lamps' pools on the ground are light on it, not a glow of its own)
@@ -117,7 +117,7 @@ float lampLight(float lat, float al){
       sh.vertexShader = 'attribute vec2 aData;\nvarying vec3 vWPos;\nvarying vec2 vData;\nvarying vec3 vWN;\n' +
         sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
   vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vData = aData; vWN = normalize(mat3(modelMatrix) * objectNormal);`);
-      sh.fragmentShader = `uniform vec4 uRNS[15];\nuniform vec4 uREW[15];\nuniform float uWater;\nuniform float uMap;\nuniform float uLamp;\nuniform float uDirt;\nuniform float uPrep;\nuniform float uRamps;\nuniform sampler2D uTrk;\nuniform vec4 uTrkBox;\nuniform float uTrkW;\nuniform float uBiome;\nuniform float uRelief;\nvarying vec3 vWPos;\nvarying vec2 vData;\nvarying vec3 vWN;\nfloat terrRough;\nvec3 terrGlow;\nvec2 terrTilt;\n` + GLSL_NOISE + GLSL_RELIEF + GLSL_TARMAC +
+      sh.fragmentShader = `uniform vec4 uRNS[15];\nuniform vec4 uREW[15];\nuniform float uWater;\nuniform float uMap;\nuniform float uLamp;\nuniform float uDirt;\nuniform float uPrep;\nuniform float uLanes;\nuniform float uRamps;\nuniform sampler2D uTrk;\nuniform vec4 uTrkBox;\nuniform float uTrkW;\nuniform float uBiome;\nuniform float uRelief;\nvarying vec3 vWPos;\nvarying vec2 vData;\nvarying vec3 vWN;\nfloat terrRough;\nvec3 terrGlow;\nvec2 terrTilt;\n` + GLSL_NOISE + GLSL_RELIEF + GLSL_TARMAC +
         sh.fragmentShader
           .replace('#include <color_fragment>', `
   {
@@ -496,53 +496,54 @@ float lampLight(float lat, float al){
       terrGlow = c * (lampLight(lp.x, P.y) + lampLight(lp.y, P.x)) * vec3(1.0, 0.9, 0.78) * 2.6 * uLamp;
     } else if (uMap > 1.5) {
       // ---- prepped drag strip: concrete launch pad, rubbered-in grooves, lane lines, start / 1/8 / checkered finish
-      float ax = abs(vWPos.x), zz = vWPos.z;
+      float ax = abs(vWPos.x), zz = vWPos.z, eg = 3.1 * uLanes;          // (eg: the outside edge of the outer lanes)
+      float lb = abs(mod(vWPos.x + eg + 3.1, 6.2) - 3.1);          // (how far to the nearest line between lanes, or down the outside)
       float aaX = max(fwidth(vWPos.x), 0.003), aaZ = max(fwidth(zz), 0.003);
-      if (ax < 8.8 && uDirt > 0.5) {
+      if (ax < eg + 2.6 && uDirt > 0.5) {
         // ---- dirt drag strip: raked, watered and packed clay, darker grooves where the tyres run, chalk lines
         float n1 = vnoise(P * 0.9), n2 = vnoise(P * 6.0), n3 = vnoise(P * 23.0);
         float rake = 0.5 + 0.5 * sin(vWPos.x * 26.0 + vnoise(P * 0.35) * 5.0);          // drag-harrow lines along the lanes
         vec3 c = mix(vec3(0.24, 0.145, 0.08), vec3(0.33, 0.21, 0.12), n1) * (0.86 + 0.12 * n2 + 0.06 * n3) * (0.94 + 0.08 * rake);
-        float lx = abs(ax - 3.1);
+        float lx = 3.1 - lb;
         float fade = mix(0.45, 1.0, smoothstep(-420.0, -30.0, zz));
-        float track = exp(-pow((lx - 0.8) / 0.42, 2.0)) * step(ax, 6.1) * fade;
+        float track = exp(-pow((lx - 0.8) / 0.42, 2.0)) * step(ax, eg - 0.1) * fade;
         c = mix(c, vec3(0.13, 0.08, 0.045), clamp(track * (0.5 + 0.35 * vnoise(vec2(zz * 0.3, vWPos.x * 2.0))), 0.0, 0.85));   // packed, damp
-        c = mix(c, vec3(0.16, 0.1, 0.055), 0.55 * step(-12.0, zz) * step(zz, 14.0) * step(ax, 6.1) * vnoise(P * 0.9 + 2.0));  // dug-out launch area
+        c = mix(c, vec3(0.16, 0.1, 0.055), 0.55 * step(-12.0, zz) * step(zz, 14.0) * step(ax, eg - 0.1) * vnoise(P * 0.9 + 2.0));  // dug-out launch area
         float chalk = 0.75 + 0.25 * vnoise(P * 14.0);
-        float lines = (1.0 - smoothstep(0.08 - aaX, 0.08 + aaX, ax))
-          + (1.0 - smoothstep(0.09 - aaX, 0.09 + aaX, abs(ax - 6.2)))
-          + ((1.0 - smoothstep(0.12 - aaZ, 0.12 + aaZ, abs(zz))) + (1.0 - smoothstep(0.12 - aaZ, 0.12 + aaZ, abs(zz + 201.168)))) * step(ax, 6.2);
+        float lines = (1.0 - smoothstep(0.08 - aaX, 0.08 + aaX, max(lb, ax - eg + 0.3)))
+          + (1.0 - smoothstep(0.09 - aaX, 0.09 + aaX, abs(ax - eg)))
+          + ((1.0 - smoothstep(0.12 - aaZ, 0.12 + aaZ, abs(zz))) + (1.0 - smoothstep(0.12 - aaZ, 0.12 + aaZ, abs(zz + 201.168)))) * step(ax, eg);
         c = mix(c, vec3(0.86, 0.85, 0.8) * chalk, clamp(lines, 0.0, 1.0) * step(0.35, vnoise(P * 3.0) + 0.3));
-        float band = step(abs(zz + 402.336 + 0.6), 0.6) * step(ax, 6.2);
+        float band = step(abs(zz + 402.336 + 0.6), 0.6) * step(ax, eg);
         float par = mod(floor(vWPos.x / 0.6) + floor((zz + 402.336) / 0.6), 2.0);
         c = mix(c, mix(vec3(0.08, 0.06, 0.04), vec3(0.86, 0.85, 0.8) * chalk, par), band);
-        c = mix(c, mix(vec3(0.16, 0.24, 0.08), vec3(0.24, 0.3, 0.11), n2), smoothstep(8.2, 8.7, ax));   // grass edge by the wall
+        c = mix(c, mix(vec3(0.16, 0.24, 0.08), vec3(0.24, 0.3, 0.11), n2), smoothstep(eg + 2.0, eg + 2.5, ax));   // grass edge by the wall
         col = c;
         rough = 0.97;
-      } else if (ax < 8.8) {
+      } else if (ax < eg + 2.6) {
         float an = vnoise(P * 1.7) * 0.5 + vnoise(P * 9.0) * 0.5;
         vec3 c = vec3(0.072, 0.072, 0.075) * (0.85 + 0.3 * an);
         float pad = step(-110.0, zz) * step(zz, 40.0);
         vec3 conc = vec3(0.47, 0.46, 0.44) * (0.9 + 0.2 * vnoise(P * 2.3));
         float jz = 1.0 - smoothstep(0.012, 0.03, abs(fract(zz / 4.8 + 0.5) - 0.5) * 4.8);
-        float jx = 1.0 - smoothstep(0.012, 0.03, abs(ax - 6.2));
+        float jx = 1.0 - smoothstep(0.012, 0.03, abs(ax - eg));
         conc *= 1.0 - 0.3 * max(jz, jx);
         c = mix(c, conc, pad);
-        float lx = abs(ax - 3.1);
-        float track = exp(-pow((lx - 0.8) / 0.34, 2.0)) * step(ax, 6.1);
+        float lx = 3.1 - lb;
+        float track = exp(-pow((lx - 0.8) / 0.34, 2.0)) * step(ax, eg - 0.1);
         float fade = mix(0.35, 1.0, smoothstep(-420.0, -30.0, zz));
         float box = step(0.4, zz) * step(zz, 32.0);
-        float rub = clamp(track * (0.55 + 0.45 * vnoise(vec2(zz * 0.25, vWPos.x * 2.5))) * fade * 1.15 + box * 0.45 * step(ax, 6.1) * vnoise(P * 0.8 + 3.0), 0.0, 0.95);
+        float rub = clamp(track * (0.55 + 0.45 * vnoise(vec2(zz * 0.25, vWPos.x * 2.5))) * fade * 1.15 + box * 0.45 * step(ax, eg - 0.1) * vnoise(P * 0.8 + 3.0), 0.0, 0.95);
         c = mix(c, vec3(0.02, 0.02, 0.022), rub);
-        c = mix(c, vec3(0.03, 0.035, 0.04), 0.35 * step(22.0, zz) * step(zz, 31.0) * step(ax, 6.1));   // water box
-        float lines = (1.0 - smoothstep(0.07 - aaX, 0.07 + aaX, ax)) * (1.0 - pad * 0.0)
-          + (1.0 - smoothstep(0.08 - aaX, 0.08 + aaX, abs(ax - 6.2)))
-          + ((1.0 - smoothstep(0.1 - aaZ, 0.1 + aaZ, abs(zz))) + (1.0 - smoothstep(0.1 - aaZ, 0.1 + aaZ, abs(zz + 201.168)))) * step(ax, 6.2);
+        c = mix(c, vec3(0.03, 0.035, 0.04), 0.35 * step(22.0, zz) * step(zz, 31.0) * step(ax, eg - 0.1));   // water box
+        float lines = (1.0 - smoothstep(0.07 - aaX, 0.07 + aaX, max(lb, ax - eg + 0.3))) * (1.0 - pad * 0.0)
+          + (1.0 - smoothstep(0.08 - aaX, 0.08 + aaX, abs(ax - eg)))
+          + ((1.0 - smoothstep(0.1 - aaZ, 0.1 + aaZ, abs(zz))) + (1.0 - smoothstep(0.1 - aaZ, 0.1 + aaZ, abs(zz + 201.168)))) * step(ax, eg);
         c = mix(c, vec3(0.88), clamp(lines, 0.0, 1.0));
-        float band = step(abs(zz + 402.336 + 0.6), 0.6) * step(ax, 6.2);
+        float band = step(abs(zz + 402.336 + 0.6), 0.6) * step(ax, eg);
         float par = mod(floor(vWPos.x / 0.6) + floor((zz + 402.336) / 0.6), 2.0);
         c = mix(c, mix(vec3(0.02), vec3(0.92), par), band);
-        c = mix(c, vec3(0.4, 0.39, 0.37), smoothstep(8.25, 8.35, ax));
+        c = mix(c, vec3(0.4, 0.39, 0.37), smoothstep(eg + 2.05, eg + 2.15, ax));
         col = c;
         rough = mix(0.8, 0.92, pad) - 0.12 * rub;
       }
@@ -1685,24 +1686,26 @@ void main(){
       const dark = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.6, metalness: 0.4 });
       const concrete = NM.apply(new THREE.MeshStandardMaterial({ color: 0x8d8b86, roughness: 0.95 }), 'concrete');
       // Christmas tree between the lanes, 6 m past the start line, facing the cars
-      const tree = new THREE.Group(); tree.position.set(0, 0, -6); dg.add(tree);
-      const tm = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; tree.add(m); return m; };
-      tm(new THREE.CylinderGeometry(0.09, 0.12, 1.6, 10), dark, 0, 0.8, 0);
-      tm(new THREE.BoxGeometry(0.62, 2.1, 0.22), dark, 0, 2.6, 0);
+      // (with more than two lanes, one for every pair of them, and the odd one out has its own)
+      const NL = W.DRAG.N, OUT = W.DRAG.OUT, TG = [new THREE.CylinderGeometry(0.09, 0.12, 1.6, 10), new THREE.BoxGeometry(0.62, 2.1, 0.22)], BG = {};
       const bulb = (col) => new THREE.MeshStandardMaterial({ color: 0x151515, emissive: col, emissiveIntensity: 0, roughness: 0.3 });
-      const L = { pre: [], stage: [], amber: [], green: [], red: [] };
-      for (const sx of [-1, 1]) {
+      const LT = [], KEY = {};           // (each lane's bulbs: what kind, and the look they share)
+      for (let ln = 0; ln < NL; ln++) {
+        const own = LT[ln] = {}, sx = ln % 2 ? 1 : -1; let tree = KEY.tree;
+        if (!(ln % 2)) { tree = KEY.tree = new THREE.Group(); tree.position.set(W.DRAG.laneX(ln) + W.DRAG.W / 2, 0, -6); dg.add(tree); }
+        const tm = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; tree.add(m); return m; };
+        if (!(ln % 2)) { tm(TG[0], dark, 0, 0.8, 0); tm(TG[1], dark, 0, 2.6, 0); }
         const x = sx * 0.16;
-        const add = (key, y, r, col) => { const mat = bulb(col); const m = tm(new THREE.CylinderGeometry(r, r, 0.06, 20), mat, x, y, 0.12); m.rotation.x = Math.PI / 2; L[key].push({ mat, side: sx }); };
+        const add = (key, y, r, col) => { const mat = own[key] || (own[key] = bulb(col)), m = tm(BG[r] || (BG[r] = new THREE.CylinderGeometry(r, r, 0.06, 20)), mat, x, y, 0.12); m.rotation.x = Math.PI / 2; m.castShadow = false; };
         add('pre', 3.5, 0.045, 0xfff2c0); add('pre', 3.5, 0.045, 0xfff2c0);
         add('stage', 3.36, 0.045, 0xfff2c0);
-        add('amber', 3.12, 0.085, 0xffa400); add('amber', 2.9, 0.085, 0xffa400); add('amber', 2.68, 0.085, 0xffa400);
+        add('a1', 3.12, 0.085, 0xffa400); add('a2', 2.9, 0.085, 0xffa400); add('a3', 2.68, 0.085, 0xffa400);
         add('green', 2.42, 0.085, 0x20ff40); add('red', 2.16, 0.085, 0xff1a10);
       }
       // scoreboard at the finish line (right side), faces the approaching cars
       const sbC = document.createElement('canvas'); sbC.width = 512; sbC.height = 256;
       const sbT = new THREE.CanvasTexture(sbC); sbT.colorSpace = THREE.SRGBColorSpace;
-      const sb = new THREE.Group(); sb.position.set(16, 0, -402.336); dg.add(sb);
+      const sb = new THREE.Group(); sb.position.set(16 + OUT, 0, -402.336); dg.add(sb);
       const sbPost = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6, 0.4), dark); sbPost.position.y = 3; sb.add(sbPost);
       const sbFace = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.5), new THREE.MeshBasicMaterial({ map: sbT, toneMapped: false })); sbFace.position.set(0, 6.8, 0.25); sb.add(sbFace);
       const sbBox = new THREE.Mesh(new THREE.BoxGeometry(7.3, 3.8, 0.4), dark); sbBox.position.set(0, 6.8, 0); sb.add(sbBox);
@@ -1725,18 +1728,18 @@ void main(){
       const crowdM = new THREE.MeshStandardMaterial({ map: crowdT, roughness: 0.95 });
       for (let k = 0; k < 7; k++) {
         const step = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.6 + k * 0.6, 150), k % 2 ? concrete : concrete);
-        step.position.set(-17 - k * 1.6, (0.6 + k * 0.6) / 2, -45); step.castShadow = true; step.receiveShadow = true; dg.add(step);
+        step.position.set(-17 - OUT - k * 1.6, (0.6 + k * 0.6) / 2, -45); step.castShadow = true; step.receiveShadow = true; dg.add(step);
         const people = new THREE.Mesh(new THREE.PlaneGeometry(150, 0.55), crowdM);
-        people.rotation.y = Math.PI / 2; people.position.set(-15.45 - k * 1.6, 0.6 + k * 0.6 + 0.25, -45); dg.add(people);
+        people.rotation.y = Math.PI / 2; people.position.set(-15.45 - OUT - k * 1.6, 0.6 + k * 0.6 + 0.25, -45); dg.add(people);
       }
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, 152), dark); roof.position.set(-23.5, 8.2, -45); roof.castShadow = true; dg.add(roof);
-      for (let k = 0; k < 6; k++) { const col = new THREE.Mesh(new THREE.BoxGeometry(0.3, 8.2, 0.3), dark); col.position.set(-29.5, 4.1, -115 + k * 28); dg.add(col); }
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(5, 9, 5), concrete); tower.position.set(-14.5, 4.5, 6); tower.castShadow = true; dg.add(tower);
-      const towerGlass = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.6, 5.2), new THREE.MeshStandardMaterial({ color: 0x223344, roughness: 0.1, metalness: 0.5 })); towerGlass.position.set(-14.5, 8.2, 6); dg.add(towerGlass);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, 152), dark); roof.position.set(-23.5 - OUT, 8.2, -45); roof.castShadow = true; dg.add(roof);
+      for (let k = 0; k < 6; k++) { const col = new THREE.Mesh(new THREE.BoxGeometry(0.3, 8.2, 0.3), dark); col.position.set(-29.5 - OUT, 4.1, -115 + k * 28); dg.add(col); }
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(5, 9, 5), concrete); tower.position.set(-14.5 - OUT, 4.5, 6); tower.castShadow = true; dg.add(tower);
+      const towerGlass = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.6, 5.2), new THREE.MeshStandardMaterial({ color: 0x223344, roughness: 0.1, metalness: 0.5 })); towerGlass.position.set(-14.5 - OUT, 8.2, 6); dg.add(towerGlass);
       drag = {
-        // state: { pre: bool, stage: bool, amber: bool, green: bool, red: bool } for the lane side (+1 right / -1 left)
-        setTree(side, st) {
-          for (const k of Object.keys(L)) for (const b of L[k]) if (b.side === side) b.mat.emissiveIntensity = st[k] ? (k === 'pre' || k === 'stage' ? 3 : 5) : 0;
+        // state: { pre: bool, stage: bool, a1, a2, a3: bool (the ambers), green: bool, red: bool } for a lane (0: the left one)
+        setTree(lane, st) {
+          const L = LT[lane]; if (L) for (const k of Object.keys(L)) L[k].emissiveIntensity = st[k] ? (k === 'pre' || k === 'stage' ? 3 : 5) : 0;
         },
         setBoard: drawBoard,
       };

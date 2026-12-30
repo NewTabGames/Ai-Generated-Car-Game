@@ -949,7 +949,7 @@
         const s = 0.12 + 0.88 * infl;
         canopy.scale.set(s, s, 0.5 + 0.1 * infl + (1 - infl) * 1.8 * pay);          // a shallow cup when full
         const ph = sx > 0 ? 1.3 : 0, sway = Math.sin(t * 2.9 + ph) * 0.06 * infl, bob = Math.sin(t * 2.1 + 1 + ph) * 0.05 * infl;
-        canopy.position.set(sx * 1.25 * infl + Math.sin(t * 1.6 + ph) * 0.2 * infl, 0.5 * infl + bob, Lc);
+        canopy.position.set(sx * 1.25 * infl + Math.sin(t * 1.6 + ph) * 0.2 * infl, Math.max(0.5 * infl, 1.25 * s + 0.18 - cy) + bob, Lc);          // (clear of the road)
         canopy.rotation.set(bob, sway + sx * 0.12 * infl, 0);
         const pa = lines.geometry.attributes.position;
         for (let q = 0; q < 12; q++) {

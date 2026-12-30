@@ -92,7 +92,13 @@
   let PREP = false;
   const STRAIGHT = () => MAP === 'straight' || DRAGMAP();
   // drag strip layout (metres): prepped half-width, wall centre, lane centre, lane edge line
-  const DRAG = { HALF: 8.3, WALL: 9.0, LANE: 3.1, EDGE: 6.2, SPAWN_Z: 14 };
+  // (N: how many lanes - two, or one for everybody racing. OUT: how much further out all that's beside them is than with two.
+  // Lane 0 is the one on the left; LANE is the middle of the right-hand one)
+  const DRAG = { N: 2, W: 6.2, OUT: 0, HALF: 8.3, WALL: 9.0, LANE: 3.1, EDGE: 6.2, SPAWN_Z: 14, laneX: (k) => (k - (DRAG.N - 1) / 2) * DRAG.W, laneOf: (x) => Math.max(0, Math.min(DRAG.N - 1, Math.round(x / DRAG.W + (DRAG.N - 1) / 2))) };
+  function setLanes(n) {
+    n = Math.max(2, Math.min(60, Math.round(n) || 2)); const o = (n - 2) * DRAG.W / 2;
+    DRAG.N = n; DRAG.OUT = o; DRAG.HALF = 8.3 + o; DRAG.WALL = 9 + o; DRAG.LANE = 3.1 + o; DRAG.EDGE = 6.2 + o;
+  }
   // drag strip distances from the start line (z = 0, racing towards -z), metres
   const DRAG_MARKS = [[0, 'START'], [18.288, '60 FT'], [100.584, '330 FT'], [201.168, '1/8 MILE'], [304.8, '1000 FT'], [402.336, '1/4 MILE']];
   // 'tarmac' (All Road): the whole world is pavement - dead flat asphalt to the horizon with a grid of painted 4-lane
@@ -1250,7 +1256,7 @@
   function roadInfo(x, z, out) {
     out = out || {};
     if (MAP === 'arena' || MAP === 'mowtrack' || MAP === 'ramps' || MAP === 'dunes' || TRK) { out.d = 1e4; out.sd = 1e4; out.axis = 0; out.idx = 0; out.slope = 0; out.dOther = 1e9; return out; }
-    if (STRAIGHT()) { out.d = Math.abs(x); out.sd = x; out.axis = 0; out.idx = 0; out.slope = 0; out.dOther = 1e9; return out; }
+    if (STRAIGHT()) { out.d = DRAGMAP() ? Math.max(0, Math.abs(x) - DRAG.OUT) : Math.abs(x); out.sd = x; out.axis = 0; out.idx = 0; out.slope = 0; out.dOther = 1e9; return out; }
     if (MAP === 'tarmac') {
       const A = TARMAC.AV, i = Math.round(x / A), j = Math.round(z / A), sx = x - i * A, sz = z - j * A;
       const ax = sx < 0 ? -sx : sx, az = sz < 0 ? -sz : sz;
@@ -1804,7 +1810,7 @@
     }
     if (STRAIGHT()) {
       // dead flat around the strip, gentle hills far off for scenery
-      const d = Math.abs(x);
+      const d = Math.abs(x) - (DRAGMAP() ? DRAG.OUT : 0);
       if (d < 160) return 0;
       const m = smooth(160, 900, d);
       return m * ((nHill(x * 0.0022, z * 0.0022) + 0.6) * 28 + nDet(x * 0.02, z * 0.02) * 1.5);
@@ -1972,7 +1978,7 @@
       const base = TRK.steep ? 0.55 + 0.45 * smooth(-0.3, 0.3, f) : 0.15 + 0.85 * smooth(-0.3, 0.3, f);
       return base * smooth(TRK.W / 2 + 2.5, TRK.W / 2 + 9, trackQuery(x, z, _ftq).d);
     }
-    if (STRAIGHT()) { const d = Math.abs(x) - (DRAGMAP() ? 25 : 0); return d < 40 ? 0 : 0.45 * smooth(40, 200, d) * smooth(0.0, 0.5, nForest(x * 0.002, z * 0.002) + 0.3); }
+    if (STRAIGHT()) { const d = Math.abs(x) - (DRAGMAP() ? 25 + DRAG.OUT : 0); return d < 40 ? 0 : 0.45 * smooth(40, 200, d) * smooth(0.0, 0.5, nForest(x * 0.002, z * 0.002) + 0.3); }
     const f = nForest(x * 0.0016, z * 0.0016) * 0.75 + nForest2(x * 0.0062, z * 0.0062) * 0.35;
     return smooth(0.02, 0.55, f);
   }
@@ -2156,7 +2162,7 @@
         const r1 = hash01(gx, gz, 1);
         const x = (a + 0.1 + 0.8 * hash01(gx, gz, 2)) * cell + x0;
         const z = (b + 0.1 + 0.8 * hash01(gx, gz, 3)) * cell + z0;
-        if (DRAGMAP() && Math.abs(x) < 38 && z > -140 && z < 50) continue;          // (the stands and the start tower)
+        if (DRAGMAP() && Math.abs(x) < 38 + DRAG.OUT && z > -140 && z < 50) continue;          // (the stands and the start tower)
         const dens = 0.025 + 0.8 * forestDensity(x, z);
         if (r1 > dens) continue;
         roadInfo(x, z, ri);
@@ -2301,7 +2307,7 @@
       for (let k = Math.floor(z0 / 90); k * 90 < z0 + CH; k++) {
         const z = k * 90 + 45;
         if (z < z0 || z >= z0 + CH) continue;
-        for (const px of [-12.5, 12.5]) {
+        for (const px of [-12.5 - DRAG.OUT, 12.5 + DRAG.OUT]) {
           if (px < x0 || px >= x0 + CH) continue;
           poles.push({ x: px, y: 0, z, xn: px, yn: 0, zn: z + 90, rot: 0, wire: false });
           circles.push({ x: px, z, r: 0.2 });
@@ -2310,7 +2316,7 @@
       for (const [dist, text] of DRAG_MARKS) {
         const z = -dist;
         if (dist === 0 || z < z0 || z >= z0 + CH) continue;
-        for (const bx of [-10.6, 10.6]) if (bx >= x0 && bx < x0 + CH) { labels.push({ x: bx, y: 0, z, rot: 0, text, single: true }); circles.push({ x: bx, z, r: 0.15 }); }
+        for (const bx of [-10.6 - DRAG.OUT, 10.6 + DRAG.OUT]) if (bx >= x0 && bx < x0 + CH) { labels.push({ x: bx, y: 0, z, rot: 0, text, single: true }); circles.push({ x: bx, z, r: 0.15 }); }
       }
     }
     // drag strip markers on the straightaway: painted lines across the road + distance boards on the right
@@ -2479,7 +2485,7 @@
     roadCache.clear(); gridCache.clear(); ghK.fill(-1); propCache.clear(); rampCache.clear(); spawnRampV = undefined;
   }
   const W = {
-    setMap, get map() { return MAP; }, get prep() { return PREP; }, get track() { return TRK; },
+    setMap, setLanes, get map() { return MAP; }, get prep() { return PREP; }, get track() { return TRK; },
     setOffroad, get offroad() { return OFF; }, setUni, get uni() { return UNI; }, setRoad, get road() { return ROADC; }, roadCode, roadParse, roadNormalize, ROAD_OPTS, uniCode, uniParse, uniNormalize, UNI_OPTS, uniHeight, offCode, offParse, offNormalize, OFF_BIOMES, OFF_OPTS, OFF_LEN, offNatural,
     // (the maps with lakes: the open country - none by the tracks, in the stadium, the desert or on the flat maps)
     get hasWater() { return MAP !== 'tarmac' && MAP !== 'arena' && MAP !== 'ramps' && MAP !== 'dunes' && !TRK; }, trackQuery, trackPoint, trackProps, trackSpawn, TRACK_DEFS, DRAG_MARKS, RAMPS_SPAWN, jumpsInChunk, jumpHeight, DRAG, TARMAC, MOWT, mowtD, mowtrackBales, DUNES,

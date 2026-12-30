@@ -2639,7 +2639,7 @@
       const s = 0.12 + 0.88 * infl;
       canopy.scale.set(s, s, 0.6 + 0.4 * infl + (1 - infl) * 1.8 * pay);
       const sway = Math.sin(t * 3.1) * 0.05 * infl, bob = Math.sin(t * 2.3 + 1) * 0.04 * infl;
-      canopy.position.set(Math.sin(t * 1.7) * 0.25 * infl, 0.35 * infl + bob, L);
+      canopy.position.set(Math.sin(t * 1.7) * 0.25 * infl, Math.max(0.35 * infl, 1.52 * s + 0.16 - 0.62) + bob, L);          // (its lower edge clear of the road)
       canopy.rotation.set(bob, sway, 0);
       const pa = lines.geometry.attributes.position;
       for (let k = 0; k < 12; k++) {

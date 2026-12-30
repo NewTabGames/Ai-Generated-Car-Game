@@ -830,7 +830,7 @@
       this.autoManual = false; this.manualTimer = 0; this.sinceUpshift = 9; this.kickArm = false;
       this.shiftTimer = 0; this.shiftPhase = 0; this.pendingGear = null; this.shiftCooldown = 0;
       this.locked = false; this.lockupEng = 0; this.clutchEng = 0; this.lastTin = 0;
-      this.tcCut = 1; this.tcI = 0; this.escCut = 1; this.tcActive = false; this.absActive = false; this.escActive = false;
+      this.tcCut = 1; this.tcI = 0; this.tcStuck = 0; this.tcSlipPrev = undefined; this.tcDs = 0; this.escCut = 1; this.tcActive = false; this.absActive = false; this.escActive = false;
       this.lineLockActive = false;
       this.revHoldActive = false;
       this.launchHold = false; this.launchRpm = this.spec.launchRpm || 4000; this.govT = 0; this.shiftDur = 0.2; this.shiftCut = 1;
@@ -1961,7 +1961,7 @@
         this.tcSlipPrev = slip;
         this.tcDs = (this.tcDs || 0) + (dS - (this.tcDs || 0)) * Math.min(1, h / 0.02);
         // (only on throttle with the rears already slipping - idle creep and wheel-speed jitter must not trigger it)
-        const ahead = inp.throttle > 0.15 && slip > 0.4 * target ? (s.tcTd !== undefined ? s.tcTd : 0.035) * Math.max(0, this.tcDs) : 0;
+        const ahead = inp.throttle > 0.15 && slip > 0.4 * target ? (s.tcTd !== undefined ? s.tcTd : 0.035) * (this.tcStuck > 0.12 ? 0.2 : 1) * Math.max(0, this.tcDs) : 0;
         const errA = err + ahead;
         // PI controller on wheel slip -> spark/torque reduction; torque is pulled instantly and fed back in at a
         // limited rate like the real modules
@@ -1972,6 +1972,9 @@
         // (it never chokes an engine that's being dragged down below its idle: a big diesel pulling away with grip to spare
         // sat at 300 rpm, the module holding back what little torque it had)
         if (!s.electric && !s.jet) this.tcCut = Math.max(this.tcCut, clamp((1 - this.eOmega * RAD2RPM / s.idleRpm) * 4, 0, 1));
+        // (stuck at the line: with a lot of boost the tyre chatters at a standstill, the look-ahead takes every jolt for the start of
+        // a spin, and the engine's left with nothing for good - floored, at 1 mph, down the whole strip. It stops looking ahead then)
+        this.tcStuck = Math.abs(vRef) > 6 || inp.throttle < 0.3 || this.launchHold ? 0 : this.tcStuck > 0.12 || (Math.abs(vRef) < 3 && this.tcCut < 0.25) ? (this.tcStuck || 0) + h : Math.max(0, (this.tcStuck || 0) - 2 * h);
         this.tcActive = this.tcCut < 0.96 && inp.throttle > 0.05;
       } else { this.tcCut = 1; this.tcI = 0; this.tcActive = false; }
       // ESC (Street & Sport): yaw-rate control like the real module. Reference yaw rate from the steering
@@ -2946,7 +2949,8 @@
     lsdPreload: 400, lsdRamp: 0.5,                                  // spool (approximated as a very tight diff)
     CdA: 0.95, bodyHalfW: 0.965,
     launchRpm: 4200, transbrake: true,
-    wheelieBar: { len: 1.45, clr: 0.16, halfW: 0.26 }, chuteCdA: 3.6,
+    // (sprung and damped: rigid ones threw the whole car clear of the ground when it came down on them, again and again, with more power)
+    wheelieBar: { len: 1.45, clr: 0.16, halfW: 0.26, k: 60000, damp: 12000, Fmax: 60000 }, chuteCdA: 3.6,
     // x1.12 (~1,500 hp) on the class-legal 30x9 radials reproduces a well-driven FSS pass (~7.7 s @ 176 mph).
     // Game default: x1.18 on 29.5x10.5 slicks - a little more of everything
     torqueScale: 1.18,
@@ -3356,7 +3360,8 @@
     torqueCurve: [[0, 90], [1000, 110], [2000, 170], [3000, 300], [4000, 450], [5000, 560], [6000, 600], [7000, 595], [7800, 572], [8500, 520], [9500, 380]],
     turbo: { lag: 0.45, base: 0.3, rpm0: 2200, rpm1: 5000 }, boostMax: 40,
     autoRatios: [2.6, 1.85, 1.42, 1.15, 0.96], autoRev: 2.6, autoFinal: 2.56, shiftTimeWOT: 0.06, shiftTimePart: 0.1, shiftCutDepth: 0.6,
-    launchRpm: 5500, engineTc: true, noCoastBlip: true, blipMax: 0.3,
+    // (off the line at 3,500: at 5,500, on full boost, it jumped, lit the tyres, had everything cut and all but stopped again before it went)
+    launchRpm: 3500, tcTd: 0.01, engineTc: true, noCoastBlip: true, blipMax: 0.3,
     // wheelie bars: two small wheels on arms 0.75 m behind the rear axle, 2.5 cm off the road. On its wide rears it
     // stands up on a launch - the fronts left the road - and wheelie control alone held it by pulling the torque as the
     // nose rose and giving it back as it fell: pitching about on its stiff short springs, the revs sawed up and down
@@ -3570,8 +3575,9 @@
     springF: 20000, springR: 24000, dampBumpF: 1200, dampRebF: 1700, dampBumpR: 1400, dampRebR: 2000,
     arbF: 12000, arbR: 0, travelUp: 0.06, travelDown: 0.06, suspS0: 0.15, rearToe: 0.004,
     // (a yaw-rate stability control, braking a wheel: on the short cart frame, power in a turn swaps its ends)
-    // (cpuTrust: how near its limit a CPU takes it. Any nearer and its inside wheels lift, and it wobbles off the road)
-    brakeTorqueF: 350, brakeTorqueR: 300, handbrakeTorque: 400, noABS: true, cpuTrust: 0.82,
+    // (cpuTrust: how near its limit a CPU takes it. Any nearer and its inside wheels lift, and it wobbles off the road.
+    // cpuTip: and never harder round a corner than this, m/s2, however much grip it's been given: more of that only tips it over)
+    brakeTorqueF: 350, brakeTorqueR: 300, handbrakeTorque: 400, noABS: true, cpuTrust: 0.82, cpuTip: 7.2,
     maxSteer: 0.55, steerRate: 4, steerRatio: 14,
     electric: true, idleRpm: 0, limiterRpm: 12000, redlineRpm: 12000, shiftRpm: 13000, engineInertia: 0.04, fricA: 1, fricB: 1.5, starterTorque: 0,
     torqueCurve: evCurve(250, 110, 12000), boostMax: 0, popScale: 0,
@@ -3876,7 +3882,7 @@
     maxSteer: 0.52, steerRate: 7, steerRatio: 1, ackermann: 0,
     // (the transmitter's dual rate: full stick asks for ~1.4 g at any speed, a little past the tyres; and the gyro -
     // it catches the tail stepping out off a lift, a bump or a landing with countersteer)
-    steerAScale: 14, gyro: 0.2,
+    steerAScale: 14, gyro: 0.2, cpuTrust: 0.9,
     electric: true, idleRpm: 0, limiterRpm: 36500, redlineRpm: 35500, shiftRpm: 40000, engineInertia: 2.5e-6, fricA: 0.003, fricB: 0.0001, starterTorque: 0,
     torqueCurve: dcCurve(0.35, 900, 35500), boostMax: 0, popScale: 0,
     autoRatios: [1], autoRev: 1, autoFinal: 12.5, engineTc: true, noCoastBlip: true,
@@ -4209,7 +4215,7 @@
       torqueCurve: [[0, 200], [1000, 250], [2000, 290], [3000, 312], [4000, 325], [4800, 318], [5200, 288], [5800, 250], [6200, 215], [6800, 170]],
       boostMax: 0,
       autoRatios: [3.06, 1.63, 1.0, 0.7], autoRev: 2.29, autoFinal: 3.08, tcK: 0.0072, tcStall: 2.0, lockupTorque: 700,
-      launchRpm: 2400, engineTc: false, dragClutch: undefined, cpuTrust: 0.74,
+      launchRpm: 2400, engineTc: false, dragClutch: undefined, cpuTrust: 0.74, cpuTip: 7,
       lsdPreload: 60, lsdRamp: 0.2, driveEff: 0.86,
     } },
   });
@@ -4449,7 +4455,7 @@
       mass: 298, Ipitch: 98, Iyaw: 102, Iroll: 26, frontTire: 'sbSlickF', rearTire: 'sbSlickR', brakeTorqueF: 440,
       bike: { kp: 185, kd: 36, vMin: 1.5, maxLean: 1.0, yawK: 30, alignK: 20, selfK: 1, leanAid: 1 }, limiterRpm: 14500, redlineRpm: 14000, shiftRpm: 13900,
       torqueCurve: [[0, 28], [3000, 58], [5000, 78], [7000, 96], [9000, 110], [11000, 119], [12500, 122], [13500, 120.5], [14000, 116], [14500, 104], [15500, 60]], boostMax: 20, popScale: 1.8,
-      autoFinal: 4.95, dragClutch: { rpm0: 5500, rpm1: 10500, kc: 0, base: [[0, 260]], muSlip: 0.22, slipRef: 220, rev: 60 }, CdA: 0.33,
+      autoFinal: 4.95, dragClutch: { rpm0: 5500, rpm1: 10500, kc: 0, base: [[0, 260]], muSlip: 0.22, slipRef: 220, rev: 60 }, CdA: 0.33, tcTd: 0.01,
     } },
   }, 'street', 'V4');
   // The drag bike: a street-shaped one built for the quarter - the swingarm stretched to 1.78 m between the wheels, everything
@@ -4480,13 +4486,13 @@
   ccEngines('dragbike', {
     turbo: { label: 'Turbo', car: '1,640 CC TURBO FOUR', hp: 450, tq: 235, spec: {
       mass: 312, torqueCurve: [[0, 45], [3000, 95], [5000, 170], [6500, 222], [8000, 235], [10000, 235], [10500, 228], [11500, 195], [12500, 110]],
-      turbo: { lag: 0.22, base: 0.55, rpm0: 3500, rpm1: 6000 }, boostMax: 18, popScale: 3, autoFinal: 4.1,
+      turbo: { lag: 0.22, base: 0.55, rpm0: 3500, rpm1: 6000 }, boostMax: 18, popScale: 3, autoFinal: 4.1, tcTd: 0.01,
       dragClutch: { rpm0: 5000, rpm1: 9000, kc: 0, base: [[0, 480]], muSlip: 0.22, slipRef: 220, rev: 100 },
     } },
     pro: { label: 'Pro Street', car: '1,640 CC TURBO FOUR · 40 PSI', hp: 700, tq: 350, spec: {
       mass: 318, wheelbase: 1.83, wheelRadius: 0.33, wheelRadiusR: 0.33, rearTire: 'dbSlick', frontWeight: 0.53, cgHeight: 0.42, wheelInertiaR: 0.36,
       torqueCurve: [[0, 45], [3000, 110], [5000, 230], [6500, 325], [8000, 350], [10000, 350], [10500, 349], [11500, 300], [12500, 170]],
-      turbo: { lag: 0.18, base: 0.6, rpm0: 3500, rpm1: 6000 }, boostMax: 40, popScale: 4, autoFinal: 3.75,
+      turbo: { lag: 0.18, base: 0.6, rpm0: 3500, rpm1: 6000 }, boostMax: 40, popScale: 4, autoFinal: 3.75, tcTd: 0.01,
       dragClutch: { rpm0: 5000, rpm1: 9000, kc: 0, base: [[0, 720]], muSlip: 0.22, slipRef: 220, rev: 120 }, CdA: 0.35,
       bodyPts: ccPts(0.42, 0.53, 1.83, [[-0.25, 0.42, 0.5], [0.25, 0.42, 0.5], [-0.11, 0.13, 0], [0.11, 0.13, 0], [0, 0.7, -1.06], [0, 1.02, -0.66], [0, 1.1, -0.3], [0, 1.06, 1.2], [-0.32, 0.8, -0.6], [0.32, 0.8, -0.6]]),
     } },
@@ -4770,7 +4776,7 @@
     bl6s: { label: 'Brushless 6S', car: '6S BRUSHLESS', hp: 3.4, tq: 0.74, ev: true, spec: {
       mass: 3.4, Ipitch: 0.06, Iyaw: 0.085, Iroll: 0.036, frontWeight: 0.46, springF: 520, springR: 600, dampBumpF: 17, dampRebF: 27, dampBumpR: 19, dampRebR: 30,
       limiterRpm: 46500, redlineRpm: 45500, engineInertia: 6e-6, fricA: 0.005, fricB: 0.0001,
-      torqueCurve: dcCurve(1.0, 2500, 45500), autoFinal: 11.5, brakeTorqueF: 0.5, brakeTorqueR: 0.5, bodyPts: rcPts(0.09),
+      torqueCurve: dcCurve(1.0, 2500, 45500), autoFinal: 11.5, brakeTorqueF: 0.5, brakeTorqueR: 0.5, bodyPts: rcPts(0.09), cpuTrust: 0.78,
     } },
   }, 'bl3s', 'Brushless 3S');
   // the coach's other two: the X15 swap with a tune (605 hp, 2,050 lb-ft, the governor off, taller 3.36 gears: ~100 mph)

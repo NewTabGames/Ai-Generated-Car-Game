@@ -5,7 +5,7 @@
    the way round. Water washes it off, a new race starts clean. */
 (function (root) {
   'use strict';
-  const on = { value: 1 }, NOT = /leather|seat|vinyl|jacket|fabric|cloth|alcantara|carpet|belt|harness|dash|gauge|screen|mirror|skin|hair|^[a-z]+In$|headliner|steerw|flame|smoke/i, CLEAR = /glass|lens|lamp|^head|visor|led|drl/i;
+  const on = { value: 1 }, INSIDE = /^[a-z]+In$/, NOT = /leather|seat|vinyl|jacket|fabric|cloth|alcantara|carpet|belt|harness|dash|gauge|screen|mirror|skin|hair|headliner|steerw|flame|smoke/i, CLEAR = /glass|lens|lamp|^head|visor|led|drl/i;
   const PARS = `uniform vec4 uDirt; uniform float uDirtOn, uDirtK; uniform float uDirtT; varying vec3 vDtP; varying vec3 vDtR; varying float vDtW; varying vec3 vDtC; uniform vec4 uDirtS[4]; uniform float uDirtF;
 float dtH(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -82,7 +82,8 @@ vec2 dtSpray(vec3 c, vec2 nm, float m){
     for (const n in M) if (M[n] && M[n].isMaterial) names.set(M[n], n);
     model.root.traverse((o) => { if (!o.isMesh || (o.userData.batch && o.userData.batch.shade)) return; for (const m of [].concat(o.material)) {
       if (!m || !m.isMeshStandardMaterial || m.userData.dirt || m.userData.hcLite) continue; const n = names.get(m) || m.name || '';
-      if (NOT.test(n) || (m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0) || m.blending !== THREE.NormalBlending) continue;
+      // (the inside's: trimIn, dIn. Not paintPlain - the arches' lips, the mirrors - which stayed spotless among all that mud)
+      if (NOT.test(n) || INSIDE.test(n) || (m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0) || m.blending !== THREE.NormalBlending) continue;
       lay(THREE, m, D, (CLEAR.test(n) || m.transparent ? 0.5 : 1) * all);
     } });
     return model;
