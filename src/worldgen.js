@@ -1025,7 +1025,7 @@
     const Hs = 3.6 * K, Lr = 16 * K, top = 12 * K, ramp = 7 * K, gateBack = top + ramp + 2, Lneed = gateBack + Lr + ramp + 5 * K;
     const Hb = { flat: 0, banked: 2.0, steep: 2.8 }[cfg.bank] * (K > 1 ? 1.4 : 1);
     let best = null;
-    for (let attempt = 0; attempt < 120 && !(best && best.uIntr < 0.04); attempt++) {
+    for (let attempt = 0; (attempt < 120 || (!best && attempt < 3000)) && !(best && best.uIntr < 0.04); attempt++) {
       const lay = uniLayout(rnd, cfg, K, Wd, Lneed, gateBack);
       if (!lay) continue;
       const T = buildTrack({ W: Wd, kind: 'uni', steep: 0, pts: lay.pts, step: 1 });
@@ -2138,8 +2138,7 @@
           roadPoint(r.axis, r.idx, r.t - r.dir * 70, pt);
           const nx = -pt.tz * r.dir, nz = pt.tx * r.dir, x = pt.x + nx * 8.8, z = pt.z + nz * 8.8;
           if (x < x0 || x >= x0 + CH || z < z0 || z >= z0 + CH) continue;
-          signs.push({ x, y: 0, z, rot: Math.atan2(-r.dir * pt.tx, -r.dir * pt.tz), kind: 2 });
-          circles.push({ x, z, r: 0.08 });
+          signs.push({ x, y: 0, z, rot: Math.atan2(-r.dir * pt.tx, -r.dir * pt.tz), kind: 2 });          // (not in the way: it's one that's knocked down)
         }
       }
       cp = { trees: new Float32Array(0), bushes: new Float32Array(0), rocks: new Float32Array(0), buildings, poles, signs, labels, lines, walls, circles, boxes, lamps };
@@ -2157,6 +2156,7 @@
         const r1 = hash01(gx, gz, 1);
         const x = (a + 0.1 + 0.8 * hash01(gx, gz, 2)) * cell + x0;
         const z = (b + 0.1 + 0.8 * hash01(gx, gz, 3)) * cell + z0;
+        if (DRAGMAP() && Math.abs(x) < 38 && z > -140 && z < 50) continue;          // (the stands and the start tower)
         const dens = 0.025 + 0.8 * forestDensity(x, z);
         if (r1 > dens) continue;
         roadInfo(x, z, ri);
@@ -2296,7 +2296,7 @@
       for (const wx of [-DRAG.WALL, DRAG.WALL]) {
         if (wx < x0 || wx >= x0 + CH) continue;
         walls.push({ x: wx, z: z0 + CH / 2, len: CH });
-        boxes.push({ x: wx, z: z0 + CH / 2, hx: 0.25, hz: CH / 2, c: 1, s: 0 });
+        boxes.push({ x: wx + Math.sign(wx), z: z0 + CH / 2, hx: 1.25, hz: CH / 2, c: 1, s: 0, low: true });          // (solid well past its far side: a fast car can't step over it. low: what the Sandcrawler rolls over)
       }
       for (let k = Math.floor(z0 / 90); k * 90 < z0 + CH; k++) {
         const z = k * 90 + 45;
@@ -2361,13 +2361,13 @@
   function collidersNear(x, z, radius, outCircles, outBoxes) {
     outCircles.length = 0; outBoxes.length = 0;
     const CH = C.CHUNK;
-    const ca = Math.floor((x - radius) / CH), cb = Math.floor((x + radius) / CH);
-    const da = Math.floor((z - radius) / CH), db = Math.floor((z + radius) / CH);
+    const far = radius + 24, ca = Math.floor((x - far) / CH), cb = Math.floor((x + far) / CH);          // (something in the next block may reach into this one)
+    const da = Math.floor((z - far) / CH), db = Math.floor((z + far) / CH);
     const r2 = (radius + 12) * (radius + 12);
     for (let cx = ca; cx <= cb; cx++) for (let cz = da; cz <= db; cz++) {
       const cp = chunkProps(cx, cz);
       for (const c of cp.circles) { const dx = c.x - x, dz = c.z - z; if (dx * dx + dz * dz < r2) outCircles.push(c); }
-      for (const b of cp.boxes) { const dx = b.x - x, dz = b.z - z; if (dx * dx + dz * dz < r2 + 400) outBoxes.push(b); }
+      for (const b of cp.boxes) { const dx = b.x - x, dz = b.z - z; if (dx * dx + dz * dz < r2 + 400 || Math.max(Math.abs(dx * b.c - dz * b.s) - b.hx, Math.abs(dx * b.s + dz * b.c) - b.hz) < radius + 4) outBoxes.push(b); }          // (a long one by how near any of it is, not its middle)
     }
   }
 
@@ -2418,7 +2418,7 @@
         const zc = z < -MOWT.SL ? -MOWT.SL : z > MOWT.SL ? MOWT.SL : z, rr = Math.hypot(x, z - zc) || 1, k = MOWT.R / rr;
         if (Math.abs(d) < edge + 2.2) { x = x * k; z = zc + (z - zc) * k; }
       }
-      return { x, z, y: 0, tx, tz };
+      return { x, z, y: ground(x, z, {}).h, tx, tz };
     }
     if (MAP === 'arena') {
       // the stadium: back on its wheels right where it is, pulled in off the wall, facing the hint

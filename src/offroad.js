@@ -437,9 +437,9 @@
         T([V3(-0.82, 1.95, 1.55), V3(0.82, 1.95, 1.55)]); T([V3(-0.86, 1.52, 2.62), V3(0.86, 1.52, 2.62)]);
         add(body, rbox(0.9, 0.16, 0.5, 0.04), M.black, 0, 1.6, 0.78);                                                    // fuel cell
         const spT = carcass(0.49, 0.33, 0.22); spT.rotateZ(Math.PI / 2);
-        for (const y of [1.67, 2.02]) { add(body, spT, M.rubber, 0, y, 1.95); add(body, cylZ(0.2, 0.2, 0.3, 24).rotateX(Math.PI / 2), M.black, 0, y, 1.95); }
-        add(body, rbox(0.06, 0.72, 0.06, 0.02), M.black, 0, 1.86, 1.95);
-        add(body, rbox(0.3, 0.1, 0.12, 0.03), M.amber, 0, 2.02, 1.55, 0, 0, 0, false);                                   // chase light
+        for (const y of [1.67, 2.02]) { add(body, spT, M.rubber, 0, y, 2.11); add(body, cylZ(0.2, 0.2, 0.3, 24).rotateX(Math.PI / 2), M.black, 0, y, 2.11); }
+        add(body, rbox(0.06, 0.72, 0.06, 0.02), M.black, 0, 1.86, 2.11);
+        add(body, rbox(0.3, 0.1, 0.12, 0.03), M.amber, 0, 2.025, 1.54, 0, 0, 0, false);                                   // chase light
         add(body, rbox(1.6, 0.36, 0.03, 0.02), M.black, 0, 1.15, 2.825);
         for (const sx of [-1, 1]) { add(body, rbox(0.2, 0.06, 0.02, 0.01), M.tail, sx * 0.62, 1.3, 2.845, 0, 0, 0, false); }
         for (const sx of [-1, 1]) { const a = V3(sx * 0.42, 0.79, 2.3), b = V3(sx * 0.46, 0.8, 2.88); pipe(body, [V3(sx * 0.3, 0.78, 1.2), a, b], 0.05, M.polish); tips.push(toRoot(b)); }
@@ -816,7 +816,7 @@
         const sx = i === 2 ? -1 : 1;
         link(M.black, 0.03, V3(sx * 0.52, 0.34, 0.55), { w: i, o: V3(-sx * 0.06, -0.02, 0) });
         link(M.black, 0.022, V3(sx * 0.16, 0.38, zR), { w: i, o: V3(-sx * 0.06, 0, 0) });
-        shock(V3(sx * 0.42, 0.92, 0.92), { w: i, o: V3(-sx * 0.16, 0.02, -0.12) }, LS ? M.red : M.yellow, true, 0.028);
+        shock(V3(sx * 0.42, 0.92, 0.92), { w: i, o: V3(-sx * 0.1, 0.0, -0.12) }, LS ? M.red : M.yellow, true, 0.028);
       }
       // the lamps' beams
       for (const sx of [-1, 1]) {

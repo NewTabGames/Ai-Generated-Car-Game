@@ -60,7 +60,10 @@
       this.enabled = true;
       this.padInfo = [];
       window.addEventListener('keydown', (e) => {
-        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+        const T = e.target, box = T && (T.tagName === 'INPUT' || T.tagName === 'SELECT');
+        // (Esc on a slider or a list is still the menu's key; out of a box you type in it only lets go of the box)
+        if (box && (e.code !== 'Escape' || (T.tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes(T.type)))) return;
+        if (box) T.blur();
         this.keys.add(e.code); this.lastKeyActivity = performance.now();
         if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace', 'Tab'].includes(e.code)) e.preventDefault();
       });

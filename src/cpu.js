@@ -415,7 +415,7 @@
     huntStrip(dt, gap, at) {
       const v = this.v, k = clamp((at - 0.35) / 0.4, 0, 1), want = 4 - 10 * k * k * (3 - 2 * k), err = gap - want, open = this.gap0 === undefined || !(dt > 0) ? 0 : (gap - this.gap0) / dt; this.gap0 = gap;
       this.straight = true; this.more = 0; this.soft = 1 - k; this.lift = err < -1.5 ? 0.7 : 1; this.juice();
-      const a = Math.min(150, 14 * (3 * err + open)); if (a > 0 && err > -3 && v.wheels.some((w) => w.contact)) { const f = a * v.spec.mass * dt, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)); v.pushAt(fx * f, fz * f, v.px, v.pz); }
+      const a = Math.min(150, 14 * (3 * err + open)); if (a > 0 && err > -3 && v.wheels.some((w) => w.contact)) { const f = a * v.spec.mass * dt, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), hit = v.events.impact; v.pushAt(fx * f, fz * f, v.px, v.pz); v.events.impact = hit; }          // (a push, not a crash)
     }
     // carried round the course at the speed it needs, pointing where it's going, wheels on the ground
     miracle(dt, me, spd) {
@@ -441,7 +441,7 @@
     get thru() { return this.aloft || (this.fly > 0.5 && !this.done); }
     flight(dt, me, spd) {
       const v = this.v, T = this.T, s = v.spec, go = this.goal, P = this.plan, on = v.wheels.filter((w) => w.contact).length, gh = (x, z) => this.W.ground(x, z, this.g3 || (this.g3 = {})).h;
-      if (!this.aloft) { this.aloft = true; this.alt = 0; this.pull = { x: 0, z: 0 }; this.rev = null; this.foul = null; }
+      if (!this.aloft) { this.aloft = true; this.alt = 0; this.pull = { x: 0, z: 0 }; this.rev = null; this.dropFoul(); }
       const run = !this.done && go && !go.wait && this.fly > 0, g0 = gh(v.px, v.pz); this.up = Math.max(0, v.py - s.cgHeight - g0);
       // (who's near it, how tall, and is anybody right under it)
       let tall = 3, under = false; for (const q of this.cars || []) {
@@ -473,11 +473,13 @@
       const T = this.T, n = T.n, k = this.parkN || 0, out = T.W / 2 + this.hw + 1.2, S = { at: this.dist + 45 + 9 * k + 2 * this.hl + (this.aloft ? 120 : 0), off: 0 }, i = Math.floor((((me.s + S.at - this.dist) % T.L) + T.L) % T.L / T.L * n) % n;
       const side = k % 2 ? -1 : 1; S.off = this.o.uni ? side * (T.W / 2 - 0.5) : this.firm(i, side * out) ? side * out : this.firm(i, -side * out) ? -side * out : side * Math.max(0, T.W / 2 - this.hw); this.parked = S;
     }
+    // (whoever it was after isn't being picked on by it any more)
+    dropFoul() { const F = this.foul; if (F && F.q.on > 0) F.q.on--; this.foul = null; }
     clear() {
       this.fly = 0; this.aloft = false; this.up = 0; this.goal = null; this.parked = null; this.plan = null; this.cap = null; this.soft = this.lv.foul === 1 ? 1 : 0; this.easy = false; this.lift = 1; this.gap0 = undefined;
       this.more = 0; this.moreG = 1; this.v.edge = this.edge0; this.v.edgeG = this.edgeG0; this.v.edgeR = 1; this.v.low = this.low0; this.short = 0; this.lostT = 0; this.lope = 1; this.bogT = 0; this.escT = 0; this.dr = null; this.drT = 1; this.drN = 0; this.drS = 0; this.tipT = 0;
       this.uniK = this.v.spec.jet ? (this.lv.corner > 0.9 ? 0.78 : 0.88) : this.lv.corner > 0.9 ? 0.9 : 1;      // (at the limit a unicycle's a handful, more so with a jet on it)
-      this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.foul = null; this.foulT = 0; this.fouls = 0; this.jink = null; this.dodges = 0; this.dv = null; this.lull = 0; this.lullV = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
+      this.me = { i: -1 }; this.rivs = new Map(); this.cars = []; this.dropFoul(); this.v.tall = 1; this.foulT = 0; this.fouls = 0; this.jink = null; this.dodges = 0; this.dv = null; this.lull = 0; this.lullV = 0; this.clk = 0; this.resetAt = -1e9; this.habits(); this.prevS = null; this.dist = 0; this.lane = 0; this.side = 0; this.stuckT = 0; this.overT = 0; this.offT = 0;
       this.ignoreT = 0; this.boxedT = 0; this.wideT = 0; this.t = 0; this.thr = 0; this.done = false; this.far = undefined; this.farT = 0; this.hungT = 0; this.att = 0; this.cede = 0;
       this.slip = null; this.slipT = this.nextSlip(); this.rev = null; this.revT = -99; this.turnT = 0; this.sulkT = 0; this.hitT = 0; this.wobA = this.rnd() * 6; this.onceAt = []; this.spills = 0; this.resets = this.reverses = this.hits = 0; this.trust = this.tmax = this.can0;
       for (let k = 0; k < this.lv.once; k++) this.onceAt.push((this.o.total || (this.T ? this.T.L : 1e3)) * (0.2 + 0.6 * this.rnd()));
@@ -651,7 +653,7 @@
         // (only where the ground's really broken up, and as fast as its springs can take it there: smooth ground has no limit)
         const k = 0.5 + 0.5 * clamp((this.travel - 0.05) / 0.45, 0, 1), q = this.bumps; let b = 0;
         for (let a = 0; a < Math.min(toLine + 1, 8 + spd * 0.7); a += 4) b = Math.max(b, q[Math.floor((((me.s + a) % T.L) + T.L) % T.L / T.L * n0) % n0]);
-        const over = b / (BUMPY * k); if (over > 0.3) vt = Math.min(vt, ROUGH[this.o.biome] * lv.cap * (1 + 0.12 * this.more) * k * this.trust / Math.max(0.3, over));
+        const over = b / (BUMPY * k); if (over > 0.3) vt = Math.min(vt, (ROUGH[this.o.biome] || 30) * lv.cap * (1 + 0.12 * this.more) * k * this.trust / Math.max(0.3, over));
       }
       if (!uni) {
         for (let a = 6; a < Math.min(toLine, 12 + spd * 1.5); a += 4) {
@@ -691,7 +693,7 @@
         if (q.prey && lv.foul && !this.easy && !(q.god && lv.foul === 1) && !(this.fly > 0.3) && Math.abs(r.sd) < T.W / 2 + q.hw + 1 && gap > -52 && gap < 28 && (this.foul ? this.foul.q === q : !prey || Math.abs(gap) * (q.me ? 0.6 : 1) < Math.abs(prey.gap) * (prey.q.me ? 0.6 : 1))) prey = { q, sd: r.sd, gap, len, need, vr };       // (whoever's nearest - and you sooner than another of them)
         // (a much heavier one, up to no good or just in a hurry: see dodge())
         if (q.m > v.spec.mass * 1.6 && lv.foul !== 1 && !uni && !(q.solid && q.hw > 3)) {
-          r.over = r.was === undefined ? 0 : (r.over || 0) + (clamp((r.sd - r.was) / dt, -8, 8) - (r.over || 0)) * Math.min(1, dt * 6); r.was = r.sd;
+          r.over = r.was === undefined ? 0 : (r.over || 0) + (clamp((r.sd - r.was) / Math.max(dt, 1e-4), -8, 8) - (r.over || 0)) * Math.min(1, dt * 6); r.was = r.sd;
           const lat = Math.abs(r.sd - me.sd) - need, shut = vr - spd, at = (me.sd - r.sd) * r.over > 0 && Math.abs(r.over) > 0.7, F = q.drv && q.drv.foul && q.drv.foul.q.drv === this ? q.drv.foul : null; let kind = null;
           if (gap < -len * 0.6 && gap > -len - 24 && shut > 0.8 && lat < 0.3 && (-gap - len) / shut < 1.7) kind = 'behind';
           else if (gap < len * 0.35 && gap > -len * 1.25 && lat < 1.6 && (at || (F && F.k))) kind = 'side';
@@ -927,7 +929,7 @@
     // up beside your back wheel and turns in - the PIT manoeuvre. Two of them at you at once, at most
     // p: { q: you, sd, gap (+: you're ahead), len, need, vr } or null. Where to be across the road and how fast, or null
     sabotage(dt, p, me, spd, uni) {
-      const lv = this.lv, F = this.foul, T = this.T, over = () => { this.foul = null; F.q.on--; return null; };
+      const lv = this.lv, F = this.foul, T = this.T, over = () => { this.dropFoul(); return null; };
       if (!lv.foul || this.fills) return null;
       if (F && (!p || this.done || this.slip || (F.t -= dt) <= 0 || p.vr < 5)) return over();
       if (!F) {

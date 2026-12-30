@@ -559,6 +559,17 @@
       muX: 1.0, muY: 0.88, loose: 1.45, looseKx: [1, 1.05, 1.1, 1.15, 0.9, 1], kappaPeak: 0.13, alphaPeak: 0.15, relaxX: 0.14, relaxY: 0.26,
       B: 1.8, C: 1.3, E: -0.1, heatCap: 1500, cold: 0.97, coldT: 5, warmT: 30, hotT: 110, overheat: 0.003, prep: 1.02,
       crr: [1.3, 1.2, 1.2, 1.1, 1, 1.3], massAdd: 2, inertiaAdd: 0.02, lift: 0.02 },
+    // the same knobbies for a full-size car: as wide as its own tyres, and the rubber to carry it
+    carKnob: { name: 'Knobby off-road tyres', short: 'Knobbies', width: 0.235, sandKx: 1.05, sandKy: 1.0,
+      muX: 1.0, muY: 0.88, loose: 1.45, looseKx: [1, 1.05, 1.1, 1.15, 0.9, 1], kappaPeak: 0.13, alphaPeak: 0.15, relaxX: 0.15, relaxY: 0.32,
+      B: 1.8, C: 1.3, E: -0.1, heatCap: 3600, cold: 0.97, coldT: 5, warmT: 30, hotT: 110, overheat: 0.003, prep: 1.02,
+      crr: [1.3, 1.2, 1.2, 1.1, 1, 1.3], massAdd: 5, inertiaAdd: 0.2, lift: 0.02 },
+    // and mud-terrains for the pickups (the Ram, the Cybertruck, the dually): on all-terrains to start with, so what they gain is in the
+    // mud and the soft stuff, and what they lose is on the road
+    truckMud: { name: 'Mud-terrain tyres', short: 'Mud-terrains', width: 0.315, sandKx: 1.05, sandKy: 1.0,
+      muX: 1.02, muY: 0.89, loose: 1.85, looseKx: [1, 1.0, 1.08, 1.08, 1.25, 1], looseKy: [1, 0.97, 1.04, 1.04, 1.15, 1], kappaPeak: 0.14, alphaPeak: 0.15, relaxX: 0.24, relaxY: 0.5,
+      B: 2.0, C: 1.3, E: -0.1, heatCap: 9000, cold: 0.96, coldT: 5, warmT: 32, hotT: 110, overheat: 0.003, prep: 1.0,
+      crr: [1.35, 0.95, 0.95, 0.9, 0.85, 1.35], massAdd: 5, inertiaAdd: 0.4, lift: 0.02 },
     // the ATV's: 21x7-10 fronts, 22x10-10 rears (the race quads: 20x11-9) - knobbies, square knobs that dig into dirt,
     // grass and mud and squirm on pavement: ~0.8 g on tarmac, where a quad is at its tippiest
     atvKnobF: { name: '21x7-10 ATV knobby front', short: 'ATV knobbies', width: 0.178, sandKx: 1.05, sandKy: 1.05,
@@ -675,6 +686,8 @@
     if (car === 'tank') return { front: 'trackGrouser', rear: 'trackGrouser' };
     if (['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike'].includes(car)) return { front: 'ccKnob', rear: 'ccKnob' };
     if (car === 'atv') return kind === 'knobby' ? { front: 'atvKnobF', rear: 'atvKnobR' } : { front: 'atvRib', rear: 'atvPaddle' };
+    if (car === 'ram' || car === 'cyber' || car === 'diesel') return { front: 'truckMud', rear: 'truckMud' };
+    if (['eggrod', 'banana', 'gtr', 'viper', 'prius', 'sixseven', 'hotrod', 'chevelle', 'superbird', 'bluebird', 'silverbullet'].includes(car)) return { front: 'carKnob', rear: 'carKnob' };
     if (CARS[car] && CARS[car].cc) return { front: 'ccKnob', rear: 'ccKnob' };
     return { front: 'offroad', rear: 'offroad' };
   }
@@ -853,7 +866,7 @@
       const m02 = 2 * (this.qx * this.qz + this.qy * this.qw), m12 = 2 * (this.qy * this.qz - this.qx * this.qw), m22 = 1 - 2 * (this.qx * this.qx + this.qy * this.qy);
       return -(this.vx * m02 + this.vy * m12 + this.vz * m22);
     }
-    carrierOmega() { return 0.5 * (this.wheels[2].omega + this.wheels[3].omega); }
+    carrierOmega() { const W = this.wheels; return this.spec.fwd ? 0.5 * (W[0].omega + W[1].omega) : 0.5 * (W[2].omega + W[3].omega); }
     // gearbox ratio including the inertia phase of an automatic shift: after a short fill (torque) phase the
     // oncoming clutch slips the ratio smoothly from the old gear to the new one, instead of snapping
     _gEff() {
@@ -1580,7 +1593,7 @@
         // speed it stops growing - the Mega Jet's 800 mph would otherwise crush it onto its belly)
         // and it fades as the car tilts, gone on its side or its roof - flying off a crest at 500+ mph, a car rolled half
         // over had its own 'down' holding it in the air as lift)
-        const vd = s.dfV && vFwd > s.dfV ? s.dfV : vFwd, df = 0.5 * s.rho * s.ClA * vd * vd * (s.dfV ? Math.max(0, upY) : 1);
+        const vd = s.dfV && vFwd > s.dfV ? s.dfV : vFwd, df = 0.5 * s.rho * s.ClA * vd * vd * (s.dfV ? Math.max(0, upY) : upY > 0 && vFwd > 0 ? 1 : 0);        // (over on its roof, or going backwards, a wing's no use)
         Fx -= upX * df; Fy -= upY * df; Fz -= upZ * df;
       }
       // (draft: the share of the drag it still has, tucked in behind somebody - slipstream())
@@ -1768,7 +1781,8 @@
         const depth = Math.min(sub, 1.4);
         this.inWater = depth;
         Fy += mass * GRAV * 0.5 * depth;
-        const dmp = 900 + 2600 * depth;
+        // (never more than its weight can take in one step: a 3 kg RC truck went 400 m up)
+        const dmp = Math.min(900 + 2600 * depth, 17 * mass);
         Fx -= dmp * vx; Fy -= dmp * 2 * vy; Fz -= dmp * vz;
         if (depth > 0.55 && this.running) { this.running = false; this.stalled = true; }
       } else this.inWater = 0;
@@ -1904,15 +1918,18 @@
       // (and not before it's turning as fast as the road goes by: one carried in the air all the way to 150 mph had slowed right
       // down up there, and coming down it made the back tyre look like it was spinning - all the power went for a second)
       for (let i = 0; i < 2; i++) { const w = W[i], t = w.tcT || 0; w.tcT = !w.contact || w.Fz <= fzMinF ? 0 : t > 0.06 || Math.abs(w.omega * w.radius - vFwd) < 0.5 + 0.03 * Math.abs(vFwd) ? t + h : 0; }
-      // (tcRefBody: a dragster's skinny fronts skip and hover on the hit, so its module only uses the car's own speed)
-      const vF0 = W[0].tcT > 0.06 && !s.tcRefBody ? W[0].omega * W[0].radius : vFwd;
-      const vF1 = W[1].tcT > 0.06 && !s.tcRefBody ? W[1].omega * W[1].radius : vFwd;
+      // (tcRefBody: a dragster's skinny fronts skip and hover on the hit, so its module only uses the car's own speed. And so does one that
+      // drives its fronts too: spinning along with the rears, they said nothing was slipping)
+      const vF0 = W[0].tcT > 0.06 && !s.tcRefBody && !s.awd ? W[0].omega * W[0].radius : vFwd;
+      const vF1 = W[1].tcT > 0.06 && !s.tcRefBody && !s.awd ? W[1].omega * W[1].radius : vFwd;
       const vRef = 0.5 * (vF0 + vF1);
       // rough-road detection: a rear wheel skipping off a bump spins up faster than any tyre on the ground could, so the
       // module drops it from the slip estimate (and holds its state while both are in the air) instead of cutting on every bump
-      const fzMin = 0.2 * s.mass * GRAV * (1 - s.frontWeight) / 2;
-      const okL = W[2].contact && W[2].Fz > fzMin, okR = W[3].contact && W[3].Fz > fzMin;
-      const vL = W[2].omega * W[2].radius, vR = W[3].omega * W[3].radius;
+      // (a and b: the wheels it watches - the driven ones, the fronts of a front-wheel-drive car, each against how fast the ground's
+      // going by under it with the wheel turned)
+      const a = W[s.fwd ? 0 : 2], b = W[s.fwd ? 1 : 3], fzMin = 0.2 * s.mass * GRAV * (s.fwd ? s.frontWeight : 1 - s.frontWeight) / 2, cs = s.fwd ? Math.cos(this.steerAngle || 0) : 1;
+      const okL = a.contact && a.Fz > fzMin, okR = b.contact && b.Fz > fzMin;
+      const vL = a.omega * a.radius * cs, vR = b.omega * b.radius * cs;
       let vRear = okL && okR ? Math.max(vL, vR) : okL ? vL : vR;
       let vRearMin = okL && okR ? Math.min(vL, vR) : okL ? vL : vR;
       // (tcAxleMean - karts: a solid rear axle turns both wheels together, so in a turn the outside one always reads
@@ -1927,17 +1944,17 @@
         const slip = this.gear > 0 ? (vRear - Math.max(vRef, 0)) / den : (Math.min(vRef, 0) - vRearMin) / den;
         // slip target per mode, but never past the driven tyre's grip peak: regulating on the far side of the peak is
         // unstable (more slip = less grip, the wheel runs away), which made the cut hunt and the car stutter
-        const peak = W[2].tire.kappaPeak * (s.tcPeakK || [0.6, 0.9, 1.0][this.tcMode] || 1);
+        const peak = a.tire.kappaPeak * (s.tcPeakK || [0.6, 0.9, 1.0][this.tcMode] || 1);
         // (tcTargets: tyres that bite at a lot more slip - the tractor's pulling tyres peak at ~22 % - get targets near
         // their own peak in every mode, instead of a road tyre's 6-17 % that would starve them)
         // (and a tyre can bring its own: the puller's deep-lug off-road package bites at more slip than its cut pullers)
-        const tgts = W[2].tire.tcTargets || s.tcTargets;
+        const tgts = a.tire.tcTargets || s.tcTargets;
         let target = tgts ? tgts[this.tcMode] : Math.min(this.tcMode === 0 ? 0.06 : this.tcMode === 1 ? 0.11 : 0.17, peak);
-        if (W[2].tire.tcK && (tgts || target < peak)) target = tgts ? target * W[2].tire.tcK : Math.min(target * W[2].tire.tcK, peak);      // (drag wheels)
+        if (a.tire.tcK && (tgts || target < peak)) target = tgts ? target * a.tire.tcK : Math.min(target * a.tire.tcK, peak);      // (drag wheels)
         // (tcCombined - dragsters: keep the driven tyres inside their friction circle. The more cornering load the rears
         // carry, the less wheelspin is allowed, so a hard-driven slick can't be pushed past its limit in a turn. Without
         // it, part throttle on street asphalt used all the rear grip and the short Funny Car swapped ends in a lane change)
-        if (s.tcCombined) { const sy = Math.max(Math.abs(W[2].syN || 0), Math.abs(W[3].syN || 0)); target *= Math.sqrt(Math.max(0, 1 - sy * sy)); }
+        if (s.tcCombined) { const sy = Math.max(Math.abs(a.syN || 0), Math.abs(b.syN || 0)); target *= Math.sqrt(Math.max(0, 1 - sy * sy)); }
         const err = slip - target;
         // look-ahead: rear wheels accelerating away from the car (slip rising) -> start pulling torque early
         const dS = this.tcSlipPrev === undefined ? 0 : (slip - this.tcSlipPrev) / h;
@@ -2007,7 +2024,8 @@
       for (let i = 0; i < 4; i++) {
         const w = W[i];
         // (leanAid: cornering ABS - the further it's leaned, the less of the tyre there is left to brake with)
-        const lA = s.bike && s.bike.leanAid ? Math.sqrt(Math.max(0.03, 1 - Math.pow(Math.tan(Math.min(1.2, Math.abs(this.lean || 0))) / (Math.tan(s.bike.maxLean) * 1.05), 2))) : 1;
+        // (by what the tyres can hold, where that's more: a long low drag bike scrapes its frame a good way before it slides)
+        const lA = s.bike && s.bike.leanAid ? Math.sqrt(Math.max(0.03, 1 - Math.pow(Math.tan(Math.min(1.2, Math.abs(this.lean || 0))) / Math.max(Math.tan(s.bike.maxLean) * 1.05, 0.85 * (w.tire.muY || 0)), 2))) : 1;
         const maxT = (w.front ? s.brakeTorqueF : s.brakeTorqueR) * lA;
         let T;
         if (this.launchHold) {
@@ -2139,7 +2157,7 @@
       // turn). The engine's share reaches the wheels through the CVT. Nothing in neutral or park; reverse is the motor's
       if (s.hybrid) {
         const H = s.hybrid, wm = Math.abs(0.5 * (this.wheels[0].omega + this.wheels[1].omega)) * H.ratio, g = this.gear;
-        const on = this.running && !this.park && g !== 0 && !this.launchHold;
+        const on = this.running && !this.park && g !== 0 && !this.launchHold && !this.revHoldActive;
         this.motorT = on ? (g < 0 ? -1 : 1) * this.thrEff * Math.min(H.Nm, H.kW * 1000 / Math.max(wm, 1)) * this.tcCut * this.escCut : 0;
       }
       // supercharger boost (for gauge & whine). A roots / screw blower moves a fixed volume per turn - near full boost
@@ -2216,7 +2234,7 @@
         else if (this.crankT > 5) this.cranking = false;
       }
       this.stalled = false; this.fuelCut = false; this.boost = 0; this.nosActive = false;
-      const cmd = this.running && this.gear > 0 && !this.park ? clamp(inp.throttle, 0, 1) * this.escCut : 0;
+      const cmd = this.running && this.gear > 0 && !this.park && !this.revHoldActive ? clamp(inp.throttle, 0, 1) * this.escCut : 0;
       const tgt = this.cranking ? 0.22 : this.running ? J.idle + (1 - J.idle) * cmd : 0;
       const e = tgt - N, rate = (e > 0 ? (this.running ? 0.05 + 0.42 * N * N : 0.14) : this.running ? 0.5 : 0.09) * (this.running ? J.spool || 1 : 1);
       N += clamp(e * 5 * h, -rate * h, rate * h);
@@ -2312,9 +2330,9 @@
             // (a big diesel - the coach's, all its torque by 1,000 and governed at 2,100 - brings its own schedule: shiftDown /
             // shiftUpBase the light-throttle points, shiftDownSpan how far floored lifts the downshift, shiftMinNext the
             // lowest revs an upshift may land on)
-            const dBase = s.shiftDown !== undefined ? s.shiftDown : Math.max(1050, 1.35 * s.idleRpm), uBase = s.shiftUpBase !== undefined ? s.shiftUpBase : Math.max(1650, 1.57 * dBase);
+            const dBase = s.shiftDown !== undefined ? s.shiftDown : Math.max(1050, 1.35 * s.idleRpm), uBase = s.shiftUpBase !== undefined ? s.shiftUpBase : Math.min(Math.max(1650, 1.57 * dBase), dBase + 0.5 * (shiftAt - dBase));
             const up = uBase + (shiftAt - 130 - uBase) * Math.pow(t, 1.25);
-            const down = dBase + (s.shiftDownSpan !== undefined ? s.shiftDownSpan : 2900) * Math.pow(t, 1.6);
+            const down = dBase + (s.shiftDownSpan !== undefined ? s.shiftDownSpan : Math.min(2900, 0.58 * (shiftAt - dBase))) * Math.pow(t, 1.6);
             // output-shaft based, but don't let converter slip bounce the engine off the limiter
             // with the converter slipping, shift on engine rpm before it sags against the limiter
             const engLimit = turbineRpm > 0.8 * up && this.eOmega * RAD2RPM > (s.shiftRpm || s.limiterRpm - 150);
@@ -2329,7 +2347,7 @@
               let g = this.gear - 1;
               const kdMax = s.shiftRpm ? 0.9 * s.shiftRpm : 5600;
               if (t > 0.9) while (g > 1 && Math.abs(wc * this.ratioOf(g - 1)) * RAD2RPM < kdMax) g--;
-              else while (g > 1 && Math.abs(wc * this.ratioOf(g)) * RAD2RPM < down && Math.abs(wc * this.ratioOf(g - 1)) * RAD2RPM < 4500) g--;
+              else while (g > 1 && Math.abs(wc * this.ratioOf(g)) * RAD2RPM < down && Math.abs(wc * this.ratioOf(g - 1)) * RAD2RPM < Math.min(4500, s.shiftRpm ? s.shiftRpm - 350 : 4500)) g--;
               const lowerRpm = Math.abs(wc * this.ratioOf(g)) * RAD2RPM;
               if (lowerRpm < (s.shiftRpm ? s.shiftRpm - 300 : 5900)) this._beginShift(g);
             } else if (kick && this.gear > 1) {
@@ -2519,13 +2537,16 @@
     _driveline4(h) {
       const s = this.spec, W = this.wheels, Ie = s.engineInertia, eff = s.driveEff;
       const T = this._T4 || (this._T4 = [0, 0, 0, 0]), Ti = this._Ti4 || (this._Ti4 = [0, 0, 0, 0]);
+      // (nD: how many of them the engine's joined to. Front-wheel drive: the first two - the rears only roll along, and a handbrake
+      // on them doesn't drag the engine down)
+      const nD = s.fwd ? 2 : 4;
       let Isum = 0, wc0 = 0, Tsum = 0;
       // (a hybrid's motor drives the front wheels through its own reduction, half to each: see the engine's hybrid)
       const Tm = s.hybrid ? (this.motorT || 0) * s.hybrid.ratio * eff : 0;
       for (let i = 0; i < 4; i++) {
         const w = W[i];
         T[i] = -w.fx * w.radius + (w.contact ? w.rrT : 0) + (i < 2 ? Tm / 2 : 0);
-        Isum += w.inertia; wc0 += w.inertia * w.omega; Tsum += T[i];
+        if (i < nD) { Isum += w.inertia; wc0 += w.inertia * w.omega; Tsum += T[i]; }
       }
       wc0 /= Isum;
       this._transLogic(h, wc0);
@@ -2578,7 +2599,7 @@
         // (an electric motor never slips: coupled again at once out of a shift - see _driveline)
         if (!this.locked && s.electric) {
           const wcL = (Isum * wc0 + Ie * G * this.eOmega) / Itot, sh = wcL - wc0;
-          for (let i = 0; i < 4; i++) W[i].omega += sh;
+          for (let i = 0; i < nD; i++) W[i].omega += sh;
           this.eOmega = wcL * G; wc0 = wcL; this.locked = true;
         }
         if (this.locked) {
@@ -2587,7 +2608,8 @@
           if (Math.abs(Treq) > cap) this.locked = false;
           else {
             const Tl = s.awdFront !== undefined ? G * eff * Treq : 0;     // (the locked carrier shares by inertia; re-split it)
-            for (let i = 0; i < 4; i++) W[i].omega += h * wcDot + h * (T[i] + Ti[i] - W[i].inertia * Tsum / Isum + (Tl ? (SH[i] - W[i].inertia / Isum) * Tl : 0)) / W[i].inertia;
+            for (let i = nD; i < 4; i++) W[i].omega += h * T[i] / W[i].inertia;
+            for (let i = 0; i < nD; i++) W[i].omega += h * wcDot + h * (T[i] + Ti[i] - W[i].inertia * Tsum / Isum + (Tl ? (SH[i] - W[i].inertia / Isum) * Tl : 0)) / W[i].inertia;
             this.eOmega = (wc0 + h * wcDot) * G;
             this.lastTin = G * eff * Treq;
           }
@@ -2598,12 +2620,12 @@
           this.eOmega += h * (Te - Tcl) / Ie;
           const Tin = Tcl * G * eff;
           let wc1 = 0;
-          for (let i = 0; i < 4; i++) { W[i].omega += h * (SH[i] * Tin + Ti[i] + T[i]) / W[i].inertia; wc1 += W[i].inertia * W[i].omega; }
+          for (let i = 0; i < 4; i++) { W[i].omega += h * (SH[i] * Tin + Ti[i] + T[i]) / W[i].inertia; if (i < nD) wc1 += W[i].inertia * W[i].omega; }
           wc1 /= Isum;
           const dE1 = this.eOmega - wc1 * G;
           if (cap > 0 && (dE1 === 0 || (dE1 > 0 ? 1 : -1) !== sg)) {
             const wcL = (Isum * wc1 + Ie * G * this.eOmega) / Itot, sh = wcL - wc1;
-            for (let i = 0; i < 4; i++) W[i].omega += sh;
+            for (let i = 0; i < nD; i++) W[i].omega += sh;
             this.eOmega = wcL * G;
             this.locked = true;
           }
@@ -2617,11 +2639,12 @@
         // parking pawl, goes through the driveline with the engine on it. Pooled, the stability control's brake on one
         // front wheel braked all four and spun the car it was trying to straighten)
         let bMin = Infinity, wc = 0;
-        for (let i = 0; i < 4; i++) { bMin = Math.min(bMin, W[i].brakeT); wc += W[i].inertia * W[i].omega; }
+        for (let i = 0; i < nD; i++) { bMin = Math.min(bMin, W[i].brakeT); wc += W[i].inertia * W[i].omega; }
         wc /= Isum;
-        const wcB = brakeClamp(wc, 4 * (bMin + pk), Isum + Ie * G * G, h);
+        const wcB = brakeClamp(wc, nD * (bMin + pk), Isum + Ie * G * G, h);
         let wm = 0;
-        for (let i = 0; i < 4; i++) { W[i].omega = brakeClamp(W[i].omega + wcB - wc, W[i].brakeT - bMin, W[i].inertia, h); wm += W[i].inertia * W[i].omega; }
+        for (let i = 0; i < nD; i++) { W[i].omega = brakeClamp(W[i].omega + wcB - wc, W[i].brakeT - bMin, W[i].inertia, h); wm += W[i].inertia * W[i].omega; }
+        for (let i = nD; i < 4; i++) W[i].omega = brakeClamp(W[i].omega, W[i].brakeT, W[i].inertia, h);
         this.eOmega = wm / Isum * G;
       } else if (this.locked && G !== 0) {
         let wc = 0, Tb = 0;
@@ -2630,7 +2653,7 @@
         const wcB = brakeClamp(wc, Tb, Isum + Ie * G * G, h);
         for (let i = 0; i < 4; i++) W[i].omega += wcB - wc;
         this.eOmega = wcB * G;
-      } else for (let i = 0; i < 4; i++) W[i].omega = brakeClamp(W[i].omega, W[i].brakeT + pk, W[i].inertia, h);
+      } else for (let i = 0; i < 4; i++) W[i].omega = brakeClamp(W[i].omega, W[i].brakeT + (i < nD ? pk : 0), W[i].inertia, h);
       // (an electric motor turns backwards with its wheels - rolling back in D, a wheel dragged backwards by the tyre -
       // and pushes against it; pinning it at 0 while the wheels ran backwards locked the driveline in a tug of war)
       if (this.eOmega < 0 && !s.electric && !s.jet) this.eOmega = 0;   // (a jet cart's reverse is an electric motor: it turns either way)
@@ -2804,6 +2827,7 @@
         this._resolveContact(nx, nz, pen, wpx, wpz, m00, m20, m02, m22);
       }
       for (const b of this._boxes) {
+        if (b.low && s.flattens) continue;
         // (another player's car: two boxes the same size meet corner-on-edge, and the corner test read a rear-end hit as a
         // sliver of sideways overlap - the hit car never moved. Separating axes instead: the real direction and depth)
         if (b.m) {
@@ -3890,7 +3914,7 @@
     govSpeed: 75 / 2.23694, govGrace: 0.5,
     CdA: 5.0,
     bodyK: 2400000, bodyC: 160000, bodyFricC: 200000, bodyMu: 0.5,
-    bodyHalfW: 1.3, bodyFront: -6.0, bodyRear: 7.7, bodyBottom: -0.85, bodyTop: 2.25, bodyPts: coachPts(1.25, 0.36),
+    bodyHalfW: 1.3, bodyFront: -7.15, bodyRear: 6.65, bodyBottom: -0.85, bodyTop: 2.25, bodyPts: coachPts(1.25, 0.36),
   } };
   // Demolition-derby school bus: a conventional school bus - an International-type 3800 chassis with the hood out front,
   // 10.4 m long, 2.44 m wide, a 5.6 m wheelbase - stripped for the derby: the glass out, most of the seats gone, the
@@ -4294,7 +4318,7 @@
       jet: { thrust: 14600, ab: 0.4, idle: 0.36, rpm100: 10000, ram: 0.0008, y: 0, z: 1.4, revTq: 34, revRpm: 4000, size: 2.37 },
       fin: { y: 0.3, z: 2.1, CyA: 1.3 }, aeroDamp: [1.2, 4, 1.2],
       CdA: 0.36, ClA: 3.0, dfV: 70,
-      bodyHalfW: 0.68, bodyFront: -1.85, bodyRear: 2.9, bodyBottom: -0.28, bodyTop: 1.25,
+      bodyHalfW: 0.68, bodyFront: -1.85, bodyRear: 2.4, bodyBottom: -0.28, bodyTop: 1.25,
       bodyPts: ccPts(0.46, 0.47, 2.55, ccBox(0.68, 0.12, 0.8, -1.85, 2.9).concat([[0, 1.7, 1.7], [0, 1.2, 0.9]])),
     } },
   }, 'std', 'Standard');

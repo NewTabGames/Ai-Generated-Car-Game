@@ -22,7 +22,7 @@
     // at the front it matters more, and most of all with the flag in sight
     const late = o.end ? clamp((c.dist / o.end - 0.85) / 0.1, 0, 1) : 0; why.push([(i === 0 ? 0.5 : i === 1 ? 0.35 : i === 2 ? 0.2 : 0) + late * (i === 0 ? 1.6 : i === 1 ? 1.2 : i === 2 ? 0.6 : 0), late > 0.3 ? 'near the flag' : i === 0 ? 'in the lead' : '']);
     // an elimination: the ones either side of the drop, more the nearer the line is
-    if (o.out && n > 1) { const edge = n - o.out, by = i >= edge ? i - edge : edge - 1 - i; if (by < 2) { const g = i >= edge ? (L[edge - 1] ? L[edge - 1].dist - c.dist : 99) : (L[edge] ? c.dist - L[edge].dist : 99); why.push([(1 - by * 0.4) * clamp(1.2 - Math.max(0, o.cut) / 700, 0.15, 1) * clamp(1.5 - g / 60, 0.2, 1) * 2, 'about to be knocked out']); } }
+    if (o.out && n > 1) { const edge = Math.max(1, n - o.out), by = i >= edge ? i - edge : edge - 1 - i; if (by < 2) { const g = i >= edge ? (L[edge - 1] ? L[edge - 1].dist - c.dist : 99) : (L[edge] ? c.dist - L[edge].dist : 99); why.push([(1 - by * 0.4) * clamp(1.2 - Math.max(0, o.cut) / 700, 0.15, 1) * clamp(1.5 - g / 60, 0.2, 1) * 2, i >= edge ? 'about to be knocked out' : 'trying to stay in it']); } }
     let s = 0, top = why[0]; for (const w of why) { s += w[0]; if (w[0] > top[0]) top = w; }
     return [s, top[0] > 0.25 ? top : null];
   }

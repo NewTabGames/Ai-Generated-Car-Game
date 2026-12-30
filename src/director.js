@@ -96,7 +96,7 @@
         const g = o.ground(x, z), y = Math.max(g, K.up[0] > 1 ? o.ground(q.x, q.z) - 0.5 : g) + mix(K.up[0], K.up[1], this.rnd()) * (S.size < 0.5 ? 0.5 : 1); let ok = true;
         // (it has to see the road as it comes up to it, and a bit of the way on past)
         for (const back of [0.75, 0.45, 0.15, -0.2]) { const r = o.path(c.s + lead * (1 - back)); if (this.blocked({ px: x, py: y, pz: z, tx: r.x, ty: o.ground(r.x, r.z) + c.mid + 0.4, tz: r.z }, S, o)) { ok = false; break; } }
-        if (ok) { S.px = x; S.py = y; S.pz = z; S.at = c.s + lead; return true; }
+        if (ok) { S.px = x; S.py = y; S.pz = z; S.wx = q.tx; S.wz = q.tz; return true; }
       }
       return false;
     }
@@ -129,7 +129,7 @@
       // (put back on the road after going off: a new shot, not a leap across to it)
       else if (Math.hypot(c.x - this.f.cx, c.z - this.f.cz) > v * dt * 3 + 1.2) { this.S = null; Object.assign(this.f, { x: c.fx, z: c.fz, sx: c.fx, sz: c.fz, y: c.y, vy: 0 }); }
       this.f.cx = c.x; this.f.cz = c.z;
-      const f = this.f, kf = 1 - Math.exp(-dt * 3); { const most = clamp(18 / (Math.hypot(O.px - c.x, O.pz - c.z) || 1), 0.95, 1.6) * dt, a = clamp(Math.atan2(f.x * hz - f.z * hx, f.x * hx + f.z * hz) * kf, -most, most), x = f.x, s = Math.sin(a), k = Math.cos(a); f.x = x * k - f.z * s; f.z = f.z * k + x * s; }     // (no whipping round when it spins: the further off, the slower)
+      const f = this.f, kf = 1 - Math.exp(-dt * 3); { const two = this.S && SHOTS[this.S.k].pair, most = clamp((two ? 11 : 18) / (Math.hypot(O.px - c.x, O.pz - c.z) || 1), two ? 0.6 : 0.95, 1.6) * dt, a = clamp(Math.atan2(f.x * hz - f.z * hx, f.x * hx + f.z * hz) * kf, -most, most), x = f.x, s = Math.sin(a), k = Math.cos(a); f.x = x * k - f.z * s; f.z = f.z * k + x * s; }     // (no whipping round when it spins: the further off, the slower)
       // (and slower for the ones a long way up: out there, following it round a corner would be a dash)
       { const k = 1 - Math.exp(-dt * 0.9); f.sx += (f.x - f.sx) * k; f.sz += (f.z - f.sz) * k; const l = Math.hypot(f.sx, f.sz); if (l < 0.05) { f.sx = f.x; f.sz = f.z; } else { f.sx /= l; f.sz /= l; } }
       f.vy += ((c.vy || 0) - f.vy) * (1 - Math.exp(-dt * 9)); f.y += f.vy * dt + (c.y - f.y) * (1 - Math.exp(-dt * 4.5));
@@ -144,7 +144,7 @@
       let K = SHOTS[S.k], P;
       if (!K.ride) {
         // (gone by, and well off up the road: that's that)
-        const d = Math.hypot(c.x - S.px, c.z - S.pz), past = c.s !== undefined && c.s > S.at; if (S.t > 1.2 && ((past && d > 26 + v * 1.1) || (v < 4 && S.t > 3) || d > 170)) { this.next(c, o, Object.assign(q, { fresh: false })); S = this.S; O.cut = true; K = SHOTS[S.k]; }
+        const d = Math.hypot(c.x - S.px, c.z - S.pz), past = (c.x - S.px) * S.wx + (c.z - S.pz) * S.wz > 0; if (S.t > 1.2 && ((past && d > 26 + v * 1.1) || (v < 4 && S.t > 3) || d > 170)) { this.next(c, o, Object.assign(q, { fresh: false })); S = this.S; O.cut = true; K = SHOTS[S.k]; }
       }
       if (K.ride) {
         if (K.pair) { const m = S.mate && (o.cars || []).includes(S.mate) && Math.hypot(S.mate.x - c.x, S.mate.z - c.z) < FIGHT * 1.5; f.pair += ((m ? 1 : 0) - f.pair) * (1 - Math.exp(-dt * 1.2)); if (O.cut) f.pair = 1; }

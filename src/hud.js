@@ -4,15 +4,19 @@
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
   const MPH = 2.23694;
 
+  // where the stadium floor stands up off the flat, in 4 m squares: [x, z, size]
+  const arenaBits = (W) => { const L = [], A = W.ARENA, s = 4; for (let x = -A.HW; x < A.HW; x += s) for (let z = -A.HL; z < A.HL; z += s) if (W.arenaSD(x + s / 2, z + s / 2) < -1 && W.arenaHeight(x + s / 2, z + s / 2) > 0.35) L.push([x, z, s + 0.3]); return L; };
   class PerfTimers {
-    constructor() {
-      this.best = {};
-      try { this.best = JSON.parse(localStorage.getItem('hc_best')) || {}; } catch (e) { this.best = {}; }
+    // (key: which car - each has bests of its own)
+    constructor(key) {
+      this.key = key || ''; this.all = {};
+      try { this.all = JSON.parse(localStorage.getItem('hc_bests')) || {}; } catch (e) { this.all = {}; }
+      this.best = this.all[this.key] || {};
       this.reset();
       this.last = {};
     }
     reset() { this.state = 'idle'; this.t = 0; this.dist = 0; this.stillT = 0; this.brk = null; this.vmax = 0; }
-    save() { try { localStorage.setItem('hc_best', JSON.stringify(this.best)); } catch (e) { /* storage unavailable */ } }
+    save() { try { this.all[this.key] = this.best; localStorage.setItem('hc_bests', JSON.stringify(this.all)); } catch (e) { /* storage unavailable */ } }
     clearBest() { this.best = {}; this.save(); }
     rec(key, v, lowerBetter) {
       this.last[key] = v;
@@ -76,7 +80,7 @@
     drawGauge(t) {
       const g = this.gg, W = 760, H = 500, cx = 380, cy = 300, R = 250;
       g.clearRect(0, 0, W, H);
-      const a0 = Math.PI * 0.8, a1 = Math.PI * 2.2, maxR = t.maxRpm || 7000;
+      const a0 = Math.PI * 0.8, a1 = Math.PI * 2.2, maxR = clamp(Number.isFinite(t.maxRpm) ? t.maxRpm : 7000, 100, 100000);
       const ang = (r) => a0 + (a1 - a0) * r / maxR;
       // backing
       g.fillStyle = 'rgba(6,7,9,0.72)'; g.beginPath(); g.arc(cx, cy, R + 14, a0 - 0.08, a1 + 0.08); g.arc(cx, cy, R - 118, a1 + 0.08, a0 - 0.08, true); g.closePath(); g.fill();
@@ -92,13 +96,13 @@
       // ticks
       g.fillStyle = '#ddd'; g.strokeStyle = '#ddd';
       // ticks / labels scale with the range (a 30,000 rpm tach can't label every 1,000)
-      const mj = maxR <= 10000 ? 1000 : maxR <= 20000 ? 2000 : maxR <= 40000 ? 5000 : 10000, mn = mj / 4;
+      const mj = maxR <= 1500 ? 100 : maxR <= 10000 ? 1000 : maxR <= 20000 ? 2000 : maxR <= 40000 ? 5000 : 10000, mn = mj / 4;
       for (let r = 0; r <= maxR; r += mn) {
         const a = ang(r), major = r % mj === 0;
         g.lineWidth = major ? 4 : 2;
         const r1 = R - 2, r2 = R - (major ? 22 : 12);
         g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
-        if (major) { g.font = 'bold 26px Segoe UI, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(r / 1000), cx + Math.cos(a) * (R - 70), cy + Math.sin(a) * (R - 70)); }
+        if (major) { g.font = 'bold 26px Segoe UI, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(maxR <= 1500 ? r : r / 1000), cx + Math.cos(a) * (R - 70), cy + Math.sin(a) * (R - 70)); }
       }
       // needle
       const na = ang(rpm);
@@ -112,21 +116,23 @@
       g.fillRect(cx - 50, cy - 175, 100, 76);
       g.fillStyle = t.shiftLight ? '#021' : '#fff'; g.font = 'bold 62px Segoe UI, Arial'; g.fillText(t.gear, cx, cy - 113);
       // boost
-      g.fillStyle = '#9aa0a8'; g.font = '18px Segoe UI, Arial'; g.textAlign = 'left'; g.fillText('BOOST', cx - 150, cy + 100);
-      g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(cx - 80, cy + 86, 200, 14);
-      g.fillStyle = '#e02'; g.fillRect(cx - 80, cy + 86, 200 * clamp(t.boost / (t.boostMax || 11.6), 0, 1), 14);
-      g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(t.boost.toFixed(1) + ' psi', cx + 190, cy + 100);
-      // tyre temps
-      const tt = t.tireTemps;
+      if (t.boostMax > 0) {
+        g.fillStyle = '#9aa0a8'; g.font = '18px Segoe UI, Arial'; g.textAlign = 'left'; g.fillText('BOOST', cx - 130, cy + 150);
+        g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(cx - 62, cy + 136, 124, 14);
+        g.fillStyle = '#e02'; g.fillRect(cx - 62, cy + 136, 124 * clamp(t.boost / t.boostMax, 0, 1), 14);
+        g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText(t.boost.toFixed(1) + ' psi', cx + 142, cy + 150);
+      }
+      // tyre temps (a motorcycle's two, a unicycle's one; none on tracks or repulsors)
+      const tt = t.tireTemps, nw = t.wheels === undefined ? 4 : t.wheels; if (!nw) return;
       g.textAlign = 'center'; g.font = '14px Segoe UI, Arial';
-      for (let i = 0; i < 4; i++) {
-        const x = cx - 230 + (i & 1) * 34, y = cy + 80 + (i >> 1) * 44;
+      for (let i = nw === 1 ? 2 : 0; i < 4; i += nw < 4 ? 2 : 1) {
+        const x = cx - 230 + (nw < 4 ? 17 : (i & 1) * 34), y = cy + 104 + (i >> 1) * 40;
         const T = tt[i];
         const c = T < 50 ? '#3a7bd5' : T < 110 ? '#2cb54a' : T < 140 ? '#f5a300' : '#e22';
-        g.fillStyle = c; g.fillRect(x, y, 26, 38);
-        g.fillStyle = '#fff'; g.fillText(Math.round(T * (this.units === 'kmh' ? 1 : 1.8) + (this.units === 'kmh' ? 0 : 32)), x + 13, y + 24);
+        g.fillStyle = c; g.fillRect(x, y, 26, 34);
+        g.fillStyle = '#fff'; g.fillText(Math.round(T * (this.units === 'kmh' ? 1 : 1.8) + (this.units === 'kmh' ? 0 : 32)), x + 13, y + 22);
       }
-      g.fillStyle = '#9aa0a8'; g.font = '12px Segoe UI, Arial'; g.fillText('TYRE °' + (this.units === 'kmh' ? 'C' : 'F'), cx - 199, cy + 184);
+      g.fillStyle = '#9aa0a8'; g.font = '12px Segoe UI, Arial'; g.fillText('TYRE °' + (this.units === 'kmh' ? 'C' : 'F'), cx - 199, cy + 196);
     }
     drawG(gLat, gLong) {
       const g = this.gmg, S = 220, c = S / 2;
@@ -141,8 +147,7 @@
       g.fillText(Math.hypot(gLat, gLong).toFixed(2) + ' g', c, S - 22);
     }
     drawMinimap(px, pz, heading) {
-      const g = this.mmg, S = 380, c = S / 2, R = this.mmWide ? 735 : 520, sc = c / R;
-      const W = this.W;
+      const g = this.mmg, S = 380, c = S / 2, W = this.W, R = (this.mmWide ? 1.41 : 1) * (W.map === 'arena' ? 200 : W.map === 'mowtrack' ? 200 : 520), sc = c / R;
       this._mm = { px, pz, heading, sc };
       g.clearRect(0, 0, S, S);
       g.save();
@@ -187,6 +192,17 @@
             }
           }
         }
+        g.restore();
+        this._mmOverlay(g, c, S, heading);
+        return;
+      }
+      if (W.map === 'arena') {
+        // the stadium: its floor, the ramps on it, the junk cars
+        const A = W.ARENA, a = A.HW, b = A.HL, q = A.CR;
+        g.beginPath(); g.moveTo(-a + q, -b); g.arcTo(a, -b, a, b, q); g.arcTo(a, b, -a, b, q); g.arcTo(-a, b, -a, -b, q); g.arcTo(-a, -b, a, -b, q); g.closePath();
+        g.fillStyle = '#6d4a2e'; g.fill(); g.strokeStyle = '#c9c9c9'; g.lineWidth = 4; g.stroke();
+        g.fillStyle = '#d9a766'; for (const o of this.arenaBits || (this.arenaBits = arenaBits(W))) g.fillRect(o[0], o[1], o[2], o[2]);
+        g.fillStyle = '#c33'; for (const o of W.ARENA_CARS) g.fillRect(o.x - 1.5, o.z - 2.5, 3, 5);
         g.restore();
         this._mmOverlay(g, c, S, heading);
         return;

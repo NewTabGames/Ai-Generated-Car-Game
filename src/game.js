@@ -535,7 +535,7 @@
           snd: { nEng: 1, cyl: 8, fmul: 0.84, deep: 0.6, loud: 1, open: 1, whK: 0.118, whPure: 0, whine: 1.6, rpmRef: 6000, race: 1, rough: 0.35 } },
       } },
     landspeeder: { btn: 'LANDSPEEDER', sub: 'Luke\'s X-34 · it floats half a metre up on its repulsors, no wheels · three turbines push it · ~155 mph', paint: 'Landspeeder Brown', tc: 1, cam: [0.95, 0.95], noPkg: true, road: true,
-      hint: 'Landspeeder: shift up (E) for DRIVE and open the throttle - the three turbines on the back spool up in a second and push it along on its repulsors, half a metre off the ground: no wheels, so it carves and slides the same over tarmac, dirt, sand and water. ~0.5 g off the line, ~155 mph flat out. The repulsors brake it (S) and back it up (R). It floats over the bumps - and off a jump, keep the throttle open and it glides: a few seconds of it, and you can steer.',
+      hint: 'Landspeeder: shift up (E) for DRIVE and open the throttle - the three turbines on the back spool up in a second and push it along on its repulsors, half a metre off the ground: no wheels, so it carves and slides the same over tarmac, dirt, sand and water. ~0.5 g off the line, ~155 mph flat out. The repulsors brake it (S) and back it up (X). It floats over the bumps - and off a jump, keep the throttle open and it glides: a few seconds of it, and you can steer.',
       info: 'The X-34 landspeeder, Luke\'s: a long low body with a blunt rounded nose and a flat deck, a long chrome grille down each flank in its recess, two vents behind it, a slot in the nose; a clear bubble far back over the two seats; three turbines on the back - two low on stalks off the corners (the left one\'s cowling long gone, its bare engine showing), one up on a swept pylon on the centre line - their intakes forward round red lips, the fans inside turning with the spool; the pilot on the right. Dusty tan-brown under a dark red stripe, sand-scoured to grey primer and to bare metal round the nose, a grille across the nose · repulsorlift: ~0.5 m off the ground, the same hold on any surface and over water · three turbines, ~2,600 N (585 lbf) between them · 2.95 m long (3.5 m over the turbines), 1.7 m wide · ~470 kg with the pilot · 0-60 ~6 s, ~155 mph',
       trans: 'Repulsorlift · turbine thrust', tyres: 'Repulsor field',
       snd: { jet: 1, nEng: 1, cyl: 8, ev: 0, whK: 0.3, whPure: 1, whine: 1.5, rpmRef: 10000, open: 1, fmul: 1.6, deep: 0, loud: 0.3, race: 0 } },
@@ -618,6 +618,7 @@
       + 'More grip in mud, turf and loose dirt (it corners harder off the pavement), about the same bite on the arena clay, less on pavement, and a touch slower to spin up']
     : KART ? ['Knobbies', 'Knobbies + sprocket', 'Knobby off-road tyres on 6 in rims (12x5.00-6 front, 13x6.50-6 rear) with a bigger rear sprocket to match: an inch more ground clearance and three times the grip '
       + 'on dirt and grass - and a lot less on pavement, where the knobs squirm and it slides']
+    : ['ram', 'cyber', 'diesel'].includes(S.car) ? ['Mud-terrains', 'Mud-terrains', 'Open-lugged mud-terrain truck tyres: they dig into dirt, mud and grass, and give up some grip on pavement']
     : S.car === 'trophy' ? ['40 in mud-terrains', '40 in mud-terrains', '40x13.5R17 mud-terrains in place of the desert tyres: open lugs that dig into mud and grass, a touch more height, less grip on tarmac and a bit less in the gravel']
     : S.car === 'buggy' ? ['Sand paddles', 'Sand paddles + rib fronts', 'Dune tyres: paddles on the back (rubber scoops across a smooth carcass - huge bite in sand, dirt and mud, next to none on pavement) and ribbed sand fronts']
     : S.car === 'atv' ? ['Sand paddles', 'Sand paddles + rib fronts', 'ATV dune tyres: paddles on the back (rubber scoops across a smooth carcass - huge bite in sand, dirt and mud, next to none on pavement) and ribbed sand fronts that steer in the sand. Take it to the Sand Dunes']
@@ -740,8 +741,8 @@
   applyTune();
   // peak figures for the readout, scaled to the car's rated numbers
   function peakFigures(s) {
-    let hp = 0, tq = 0;
-    for (let r = 800; r <= s.limiterRpm; r += 50) {
+    let hp = 0, tq = 0; const st = Math.min(50, s.limiterRpm / 60);          // (a unicycle's all done by 480 rpm)
+    for (let r = Math.min(800, s.limiterRpm / 5); r <= s.limiterRpm; r += st) {
       const lbft = VEH.curveAt(s.torqueCurve, r / (s.rpmStretch || 1)) * (s.torqueScale || 1) - VEH.windage(s, r) / VEH.LBFT;
       tq = Math.max(tq, lbft); hp = Math.max(hp, lbft * r / 5252);
     }
@@ -895,7 +896,7 @@
     owner: (o) => { for (let p = o; p; p = p.parent) { if (p === car.root) return 'the car you\'re in'; if (smoke && p === smoke.mesh) return 'smoke and dust'; for (const g of ONLINE.ghosts.values()) { if (p === g.model.root) return g.cpu ? g.cpu.n + '\'s ' + carLabel(g.prof.c, g.prof.o) : 'another player\'s car'; if (p === g.tag) return 'a name tag'; } } return o && (o.isScene || !o.parent) ? 'screen effects' : 'the world'; },
     state: () => { const E = CPU.auto && CPU.eye && CPU.eye.v ? CPU.eye : null, v = E ? E.v : veh; return MAP_NAMES[S.map] + ', ' + (!G.started ? 'title' : G.menu ? 'menu' : RACE.on ? 'racing ' + (ORACE && ORACE.on ? (veh.time - ORACE.t0).toFixed(1) + ' s' : '') : 'driving') + ', ' + (CPU.auto ? 'watching ' : '') + (E ? carLabel(E.prof.c, E.prof.o) : carLabel(S.car, optOf())) + ' ' + Math.round(Math.abs(v.forwardSpeed) * MPH) + ' mph at ' + Math.round(v.px) + ',' + Math.round(v.pz) + ', ' + ['chase', 'far chase', 'cockpit'][cam.mode] + ' view, ' + (CPU.list.length + (CPU.auto ? 1 : 0)) + ' CPUs'; },
     info: () => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return ['Graphics ' + (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)), 'Settings: resolution ' + Math.round(S.resScale * 100) + '%, view ' + S.viewDist + ' m, trees ' + S.treeDensity + ', shadows ' + (!S.shadows ? 'off' : S.softShadows === false ? 'sharp' : 'soft') + ', bloom ' + S.bloom + ', AO ' + S.ao + ', detail ' + S.relief + ', scattering ' + S.sss, 'Race: ' + (S.cpu === 'off' || !S.cpu ? 'no CPUs' : (S.cpuWatch ? 'watching, ' : '') + S.cpu + (S.cpus || []).map((e) => ' | ' + (e.l || '') + ' ' + (e.c || 'same')).join('')) + (S.map === 'offroad' ? '; course ' + JSON.stringify(S.offCfg || {}) : ''), 'Car: ' + S.car + ' ' + (optOf() || '') + ', ' + (veh.transType || '')]; } });
-  const perf = new HUDM.PerfTimers(); perf.rollout = S.rollout;
+  const perf = new HUDM.PerfTimers(S.car + '|' + (CARDEF.key || CARDEF.cls || CARDEF.car || '')); perf.rollout = S.rollout;
 
   // ------------------------------------------------------------------ state
   const G = { started: false, paused: true, menu: false, lightsOn: false, horn: false, arcadeT: 0, time: 0, rearMan: 0, flipHintT: 0, lastEv: { shift: 0, backfire: 0, grind: 0 }, emitAcc: [0, 0, 0, 0], rumbleT: 0, loadDone: false, shake: 0,
@@ -926,7 +927,7 @@
     if (!keepRunning) veh.startEngine();
     if (veh.transType === 'auto') { veh.park = false; veh.gear = 1; }
     skids.last = [null, null, null, null];
-    cam.init = false;
+    if (!watched()) cam.init = false;          // (or it cut the shot of whatever car you're watching)
   }
   function resetCar(auto) {
     // racing online: once every 30 s, back on the centre line where you are on the course (auto: thrown off the course -
@@ -934,10 +935,10 @@
     if (RACE.on) {
       if (raceHolding()) return;
       if (!auto) {
-        const wait = resetWait() - (performance.now() - RACE.resetT) / 1000;
+        const wait = resetWait() - (veh.time - RACE.resetT);
         const over = 1 - 2 * (veh.qx * veh.qx + veh.qz * veh.qz) < 0.35;            // (on its roof or its side: free)
         if (wait > 0 && !over) { hud.toast('Reset in ' + Math.ceil(wait) + ' s', 1.2); return; }
-        RACE.resetT = performance.now(); raceLost();
+        RACE.resetT = veh.time; raceLost();
       }
       putCar(raceSpot()); RACE.hayOn.clear(); LAP.armed = false;
       hud.toast(auto ? 'Back on the course' : 'Back on the track');
@@ -976,6 +977,7 @@
   window.addEventListener('pointerdown', wakeAudio); window.addEventListener('keydown', wakeAudio);
   async function startGame() {
     if (G.started) return;
+    if (!G.loadDone) { goIn = true; return; }          // (pressed early: it starts by itself as soon as it's ready)
     if (G.menu) openMenu(false);
     G.started = true;
     $('startBtn').textContent = 'Starting…';
@@ -1011,7 +1013,7 @@
     else if (DIRTSTRIP) setTimeout(() => hud.hint('Dirt drag strip: no burnout here. Creep up to stage, hold SPACE + floor it, let go of SPACE on green. Slicks skate on dirt — all-terrains and pulling tyres dig in.', 9), 1600);
     else if (DRAGMAP) setTimeout(() => hud.hint('Burnout in the box (hold B, or brake + throttle), then creep up to stage. Hold SPACE + floor it — let go of SPACE on green!', 9), 1600);
     else if (W.prep) setTimeout(() => hud.hint('Prepped roads: every road is sprayed and rubbered in like a drag strip - sticky, and stickier still for drag radials and slicks once they\'re warm (do a burnout: hold B). The grass and gravel aren\'t prepped.', 10), 1600);
-    else setTimeout(() => hud.hint(veh.transType === 'auto' ? 'In PARK — throttle revs the engine. Shift up (E / right paddle) for DRIVE.' : 'In NEUTRAL — throttle revs the engine. Shift up (E / right paddle) for 1st gear.', 6), 1600);
+    else setTimeout(() => hud.hint(veh.transType === 'auto' ? 'In PARK — throttle revs the engine. Shift up (E / right paddle) for DRIVE.' : 'In NEUTRAL — throttle revs the engine. Shift up (E / right paddle) for 1st gear.', veh.park || !veh.gear ? 6 : 0.01), 1600);
     if (input.needsSetup()) setTimeout(() => hud.hint('Wheel detected without a standard mapping — press Esc → Controls → Wheel setup', 8), 8000);
   }
   document.addEventListener('pointerdown', () => { if (audio.ready) audio.resume(); });
@@ -1025,6 +1027,7 @@
   // ------------------------------------------------------------------ mouse orbit / zoom
   canvas.addEventListener('pointerdown', (e) => { if (e.button === 0) { cam.dragging = true; cam.lx = e.clientX; cam.ly = e.clientY; } });
   window.addEventListener('pointerup', () => { cam.dragging = false; cam.orbitT = TANK ? Infinity : 1.2; });
+  for (const n of ['pointercancel', 'blur']) window.addEventListener(n, () => { cam.dragging = false; });
   window.addEventListener('pointermove', (e) => {
     if (!cam.dragging) return;
     if (CPU.auto) cam.hold = true;            // (watching: it stays where it's put)
@@ -1263,7 +1266,7 @@
       seg([[1, 'Stock'], [1.25, 'Big'], [1.55, 'Huge']], tune.turboSize || 1, (v) => { tune.turboSize = v; applyTune(); })));
     T('stretch', EVT ? 'Base speed' : 'Cam / powerband', EVT ? 'Moves where the motor goes from full torque to full power — pair it with the speed limit' : 'Moves the whole powerband up or down the rev range — pair it with the rev limiter', 0.7, 5, 0.05, (x) => k(peakRpm(x)) + ' pk');
     T('limiter', EVT ? 'Motor speed limit' : 'Rev limiter', EVT ? (tune.nolimit ? 'Limit removed: the motor pulls until the wind and its own losses stop it' : 'The controller fades the torque out as the motor reaches it')
-      : tune.nolimit ? 'Limiter removed: this is now just the redline and the automatic\'s shift point' : 'Automatic shift points follow it', 3500, 30000, 100, (x) => k(x));
+      : tune.nolimit ? 'Limiter removed: this is now just the redline and the automatic\'s shift point' : 'Automatic shift points follow it', Math.min(3500, Math.max(10, Math.round(STOCK.limiterRpm * 0.06) * 10)), Math.max(30000, Math.round(STOCK.limiterRpm * 0.015) * 100), STOCK.limiterRpm < 1000 ? 10 : 100, (x) => k(x));
     add(row(EVT ? 'Speed limit' : 'Limiter', EVT ? 'Unlimited: the controller never fades the torque' : 'Unlimited: no fuel cut at all — in manual (or M mode) the engine revs until its own friction and windage stop it',
       seg([[false, 'On'], [true, 'Unlimited']], !!tune.nolimit, (v) => { tune.nolimit = v; applyTune(); })));
     // a sky-high limiter only matters if the engine makes power up there: one click moves the powerband peak up to it
@@ -1289,13 +1292,13 @@
     }
     if (!JET) sect('Drivetrain');
     if (JET) { /* (nothing drives the wheels) */ } else if (veh.transType === 'auto') {
-      T('finalAuto', EVT ? 'Reduction gear' : 'Final drive ratio', 'Higher = harder launch, lower top speed (stock ' + STOCK.autoFinal + ')', 1.8, 25, 0.01, (x) => x.toFixed(2));
+      T('finalAuto', EVT ? 'Reduction gear' : 'Final drive ratio', 'Higher = harder launch, lower top speed (stock ' + STOCK.autoFinal + ')', Math.min(1.8, +(STOCK.autoFinal * 0.6).toFixed(2)), 25, 0.01, (x) => x.toFixed(2));
       if (!EVT) T('shiftTime', 'Shift speed', 'How long each automatic upshift takes at full throttle', 0.05, 0.5, 0.01, (x) => Math.round(x * 1000) + ' ms');
-    } else T('finalManual', 'Final drive ratio', 'Higher = harder launch, lower top speed (stock ' + STOCK.manualFinal + ')', 1.8, 25, 0.01, (x) => x.toFixed(2));
+    } else T('finalManual', 'Final drive ratio', 'Higher = harder launch, lower top speed (stock ' + STOCK.manualFinal + ')', Math.min(1.8, +(STOCK.manualFinal * 0.6).toFixed(2)), 25, 0.01, (x) => x.toFixed(2));
     if (!EVT) T('launch', 'Launch / TransBrake rpm', 'Where the engine is held while you hold SPACE at a stop', 1000, 9000, 100, (x) => k(x));
     if (STOCK.govSpeed) add(row('Top speed governor', 'The Demon 170 is limited to 149 mph on its drag radials', seg([[true, 'On'], [false, 'Removed']], tune.gov, (v) => { tune.gov = v; applyTune(); })));
     sect('Handling');
-    T('mass', 'Weight', 'Springs and dampers are rescaled so it still rides right', 600, Math.max(3200, Math.round(STOCK.mass * 1.6)), 5, (x) => k(x * 2.20462) + ' lb');
+    T('mass', 'Weight', 'Springs and dampers are rescaled so it still rides right', STOCK.mass < 20 ? +(STOCK.mass * 0.6).toFixed(1) : Math.min(600, Math.round(STOCK.mass * 0.1) * 5), STOCK.mass < 20 ? +(STOCK.mass * 3).toFixed(1) : Math.max(STOCK.mass < 600 ? 1200 : 3200, Math.round(STOCK.mass * 1.6)), STOCK.mass < 20 ? 0.05 : STOCK.mass < 600 ? 1 : 5, (x) => k(x * 2.20462) + ' lb');
     T('grip', 'Tyre grip', 'Multiplies every tyre, on every surface', 0.4, 2.5, 0.05, (x) => Math.round(x * 100) + '%');
     if (!HOVER) add(row('Tyre temperature', 'Perfect: every tyre held in the middle of its working window - full grip from the first metre, never cold, never overheated',
       seg([[false, 'Real'], [true, 'Always perfect']], !!tune.tyreTemp, (v) => { tune.tyreTemp = v; applyTune(); })));
@@ -1316,7 +1319,7 @@
   function peakRpm(stretch) {
     let best = 0, at = 0;
     const end = STOCK.torqueCurve[STOCK.torqueCurve.length - 1][0] * stretch;   // within the designed powerband
-    for (let r = 800; r <= end; r += 50) { const hp = VEH.curveAt(STOCK.torqueCurve, r / stretch) * r; if (hp > best) { best = hp; at = r; } }
+    for (let r = Math.min(800, end / 5); r <= end; r += Math.min(50, end / 60)) { const hp = VEH.curveAt(STOCK.torqueCurve, r / stretch) * r; if (hp > best) { best = hp; at = r; } }
     return at;
   }
   function renderMenu() {
@@ -1571,7 +1574,6 @@
     clearInterval(monitorTimer);
     monitorTimer = setInterval(() => {
       if (!G.menu || curTab !== 'Controls') { clearInterval(monitorTimer); return; }
-      input.poll(0.016, 0);
       const r = input.raw, st = input.state;
       const set = (id, v, center) => { const e = $(id); if (!e) return; if (center) e.style.left = (50 + v * 50) + '%'; else e.style.width = (v * 100) + '%'; };
       set('mS', input.source === 'wheel' ? r.steer : st.steer, true); set('mT', st.throttle); set('mB', st.brake); set('mC', st.clutch);
@@ -1611,6 +1613,7 @@
     ['reset', 'RESET CAR', 'Button to put the car back on the road'],
     ['tcMode', 'DRIVE MODE', 'Cycle Street / Sport / Track / Off'],
     ['lookBack', 'LOOK BACK', ''], ['horn', 'HORN', ''], ['reverse', 'REVERSE', 'Toggle R ↔ D'],
+    ['nos', 'NITROUS (hold)', 'Only with nitrous fitted, set to "On the button" (Tune tab)'], ['chute', 'PARACHUTE', 'Dragsters and land-speed cars'],
     ['engine', 'ENGINE START/STOP', ''], ['lights', 'HEADLIGHTS', ''], ['autoManual', 'AUTO ↔ MANUAL SHIFTING', ''],
     ['rearMode', 'REAR STEER MODE', 'Monster truck: cycle OPPOSITE / CRAB / MANUAL / FRONT'], ['rearLeft', 'REAR STEER LEFT (hold)', 'Monster truck, manual rear steer'], ['rearRight', 'REAR STEER RIGHT (hold)', ''],
   ];
@@ -1684,6 +1687,7 @@
       if (ch && Math.sign(ch.v - s.center) === Math.sign(s.max - s.center)) ch = null;
     }
     if (k.startsWith('btn:') && ch && ch.type === 'axis' && ch.d < 0.5) ch = null;
+    if (k === 'right' && ch && ch.type !== 'axis') ch = null;          // (a button knocked while turning the wheel)
     if (ch && ch.d > (k.startsWith('btn:') ? 0.4 : 0.5)) {
       WZ.hold += dt;
       $('wzDetect').textContent = `Detected ${ch.type} ${ch.index} (${ch.v.toFixed(2)}) — hold…`;
@@ -1780,10 +1784,12 @@
   }
 
   // ------------------------------------------------------------------ per-frame: effects
+  // (how far its dial goes: to 7,000 or past its limit - but a unicycle's all done by 480)
+  const tachOf = (top) => (top < 1500 ? Math.ceil(top * 1.04 / 100) * 100 : Math.max(7000, Math.ceil((top + 400) / 1000) * 1000));
   function tachMax() {
     G.peakRpm = Math.max(G.peakRpm || 0, veh.rpm());
     const top = sp.noLimiter ? Math.max(sp.limiterRpm, G.peakRpm * 1.08) : sp.limiterRpm;
-    return Math.max(7000, Math.ceil((top + 400) / 1000) * 1000);
+    return tachOf(top);
   }
   // (Graphics → Tyre smoke & dust: Small keeps a few little puffs at the tyres - no drift smoke or dirt clouds to see through)
   // What comes off a tyre (R: FX.wheel; for your car and everybody else's). Of the smoke and the dust, some goes round with the tread before
@@ -2230,12 +2236,12 @@
   const dirtOff = () => { if (car.dirt) DIRT.clean(car.dirt); for (const g of ONLINE.ghosts.values()) if (g.model.dirt) DIRT.clean(g.model.dirt); };
   function processEvents() {
     const ev = veh.events, L = G.lastEv;
-    if (ev.shift !== L.shift) { L.shift = ev.shift; audio.event('shift'); input.rumble(0.35, 0.2, 90); }
+    if (ev.shift !== L.shift) { L.shift = ev.shift; audio.event('shift'); if (!watched()) input.rumble(0.35, 0.2, 90); }
     if (ev.backfire !== L.backfire) { L.backfire = ev.backfire; const v = ev.bfV || 0.8; ev.bfV = 0; audio.event('pop', v); flames.pop(v); if (v > 0.8) bangSmoke(v); }
     if (ev.grind !== L.grind) { L.grind = ev.grind; audio.event('grind'); hud.toast('Clutch!', 0.8); }
     if (ev.impact > 1.2) {
       audio.event('impact', clamp(ev.impact / 5, 0.3, 2.5));
-      input.rumble(1, 1, 280); G.shake = clamp(ev.impact / 12, 0.1, 0.6);
+      if (!watched()) { input.rumble(1, 1, 280); G.shake = clamp(ev.impact / 12, 0.1, 0.6); }          // (your own car's knocks, with the camera off on another's: not felt)
     }
     ev.impact = 0;
   }
@@ -2267,7 +2273,7 @@
     cs.classList.toggle('hidden', showGauge || !S.showHud);
     if (!showGauge) cs.textContent = Math.round(hud.spd(speed)) + (S.units === 'kmh' ? ' km/h' : ' mph') + '  ·  ' + hv.gearLabel();
     if (showGauge) {
-      hud.drawGauge({ rpm: hv.rpm(), speed, gear: hv.gearLabel(), boost: hv.boost, boostMax: hs.boostMax, redline: hs.redlineRpm, maxRpm: E ? Math.max(7000, Math.ceil(((hs.limiterRpm || 6000) + 400) / 1000) * 1000) : tachMax(), fuelCut: hv.fuelCut, shiftLight: hv.rpm() > (hs.shiftRpm || hs.redlineRpm) - 300 && hv.gear > 0, tireTemps: hv.wheels.map((w) => w.temp) });
+      hud.drawGauge({ rpm: hv.rpm(), speed, gear: hv.gearLabel(), boost: hv.boost, boostMax: hs.boostMax, redline: hs.redlineRpm, maxRpm: E ? tachOf(hs.limiterRpm || 6000) : tachMax(), fuelCut: hv.fuelCut, shiftLight: hv.rpm() > (hs.shiftRpm || hs.redlineRpm) - 300 && hv.gear > 0, tireTemps: hv.wheels.map((w) => w.temp), wheels: hs.uni ? 1 : hs.bike ? 2 : hs.hover || hs.tracks ? 0 : 4 });
       if (hud.frame % 2 === 0) hud.drawG(hv.gLat, hv.gLong);
     }
     if (hud.frame % 3 === 0) {
@@ -2525,7 +2531,7 @@
       FS.air += dt; FS.maxH = Math.max(FS.maxH, veh.py - groundH(veh.px, veh.pz) - sp.cgHeight);
       FS.rot[0] += dot(ax) * dt; FS.rot[1] += dot(af) * dt; FS.rot[2] += dot(ay) * dt;
       if (FS.air > 0.4) FS.pend = true;
-    } else if (FS.air > 0) {
+    } else if (FS.air > 0 && !(FS.land > 0)) {          // (just down: once, or it'd be down afresh every frame, and never judged)
       if (FS.air > 0.45) FS.land = 1.2;
       else { FS.air = 0; FS.maxH = 0; FS.rot = [0, 0, 0]; FS.pend = null; }
     }
@@ -2685,7 +2691,8 @@
   }
   const netErr = (e) => {
     const m = String((e && e.message) || e);
-    return /permission|denied/i.test(m) ? 'Firebase refused it - have the database rules been published?'
+    return /auth\/(?!admin-restricted|operation-not-allowed|network)/i.test(m) ? 'Firebase wouldn\'t sign you in as a guest (' + m.replace(/^.*(auth\/[\w-]+).*$/s, '$1') + ')'
+      : /permission|denied/i.test(m) ? 'Firebase refused it - have the database rules been published?'
       : /admin-restricted|operation-not-allowed/i.test(m) ? 'Anonymous sign-in is off in the Firebase project (Authentication → Sign-in method)'
         : /network|fetch|import|load/i.test(m) ? 'Could not reach Firebase - check your internet connection' : m;
   };
@@ -2735,6 +2742,7 @@
     try {
       const net = netCreate();
       const meta = await net.joinRoom(code, netProfile());
+      if (S.cpu !== 'off') { S.cpu = 'off'; if (CPU.built) cpuGone(); }          // (the computer's cars stay home)
       ONLINE.lastProf = JSON.stringify(netProfile());
       S.netRoom = net.code; saveS();
       followHost(meta);
@@ -2882,7 +2890,7 @@
   // (the driver in your car while you're watching: its name over it, like the others')
   const OWNT = {};
   function ownTag() {
-    const A = CPU.auto, on = !!A && CPU.built && G.started && !G.menu; if (!on) { if (OWNT.tag) OWNT.tag.visible = false; return; }
+    const A = CPU.auto, on = !!A && !A.gone && CPU.built && G.started && !G.menu; if (!on) { if (OWNT.tag) OWNT.tag.visible = false; return; }
     if (!OWNT.tag || OWNT.name !== A.n) setTag(OWNT, A.n);
     const d = Math.hypot(camera.position.x - veh.px, camera.position.y - veh.py, camera.position.z - veh.pz); OWNT.tag.visible = (d < 450 && cam.mode !== 2 || !!CPU.eye) && !(cam.cine && d < (CPU.eye ? 14 : 70));          // (filming it, it's already said who it is)
     OWNT.tag.position.set(veh.px, veh.py + sp.bodyTop + 0.75, veh.pz); OWNT.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((d - 30) / 200, 0, 1.5));
@@ -2905,7 +2913,7 @@
     const g = ONLINE.ghosts.get(uid);
     if (!g) return;
     if (cam.seatG === g) cam.seatG = null;
-    ONLINE.ghosts.delete(uid); if (g.bat) { g.bat.undo(); g.bat = null; }          // (all its parts back, so they're all cleared away)
+    ONLINE.ghosts.delete(uid); delete ONLINE.hitOut[uid]; if (g.bat) { g.bat.undo(); g.bat = null; }          // (all its parts back, so they're all cleared away)
     scene.remove(g.model.root); disposeTree(g.model.root);
     if (g.tag) { scene.remove(g.tag); g.tag.material.map.dispose(); g.tag.material.dispose(); }
     if (g.voice) g.voice.remove();
@@ -3571,7 +3579,7 @@
       if (held) { R.going = false; d.grid(dt, cpuLeft()); continue; }
       if (!R.going) { R.wait -= dt; if (R.wait > 0) { d.grid(dt, 0); continue; } R.going = true; d.go(); }
       if (R.lvl === 'god') d.hunt(dt, R.fin || R.out ? null : cpuPrey(R));
-      { const left = d.resetLeft(), why = d.race(dt, R.others); if (why) { LOG.add('cpu', R.n + ' (' + R.prof.c + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); } }
+      { const left = d.resetLeft(), why = d.race(dt, R.others); if (why) { LOG.add('cpu', R.n + ' (' + R.prof.c + ') put back: ' + why  + (left > 0.1 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); } }
       for (let k = R.k + 1; k < L.length; k++) { const q = L[k], b = q.box; if (b && (b.jx || b.jz)) { q.v.pushAt(-b.jx, -b.jz, b.cx, b.cz); q.v.events.impact = 0; b.jx = b.jz = 0; } }
       cpuBox(R);
       if (!R.fin && !R.out && ORACE.on && d.dist >= end) {
@@ -3600,7 +3608,7 @@
     if (!A.going) { A.wait -= dt; if (A.wait > 0) { d.grid(dt, 0); return; } A.going = true; d.go(); }
     if (ORACE.fin && !d.done) { d.done = true; d.parkN = CPU.list.filter((q) => q.fin).length; }
     if (A.lvl === 'god') d.hunt(dt, ORACE.fin || ORACE.out ? null : cpuPrey(A));
-    { const left = d.resetLeft(), why = d.race(dt, A.others); if (why) { LOG.add('cpu', 'CPU 1 (' + S.car + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); } }
+    { const left = d.resetLeft(), why = d.race(dt, A.others); if (why) { LOG.add('cpu', 'CPU 1 (' + S.car + ') put back: ' + why  + (left > 0.1 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); } }
     if (SEAT) veh.input.nos = tune.nos > 0 && veh.input.throttle > 0.9;
   }
   function cpuStrip(R, dt) {
@@ -4012,7 +4020,7 @@
     cd.querySelector('button').textContent = OFFMODE && ORACE.fin ? 'Start the next race' : 'Start race';
     if (!RACE.on) return;
     // (watching: the reset of the car you're watching)
-    const E = CPU.auto && CPU.built ? watched() || CPU.auto : null, wait = E ? (E.d ? E.d.resetLeft() : 0) : RW - (performance.now() - RACE.resetT) / 1000, home = E && eyeDone(watched());
+    const E = CPU.auto && CPU.built ? watched() || CPU.auto : null, wait = E ? (E.d ? E.d.resetLeft() : 0) : RW - (veh.time - RACE.resetT), home = E && eyeDone(watched());
     rc.classList.toggle('ready', wait <= 0);
     rc.firstElementChild.textContent = home ? 'Finished' : (E ? E.n.split(' ')[0] + ' r' : 'R') + (wait > 0 ? 'eset in ' + Math.ceil(wait) + ' s' : 'eset ready' + (E ? '' : ' · Backspace'));
     rc.querySelector('i').style.width = (wait > 0 && RW ? 100 * (1 - wait / RW) : 100).toFixed(1) + '%';
@@ -4187,8 +4195,8 @@
   // (the see-through car: made of your own when it's the same one. While it's loading, so it's there when the lap starts)
   function ghostBody(e) {
     const k = ghostKey(e); if (GH.car && GH.key === k) return; if (GH.car) { scene.remove(GH.car.root); GH.car.dispose(); GH.car = null; }
-    let m = car, made = null; if (k !== ghostKey(ghostMe()) || cam.mode === 2 && G.loadDone) { const def = defOf(e.c, e.o), gv = new VEH.Vehicle({ C: W.C, ground: W.ground, collidersNear() {} }, Object.assign({}, def.spec)); gv.setTires(TIRE_OK(e.tf) || gv.spec.frontTire, TIRE_OK(e.tr) || gv.spec.rearTire); m = made = buildModel(e.c, def, gv.spec, e.p); m.setTires(TIRE_OK(e.tf) || gv.spec.frontTire, TIRE_OK(e.tr) || gv.spec.rearTire); }
-    if (m.setInteriorVisible) m.setInteriorVisible(true, false); GH.car = window.HCGhost.body(THREE, m); GH.key = k; GH.wr = [0, 1, 2, 3].map((i) => (veh.wheels[i] || veh.wheels[0]).radius); scene.add(GH.car.root); if (made) disposeTree(made.root);
+    let m = car, made = null, W4 = veh.wheels; if (k !== ghostKey(ghostMe()) || cam.mode === 2 && G.loadDone) { const def = defOf(e.c, e.o), gv = new VEH.Vehicle({ C: W.C, ground: W.ground, collidersNear() {} }, Object.assign({}, def.spec)); gv.setTires(TIRE_OK(e.tf) || gv.spec.frontTire, TIRE_OK(e.tr) || gv.spec.rearTire); W4 = gv.wheels; m = made = buildModel(e.c, def, gv.spec, e.p); m.setTires(TIRE_OK(e.tf) || gv.spec.frontTire, TIRE_OK(e.tr) || gv.spec.rearTire); }
+    if (m.setInteriorVisible) m.setInteriorVisible(true, false); GH.car = window.HCGhost.body(THREE, m); GH.key = k; GH.wr = [0, 1, 2, 3].map((i) => (W4[i] || W4[0]).radius); scene.add(GH.car.root); if (made) disposeTree(made.root);
   }
   function ghostReady() { if (!ghostOn() || !COURSE) return; try { ghostBody(GH.box.best(ghostCourse(), OFFMODE ? 's' : 'f', TKEY) || ghostMe()); } catch (x) { console.warn('ghost', x); } }
   const ghostDist = () => (lapRace() ? ORACE.dist - ORACE.lap * CRS_T.L : MOWTRACK ? null : LAP.s);
@@ -4736,7 +4744,7 @@
       const total = Math.max(1, world.chunks.size);
       loadBar.style.width = Math.round(100 * (1 - Math.min(1, left / (total * 1.6)))) + '%';
       if (ready && !G.gpuT) G.gpuT = performance.now();
-      if (ready && G.gpu !== 2 && performance.now() - G.gpuT < 15000) $('startBtn').textContent = 'Preparing graphics…';
+      if (ready && G.gpu !== 2 && performance.now() - G.gpuT < 15000) $('startBtn').textContent = goIn ? 'Starting as soon as it\'s ready…' : 'Preparing graphics…';
       else if (ready) { try { warmUp(); } catch (e) { console.warn('warm-up', e); } scene.remove(G.samples); G.loadDone = true; loadBar.style.width = '100%'; $('startBtn').textContent = 'Start engine'; if (goIn) { goIn = false; startGame(); } }
     }
     world.frame(dt, camera, (watched() ? watched().g.model.root : car.root).position);
@@ -4747,7 +4755,7 @@
       $('padstatus').innerHTML = pads.length
         ? 'Detected: <b>' + pads.map((p) => p.id.replace(/\(.*?\)/g, '').trim()).join(', ') + '</b> — ' + (input.activeProfile() ? (input.activeProfile().auto ? 'ready (X-input layout)' : 'ready (custom mapping)') : 'open Esc → Controls → Run wheel setup after starting')
         : 'Wheel users: press any button on your wheel so the browser can see it.';
-      if (!G.loadDone) $('startBtn').textContent = 'Generating world…';
+      if (!G.loadDone) $('startBtn').textContent = goIn ? 'Starting as soon as it\'s ready…' : G.gpuT ? 'Preparing graphics…' : 'Generating world…';
     }
     // no tyre smoke in the cockpit view (it filled the cabin on burnouts); still shown from the chase cams. A diesel's
     // smoke is the point of it, though: in its cockpit the smoke stays, only the puffs right round your head (in the cab)

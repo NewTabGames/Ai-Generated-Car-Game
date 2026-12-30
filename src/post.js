@@ -128,7 +128,7 @@ void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); vSee = 0.0; if (uFl.z > 
       on: true, strength: 0.42, HDR, targets: { rt, lev, rays: rt3 }, blur: false, rays: 'off', sun: null, sunCol: new THREE.Color(1, 1, 1), shutter: 0.013,
       // dt: how long since the last picture, s (none: one drawn for some other reason, that nothing's blurred in)
       render(camera, dt) {
-        renderer.getDrawingBufferSize(size); const w = size.x, h = size.y;
+        renderer.getDrawingBufferSize(size); const w = size.x, h = size.y; if (w < 1 || h < 1) return;          // (the window squeezed away to nothing)
         if (rt.width !== w || rt.height !== h) { rt.setSize(w, h); lev.forEach((t, i) => t.setSize(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1)))); }
         if (HDR && n++ % 20 === 0) mark();
         const R = HDR && this.sun ? RAYS[this.rays] : null, blur = this.blur && dt > 0; AO.need = !!R || this.blur; AO.render(camera, rt);

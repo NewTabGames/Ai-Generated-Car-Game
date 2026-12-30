@@ -376,6 +376,7 @@ node test/slide-test.js             # Rear-drive cars driven by the CPU: they dr
 node test/bike-cpu-test.js          # CPUs on motorcycles: laps of road courses, and they stay on the road
 node test/nobody-aboard-test.js     # Every figure in a vehicle's model is marked, so the game can leave it out
 node test/light-cars-test.js        # Karts, bikes and mowers: next to no sabotage, and out of the way of a heavy one's
+node test/bugs-test.js              # Fixed bugs that must stay fixed: strip walls, deep water, front-wheel-drive traction control
 node test/spotter-test.js           # Auto-spectate: who it picks, how long it stays
 node test/cup-test.js               # Championship and elimination: who goes out and when, points, ties, the season's courses
 node test/sand-paddles-test.js      # Sand paddles on every vehicle: quicker in the dunes than on its own tires, and it stays on its wheels

@@ -454,8 +454,8 @@
     for (const sx of [-1, 1]) link(M.frame, 0.024, V3(sx * 0.12, piv.y, piv.z), { w: [2, 3], t: 0.5, o: V3(sx * 0.13, 0.0, -0.02) });
     link(M.frame, 0.03, { w: 2, o: V3(-(WRr * 0.3 - 0.03), 0, 0) }, { w: 3, o: V3(WRr * 0.3 - 0.03, 0, 0) });   // (out to the hub faces)
     shock(V3(0, 0.68, fz(0.78)), { w: [2, 3], t: 0.5, o: V3(0, 0.07, -0.22) }, true, 0.024);
-    link(M.black, 0.012, V3(-0.18, 0.4, fz(0.42)), { w: 2, o: V3(0.11, 0.06, 0) });
-    link(M.black, 0.012, V3(-0.18, 0.32, fz(0.42)), { w: 2, o: V3(0.11, -0.06, 0) });
+    link(M.black, 0.012, V3(-0.18, 0.4, fz(0.42)), { w: 2, o: V3(HXR - 0.18, 0.06, 0) });
+    link(M.black, 0.012, V3(-0.18, 0.32, fz(0.42)), { w: 2, o: V3(HXR - 0.18, -0.06, 0) });
     const sprk = new THREE.Mesh(cylX(0.1, 0.1, 0.008, 28), M.alu); dyn.add(sprk);
     const rDisc = new THREE.Mesh(cylX(0.09, 0.09, 0.008, 28), M.alu); dyn.add(rDisc);
     // (the turbo drag quad's wheelie bar: off the axle, back to two small wheels)
@@ -600,7 +600,7 @@
       }
       // the sprocket and the rear disc ride the axle
       const pl = wheels[2].corner.position, pr = wheels[3].corner.position;
-      sprk.position.copy(pl).lerp(pr, 0.12); rDisc.position.copy(pl).lerp(pr, 0.82);
+      sprk.position.copy(pl).lerp(pr, 0.5 - 0.09 / HXR); rDisc.position.copy(pl).lerp(pr, 0.5 + 0.085 / HXR);          // (inboard of the tyres)
       if (wbar) wbar.position.copy(pl).lerp(pr, 0.5);
       // the arms: shoulder (where the leaning torso puts it) to the grip (where the turned bars put it), elbows out
       model.updateMatrixWorld(true);

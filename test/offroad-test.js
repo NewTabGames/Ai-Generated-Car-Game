@@ -91,7 +91,7 @@ for (const tire of ['street', 'offroad']) {
 console.log('\nDemon 170 on KO2s (E85): 0-60 asphalt ' + zeroSixty('offroad', 0, 'demon').toFixed(2) + ' s, dirt ' + zeroSixty('offroad', 3, 'demon').toFixed(2)
   + ' s  | factory ET Street R: asphalt ' + zeroSixty(null, 0, 'demon').toFixed(2) + ' s, dirt ' + zeroSixty(null, 3, 'demon').toFixed(2) + ' s');
 console.log('Drag Pak on KO2s: 0-60 asphalt ' + zeroSixty('offroad', 0, 'dragpak').toFixed(2) + ' s, dirt ' + zeroSixty('offroad', 3, 'dragpak').toFixed(2)
-  + ' s  | ET Drag slicks: asphalt ' + zeroSixty(null, 0, 'dragpak').toFixed(2) + ' s, dirt ' + zeroSixty(null, 3, 'dragpak').toFixed(2) + ' s');
+  + ' s  | ET Drag slicks: asphalt ' + zeroSixty(null, 0, 'dragpak').toFixed(2) + ' s, dirt ' + ((z) => (isNaN(z) ? '--' : z.toFixed(2)))(zeroSixty(null, 3, 'dragpak')) + ' s');
 
 // ---- the More Cars' own off-road packages (OFFROAD_PKG): stock vs package on each surface
 // tractor: R-2 deep lugs + lugged fronts · dragsters: sand-drag paddles + rib fronts · monster: full-depth lugs · karts: knobbies

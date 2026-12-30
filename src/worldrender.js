@@ -1332,7 +1332,7 @@ vec3 hcSway(vec3 p, mat4 im) {
     const signSet = knockDown(null, [], [], { H: 2.7, FLAT: 0.04, FEET: [0], sunk: 0.1, kick: [0.3, 330] }), sets = [];
     let stakes = null;
     // ---------------------------------------------------------------- chunk manager
-    const chunks = new Map();
+    const chunks = new Map(); let envRT = null;
     const jobs = [];
     let camX = 0, camZ = 0;
     function lodFor(d) { return d < 330 ? 0 : d < 700 ? 1 : d < 1150 ? 2 : 3; }
@@ -1379,7 +1379,7 @@ vec3 hcSway(vec3 p, mat4 im) {
       for (const [key, ch] of chunks) {
         if (!want.has(key)) {
           if (ch.mesh) { group.remove(ch.mesh); ch.mesh.geometry.dispose(); }
-          if (ch.props) { group.remove(ch.props); disposeGroup(ch.props); }
+          if (ch.props) { group.remove(ch.props); disposeGroup(ch.props); propVer++; }
           if (ch.job) ch.job.dead = true;
           if (ch.propJob) ch.propJob.dead = true;
           chunks.delete(key);
@@ -1387,10 +1387,11 @@ vec3 hcSway(vec3 p, mat4 im) {
       }
     }
     function disposeGroup(g) {
+      for (let i = signSet.list.length; i--;) if (signSet.list[i].post.parent === g) signSet.list.splice(i, 1);          // (its road signs go with it)
       g.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();
         if ((o.isLineSegments) && o.geometry) o.geometry.dispose();
-        if (o.isMesh && !o.isInstancedMesh && o.geometry && o.geometry !== signPostGeo && o.geometry !== signPlateGeo) o.geometry.dispose();
+        if (o.isMesh && !o.isInstancedMesh && o.geometry && o.geometry !== signPostGeo && o.geometry !== signPlateGeo && o.geometry !== boardPostGeo && o.geometry !== boardGeo) o.geometry.dispose();
       });
     }
     function processJobs(budgetMs) {
@@ -1433,6 +1434,8 @@ vec3 hcSway(vec3 p, mat4 im) {
         if (ch.propJob) { ch.propJob.dead = true; ch.propJob = null; }
         ch.wantLod = -1; ch.lod = -1;
       }
+      // (the close-up trees that stood on them go too, and it's all looked at afresh wherever the camera is)
+      full.set.clear(); full.mov.clear(); fill(); propVer++; last.x = 1e9;
     }
 
     // ---------------------------------------------------------------- water
@@ -1545,8 +1548,8 @@ void main(){
         envScene.add(s2);
         const g2 = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: new THREE.Color(...p.gnd).multiplyScalar(0.6) }));
         g2.rotation.x = -Math.PI / 2; g2.position.y = -2; envScene.add(g2);
-        if (scene.environment) scene.environment.dispose();
-        scene.environment = pm.fromScene(envScene, 0.02).texture;
+        if (envRT) envRT.dispose();
+        envRT = pm.fromScene(envScene, 0.02); scene.environment = envRT.texture; s2.geometry.dispose(); g2.geometry.dispose(); g2.material.dispose();
         scene.environmentIntensity = p.env;
         pm.dispose();
       }

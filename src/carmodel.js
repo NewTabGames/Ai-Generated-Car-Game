@@ -1206,7 +1206,7 @@
       // caliper (fixed to knuckle, behind the axle)
       // torus arc in the wheel plane; arc sweeps from local forward towards up, centred up-and-behind the axle
       const arc = frontW ? 1.05 : 0.8;
-      const calHolder = new THREE.Group(); flip.add(calHolder);
+      const calHolder = new THREE.Group(); calHolder.userData.caliper = true; flip.add(calHolder);
       calHolder.rotation.x = (left ? Math.PI / 4 : 3 * Math.PI / 4) - arc / 2;
       // a six-piston block straddling the disc: the body, its pistons' caps on the outside, the bridge bolts
       { const ri = rr - 0.076, ro = rr + 0.005, cs = new THREE.Shape(); cs.absarc(0, 0, ro, 0, arc, false); cs.absarc(0, 0, ri, arc, 0, true); cs.closePath();
@@ -1347,7 +1347,8 @@
       add(shifterAuto, new THREE.BoxGeometry(0.055, 0.035, 0.13), M.alu, 0, 0.1, 0.03, -0.15, 0, 0, false);
       add(shifterAuto, new THREE.BoxGeometry(0.02, 0.07, 0.02), M.alu, 0.0, 0.085, -0.03, -0.2, 0, 0, false);
     }
-    const shifterMan = new THREE.Group(); shifterMan.position.set(0.0, 0.62, 0.0); intr.add(shifterMan);
+    const shifterMan = new THREE.Group(); shifterMan.position.set(0.0, dragpak ? 0.47 : 0.62, 0.0);          // (the Drag Pak has no console, only the tunnel)
+    intr.add(shifterMan);
     add(shifterMan, new THREE.CylinderGeometry(0.012, 0.016, 0.16, 12), M.alu, 0, 0.08, 0, 0, 0, 0, false);
     add(shifterMan, new THREE.SphereGeometry(0.03, 16, 12), M.gloss, 0, 0.17, 0, 0, 0, 0, false);
     add(shifterMan, new THREE.CylinderGeometry(0.05, 0.06, 0.03, 16), M.leather, 0, 0.01, 0, 0, 0, 0, false);
@@ -1444,7 +1445,8 @@
         trim(new THREE.BoxGeometry(0.03, 0.42, 0.34), sx * 0.8, 0.46, -0.75); blk(new THREE.CylinderGeometry(0.075, 0.075, 0.008, 28), sx * 0.45, 0.972, 1.63); }
       trim(new THREE.BoxGeometry(1.46, 0.03, 0.17), 0, 0.955, 1.63); trim(new THREE.BoxGeometry(1.54, 0.074, 0.012), 0, 0.987, 1.71);
       for (const sx of [-1, 1]) trim(gridPatch(THREE, 12, 1, (i, j) => { const z = lerp(sx > 0 ? 1.7 : 1.09, sx > 0 ? 1.09 : 1.7, i), x = lerp(0.722, ghSection(z).xB + 0.006, j); return [sx * x, topYat(z, x) - lerp(0.014, 0.006, j), z]; }));   // the quarter trims' tops, out to the glass's foot
-      for (const sx of [-1, 1]) trim(new THREE.BoxGeometry(0.092, 0.45, 0.01), sx * 0.766, 0.788, 1.1);                                       // (and their front edges, out to the door) trim(new THREE.BoxGeometry(1.62, 0.5, 0.02), 0, 0.46, -0.9);
+      for (const sx of [-1, 1]) trim(new THREE.BoxGeometry(0.092, 0.45, 0.01), sx * 0.766, 0.788, 1.1);                                       // (and their front edges, out to the door)
+      trim(new THREE.BoxGeometry(1.62, 0.5, 0.02), 0, 0.46, -0.9);          // (the firewall)
       // console: gloss plate with the shifter's gate and two cup holders, armrest with a stitched lid
       trim(rbox(0.24, 0.28, 0.95, 0.02), 0, 0.47, 0.1); blk(rbox(0.17, 0.008, 0.42, 0.003), 0, 0.612, 0.06); lea(rbox(0.22, 0.07, 0.36, 0.028), 0, 0.64, 0.46);
       for (const z of [0.11, 0.205]) alu(new THREE.TorusGeometry(0.037, 0.0035, 6, 28), 0, 0.617, z, Math.PI / 2);

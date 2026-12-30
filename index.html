@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111'/%3E%3Cpath d='M2 10h12l-2-4H6L4 8 2 8.6z' fill='%23d4161c'/%3E%3Ccircle cx='5' cy='10.5' r='1.6' fill='%23ddd'/%3E%3Ccircle cx='11.5' cy='10.5' r='1.6' fill='%23ddd'/%3E%3C/svg%3E">
 <title>Hellcat Drive</title>
 <style>
   :root { --red: #d4161c; --bg: rgba(8, 9, 11, 0.82); --line: rgba(255,255,255,0.12); --txt: #eceef1; --dim: #9aa0a8; }
@@ -12,7 +13,7 @@
   .hidden { display: none !important; }
   /* HUD */
   #hud { position: fixed; inset: 0; pointer-events: none; }
-  #gauge { position: absolute; right: 18px; bottom: 12px; width: 380px; height: 250px; }
+  #gauge { position: absolute; right: 18px; bottom: 12px; width: min(380px, 42vw); height: auto; aspect-ratio: 380 / 250; }
   #minimap { position: absolute; left: 18px; bottom: 18px; width: 190px; height: 190px; border-radius: 50%; }
   #chips { position: absolute; left: 18px; top: 16px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 60vw; }
   .chip { background: var(--bg); border: 1px solid var(--line); padding: 4px 9px; border-radius: 4px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -73,8 +74,10 @@
   body.cine #gmeter { opacity: 0; }
   body.cine { --mm: min(268px, 38vh); } body.cine #minimap { width: var(--mm); height: var(--mm); } body.cine #resetCd { bottom: calc(var(--mm) + 28px); } body.cine #inputs { bottom: calc(var(--mm) + 28px); } body.cine #resetCd:not(.hidden) ~ #inputs { bottom: calc(var(--mm) + 72px); }
   #toast { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity 0.25s; text-align: center; }
+  @media (min-width: 1200px) { #hud #hint { max-width: min(760px, calc(100vw - 800px)); } }
+  @media (max-width: 1199px) { #hud #hint { bottom: calc(min(380px, 42vw) * 0.658 + 24px); } }
   #hint { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); font-size: 14px; line-height: 1.4; color: #fff; background: var(--bg); padding: 6px 14px; border-radius: 4px; border: 1px solid var(--line); opacity: 0; transition: opacity 0.4s; width: max-content; max-width: min(760px, calc(100vw - 32px)); text-align: center; pointer-events: none; }
-  #cockpitSpeed { position: absolute; left: 50%; bottom: 100px; background: var(--bg); padding: 3px 10px; border-radius: 4px; transform: translateX(-50%); font-size: 13px; color: var(--dim); }
+  #cockpitSpeed { position: absolute; left: 50%; bottom: 14px; background: var(--bg); padding: 3px 10px; border-radius: 4px; transform: translateX(-50%); font-size: 13px; color: var(--dim); }
   /* overlays */
   .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(20,20,24,0.55), rgba(0,0,0,0.88)); z-index: 10; }
   #title .box { text-align: center; max-width: 720px; padding: 30px; }
@@ -230,9 +233,9 @@
   .carbtn b { display: block; font-size: 15px; letter-spacing: 0.04em; font-style: italic; }
   .carbtn span { font-size: 12px; color: var(--dim); }
   .carbtn.on { border-color: var(--red); background: rgba(212, 22, 28, 0.22); }
-  #slip { position: absolute; right: 18px; top: 280px; background: #f4f1e8; color: #111; font-family: "Courier New", monospace; padding: 10px 14px; border-radius: 3px; min-width: 210px; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+  #slip { position: absolute; right: 18px; bottom: calc(min(380px, 42vw) * 0.658 + 24px); background: #f4f1e8; color: #111; font-family: "Courier New", monospace; padding: 10px 14px; border-radius: 3px; min-width: 230px; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
   #slip h4 { margin: 0 0 6px; font: bold 12px Arial; letter-spacing: 0.12em; border-bottom: 1px dashed #999; padding-bottom: 4px; }
-  #slip td { padding: 1px 0; font-size: 14px; } #slip td:last-child { text-align: right; font-weight: bold; }
+  #slip td { padding: 1px 10px 1px 0; font-size: 14px; } #slip td:last-child { padding-right: 0; text-align: right; font-weight: bold; }
   #slip tr.big td { font-size: 17px; } #slip .red { color: #c00; }
   #dtree { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); background: rgba(10,10,12,0.85); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; text-align: center; }
   #dtree .row2 { display: flex; gap: 8px; justify-content: center; margin: 3px 0; }
@@ -347,46 +350,46 @@
   </div>
 </div>
 
-<script src="src/logger.js?v=aeb86c4136"></script>
-<script src="src/net.js?v=61591c9549"></script>
-<script src="src/worldgen.js?v=9d4a9922f7"></script>
-<script src="src/vehicle.js?v=9193edb0d5"></script>
-<script src="src/batch.js?v=b10e59c1cd"></script>
-<script src="src/cpu.js?v=e5affaacef"></script>
-<script src="src/cup.js?v=e7ae61b142"></script>
-<script src="src/ghost.js?v=8d29461143"></script>
-<script src="src/spotter.js?v=77c2893a89"></script>
-<script src="src/director.js?v=570c65bca3"></script>
-<script src="src/twinbike.js?v=453956b74c"></script>
-<script src="src/sportbike.js?v=fa581c8be9"></script>
-<script src="src/audio.js?v=02b8ee46d7"></script>
-<script src="src/input.js?v=426db91611"></script>
-<script src="src/menunav.js?v=6e3a54a9b5"></script>
+<script src="src/logger.js?v=ed55de8670"></script>
+<script src="src/net.js?v=fa4aa7035c"></script>
+<script src="src/worldgen.js?v=f106fcc15b"></script>
+<script src="src/vehicle.js?v=94ccc23cfb"></script>
+<script src="src/batch.js?v=072668a125"></script>
+<script src="src/cpu.js?v=900b0ab580"></script>
+<script src="src/cup.js?v=8d623970f8"></script>
+<script src="src/ghost.js?v=4d9496c231"></script>
+<script src="src/spotter.js?v=b5951fb1d3"></script>
+<script src="src/director.js?v=a1175b18da"></script>
+<script src="src/twinbike.js?v=5e3cde68c0"></script>
+<script src="src/sportbike.js?v=f187b74b10"></script>
+<script src="src/audio.js?v=3425c1567b"></script>
+<script src="src/input.js?v=4f7d3f5343"></script>
+<script src="src/menunav.js?v=7caa3b8e1e"></script>
 <script src="src/normalmap.js?v=6a08eaf3c0"></script>
-<script src="src/carmodel.js?v=5a55e21a65"></script>
+<script src="src/carmodel.js?v=c0261b5181"></script>
 <script src="src/puller.js?v=4ba2721e41"></script>
-<script src="src/dragster.js?v=13c16f05ac"></script>
-<script src="src/monster.js?v=b8453f332a"></script>
-<script src="src/kart.js?v=2309d7341c"></script>
-<script src="src/mower.js?v=eed7319984"></script>
-<script src="src/crushers.js?v=963deba03a"></script>
-<script src="src/tank.js?v=2d4ba81805"></script>
-<script src="src/sandcrawler.js?v=5a7421ff1f"></script>
-<script src="src/bike.js?v=358cb811ce"></script>
-<script src="src/offroad.js?v=51ae49bb9d"></script>
-<script src="src/atv.js?v=d5389f779e"></script>
-<script src="src/unicycle.js?v=b3d52dd06e"></script>
-<script src="src/dragwheels.js?v=9428f18bf7"></script>
+<script src="src/dragster.js?v=2452735e30"></script>
+<script src="src/monster.js?v=91e3b80a66"></script>
+<script src="src/kart.js?v=23d604a084"></script>
+<script src="src/mower.js?v=d7c4caabb9"></script>
+<script src="src/crushers.js?v=c382349d1b"></script>
+<script src="src/tank.js?v=0aa895fb16"></script>
+<script src="src/sandcrawler.js?v=5a6881c714"></script>
+<script src="src/bike.js?v=c5892bfb2e"></script>
+<script src="src/offroad.js?v=aba8edef7b"></script>
+<script src="src/atv.js?v=489e0ecd5a"></script>
+<script src="src/unicycle.js?v=1ac1485c1e"></script>
+<script src="src/dragwheels.js?v=631c489d04"></script>
 <script src="src/softlight.js?v=b495ba801c"></script>
-<script src="src/jetfire.js?v=d9c263d7cb"></script>
+<script src="src/jetfire.js?v=63675bf5c0"></script>
 <script src="src/hollow.js?v=c9f99f2824"></script>
 <script src="src/treelod.js?v=dac7459ef2"></script>
-<script src="src/worldrender.js?v=f3d6613eb9"></script>
+<script src="src/worldrender.js?v=4b42974289"></script>
 <script src="src/ao.js?v=29f499e285"></script>
-<script src="src/post.js?v=7e5c3c9905"></script>
-<script src="src/dirt.js?v=f0d9e43df4"></script>
-<script src="src/fx.js?v=bca9cbba5c"></script>
-<script src="src/hud.js?v=7ce4355aff"></script>
-<script src="src/game.js?v=de68168ae9"></script>
+<script src="src/post.js?v=aa0bdc5a3e"></script>
+<script src="src/dirt.js?v=f67eebe2fd"></script>
+<script src="src/fx.js?v=a78aaa5bc7"></script>
+<script src="src/hud.js?v=18aae9b8a4"></script>
+<script src="src/game.js?v=e1d18f76f9"></script>
 </body>
 </html>

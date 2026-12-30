@@ -65,17 +65,20 @@ void main() { float r = length(vU); if (r > 1.0) discard; float a = atan(vU.y, v
   function make(THREE, o) {
     const R = o.R, U = { uN: { value: noise(THREE) }, uAB: { value: 0 }, uDry: { value: 0 }, uT: { value: Math.random() * 9 }, uL: { value: 10 }, uRich: { value: o.rich || 0 } }, g = new THREE.Group();
     // (the hull the plume's looked for in: a tube a bit wider than the flame ever gets, closed at both ends)
-    const hull = new THREE.CylinderGeometry(1.9, 1.05, 1, 20, 1, false); hull.translate(0, -0.5, 0); hull.rotateX(-Math.PI / 2);
+    const hull = new THREE.CylinderGeometry(1.9, 1.9, 1, 20, 1, false); hull.translate(0, -0.5, 0); hull.rotateX(-Math.PI / 2);
     const fire = new THREE.Mesh(hull, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, toneMapped: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
+    // (the camera inside it: its near side's behind you, so it's drawn by its far side)
+    const eye = new THREE.Vector3(); fire.scale.setScalar(1e-3);
+    fire.onBeforeRender = function (r, sc, cam) { eye.setFromMatrixPosition(cam.matrixWorld); fire.worldToLocal(eye); fire.material.side = Math.hypot(eye.x, eye.y) < 2.1 && eye.z > -0.05 && eye.z < 1.05 ? THREE.BackSide : THREE.FrontSide; };
     const hot = new THREE.Mesh(new THREE.CircleGeometry(R * 0.97, 28), new THREE.ShaderMaterial({ uniforms: U, vertexShader: GV, fragmentShader: GF, toneMapped: false }));
     hot.position.z = -(o.deep === undefined ? 0.35 * R : o.deep); fire.renderOrder = 6; fire.castShadow = hot.castShadow = false; fire.visible = hot.visible = false; g.add(fire, hot);
-    const J = { g, fire, hot, R, ab: 0, thr: 0,
+    const J = { g, fire, hot, R, size: 1, ab: 0, thr: 0,
       set(ab, thr, dt) {
         U.uT.value = (U.uT.value + (dt || 0)) % 1000; J.ab = ab; J.thr = thr; U.uAB.value = ab; U.uDry.value = thr;
         // (it flutters in length; lighting it, the flame runs out in a moment)
         const T = U.uT.value, fl = 1 + 0.035 * Math.sin(T * 47) + 0.03 * Math.sin(T * 29 + 1), L = (o.len || 17) * (0.22 + 0.78 * Math.sqrt(Math.max(0, ab))) * fl;
-        fire.visible = ab > 0.02 || thr > 0.35; hot.visible = ab > 0.02 || thr > 0.06; U.uL.value = L; fire.scale.set(R, R, R * L);
+        fire.visible = ab > 0.02 || thr > 0.35; hot.visible = ab > 0.02 || thr > 0.06; U.uL.value = L; const k = R * J.size; fire.scale.set(k, k, k * L);
       } };
     return J;
   }

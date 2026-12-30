@@ -70,6 +70,7 @@
     { const b = [], k = [], r = [];
       for (const sx of [-1, 1]) { const g = grip(sx), f = DRAG ? at(sx * fx, gy + 0.01, up(gy)) : at(sx * 0.06, gy + 0.012, up(yH) + gz - 0.07), out = V3(sx * 0.07, -0.005, 0.02);
         if (!DRAG) k.push(rodG(at(sx * 0.055, yH + 0.05, up(yH) + 0.03), f, 0.018, 12), put(bx(0.045, 0.04, 0.045, 0.01), ...f.toArray()));
+        if (DRAG) k.push(rodG(at(sx * fx, yH + 0.04, up(yH + 0.04)), f.clone().add(V3(0, 0.012, 0)), 0.017, 14));          // (its clip-on's post, up off the fork's top)
         b.push(rodG(f, g.clone().add(out), 0.0125, 12)); r.push(rodG(g.clone().addScaledVector(out, -0.75), g.clone().add(out), 0.0185, 14));
         k.push(rodG(g.clone().add(V3(-sx * 0.05, 0.004, -0.045)), g.clone().add(V3(sx * 0.06, -0.012, -0.055)), 0.006, 8), put(bx(0.045, 0.035, 0.045, 0.008), ...g.clone().add(V3(-sx * 0.075, 0.002, -0.012)).toArray()), put(new THREE.CylinderGeometry(0.018, 0.016, 0.04, 14), ...g.clone().add(V3(-sx * 0.09, 0.045, -0.02)).toArray()));
         // (a mirror on a stalk, up off each end)
@@ -202,7 +203,7 @@
         d.push(put(new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: false, curveSegments: 36 }).rotateY(Math.PI / 2), x - 0.0025, 0, 0)); for (let k = 0; k < 6; k++) { const b = k * Math.PI / 3; h.push(rodG(V3(x, Math.cos(b) * 0.035, Math.sin(b) * 0.035), V3(x, Math.cos(b + 0.2) * rd * 0.68, Math.sin(b + 0.2) * rd * 0.68), 0.006, 6)); } }
       if (!isF) {
         // (the left: the belt's pulley, big, its face cut away in six windows; the drag bike's chain sprocket)
-        const x = -W / 2 + 0.012, r = DRAG ? 0.1 : 0.19, sh = new THREE.Shape(); sh.absarc(0, 0, r, 0, Math.PI * 2, false); if (!DRAG) for (let k = 0; k < 6; k++) { const q = new THREE.Path(), t = k * Math.PI / 3; q.absarc(0, 0, r * 0.82, t + 0.16, t + 0.88, false); q.absarc(0, 0, r * 0.46, t + 0.8, t + 0.24, true); q.closePath(); sh.holes.push(q); }
+        const x = -W / 2 - (DRAG ? 0.01 : 0.016), r = DRAG ? 0.1 : 0.19, sh = new THREE.Shape(); sh.absarc(0, 0, r, 0, Math.PI * 2, false); if (!DRAG) for (let k = 0; k < 6; k++) { const q = new THREE.Path(), t = k * Math.PI / 3; q.absarc(0, 0, r * 0.82, t + 0.16, t + 0.88, false); q.absarc(0, 0, r * 0.46, t + 0.8, t + 0.24, true); q.closePath(); sh.holes.push(q); }
         (DRAG ? a : p).push(put(new THREE.ExtrudeGeometry(sh, { depth: DRAG ? 0.008 : 0.026, bevelEnabled: false, curveSegments: 44 }).rotateY(Math.PI / 2), x - (DRAG ? 0.004 : 0.013), 0, 0)); }
       add(g, mergeG(s), M.black, 0, 0, 0); add(g, mergeG(d), M.disc, 0, 0, 0); if (a.length) add(g, mergeG(a), M.alu, 0, 0, 0); if (p.length) add(g, mergeG(p), M.engine, 0, 0, 0); add(g, mergeG(h), DRAG ? M.alu : M.steel, 0, 0, 0);
       return { stock, pkg };
@@ -217,7 +218,7 @@
 
     // ---------------------------------------------------------------- the swingarm: pivots in the frame and follows the back axle
     const swing = new THREE.Group(); swing.position.copy(pivot); body.add(swing);
-    const ay = RR - pivot.y, az = zR - pivot.z, swLen = Math.hypot(ay, az), swAng = Math.atan2(ay, az), arm = WR / 2 + 0.034, shocks = [];
+    const ay = RR - pivot.y, az = zR - pivot.z, swLen = Math.hypot(ay, az), swAng = Math.atan2(ay, az), arm = WR / 2 + (DRAG ? 0.038 : 0.048), shocks = [];
     { const b = [], c = [], f = [], x0 = 0.12;
       for (const sx of [-1, 1]) {
         const P = (t, h) => V3(sx * (x0 + (arm - x0) * Math.min(1, t * 1.9)), ay * t + (h || 0), az * t), bar = (t0, t1, h0, w) => { const p = P(t0), q = P(t1), l = p.distanceTo(q), g = bx(w, h0, l + 0.012, 0.01), o = new THREE.Object3D(); o.position.copy(p).lerp(q, 0.5); o.lookAt(q); o.updateMatrix(); g.applyMatrix4(o.matrix); return g; };
@@ -228,7 +229,7 @@
       }
       b.push(put(cylX(0.036, 0.036, 2 * x0 + 0.04, 18), 0, 0, 0), put(bx(0.26, 0.06, 0.06, 0.015), 0, ay * 0.2, az * 0.2)); add(swing, mergeG(b), M.black, 0, 0, 0); add(swing, mergeG(c), DRAG ? M.alu : M.black, 0, 0, 0); add(swing, mergeG(f), M.steel, 0, 0, 0);
       // (the belt, or the chain: round the gearbox's pulley and the wheel's)
-      const X = -WR / 2 + 0.012, r0 = DRAG ? 0.04 : 0.055, r1 = DRAG ? 0.102 : 0.194, sl = Math.asin((r1 - r0) / swLen), p = []; for (let k = 0; k <= 8; k++) { const t = Math.PI / 2 + sl + (Math.PI - 2 * sl) * k / 8; p.push(V3(0, Math.sin(t) * r0, Math.cos(t) * r0)); } for (let k = 0; k <= 16; k++) { const t = -Math.PI / 2 - sl + (Math.PI + 2 * sl) * k / 16; p.push(V3(0, Math.sin(t) * r1, swLen + Math.cos(t) * r1)); }
+      const X = -WR / 2 - (DRAG ? 0.01 : 0.016), r0 = DRAG ? 0.04 : 0.055, r1 = DRAG ? 0.102 : 0.194, sl = Math.asin((r1 - r0) / swLen), p = []; for (let k = 0; k <= 8; k++) { const t = Math.PI / 2 + sl + (Math.PI - 2 * sl) * k / 8; p.push(V3(0, Math.sin(t) * r0, Math.cos(t) * r0)); } for (let k = 0; k <= 16; k++) { const t = -Math.PI / 2 - sl + (Math.PI + 2 * sl) * k / 16; p.push(V3(0, Math.sin(t) * r1, swLen + Math.cos(t) * r1)); }
       const ch = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, true, 'catmullrom', 0.1), 100, DRAG ? 0.007 : 0.0055, 6, true); if (!DRAG) ch.scale(2.3, 1, 1); add(swing, mergeG([put(ch, X, 0, 0, -swAng), put(cylX(r0 * 0.95, r0 * 0.95, DRAG ? 0.01 : 0.026, 22), X, 0, 0)]), DRAG ? M.steel : M.rubber, 0, 0, 0);
       if (!DRAG) { const g = put(bx(0.04, 0.16, 0.2, 0.03), -0.165, 0.0, 0.0); add(body, g, M.black, pivot.x, pivot.y, pivot.z); }
     }

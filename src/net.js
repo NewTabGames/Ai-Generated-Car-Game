@@ -67,11 +67,11 @@
       const m = await D.get(r('rooms/' + c + '/meta'));
       if (!m.exists()) throw new Error('No room called ' + c);
       if (code) await leaveRoom(true);
-      code = c; meta = m.val(); host = meta.host === uid;
       const base = 'rooms/' + c;
       await D.onDisconnect(r(base + '/players/' + uid)).remove();
       await D.onDisconnect(r(base + '/states/' + uid)).remove();
       await D.set(r(base + '/players/' + uid), Object.assign(clean(profile), { j: D.serverTimestamp() }));
+      code = c; meta = m.val(); host = meta.host === uid;          // (only now that it's really in)
       unsub.push(D.onValue(r(base + '/meta'), (s) => {
         if (!s.exists()) { if (cb.onRoomGone) cb.onRoomGone(); return; }
         meta = s.val(); host = meta.host === uid; if (cb.onMeta) cb.onMeta(meta);
@@ -79,22 +79,34 @@
       const P = r(base + '/players'), S = r(base + '/states');
       unsub.push(D.onChildAdded(P, (s) => { if (s.key !== uid && cb.onPlayer) cb.onPlayer(s.key, s.val()); }));
       unsub.push(D.onChildChanged(P, (s) => { if (s.key !== uid && cb.onPlayer) cb.onPlayer(s.key, s.val()); }));
-      unsub.push(D.onChildRemoved(P, (s) => { if (s.key !== uid && cb.onLeave) cb.onLeave(s.key); }));
+      unsub.push(D.onChildRemoved(P, (s) => { if (s.key !== uid && cb.onLeave) cb.onLeave(s.key); if (s.key !== uid && meta && s.key === meta.host) heirIn(c); }));
+      heirIn(c);
       unsub.push(D.onChildAdded(S, (s) => { if (s.key !== uid && cb.onState) cb.onState(s.key, s.val()); }));
       unsub.push(D.onChildChanged(S, (s) => { if (s.key !== uid && cb.onState) cb.onState(s.key, s.val()); }));
       status('In room ' + c);
       return meta;
     }
 
+    // the host's gone: whoever's been there longest is the host now. Everyone works out the same one, and only that one says so
+    async function heir(c) {
+      const P = (await D.get(r('rooms/' + c + '/players'))).val() || {}; if (code !== c || !meta || P[meta.host]) return;
+      const L = Object.keys(P).sort((a, b) => (P[a].j || 0) - (P[b].j || 0) || (a < b ? -1 : 1)); if (L[0] === uid) await D.update(r('rooms/' + c + '/meta'), { host: uid });
+    }
+
+    // (not at once: a new map reloads the host's page, and they're back in a few seconds)
+    const heirIn = (c) => { clearTimeout(heirT); heirT = setTimeout(() => { heir(c).catch(() => {}); }, 25000); };
+    let heirT = 0;
+
     async function leaveRoom(quiet) {
       if (!code) return;
+      clearTimeout(heirT);
       const base = 'rooms/' + code;
       while (unsub.length) { try { unsub.pop()(); } catch (e) { /* already gone */ } }
       try {
         await D.remove(r(base + '/players/' + uid)); await D.remove(r(base + '/states/' + uid));
         await D.onDisconnect(r(base + '/players/' + uid)).cancel(); await D.onDisconnect(r(base + '/states/' + uid)).cancel();
         // (the last one out takes the room with them)
-        if (host) { const p = await D.get(r(base + '/players')); if (!p.exists()) await D.remove(r(base + '/meta')); }
+        if (host) { const p = await D.get(r(base + '/players')); const P = p.val() || {}, L = Object.keys(P).sort((a, b) => (P[a].j || 0) - (P[b].j || 0) || (a < b ? -1 : 1)); if (!L.length) await D.remove(r(base + '/meta')); else await D.update(r(base + '/meta'), { host: L[0] }); }          // (or hands it on)
       } catch (e) { /* offline: onDisconnect cleans up */ }
       code = null; meta = null; host = false;
       if (!quiet) status('Online');

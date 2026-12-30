@@ -17,8 +17,8 @@ vec2 dtSpray(vec3 c, vec2 nm, float m){
   float best = 0.0, lip = 0.0, any = 0.0; vec3 q = vec3(0.0); float R = 0.35;
   for (int k = 0; k < 4; k++) { vec4 W = uDirtS[k]; if (W.w < 0.02) continue; any = 1.0; vec3 d = (c - W.xyz) / W.w; float side = 1.0 - smoothstep(1.0, 2.1, abs(d.x)); if (side <= 0.0) continue;
     vec2 p = vec2(d.z - 0.45, d.y + 0.85); float l = length(p), el = p.y / (max(p.x, 0.0) + 0.12), far = mix(8.5, 5.4, clamp(el * 0.8, 0.0, 1.0)) * (0.5 + 0.5 * m);
-    float f = side * smoothstep(0.0, 0.5, p.x) * (1.0 - smoothstep(0.85, 1.8, el)) * (1.0 - smoothstep(0.05, 1.0, l / far)); if (f > best) { best = f; q = vec3(atan(p.y, p.x + 0.12), l, float(k) * 5.3 + 2.0); R = W.w; }
-    lip = max(lip, side * (1.0 - smoothstep(1.12, 1.5, length(d.yz))) * (d.z > -0.3 ? 1.0 : 0.45)); }
+    float f = side * smoothstep(0.0, 0.5, p.x) * (1.0 - smoothstep(0.85, 1.8, el)) * (1.0 - smoothstep(0.05, 1.0, l / far)); if (f > best) { best = f; q = vec3(atan(p.y, p.x + 0.12), l, (k < 2 ? 2.0 : 12.6) + (abs(uDirtS[0].x - uDirtS[1].x) < 0.1 ? 0.0 : float(k) * 5.3)); R = W.w; }
+    lip = max(lip, side * (1.0 - smoothstep(1.12, 1.5, length(d.yz))) * mix(0.45, 1.0, smoothstep(-0.75, 0.15, d.z))); }
   if (any < 0.5) return vec2(0.0, 0.0);
   float open = (1.0 - 0.9 * smoothstep(0.45, 0.85, nm.x)) * (1.0 - 0.85 * smoothstep(0.35, 0.8, -nm.y)), out1 = 0.0; best *= open;
   // (long thin streaks along the way it flew, some reaching a lot further than others, and drops of it off the ends)
@@ -100,7 +100,7 @@ vec2 dtSpray(vec3 c, vec2 nm, float m){
     else if (c.w > 0.4) c.w -= 0.0025 * Math.min(2, v / 20) * dt;             // (on the road the loose of it blows off again, never all)
   }
   // (a gravel road through grass, crushed stone: it's the stone's grey dust on everything there, whatever's next to the road. Desert gravel is as tan as the rest of it)
-  const ground = (kind) => { if (kind === 'stone') { COL[2] = [0.27, 0.265, 0.245]; COL[3] = [0.31, 0.3, 0.285]; } else if (kind === 'desert') { COL[1] = [0.4, 0.35, 0.28]; COL[3] = [0.42, 0.35, 0.26]; } };
+  const COL0 = JSON.stringify(COL), ground = (kind) => { Object.assign(COL, JSON.parse(COL0)); if (kind === 'stone') { COL[2] = [0.27, 0.265, 0.245]; COL[3] = [0.31, 0.3, 0.285]; } else if (kind === 'desert') { COL[1] = [0.4, 0.35, 0.28]; COL[3] = [0.42, 0.35, 0.26]; } };
   const clean = (D) => { D.u.value.w = 0; D.t.value = 0; };
   const follow = (model) => { const D = model.dirt; if (!D || Math.max(D.u.value.w, D.t.value) < 0.002) return; D.m.value.copy(model.root.matrixWorld).invert();
     for (let i = 0; i < 4; i++) { const w = model.wheels && model.wheels[i]; if (!w || !w.corner) continue; if (!w.dirtR) w.dirtR = radius(w);

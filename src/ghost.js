@@ -15,7 +15,7 @@
       const now = [p.x, p.y, p.z, q.x, q.y, q.z, q.w, steer, dist], was = this.last; this.last = { t, now };
       // (the points are STEP apart to the dot, whatever the frames did: worked out between the two frames either side)
       while (t >= this.next) {
-        const u = was && t > was.t ? clamp((this.next - was.t) / (t - was.t), 0, 1) : 1, w = was ? was.now : now, far = Math.hypot(now[0] - w[0], now[2] - w[2]) > 8;       // (far: put back on the track by a reset)
+        const u = was && t > was.t ? clamp((this.next - was.t) / (t - was.t), 0, 1) : 1, w = was ? was.now : now, far = Math.hypot(now[0] - w[0], now[2] - w[2]) > Math.max(8, was ? 500 * (t - was.t) : 0);       // (far: put back on the track by a reset)
         const s = w[3] * now[3] + w[4] * now[4] + w[5] * now[5] + w[6] * now[6] < 0 ? -1 : 1; for (let k = 0; k < N; k++) { const b = k > 2 && k < 7 ? now[k] * s : now[k]; this.a.push(far ? b : w[k] + (b - w[k]) * u); }
         this.next += STEP;
       }
@@ -38,8 +38,8 @@
     return { n, j: jumps, b: b64(new Uint8Array(o.buffer)) };
   }
   function unpack(e) {
-    const o = new Int16Array(un64(e.b).buffer), n = e.n, a = new Float64Array(n * N), at = [0, 0, 0], J = new Map((e.j || []).map((q) => [q[0], q]));
-    if (o.length !== n * N) return null;
+    const u8 = un64(e.b); if (u8.byteLength !== e.n * N * 2) return null;
+    const o = new Int16Array(u8.buffer), n = e.n, a = new Float64Array(n * N), at = [0, 0, 0], J = new Map((e.j || []).map((q) => [q[0], q]));
     for (let i = 0; i < n; i++) {
       const j = i * N, q = J.get(i);
       for (let k = 0; k < 3; k++) { at[k] = q ? q[k + 1] : at[k] + o[j + k] / MM; a[j + k] = at[k]; }
@@ -56,9 +56,10 @@
     at(t, out) {
       const n = this.n, a = this.a; if (n < 2 || t > this.t + 0.05) return false;
       const f = clamp(t / STEP, 0, n - 1.0001), i = Math.floor(f), u = f - i, j = i * N, k = j + N, p = i > 0 ? j - N : j, q = i + 2 < n ? k + N : k, gap = (x, y) => Math.hypot(a[y] - a[x], a[y + 2] - a[x + 2]);
-      const cut = gap(j, k) > 14, ends = !cut && gap(p, j) < 14 && gap(k, q) < 14;
+      // (put back by a reset: a leap quite unlike the steps either side of it. Just going fast, they're all as long)
+      const g0 = gap(p, j), g1 = gap(j, k), g2 = gap(k, q), leap = (g, a, b) => g > 14 && g > 1.5 * Math.max(a, b), cut = leap(g1, g0, g2), ends = !cut && !leap(g0, g1, g1) && !leap(g2, g1, g1);
       const w = cut ? 0 : u, C = (m) => { const b = a[j + m], c = a[k + m]; if (!ends) return b + (c - b) * w; const x = a[p + m], d = a[q + m]; return b + 0.5 * w * (c - x + w * (2 * x - 5 * b + 4 * c - d + w * (3 * (b - c) + d - x))); };       // (a smooth curve through the points, not a straight line from each to the next)
-      out.x = C(0); out.y = C(1); out.z = C(2); out.steer = a[j + 7] + (a[k + 7] - a[j + 7]) * w; out.v = cut ? 0 : gap(j, k) / STEP;
+      out.x = C(0); out.y = C(1); out.z = C(2); out.steer = a[j + 7] + (a[k + 7] - a[j + 7]) * w; out.v = cut ? 0 : g1 / STEP;
       const s = a[j + 3] * a[k + 3] + a[j + 4] * a[k + 4] + a[j + 5] * a[k + 5] + a[j + 6] * a[k + 6] < 0 ? -1 : 1, Q = [3, 4, 5, 6].map((m) => a[j + m] + (a[k + m] * s - a[j + m]) * w), l = Math.hypot(...Q) || 1;
       out.qx = Q[0] / l; out.qy = Q[1] / l; out.qz = Q[2] / l; out.qw = Q[3] / l; return true;
     }
@@ -104,7 +105,10 @@
     const M = mats(THREE), src = model.root, out = new THREE.Group(), wheels = [], at = new Map([[src, out]]);
     src.updateMatrixWorld(true);
     (model.wheels || []).forEach((w, i) => {
-      if (!w || !w.corner) return; const c = new THREE.Group(), s = new THREE.Group(); c.position.copy(w.corner.position); c.scale.copy(w.corner.scale); out.add(c); c.add(s); if (w.spin) { s.position.copy(w.spin.position); s.scale.copy(w.spin.scale); at.set(w.spin, s); } at.set(w.corner, c); wheels[i] = { corner: c, spin: s, left: w.left };
+      if (!w || !w.corner) return; const c = new THREE.Group(), s = new THREE.Group(); c.position.copy(w.corner.position); c.scale.copy(w.corner.scale); out.add(c);
+      // (a left wheel is a right one turned round, by something between the two)
+      let h = c; if (w.spin && w.spin.parent && w.spin.parent !== w.corner) { h = new THREE.Group(); new THREE.Matrix4().copy(w.corner.matrixWorld).invert().multiply(w.spin.parent.matrixWorld).decompose(h.position, h.quaternion, h.scale); c.add(h); }
+      h.add(s); if (w.spin) { s.position.copy(w.spin.position); s.scale.copy(w.spin.scale); at.set(w.spin, s); } at.set(w.corner, c); wheels[i] = { corner: c, spin: s, left: w.left };
     });
     const bags = new Map(), inv = new Map(); for (const a of at.keys()) inv.set(a, new THREE.Matrix4().copy(a.matrixWorld).invert());
     src.traverse((o) => {

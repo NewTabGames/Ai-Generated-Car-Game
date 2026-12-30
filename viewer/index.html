@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111'/%3E%3Cpath d='M2 10h12l-2-4H6L4 8 2 8.6z' fill='%23d4161c'/%3E%3Ccircle cx='5' cy='10.5' r='1.6' fill='%23ddd'/%3E%3Ccircle cx='11.5' cy='10.5' r='1.6' fill='%23ddd'/%3E%3C/svg%3E">
 <title>Hellcat Model Viewer</title>
 <style>
   :root { --red: #d4161c; --bg: rgba(10, 11, 13, 0.85); --line: rgba(255,255,255,0.14); --txt: #eceef1; --dim: #9aa0a8; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: var(--txt); font-family: "Segoe UI", Roboto, Arial, sans-serif; }
   canvas { display: block; width: 100%; height: 100%; }
   #ui { position: fixed; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
-  .grp { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px; pointer-events: auto; }
+  .grp { display: flex; flex-wrap: wrap; max-width: calc(100vw - 34px); gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px; pointer-events: auto; }
   button { background: transparent; border: 0; color: var(--txt); padding: 6px 10px; border-radius: 4px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
   button.on { background: var(--red); }
   .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
@@ -104,11 +105,11 @@
   for (const [name, hex] of Object.entries(window.HCCarModel.PAINTS)) {
     const b = document.createElement('button'); b.className = 'sw' + (name === 'TorRed' ? ' on' : ''); b.title = name;
     b.style.background = '#' + hex.toString(16).padStart(6, '0');
-    b.addEventListener('click', () => { before.setPaint(name); after.setPaint(name); pg.querySelectorAll('.sw').forEach((x) => x.classList.toggle('on', x === b)); });
+    b.addEventListener('click', () => { const P = window.HCCarModelBefore.PAINTS; if (P && P[name] === undefined) P[name] = hex; before.setPaint(name); after.setPaint(name); pg.querySelectorAll('.sw').forEach((x) => x.classList.toggle('on', x === b)); });
     pg.appendChild(b);
   }
   let drag = null;
-  canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; orbit.spin = false; });
+  canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; orbit.spin = false; const s = document.querySelector('[data-v="spin"]'); if (s) s.classList.remove('on'); });
   addEventListener('pointerup', () => { drag = null; });
   addEventListener('pointermove', (e) => { if (!drag) return; orbit.yaw -= (e.clientX - drag[0]) * 0.006; orbit.pitch = Math.max(-0.05, Math.min(1.4, orbit.pitch + (e.clientY - drag[1]) * 0.004)); drag = [e.clientX, e.clientY]; });
   canvas.addEventListener('wheel', (e) => { orbit.dist = Math.max(2.5, Math.min(20, orbit.dist * (e.deltaY > 0 ? 1.08 : 0.93))); }, { passive: true });
@@ -120,9 +121,10 @@
     camera.position.set(t.x - Math.sin(orbit.yaw) * d * cp, t.y + Math.sin(orbit.pitch) * d, t.z - Math.cos(orbit.yaw) * d * cp);
     camera.lookAt(t);
   }
+  let lastW = 0, lastH = 0;
   function draw() {
     const w = innerWidth, h = innerHeight;
-    renderer.setSize(w, h, false);
+    if (w !== lastW || h !== lastH) { lastW = w; lastH = h; renderer.setSize(w, h, false); }
     renderer.setScissorTest(false);
     if (mode === 'split') {
       renderer.setScissorTest(true);

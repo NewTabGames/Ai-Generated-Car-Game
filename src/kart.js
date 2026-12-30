@@ -189,7 +189,7 @@
       add(body, mergeGeos([-1, 1].flatMap((sx) => [...[-0.018, 0, 0.018].map((dy) => gBox(0.2, 0.004, 0.01, sx * 0.2, 0.135 + dy, -1.033)), ...[-0.008, 0.008].map((dy) => gBox(0.09, 0.004, 0.01, sx * 0.38, 0.13 + dy, -1.033)), gBolt(V3(sx * 0.17, 0.3, -0.87), _yU, 0.013, 0.012, 10), gBolt(V3(sx * 0.17, 0.3, -0.95), _yU, 0.013, 0.012, 10)])), M.alu, 0, 0, 0, 0, 0, 0, false);
       // sidepods
       for (const sx of [-1, 1]) {
-        const pod = add(body, rbox(0.26, 0.16, 0.74, 0.05), M.paint, sx * 0.56, 0.13, -0.03);
+        const pod = add(body, rbox(0.26, 0.16, 0.68, 0.05), M.paint, sx * 0.56, 0.13, 0.005);          // (clear of the front tyres on full lock)
         pod.rotation.y = sx * 0.04;
         add(body, rbox(0.2, 0.02, 0.6, 0.01), M.plastic, sx * 0.56, 0.215, -0.03);
         // (a white flash down the pod's flank, tapering to the back, and the screws round its tread mat)
@@ -368,7 +368,7 @@
     const clusterCanvas = document.createElement('canvas'); clusterCanvas.width = 512; clusterCanvas.height = 256;
     const clusterTex = new THREE.CanvasTexture(clusterCanvas); clusterTex.colorSpace = THREE.SRGBColorSpace;
     const colG = new THREE.Group(); colG.position.set(0, sY + 0.41, sZ - 0.47); colG.rotation.x = -0.95; model.add(colG);
-    tubeAB(model, V3(0, 0.052, -0.8), V3(0, sY + 0.36, sZ - 0.47), 0.012, M.frame, 8);
+    tubeAB(model, V3(0, 0.052, -0.8), V3(0, sY + 0.41, sZ - 0.47), 0.012, M.frame, 8);
     const steerWheel = new THREE.Group(); colG.add(steerWheel);
     add(steerWheel, new THREE.TorusGeometry(0.15, 0.016, 10, 30), M.black, 0, 0, 0);
     for (let k = 0; k < 3; k++) { const sp = add(steerWheel, new THREE.BoxGeometry(0.016, 0.15, 0.008), M.alu, 0, 0, 0.004); sp.rotation.z = k * 2.094 + Math.PI; sp.geometry.translate(0, 0.075, 0); }
@@ -458,7 +458,7 @@
 
     // ---------------------------------------------------------------- lights (rental: a strip light; none on race karts)
     const headlights = [];
-    if (RENT) { const tl = add(body, rbox(0.2, 0.05, 0.02, 0.01), M.tail, 0, 0.18, zTail + 0.12); tl.castShadow = false; }
+    if (RENT) { const tl = add(body, rbox(0.2, 0.05, 0.02, 0.01), M.tail, 0, 0.18, zTail + 0.197); tl.castShadow = false; }
 
     // ---------------------------------------------------------------- the data display on the wheel
     const cgx = clusterCanvas.getContext('2d', { willReadFrequently: true });

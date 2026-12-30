@@ -52,8 +52,10 @@
       root.updateMatrixWorld(); const odd = new Set(); let seen = 0;
       // (moved: left out from now on. Shown or hidden - other tyres, another view: only noted, and done again if there's much of it)
       each((e, m, v) => { if (v !== e.v) { odd.add(e); e.v = v; e.m.copy(m); seen++; } else if (v && !same(m, e.m)) { odd.add(e); moves.add(e); } }); if (!odd.size) return false;
-      const P = out.parts.filter((e) => odd.has(e)); if (seen > 8) { out.undo(); out.build(); return true; }
-      for (const e of P) { e.o.userData.shaded = false; e.o.castShadow = e.cast; } if (P.length) out.parts = out.parts.filter((e) => !odd.has(e)); return false;
+      const P = out.parts.filter((e) => odd.has(e)); // (a merged part that's gone or moved is still in the merged shape, and so in its shadow: made again. One that keeps on
+      // coming and going is left out of it)
+      for (const e of P) if ((e.flips = (e.flips || 0) + 1) > 2) moves.add(e);
+      if (seen > 8 || P.length) { out.undo(); out.build(); return true; } return false;
     };
     out.undo = () => { out.use(false); for (const m of out.shade) { m.parent.remove(m); m.geometry.dispose(); } out.shade = []; out.parts = []; out.built = false; };
     return out;
@@ -214,7 +216,7 @@
       return null;
     };
     // back to how it was (new paint can mean new materials)
-    out.undo = () => { back(); if (!opt) out.detail(0); for (const e of out.odd) { e.o.castShadow = e.c; e.o.userData.shaded = false; } for (const m of out.meshes.concat(out.shade, out.lite)) { m.parent.remove(m); m.geometry.dispose(); } for (const o of out.hid) { o.layers.set(0); o.matrixWorldAutoUpdate = true; } out.meshes = []; out.shade = []; out.lite = []; out.hid = []; };
+    out.undo = () => { back(); if (!opt) { out.detail(0); for (const e of out.loose) if (!oddOnes.has(e.o)) e.o.castShadow = e.c; } for (const e of out.odd) { e.o.castShadow = e.c; e.o.userData.shaded = false; } for (const m of out.meshes.concat(out.shade, out.lite)) { m.parent.remove(m); m.geometry.dispose(); } for (const o of out.hid) { o.layers.set(0); o.matrixWorldAutoUpdate = true; } out.meshes = []; out.shade = []; out.lite = []; out.hid = []; };
     return out;
   }
   const api = { make, own, hook };

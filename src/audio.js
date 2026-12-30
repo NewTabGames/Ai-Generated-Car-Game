@@ -144,6 +144,9 @@ class CarSynth {
     this.nev = n;
   }
   set(p) { for (const k in p) if (typeof p[k] !== 'number' || Number.isFinite(p[k])) this.tgt[k] = p[k];       // (never a bad number: one would silence it for good)
+    // (the first it hears of its car: straight to how that's running. Gliding up from 0 rpm, a car that only came within earshot
+    // sounded like one being started)
+    if (!this.on) { this.on = true; Object.assign(this.cur, this.tgt); this.prevRpm = this.cur.rpm; }
     this.lastSet = this.t; }
   event(e) {
     if (e.t === 'pop') {
@@ -171,7 +174,7 @@ class CarSynth {
     const c = this.cur, e = this.evE[i], k = this.evK[i];
     let a;
     if (c.run > 0.5) {
-      a = 0.38 + 0.62 * Math.pow(c.load, 0.85);
+      a = 0.38 + 0.62 * Math.pow(Math.max(0, c.load), 0.85);
       if (c.cut > 0.5) a *= 0.04;
     } else if (c.crank > 0.5) a = 0.1;
     else a = 0.05 * Math.min(1, c.rpm / 300);
@@ -202,7 +205,9 @@ class CarSynth {
       else c[key] += (t[key] - c[key]) * (key === 'rpm' ? kr : key === 'load' ? kf : ks);
     }
     const nE = Math.max(1, Math.min(4, c.nEng | 0 || 1));
-    if (nE !== this.nESet || (c.fmul || 1) !== this.fmSet) this.tuneBanks(nE, c.fmul || 1);
+    const reb = nE !== this.nESet || c.cyl !== this.cySet || (c.vt || 0) !== this.vtSet; if (nE !== this.nESet || (c.fmul || 1) !== this.fmSet) this.tuneBanks(nE, c.fmul || 1);
+    // (another engine altogether: its own firing order from here on, not from the next time round)
+    if (reb) { this.cySet = c.cyl; this.vtSet = c.vt || 0; this.newCycle(); this.fi = 0; while (this.fi < this.nev && this.evA[this.fi] < this.ca) this.fi++; }
     const nB = nE * 2, deep = c.deep || 0, loud = c.loud || 0;
     const rpm = Math.max(0, c.rpm), rpmN = Math.min(1.2, rpm / (c.rpmRef || 6200)), load = c.load, race = c.race || 0;
     const dca = rpm * 6 / sr;
@@ -222,7 +227,7 @@ class CarSynth {
     // tonal crank-order body (firing order 4, plus orders 2 and 1 for the cross-plane lope) and a load roar
     const ev = c.ev > 0.5, jet = c.jet > 0.5;
     const bodyAmp = (c.run > 0.5 && !ev && !jet ? 0.05 + 0.1 * load : 0) * c.engVol * (1 + 1.5 * deep);
-    const roarAmp = (c.run > 0.5 && !ev && !jet ? 0.02 + 0.16 * load * Math.pow(rpmN, 0.8) : 0) * c.engVol;
+    const roarAmp = (c.run > 0.5 && !ev && !jet ? 0.02 + 0.16 * load * Math.pow(Math.max(0, rpmN), 0.8) : 0) * c.engVol;
     const aRoar = 1 - Math.exp(-2 * Math.PI * (160 + rpm * 0.1) / sr);
     let engGain = (c.run > 0.5 ? 0.5 + 0.5 * load : 0.3) * (0.62 + 0.38 * rpmN) * c.engVol * 0.55 * (1 + 0.3 * race) * (1 + loud * (0.1 + 0.9 * load)) / Math.sqrt(nE);
     if (pp >= 0) engGain *= 0.82 + 0.4 * pp * (0.4 + 0.6 * load);
@@ -249,13 +254,13 @@ class CarSynth {
     // after a lift. What you hear is the shaft's own rate (~140,000 rpm = 2.3 kHz on a small one; the blades passing are
     // up beyond hearing), unsteady and breathy, under the rush of the air it's moving
     const chg = tb ? Math.max(boostN, 0.8 * (this.tSh || 0)) : boostN;      // (what's in the pipes to let go of on a lift)
-    let tF = 0, tF2 = 0, tA = 0, tN = 0; const tw = tb ? Math.pow(c.whine, 0.7) : 0;
+    let tF = 0, tF2 = 0, tA = 0, tN = 0; const tw = tb ? Math.pow(Math.max(0, c.whine), 0.7) : 0;
     if (tb) {
       if (!this.tBP) { this.tBP = this.bp(1000, 16); this.tBP2 = this.bp(1000, 16); this.tHs = this.bp(1200, 0.7); this.tBl = this.bp(5000, 2.5); this.tSh = 0; this.tPh = 0; this.tPh2 = 0; this.tJ = 0; this.tW = 0; this.bv = 0; this.bvA = 0; this.bvBP = this.bp(2500, 0.8); }
       // (it's the gas going through it that spins it, load or no load: revved out in neutral, with the limiter chopping the
       // fuel and next to no boost made, the shaft's still up there - and there to flutter or vent when you lift)
       const thrF = Math.max(c.thr, Math.min(1, this.thrSlow || 0)), ldT = Math.max(load, 0.9 * thrF * Math.min(1, rpmN));
-      const z = Math.max(0.5, c.tsz || 1), tg = c.run > 0.5 ? Math.max(0.1 + 0.16 * Math.min(1, rpmN) * (0.4 + 0.6 * load), Math.pow(boostN, 0.55), 0.87 * thrF * Math.pow(Math.min(1, rpmN), 1.4)) : 0;
+      const z = Math.max(0.5, c.tsz || 1), tg = c.run > 0.5 ? Math.max(0.1 + 0.16 * Math.min(1, rpmN) * (0.4 + 0.6 * load), Math.pow(Math.max(0, boostN), 0.55), 0.87 * thrF * Math.pow(Math.max(0, Math.min(1, rpmN)), 1.4)) : 0;
       const s0 = this.tSh; this.tSh += (tg - s0) * (1 - Math.exp(-n / (sr * (tg > s0 ? 0.1 : 0.45) * z)));
       this.tR = (this.tR || 0) + (Math.min(1, Math.max(0, (this.tSh - s0) * sr / n / 0.9)) - (this.tR || 0)) * (1 - Math.exp(-n / (sr * 0.12)));   // (winding up: when you hear it most)
       this.tW = this.tW * 0.985 + (this.rnd() - 0.5) * 0.0022;
@@ -264,7 +269,7 @@ class CarSynth {
       tF = top * (0.14 + 0.86 * sh) * (0.8 + 0.2 * Math.min(1.1, rpmN)) * (1 + this.tW); tF2 = tF * (c.tn > 2.5 ? 0.57 : 1.017);
       // (the whistle sits back as it climbs - the ear's at its sharpest up there - and the air takes over)
       const lv = 4.2 * c.engVol * tw * (interior > 0.5 ? 1.15 : 1) * (1 + 0.9 * this.tR);
-      tA = lv * (0.003 + 0.05 * Math.pow(sh, 1.6)) * (0.45 + 0.55 * ldT) * Math.min(1, 1500 / tF) * (0.8 + 0.5 * this.tR);
+      tA = lv * (0.003 + 0.05 * Math.pow(Math.max(0, sh), 1.6)) * (0.45 + 0.55 * ldT) * Math.min(1, 1500 / tF) * (0.8 + 0.5 * this.tR);
       // (the air: a deep gulp in time with the cylinders filling, most of it while it's winding up. A wide steady rush of it
       // is a hair dryer)
       tN = lv * (0.002 + 0.05 * sh * sh * (0.2 + 0.8 * ldT)) * (0.5 + 1.1 * this.tR);
@@ -285,7 +290,7 @@ class CarSynth {
     // fades out towards a standstill)
     const rcM = c.rc > 0.5;
     const whAmp = jet || rcM || tb ? 0 : ev ? (0.012 + 0.075 * load + 0.02 * this.revUp) * Math.min(1, rpm / 900) * (0.35 + 0.65 * rpmN) * (interior > 0.5 ? 1.4 : 1) * c.engVol * c.whine
-      : c.run > 0.5 ? 1.4 * (0.009 + 0.018 * Math.min(1, rpmN) * Math.min(1, rpmN) + 0.085 * Math.pow(boostN, 1.2) + 0.05 * this.revUp) * (0.3 + 0.7 * rpmN) * (interior > 0.5 ? 1.6 : 1) * c.engVol * c.whine * (whPure ? Math.min(1, 1500 / whF) : 1) : 0;
+      : c.run > 0.5 ? 1.4 * (0.009 + 0.018 * Math.min(1, rpmN) * Math.min(1, rpmN) + 0.085 * Math.pow(Math.max(0, boostN), 1.2) + 0.05 * this.revUp) * (0.3 + 0.7 * rpmN) * (interior > 0.5 ? 1.6 : 1) * c.engVol * c.whine * (whPure ? Math.min(1, 1500 / whF) : 1) : 0;
     this.setBP(this.whBP, whPure ? whF : whF * 2, whPure ? (blown ? 16 : 14) : blown ? 4.5 : 7);
     if (blown) this.setBP(this.hiss, whPure ? 1500 + 0.5 * whF : 1100 + 1.2 * whF, 0.9); else this.setBP(this.hiss, 2600 + rpm * 0.45, 2.5);
     this.setBP(this.intake, 280 + rpm * 0.09, 1.2);
@@ -294,7 +299,7 @@ class CarSynth {
     this.sqDrift += (this.rnd() - 0.5) * 0.08; this.sqDrift *= 0.97;
     const sqF = 760 + 380 * c.sqPitch + 60 * this.sqDrift;
     this.setBP(this.sq1, sqF, 16); this.setBP(this.sq2, sqF * 1.53, 20); this.setBP(this.sq3, sqF * 2.45, 10);
-    const sqAmp = Math.pow(Math.min(1, c.squeal), 1.25) * 0.55 * c.fxVol;
+    const sqAmp = Math.pow(Math.max(0, Math.min(1, c.squeal)), 1.25) * 0.55 * c.fxVol;
     const spin = Math.min(1, c.spin);
     const spd = c.speed;
     // (treads: a tracked vehicle's link pitch, m - every link that comes round a sprocket knocks: a dull steel clank at the
@@ -306,7 +311,7 @@ class CarSynth {
     // wobbling once per wheel turn; mostly drowned out on dirt
     const hard = c.surf < 0.5 || (c.surf > 4.5 && c.surf < 5.5);
     // (an RC truck's ~10 mm blocks buzz, higher and quieter, from walking pace)
-    const humAmp = (c.hum || 0) * (hard ? 1 : 0.3) * (rcM ? Math.min(1, spd / 8) * 0.35 : Math.min(1, Math.pow(spd / 28, 1.5)) * 0.9) * c.fxVol * (interior > 0.5 ? 1.2 : 0.75);
+    const humAmp = (c.hum || 0) * (hard ? 1 : 0.3) * (rcM ? Math.min(1, spd / 8) * 0.35 : Math.min(1, Math.pow(Math.max(0, spd) / 28, 1.5)) * 0.9) * c.fxVol * (interior > 0.5 ? 1.2 : 0.75);
     if (humAmp > 1e-4) { const hf = rcM ? 80 + spd * 95 : 40 + spd * 15.6; this.setBP(this.hum1, hf, 5); this.setBP(this.hum2, hf * 2.03, 7); }
     const gravelRate = (c.surf === 1 || c.surf === 3 ? Math.min(0.02, spd * 0.0009) : c.surf === 2 ? spd * 0.00015 : 0) * (c.road < 0.5 ? 0 : 1);
     const windAmp = Math.min(1.4, Math.pow(spd / 75, 2)) * 0.28 * c.fxVol * (interior > 0.5 ? 0.55 : 1) * (rcM ? 0.35 : 1);
@@ -328,7 +333,7 @@ class CarSynth {
       const jz = Math.max(0.5, c.jsz || 1);
       jF = (250 + 2900 * jN) / Math.sqrt(jz);                         // (a bigger turbine turns slower)
       jWh = (0.03 + 0.07 * jN * jN) * (c.whine || 1) * c.engVol * (interior > 0.5 ? 1.2 : 1);
-      jRoar = (0.08 + 1.9 * Math.pow(load, 1.2)) * (0.3 + 0.7 * Math.min(1, jN)) * c.engVol * Math.sqrt(jz);
+      jRoar = (0.08 + 1.9 * Math.pow(Math.max(0, load), 1.2)) * (0.3 + 0.7 * Math.min(1, jN)) * c.engVol * Math.sqrt(jz);
       aJ = 1 - Math.exp(-2 * Math.PI * (220 + 2400 * load) / sr);
       this.setBP(this.jtB1, jF, 10); this.setBP(this.jtB2, jF * 1.47, 6);
     }
@@ -603,7 +608,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       if (this.ctx.audioWorklet && window.isSecureContext !== false) {
         try {
           const url = URL.createObjectURL(new Blob([WORKLET_SRC], { type: 'application/javascript' }));
-          await this.ctx.audioWorklet.addModule(url);
+          try { await this.ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
           this.node = new AudioWorkletNode(this.ctx, 'hellcat-synth', { numberOfInputs: 0, outputChannelCount: [2] });
           this.send = (m) => this.node.port.postMessage(m);
           ok = true;
@@ -611,12 +616,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       }
       this.worklet = ok;
       if (!ok) {
-        const CarSynth = new Function(SYNTH_SRC + '\nreturn CarSynth;')();
-        const synth = new CarSynth(this.ctx.sampleRate);
-        const sp = this.ctx.createScriptProcessor(1024, 0, 2);
-        sp.onaudioprocess = (ev) => { const b = ev.outputBuffer; synth.render(b.getChannelData(0), b.getChannelData(1), b.length); };
-        this.node = sp;
-        this.send = (m) => { if (m.t === 'p') synth.set(m.p); else synth.event(m); };
+        const q = this.plain(); this.node = q.node; this.send = q.send;
       }
       this.comp = this.ctx.createDynamicsCompressor();
       this.comp.threshold.value = -8; this.comp.knee.value = 8; this.comp.ratio.value = 3;
@@ -628,6 +628,16 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       this.node.connect(this.comp).connect(this.eng).connect(this.master).connect(this.ctx.destination);
       this.ready = true;
     }
+    // (no AudioWorklet - opened as a file, or over plain http: a synth on the page's own thread. The code's only compiled once)
+    plain() {
+      const Synth = this.Synth || (this.Synth = new Function(SYNTH_SRC + '\nreturn CarSynth;')()), sr = this.ctx.sampleRate, node = this.ctx.createScriptProcessor(1024, 0, 2); let synth = new Synth(sr);
+      node.onaudioprocess = (ev) => {
+        const b = ev.outputBuffer, l = b.getChannelData(0), r = b.getChannelData(1); synth.render(l, r, b.length);
+        // (one bad number: a fresh synth, as in the worklet)
+        if (!(Math.abs(l[b.length - 1]) < 1e3)) { const t = synth.tgt; l.fill(0); r.fill(0); synth = new Synth(sr); for (const k in t) if (Number.isFinite(t[k])) synth.tgt[k] = t[k]; }
+      };
+      return { node, send: (m) => { if (m.t === 'p') synth.set(m.p); else if (m.t === 'end') node.onaudioprocess = null; else if (m.t === 'seed') synth.seed = m.v; else synth.event(m); } };
+    }
     // online play: another car's engine - its own synth, placed in 3D (a panner: it sits where the car is, fading with
     // distance and panning as it passes). update / event as the car's own; at(x, y, z) each frame; remove() when it goes
     addVoice() {
@@ -637,10 +647,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         node = new AudioWorkletNode(this.ctx, 'hellcat-synth', { numberOfInputs: 0, outputChannelCount: [2] });
         send = (m) => node.port.postMessage(m);
       } else {
-        const CarSynth = new Function(SYNTH_SRC + '\nreturn CarSynth;')(), synth = new CarSynth(this.ctx.sampleRate);
-        node = this.ctx.createScriptProcessor(1024, 0, 2);
-        node.onaudioprocess = (ev) => { const b = ev.outputBuffer; synth.render(b.getChannelData(0), b.getChannelData(1), b.length); };
-        send = (m) => { if (m.t === 'p') synth.set(m.p); else if (m.t === 'end') node.onaudioprocess = null; else if (m.t === 'seed') synth.seed = m.v; else synth.event(m); };
+        const q = this.plain(); node = q.node; send = q.send;
       }
       // (its own noise: two cars making the very same noise blur into one)
       send({ t: 'seed', v: 1 + Math.floor(Math.random() * 4e9) });
@@ -654,7 +661,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         update: (p) => send({ t: 'p', p }), event: (t, v) => send({ t, v }),
         at: (x, y, z) => { if (pan.positionX) { pan.positionX.value = x; pan.positionY.value = y; pan.positionZ.value = z; } else pan.setPosition(x, y, z); },
         // (how far off it's as loud as it gets: something 37 m long is heard from a lot further away than a kart)
-        reach: (r) => { if (Math.abs(pan.refDistance / r - 1) > 0.02) pan.refDistance = r; },
+        reach: (r) => { if (r > 0 && Math.abs(pan.refDistance / r - 1) > 0.02) pan.refDistance = r; },
         remove: () => {
           if (gone) return; gone = true; const t = this.ctx.currentTime; fade.gain.cancelScheduledValues(t); fade.gain.setValueAtTime(fade.gain.value, t); fade.gain.linearRampToValueAtTime(0, t + 0.12);
           setTimeout(() => { send({ t: 'end' }); try { node.disconnect(); pan.disconnect(); fade.disconnect(); } catch (e) { /* gone */ } }, 200);
@@ -670,8 +677,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     }
     // paused: not a sound out of any of them
     hush(on) { if (!this.ready || this.hushed === on) return; this.hushed = on; this.eng.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, on ? 0.05 : 0.1); }
-    resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); }
-    suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }
+    resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
+    suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
     update(p) { if (this.ready) this.send({ t: 'p', p }); }
     event(t, v) { if (this.ready) this.send({ t, v }); }
   }

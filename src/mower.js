@@ -178,7 +178,7 @@
     for (const sx of [-1, 1]) add(chassis, new THREE.CylinderGeometry(0.016, 0.016, 0.12, 8), M.frame, sx * (trackF / 2 - WF / 2 - 0.08), RF + 0.01, zF);
     // the cutting deck (blades out): a rounded housing hung under the middle, 2.5 in off the ground
     {
-      const dw = BP ? 1.06 : FX ? 0.86 : 1.0, dl = BP ? 0.56 : FX ? 0.46 : 0.6, dz = BP ? -0.12 : FX ? -0.1 : -0.05;
+      const dw = BP ? 1.06 : FX ? 0.76 : 1.0, dl = BP ? 0.56 : FX ? 0.46 : 0.6, dz = BP ? -0.12 : FX ? -0.1 : -0.05;
       add(chassis, rbox(dw, 0.1, dl, 0.045), M.deck, 0, 0.115, dz);
       add(chassis, rbox(dw - 0.08, 0.02, dl - 0.08, 0.008), M.deck, 0, 0.17, dz);
       if (BP) { const ch = add(chassis, rbox(0.2, 0.08, 0.22, 0.02), M.deck, dw / 2 + 0.07, 0.12, dz + 0.04); ch.rotation.y = -0.3; }

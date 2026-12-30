@@ -61,5 +61,5 @@ const N = out.length, bufW = Buffer.alloc(44 + N * 2);
 bufW.write('RIFF', 0); bufW.writeUInt32LE(36 + N * 2, 4); bufW.write('WAVEfmt ', 8); bufW.writeUInt32LE(16, 16); bufW.writeUInt16LE(1, 20); bufW.writeUInt16LE(2, 22);
 bufW.writeUInt32LE(sr, 24); bufW.writeUInt32LE(sr * 4, 28); bufW.writeUInt16LE(4, 32); bufW.writeUInt16LE(16, 34); bufW.write('data', 36); bufW.writeUInt32LE(N * 2, 40);
 for (let i = 0; i < N; i++) bufW.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(out[i] * 32767))), 44 + i * 2);
-fs.writeFileSync(__dirname + '/preview.wav', bufW);
-console.log('wrote test/preview.wav', (N / 2 / sr).toFixed(1), 's');
+const WAV = process.argv.includes('--wav'); if (WAV) fs.writeFileSync(__dirname + '/preview.wav', bufW);       // (--wav: to listen to it)
+console.log(WAV ? 'wrote test/preview.wav' : 'made (--wav writes it to test/preview.wav)', (N / 2 / sr).toFixed(1), 's');

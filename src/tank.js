@@ -137,7 +137,7 @@
     // fenders' front lights and the rear lights, tow shackles, the rear stowage
     for (const sx of [-1, 1]) {
       const hl = add(body, box(0.26, 0.14, 0.12), M.dark, sx * 1.52, 1.23, -3.86);
-      add(hl, new THREE.CircleGeometry(0.045, 16), M.head, sx * 0.06, 0.01, -0.061); add(hl, new THREE.CircleGeometry(0.03, 12), M.head, -sx * 0.07, 0.01, -0.061);
+      add(hl, new THREE.CircleGeometry(0.045, 16), M.head, sx * 0.06, 0.01, -0.061, 0, Math.PI, 0); add(hl, new THREE.CircleGeometry(0.03, 12), M.head, -sx * 0.07, 0.01, -0.061, 0, Math.PI, 0);
       add(body, box(0.2, 0.12, 0.06), M.dark, sx * 1.52, 1.34, 3.97); add(body, box(0.16, 0.06, 0.01), M.tail, sx * 1.52, 1.34, 4.0, 0, 0, 0, false);
       add(body, box(0.5, 0.36, 0.5), M.hull, sx * 1.45, 1.64, 3.2);
     }

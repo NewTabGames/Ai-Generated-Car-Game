@@ -67,7 +67,7 @@
       let c = q.c;
       if (!c) {
         const next = setup.races[i + 1] ? setup.races[i + 1].c : ''; if (!bag.length) bag = all.slice();
-        const ok = bag.filter((k) => k !== was && k !== next); c = of(ok.length ? ok : all.filter((k) => k !== was)); bag = bag.filter((k) => k !== c);
+        const ok = bag.filter((k) => k !== was && k !== next); c = of(ok.length ? ok : all.filter((k) => k !== was && k !== next)); bag = bag.filter((k) => k !== c);
       }
       was = c; const [, map, set] = COURSES[c], kind = 'laps';
       const o = { c, map, kind, laps: q.laps || of(map === 'offroad' || map === 'road' ? [1, 2, 2, 3] : [2, 2, 3]) };
@@ -89,7 +89,7 @@
   // (is it settled already: nobody can catch the first of them in the races left)
   function clinched(done, sys, total) {
     const S = standings(done, sys), left = total - done.length; if (S.length < 2 || left <= 0) return S.length > 0 && left <= 0;
-    return S[0].pts - S[1].pts > left * pointsFor(sys, 0, S.length);
+    return S[0].pts - S[1].pts > left * (pointsFor(sys, 0, S.length) - pointsFor(sys, S.length - 1, S.length));          // (even last scores something in some of them)
   }
 
   const API = { elimNorm, elimLaps, elimCheck, elimDanger, order, POINTS, pointsFor, COURSES, LAPS, LEN, TWIST, MOST, LEAST, isMade, raceNorm, setupNorm, setupRandom, schedule, standings, clinched, clamp };

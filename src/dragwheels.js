@@ -149,6 +149,8 @@
           }
           k.stock.visible = !on; for (const q of ['g', 't', 'p', 's']) if (k[q]) k[q].visible = on && q === q0;
         }
+        // (these have a solid back: the caliper would stick out through it)
+        if (w.flip) for (const c of w.flip.children) if (c.userData.caliper) c.visible = !on;
         w.dirtR = 0;       // (dirt.js: how big it is now)
       }
       if (fresh && model.dirt && root.HCDirt) root.HCDirt.dress(THREE, model, model.dirt.spec);

@@ -592,7 +592,7 @@
     // clutch can (bellhousing) and the short driveshaft to the rear end
     add(eng, cylZ(0.19, 0.19, 0.22, 32), M.black, 0, -0.03, 0.47);
     for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4; add(eng, new THREE.BoxGeometry(0.03, 0.012, 0.16), M.polish, Math.cos(a) * 0.19, -0.03 + Math.sin(a) * 0.19, 0.47, 0, 0, a, false); }
-    add(model, cylZ(0.045, 0.045, zR - 0.17 - (zE + 0.58), 16), M.polish, 0, 0.44, (zR - 0.17 + zE + 0.58) / 2);
+    tubeAB(model, V3(0, yCr - 0.03, zE + 0.58), V3(0, 0.44, zR - 0.17), 0.045, M.polish, 16);          // (from the clutch back up to the axle)
 
     // ---------------------------------------------------------------- rear end, brakes
     add(model, rbox(0.36, 0.34, 0.36, 0.06), M.cast, 0, RR, zR);
@@ -689,7 +689,7 @@
       inner.scale.setScalar(0.992); canopy.add(inner);
       const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12 * 6), 3));
       const lines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0xdddddd }));
-      ch.add(lines);
+      lines.frustumCulled = false; ch.add(lines);          // (they're stretched out behind as it opens)
       ch.userData = { canopy, lines, sx };
       chutes.push(ch);
     }

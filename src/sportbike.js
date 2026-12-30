@@ -209,7 +209,7 @@
       s.push(put(cylX(0.045, 0.045, isF ? 0.13 : 0.15, 24), 0, 0, 0)); h.push(put(cylX(0.02, 0.02, isF ? 0.15 : 0.2, 14), 0, 0, 0));
       const rd = isF ? 0.16 : 0.11; for (const x of isF ? [-0.068, 0.068] : [0.075]) { const sh = new THREE.Shape(); sh.absarc(0, 0, rd, 0, Math.PI * 2, false); const o = new THREE.Path(); o.absarc(0, 0, rd * 0.66, 0, Math.PI * 2, true); sh.holes.push(o); for (let k = 0; k < 20; k++) { const p = new THREE.Path(), b = k * Math.PI / 10; p.absarc(Math.cos(b) * rd * (k & 1 ? 0.77 : 0.89), Math.sin(b) * rd * (k & 1 ? 0.77 : 0.89), 0.005, 0, Math.PI * 2, true); sh.holes.push(p); }
         d.push(put(new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: false, curveSegments: 40 }).rotateY(Math.PI / 2), x - 0.0025, 0, 0)); for (let k = 0; k < 6; k++) { const b = k * Math.PI / 3; (DRAG ? h : a).push(rodG(V3(x, Math.cos(b) * 0.035, Math.sin(b) * 0.035), V3(x, Math.cos(b) * rd * 0.72, Math.sin(b) * rd * 0.72), 0.008, 6)); } }
-      if (!isF) { a.push(put(cylX(0.095, 0.095, 0.006, 40), -0.085, 0, 0)); }
+      if (!isF) { const X = -(W / 2 + 0.008); a.push(put(cylX(0.095, 0.095, 0.006, 40), X, 0, 0), put(cylX(0.05, 0.04, -X - 0.07, 24), (X - 0.07) / 2, 0, 0)); }
       add(g, mergeG(s), M.black, 0, 0, 0); add(g, mergeG(d), M.disc, 0, 0, 0); if (a.length) add(g, mergeG(a), DRAG ? M.alu : M.gold, 0, 0, 0); add(g, mergeG(h), M.alu, 0, 0, 0);
       return { stock, pkg };
     }
@@ -222,7 +222,7 @@
     }
     // the swingarm: pivots in the frame and follows the back axle; the chain round its two sprockets
     const swing = new THREE.Group(); swing.position.copy(pivot); body.add(swing);
-    const ay = RR - pivot.y, az = zR - pivot.z, swLen = Math.hypot(ay, az), swAng = Math.atan2(ay, az), arm = WR / 2 + 0.03;
+    const ay = RR - pivot.y, az = zR - pivot.z, swLen = Math.hypot(ay, az), swAng = Math.atan2(ay, az), arm = WR / 2 + 0.036;
     { const b = [], a = [], c = [], x0 = 0.1; for (const sx of [-1, 1]) {
         const P = (t, h) => V3(sx * (x0 + (arm - x0) * Math.min(1, t * 1.6)), ay * t + h, az * t), bar = (t0, t1, h0, h1, w) => { const p = P(t0, 0), q = P(t1, 0), l = p.distanceTo(q), g = bx(w, (h0 + h1) / 2, l + 0.01, 0.01), m = put(g, 0, 0, 0); m.lookAt ? 0 : 0; const o = new THREE.Object3D(); o.position.copy(p).lerp(q, 0.5); o.lookAt(q); o.updateMatrix(); m.applyMatrix4(o.matrix); return m; };
         b.push(bar(0, 0.62, 0.1, 0.085, 0.034), bar(0.6, 0.94, 0.08, 0.06, 0.032)); a.push(put(bx(0.012, DRAG ? 0.075 : 0.06, DRAG ? 0.17 : 0.11, 0.006), sx * (arm + 0.014), ay, az - 0.01)); c.push(put(cylX(0.02, 0.02, 0.02, 6), sx * (arm + 0.026), ay, az)); if (DRAG) for (const z of [-0.06, 0.035]) c.push(put(cylX(0.016, 0.016, 0.004, 18), sx * (arm + 0.0205), ay, az + z));
@@ -230,7 +230,7 @@
       }
       b.push(put(bx(0.2, 0.07, 0.07, 0.015), 0, ay * 0.2, az * 0.2), put(bx(0.05, 0.08, 0.1, 0.01), 0.075 + 0.0, ay + 0.02 + 0.09, az - 0.05)); add(swing, mergeG(b), M.black, 0, 0, 0); add(swing, mergeG(a), M.alu, 0, 0, 0); add(swing, mergeG(c), DRAG ? M.black : M.steel, 0, 0, 0);
       const p = [], r0 = 0.036, r1 = 0.097, sl = Math.asin((r1 - r0) / swLen); for (let k = 0; k <= 8; k++) { const t = Math.PI / 2 + sl + (Math.PI - 2 * sl) * k / 8; p.push(V3(0, Math.sin(t) * r0, Math.cos(t) * r0)); } for (let k = 0; k <= 14; k++) { const t = -Math.PI / 2 - sl + (Math.PI + 2 * sl) * k / 14; p.push(V3(0, Math.sin(t) * r1, swLen + Math.cos(t) * r1)); }
-      const ch = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, true, 'catmullrom', 0.1), 90, 0.0065, 6, true); add(swing, mergeG([put(ch, -0.085, 0, 0, -swAng), put(cylX(0.034, 0.034, 0.01, 18), -0.085, 0, 0)]), DRAG ? M.steel : M.gold, 0, 0, 0);
+      const ch = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, true, 'catmullrom', 0.1), 90, 0.0065, 6, true); add(swing, mergeG([put(ch, -(WR / 2 + 0.008), 0, 0, -swAng), put(cylX(0.034, 0.034, 0.01, 18), -(WR / 2 + 0.008), 0, 0)]), DRAG ? M.steel : M.gold, 0, 0, 0);
       // (the back tyre's guard: a blade over the top of its front, from just above the swingarm back to the top, on a stay from each arm. Room under it for knobs)
       if (!DRAG) { const N = 22, J = 8, pos = [], idx = [], a0 = 0.34, a1 = 1.62, rg = RR + 0.036, P2 = (a, q) => { const e = Math.min(1, (a - a0) / 0.2, (a1 - a) / 0.3), r = rg - 0.05 * Math.pow(Math.abs(q), 2.4); return V3(q * WR / 2 * (0.72 + 0.28 * Math.sqrt(Math.max(0, e))), ay + Math.sin(a) * r, az - Math.cos(a) * r); };
         for (let i = 0; i <= N; i++) for (let j = 0; j <= J; j++) pos.push(...P2(a0 + (a1 - a0) * i / N, j / J * 2 - 1).toArray());

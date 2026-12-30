@@ -290,7 +290,7 @@
       add(fair, new THREE.CylinderGeometry(0.058, 0.058, 0.012, 28).rotateX(Math.PI / 2), M.black, sx * 0.075, -0.03, hz(0, -0.03) - 0.026);
       // (each an LED reflector: the lit ring round a dark projector lens)
       add(fair, new THREE.RingGeometry(0.036, 0.052, 32), M.head, sx * 0.075, -0.03, hz(0, -0.03) - 0.033, 0, Math.PI, 0, false);
-      add(fair, new THREE.CircleGeometry(0.036, 28), M.lens || (M.lens = new THREE.MeshPhysicalMaterial({ color: 0x20262c, roughness: 0.05, metalness: 0.6, clearcoat: 1 })), sx * 0.075, -0.03, hz(0, -0.03) - 0.031, 0, Math.PI, 0, false);
+      add(fair, new THREE.CircleGeometry(0.036, 28), M.lens || (M.lens = new THREE.MeshPhysicalMaterial({ color: 0x20262c, roughness: 0.05, metalness: 0.6, clearcoat: 1 })), sx * 0.075, -0.03, hz(0, -0.03) - 0.0335, 0, Math.PI, 0, false);
       add(fair, new THREE.TorusGeometry(0.036, 0.004, 8, 32), M.chrome, sx * 0.075, -0.03, hz(0, -0.03) - 0.034, 0, 0, 0, false);
       // (the turn signals on the fork, below the fairing)
       add(front, new THREE.SphereGeometry(0.03, 14, 10), M.amber || (M.amber = new THREE.MeshStandardMaterial({ color: 0x8a5a10, emissive: 0xff9a20, emissiveIntensity: 0.25, roughness: 0.3 })),

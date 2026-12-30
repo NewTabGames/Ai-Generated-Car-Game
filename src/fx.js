@@ -289,7 +289,8 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
         const lit = this._lit || (this._lit = col.clone());
         lit.copy(u.uLight.value).multiplyScalar(0.4).add(u.uAmb.value).multiplyScalar(0.92);
         if (sh < 0) { const k = Math.min(1, -sh); col.setRGB(0.9 - 0.83 * k, 0.9 - 0.832 * k, 0.92 - 0.854 * k).multiply(lit); }
-        else col.setRGB(0.9 - 0.18 * sh, 0.9 - 0.28 * sh, 0.92 - 0.43 * sh).multiply(lit);
+        else if (sh > 1.5) col.setRGB(0.34, 0.25, 0.17).multiply(lit);
+        else { const k = Math.min(sh, 1.3); col.setRGB(0.9 - 0.18 * k, 0.9 - 0.28 * k, 0.92 - 0.43 * k).multiply(lit); }
         this.veilU.uA.value = va;
       }
       void groundFn;

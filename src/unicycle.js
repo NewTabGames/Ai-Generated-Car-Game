@@ -120,7 +120,7 @@
     { const g = []; for (const sx of [-1, 1]) { const p = []; for (const [z, w, y] of [[-0.128, 0.047, 0.976], [-0.085, 0.0535, 0.969], [-0.04, 0.0558, 0.965], [0, 0.066, 0.965], [0.04, 0.0758, 0.965], [0.1, 0.0758, 0.975], [0.122, 0.069, 0.982]]) p.push(V3(sx * w, y, z)); g.push(wire(p, 0.0022, 5, 26)); } add(body, mergeG(g), M.yellow, 0, 0, 0, 0, 0, 0, false);
       const h = [wire([V3(-0.032, 0.972, -0.15), V3(-0.034, 0.945, -0.168), V3(-0.026, 0.928, -0.178), V3(0, 0.924, -0.181), V3(0.026, 0.928, -0.178), V3(0.034, 0.945, -0.168), V3(0.032, 0.972, -0.15)], 0.0065, 8, 32), put(bx(0.05, 0.03, 0.07, 0.006), 0, 0.93, postZ(0.93))]; add(body, mergeG(h), M.black, 0, 0, 0);
       const b = []; for (const [x, z] of [[-0.036, -0.1805], [0.036, -0.1805], [-0.045, 0.1655], [0.045, 0.1655]]) b.push(put(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 8).rotateX(Math.PI / 2), x, 0.994, z)); for (const sx of [-1, 1]) { for (const z of [-0.055, 0.055]) b.push(put(new THREE.CylinderGeometry(0.006, 0.006, 0.008, 6), sx * 0.038, 0.934, z)); b.push(put(new THREE.CylinderGeometry(0.006, 0.006, 0.008, 6), sx * 0.055, crownY + 0.02, 0)); } add(body, mergeG(b), M.alu, 0, 0, 0, 0, 0, 0, false); }
-    add(body, rbox(0.05, 0.018, 0.004, 0.004), new THREE.MeshStandardMaterial({ color: 0x8a0808, emissive: 0x3a0404, roughness: 0.3 }), 0, 0.995, 0.166, 0, 0, 0, false);
+    add(body, rbox(0.05, 0.018, 0.004, 0.004), M.tail, 0, 0.995, 0.166, 0, 0, 0, false);
 
     // ---------------------------------------------------------------- the wheel: hub, 36 spokes, the rim, the tyre - drawn
     // at the middle of the physics' four, turning with them; the cranks and pedals on the hub (the pedals kept level)
@@ -188,15 +188,15 @@
       const bell = new THREE.LatheGeometry([[0.085, 0], [0.08, 0.01], [0.072, 0.03], [0.065, 0.06]].map(([r, y]) => new THREE.Vector2(r, y)), 28);
       bell.rotateX(Math.PI / 2); add(jg, bell, Object.assign(M.alu.clone(), { side: THREE.DoubleSide }), 0, 0, 0);
       jetFan = new THREE.Group(); jetFan.position.set(0, 0, 0.055); jg.add(jetFan);
-      add(jetFan, new THREE.CircleGeometry(0.06, 24), M.black, 0, 0, 0.003);
+      add(jetFan, new THREE.CircleGeometry(0.06, 24), M.black, 0, 0, 0.003, 0, Math.PI, 0);
       add(jetFan, cylZ(0.001, 0.02, 0.03, 12), M.alu, 0, 0, -0.012, Math.PI, 0, 0);
       for (let k = 0; k < 11; k++) { const b = add(jetFan, new THREE.BoxGeometry(0.005, 0.048, 0.012), M.alu, 0, 0, 0); b.geometry.translate(0, 0.035, 0); b.rotation.set(0, 0.5, k * 2 * Math.PI / 11, 'ZYX'); }
       add(jg, cylZ(er, er, eL, 28), M.alu, 0, 0, 0.06 + eL / 2);
       for (const dz of [0.04, 0.2, 0.34]) add(jg, new THREE.TorusGeometry(er + 0.003, 0.004, 6, 28), M.black, 0, 0, 0.06 + dz);
       const heat = new THREE.MeshStandardMaterial({ color: 0x7a6a78, roughness: 0.3, metalness: 1 });
       const zN = 0.06 + eL;
-      add(jg, cylZ(er - 0.006, 0.042, 0.1, 24, true), heat, 0, 0, zN + 0.05);
-      add(jg, new THREE.CircleGeometry(0.04, 20), M.black, 0, 0, zN + 0.02, 0, Math.PI, 0);
+      add(jg, cylZ(0.042, er - 0.002, 0.1, 24, true), heat, 0, 0, zN + 0.05);
+      add(jg, new THREE.CircleGeometry(0.04, 20), M.black, 0, 0, zN + 0.02);
       // (the rack: two struts down to the frame's crown, two to the seat post; the fuel tank strapped under the engine)
       for (const sx of [-1, 1]) { tubeAB(body, V3(sx * 0.05, 0.935, 0.2), V3(sx * 0.03, crownY + 0.02, 0.02), 0.008, M.black); tubeAB(body, V3(sx * 0.05, 0.935, 0.5), V3(sx * 0.015, 0.86, 0.0), 0.007, M.black); }
       add(body, rbox(0.1, 0.012, 0.42, 0.004), M.black, 0, 0.935, 0.43);

@@ -540,8 +540,8 @@
       for (let k = 0; k < 6; k++) add(bodyG, rbox(0.24, 0.09, 0.03, 0.02), M.head, -0.8 + k * 0.32, 3.62, -0.1, 0, 0, 0, false);
       for (const sx of [-1, 1]) {
         tubeAB(bodyG, V3(sx * 1.5, 2.72, -0.32), V3(sx * 1.78, 2.86, -0.4), 0.018, M.flare);
-        add(bodyG, rbox(0.08, 0.28, 0.19, 0.03), M.flare, sx * 1.84, 2.92, -0.42, 0, sx * 0.12, 0);
-        add(bodyG, new THREE.PlaneGeometry(0.15, 0.24), M.chrome, sx * 1.84, 2.92, -0.322, 0, sx * 0.12, 0, false);
+        add(bodyG, rbox(0.19, 0.28, 0.08, 0.03), M.flare, sx * 1.84, 2.92, -0.42, 0, sx * 0.12, 0);
+        add(bodyG, new THREE.PlaneGeometry(0.15, 0.24), M.chrome, sx * 1.84, 2.92, -0.3775, 0, sx * 0.12, 0, false);
       }
       // ---- detail
       {
@@ -798,7 +798,7 @@
           add(bodyG, rbox(0.12, 0.08, 0.05, 0.02), M.amber, sx * (HB - 0.14), 1.9, ZB1 + 0.02);
           // (chevrons up the back corners)
           add(bodyG, new THREE.PlaneGeometry(0.16, YBT - YB0 - 0.1), M.chevron || (M.chevron = new THREE.MeshStandardMaterial({ map: canvasTex(64, 256, (g, w, h) => {
-            g.fillStyle = '#c4161c'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4f4f0'; for (let y = -w; y < h; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + w); g.lineTo(w, y + w + 16); g.lineTo(0, y + 16); g.closePath(); g.fill(); } }), roughness: 0.4 })),
+            g.clearRect(0, 0, w, h); g.fillStyle = '#f4f4f0'; for (let y = -w; y < h; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + w); g.lineTo(w, y + w + 16); g.lineTo(0, y + 16); g.closePath(); g.fill(); } }), roughness: 0.4, alphaTest: 0.4 })),
           sx * (HB - 0.08), (YB0 + YBT) / 2 - 0.05, ZB1 + 0.012, 0, 0, 0, false);
         }
         // (the step, its ladder rung)
@@ -815,7 +815,7 @@
       add(bodyG, cylZ(JR, JR, JZ1 - JZ0, 40, true), M.ftPipe, 0, JY, (JZ0 + JZ1) / 2);
       add(bodyG, cylZ(JR - 0.012, JR - 0.012, 0.5, 36, true), new THREE.MeshStandardMaterial({ color: 0x1c1a19, roughness: 0.9, side: THREE.BackSide }), 0, JY, JZ1 - 0.25);
       add(bodyG, new THREE.TorusGeometry(JR - 0.005, 0.012, 8, 40), new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.5, metalness: 0.7 }), 0, JY, JZ1);
-      add(bodyG, new THREE.CircleGeometry(JR - 0.02, 32), M.black, 0, JY, JZ1 - 0.5, 0, Math.PI, 0, false);
+      add(bodyG, new THREE.CircleGeometry(JR - 0.02, 32), M.black, 0, JY, JZ1 - 0.5, 0, 0, 0, false);
       // ---- the ladder rack arching over the box: a red tube frame along each side, joined across front and back
       { const z0 = ZB0 + 0.1, z1 = ZB1 - 0.32, yT = YBS + 0.62, yH = YBS + 0.36, x = 1.1;
         pipeTo(bodyG, [V3(-x, YBS, z0), V3(-x, yT - 0.1, z0), V3(-x, yT, z0 + 0.1), V3(-x, yT, z1 - 0.1), V3(-x, yT - 0.1, z1), V3(-x, YBS, z1)], 0.045, M.rack, true);
@@ -1317,7 +1317,7 @@
         add(inside, new THREE.PlaneGeometry(1.5, 0.2), M.inner, sx * 1.37, 2.54, 0.25, 0, sx * Math.PI / 2, 0, false);
         tubeAB(inside, V3(sx * 1.36, 2.46, -0.48), V3(sx * 1.36, 3.36, -0.06), 0.05, M.black);
       }
-      add(inside, new THREE.PlaneGeometry(2.8, 1.0), M.inner, 0, 3.42, 0.34, Math.PI / 2, 0, 0, false);
+      add(inside, new THREE.PlaneGeometry(2.8, 1.0), M.inner, 0, 3.42, 0.34, -Math.PI / 2, 0, 0, false);
       add(inside, rbox(2.7, 0.14, 0.34, 0.04), M.black, 0, 2.5, -0.36);            // dash top along the windshield base
     }
 
@@ -1450,7 +1450,7 @@
         links.push({ rod: makeRod(M.chassis, 0.04), ax: V3(sx * 0.55, -0.12, 0), ch: V3(sx * CX, RY, zA + dir * 1.35) });
         links.push({ rod: makeRod(M.chassis, 0.032), ax: V3(sx * 0.3, 0.2, 0), ch: V3(sx * CX * 0.6, 1.35, zA + dir * 1.0) });
         // two coil-overs and a bypass shock per side, from the axle up to the frame's shock tower
-        for (const [ox, oz, col] of [[0.86, -0.12, M.blue], [0.86, 0.12, M.blue], [0.72, 0, M.red]]) {
+        for (const [ox, oz, col] of [[0.52, -0.13, M.blue], [0.52, 0.13, M.blue], [0.42, 0, M.red]]) {
           const top = V3(sx * (CX * 1.2 + 0.08), UY + 0.02, zA + dir * 0.55 + oz), bot = V3(sx * ox, 0.12, oz);
           const body = makeRod(M.polish, col === M.red ? 0.05 : 0.065), shaft = makeRod(M.chrome, 0.022);
           const coil = col === M.red ? null : makeRod(col, 0.1);
@@ -1545,7 +1545,7 @@
     function setJet(N, ab, thr, dt) {
       BODY.jetFx.set(ab, thr, dt);
     }
-    function setJetSize(sz) { BODY.jetFx.g.scale.setScalar(clamp(sz / 2.6, 0.7, 1.6)); }
+    function setJetSize(sz) { BODY.jetFx.size = clamp(sz / 2.6, 0.7, 1.6); }
     function setTransmission() {}
     function setTires(front, rear) {
       for (const w of wheels) {

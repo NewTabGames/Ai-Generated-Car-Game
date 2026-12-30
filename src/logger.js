@@ -54,10 +54,10 @@
   }
   let timer = null, drawn = 0; const cardT = []; let cardS = 0, cardN = 0;
   function cardBegin() {
-    const T = timer; if (!T || T.on) return; const { gl, x } = T;
+    const T = timer; if (!T || T.on) return; const { gl, x } = T; if (gl.isContextLost()) return;
     if (T.wait.length && gl.getParameter(x.GPU_DISJOINT_EXT)) { T.free.push(...T.wait.map((w) => w.q)); T.wait.length = 0; }         // (interrupted: those times mean nothing)
     while (T.wait.length && gl.getQueryParameter(T.wait[0].q, gl.QUERY_RESULT_AVAILABLE)) { const w = T.wait.shift(), ms = gl.getQueryParameter(w.q, gl.QUERY_RESULT) / 1e6; T.free.push(w.q); cardT.push([w.t, ms]); if (cardT.length > 90) cardT.shift(); cardS += ms; cardN++; }
-    if (T.wait.length > 8) return; const q = T.free.pop() || gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, q); T.on = { q, t: now() };
+    if (T.wait.length > 8) return; const q = T.free.pop() || gl.createQuery(); if (!q) return; gl.beginQuery(x.TIME_ELAPSED_EXT, q); T.on = { q, t: now() };
   }
   function cardEnd() { const T = timer; if (T && T.on) { T.gl.endQuery(T.x.TIME_ELAPSED_EXT); T.wait.push(T.on); T.on = null; } }
   // (a helper with nothing to do but look at the clock: if it stood still as well, it wasn't the game)

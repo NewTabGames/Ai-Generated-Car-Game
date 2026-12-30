@@ -13,6 +13,7 @@
 
   /** o: { input, layers() (the ones showing, the top one first), back(), tab(d), primary(), canPress(el), used() } */
   function create(o) {
+    const hats = {};          // (which pads' ninth axis is a D-pad)
     let cur = null, curKey = '', layer = null, goalX = null, polled = null, clash = false, xMenu = false, kind = '', held = null, heldT = 0, armed = {}, mx = 0, my = 0;
     const prev = {}, memory = new WeakMap();
     const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
@@ -176,7 +177,8 @@
         // (a wheel that isn't laid out like an X-box pad: its D-pad is usually one axis, and its paddles are where the wheel setup found them)
         if (!std) {
           if (prof && !prof.auto && prof.steer && prof.steer.pad === p.id) now.start = false;       // (the wheel setup says which of its buttons is the menu's)
-          const h = p.axes[9]; if (h !== undefined && h >= -1.01 && h <= 1.01) { const k = Math.round((h + 1) * 3.5); now.up = k === 0 || k === 1 || k === 7; now.right = k === 2 || k === 3; now.down = k === 4 || k === 5; now.left = k === 6; }
+          const h = p.axes[9]; if (Math.abs(h) > 1.01) hats[p.index] = true;          // (let go, a D-pad's axis reads past the end of the scale: one that never has is some other axis, at rest)
+          if (hats[p.index] && h >= -1.01 && h <= 1.01) { const k = Math.round((h + 1) * 3.5); now.up = k === 0 || k === 1 || k === 7; now.right = k === 2 || k === 3; now.down = k === 4 || k === 5; now.left = k === 6; }
           if (prof && !prof.auto && prof.buttons) for (const [a, n] of [['shiftUp', 'rb'], ['shiftDown', 'lb']]) { const s = [].concat(prof.buttons[a] || [])[0]; if (s && s.pad === p.id && s.type === 'button') now[n] = down(s.index); }
         }
         const sx = std ? p.axes[0] || 0 : 0, sy = std ? p.axes[1] || 0 : 0, m = Math.max(Math.abs(sx), Math.abs(sy));
