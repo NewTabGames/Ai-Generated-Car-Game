@@ -3,7 +3,7 @@
      two frame rails arching over it, its pipes curling round on the right, a belly pan, one long hump of a fender and seat over a fat
      slick, and out behind it the wheelie bars with their little wheels and the parachute's pack.
    fatbike: a muscle cruiser in matte black - a long low tank running down into a scooped seat, a liquid-cooled V-twin behind its
-     radiator's shroud, drag bars on fat forks, twin shocks, a belt and its big pulley, a back tyre 360 mm wide and no fender on it.
+     radiator's shroud, drag bars on fat forks, twin shocks, a belt and its big pulley, a back tyre 420 mm wide and no fender on it.
    The front end turns about the raked steering head with the front wheel; the physics runs two wheels side by side at each axle, one
    tyre is drawn at each. Model space as bike.js. Returns the same as HCCarModel.build, plus afterWheels() and setRider(). */
 (function (root) {
@@ -14,7 +14,7 @@
     opts = opts || {};
     const DRAG = opts.car === 'nitrobike', VER = opts.engine || (DRAG ? 'gas' : 'stock'), NITRO = DRAG && VER === 'nitro', TURBO = !DRAG && VER === 'turbo';
     const cgH = opts.cgHeight || 0.5, zOff = opts.zOff || 0, L = (opts.cgToFront || 0.85) + (opts.cgToRear || 0.85), zF = -L / 2, zR = L / 2;
-    const RF = opts.wheelRadiusF || (DRAG ? 0.3 : 0.32), RR = opts.wheelRadiusR || (DRAG ? 0.365 : 0.345), WF = DRAG ? 0.12 : 0.15, WR = DRAG ? 0.34 : 0.36;
+    const RF = opts.wheelRadiusF || (DRAG ? 0.3 : 0.32), RR = opts.wheelRadiusR || (DRAG ? 0.365 : 0.345), WF = DRAG ? 0.12 : 0.15, WR = DRAG ? 0.34 : 0.42;
     const PAINTS = (root.HCCarModel && root.HCCarModel.PAINTS) || {}, K = root.HCBike.kit(THREE);
     const { V3, add, rbox, cylX, tubeAB, put, rodG, wire, bx, mergeG, onLoft, loft } = K;
     const rootG = new THREE.Group(); rootG.name = opts.car || 'fatbike';
@@ -171,7 +171,7 @@
       // (no back fender: the tyre's out in the open, with room to come up. The tail light's in the back of the seat; a bar across under it
       // carries the tops of the shocks, stayed to the frame)
       add(body, bx(0.15, 0.022, 0.016, 0.006), M.tail, 0, 0.75, Z + 0.413, -0.1, 0, 0);
-      blk.push(rodG(V3(-0.262, 0.665, 0.43), V3(0.262, 0.665, 0.43), 0.016, 16)); for (const sx of [-1, 1]) { const top = V3(sx * 0.243, 0.665, 0.43); blk.push(rodG(V3(sx * 0.15, 0.6, 0.345), top, 0.012, 10), rodG(V3(sx * 0.143, 0.65, 0.5), top, 0.012, 10)); stl.push(put(cylX(0.02, 0.02, 0.012, 6), sx * 0.264, 0.665, 0.43)); }
+      blk.push(rodG(V3(-WR / 2 - 0.082, 0.665, 0.43), V3(WR / 2 + 0.082, 0.665, 0.43), 0.016, 16)); for (const sx of [-1, 1]) { const top = V3(sx * (WR / 2 + 0.063), 0.665, 0.43); blk.push(rodG(V3(sx * 0.15, 0.6, 0.345), top, 0.012, 10), rodG(V3(sx * 0.143, 0.65, 0.5), top, 0.012, 10)); stl.push(put(cylX(0.02, 0.02, 0.012, 6), sx * (WR / 2 + 0.084), 0.665, 0.43)); }
       for (const sx of [-1, 1]) { stl.push(put(cylX(0.014, 0.014, 0.1, 12), sx * 0.25, 0.31, EZ - 0.2)); blk.push(rodG(V3(sx * 0.12, 0.28, EZ - 0.18), V3(sx * 0.22, 0.31, EZ - 0.2), 0.01, 8)); }
       // (the stand, folded up along the left)
       stl.push(rodG(V3(-0.17, 0.16, EZ + 0.02), V3(-0.2, 0.15, EZ + 0.28), 0.011, 10));

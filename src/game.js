@@ -302,9 +302,9 @@
           info: 'The V-twin supercharged and on nitromethane: ~1,160 hp, 985 lb-ft · a 2-speed behind a slipping clutch · a 13 in nitro slick, wheelie bars · ~440 kg · ¼ mile ~6.4 s @ 246 mph',
           trans: '2-speed · slipper clutch', tyres: 'Nitro slick rear', snd: { nEng: 1, cyl: 2, vt: 45, fmul: 0.98, deep: 0.6, loud: 1.2, open: 1, whK: 0.3, whPure: 0.4, whine: 0.5, rpmRef: 6500, race: 1, rough: 0.8 } },
       } },
-    fatbike: { btn: 'FAT-TIRE CRUISER', sub: 'A long, low muscle cruiser in black · a 360 mm back tyre and a fat front, in the softest rubber there is · crazy grip · 165 hp V-twin, or 320 with a turbo', paint: 'Pitch Black', tc: 1, cam: [0.95, 1.05],
-      hint: 'Fat-Tire Cruiser: shift up (E) for DRIVE - a 1,500 cc V-twin, 165 hp, on a 360 mm back tyre. It holds on like nothing else: turn in, keep turning in, get on the gas early. ~155 mph.',
-      info: 'A muscle cruiser: a liquid-cooled 1,500 cc 60-degree V-twin, 165 hp at 8,250 and 118 lb-ft · 6-speed, belt drive · 150 mm front and 360 mm rear soft-compound tyres, close to 2 g in a corner · twin shocks, drag bars, no rear fender · 1.7 m wheelbase, ~385 kg · 0-60 ~2.7 s, ~155 mph',
+    fatbike: { btn: 'FAT-TIRE CRUISER', sub: 'A long, low muscle cruiser in black · a 420 mm back tyre and a fat front, in the softest rubber there is · crazy grip · 165 hp V-twin, or 320 with a turbo', paint: 'Pitch Black', tc: 1, cam: [0.95, 1.05],
+      hint: 'Fat-Tire Cruiser: shift up (E) for DRIVE - a 1,500 cc V-twin, 165 hp, on a 420 mm back tyre. It holds on like nothing else: turn in, keep turning in, get on the gas early. ~155 mph.',
+      info: 'A muscle cruiser: a liquid-cooled 1,500 cc 60-degree V-twin, 165 hp at 8,250 and 118 lb-ft · 6-speed, belt drive · 150 mm front and 420 mm rear soft-compound tyres, close to 2 g in a corner · twin shocks, drag bars, no rear fender · 1.7 m wheelbase, ~385 kg · 0-60 ~2.7 s, ~155 mph',
       trans: '6-speed · belt drive', tyres: 'Fat soft-compound tyres',
       snd: { nEng: 1, cyl: 2, vt: 60, fmul: 1.5, deep: 0.3, loud: 0.75, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 8700, race: 0.65, rough: 0.35 },
       optKey: 'fbVer', optLabel: 'Version', options: [
@@ -313,7 +313,7 @@
       ],
       eng: {
         turbo: { hint: 'Turbo Fat-Tire Cruiser: shift up (E) for DRIVE - 320 hp, and tyres that can take it. ~190 mph.',
-          info: 'The muscle cruiser with a turbo in front of its engine on 14 psi: ~320 hp, 232 lb-ft · the same 150 and 360 mm soft-compound tyres, close to 2 g in a corner · ~398 kg · ~190 mph',
+          info: 'The muscle cruiser with a turbo in front of its engine on 14 psi: ~320 hp, 232 lb-ft · the same 150 and 420 mm soft-compound tyres, close to 2 g in a corner · ~398 kg · ~190 mph',
           trans: '6-speed · belt drive', tyres: 'Fat soft-compound tyres', snd: { nEng: 1, cyl: 2, vt: 60, fmul: 1.4, deep: 0.35, loud: 0.8, open: 1, whK: 0.45, whPure: 1, whine: 0.8, rpmRef: 8700, race: 0.75, rough: 0.35, surge: 1, turbo: 1, tsz: 0.9 } },
       } },
     bike: { btn: 'TOURING BAGGER', sub: 'A Street Glide-type touring bike · 117 ci V-twin · batwing fairing, hard bags · leans into the turns · stock, a 190 hp race bagger and a 400 hp turbo drag bagger', paint: 'Smoke Show', tc: 1, cam: [0.95, 1.25],

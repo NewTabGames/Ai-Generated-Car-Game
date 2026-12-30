@@ -147,11 +147,11 @@ class CarSynth {
     this.lastSet = this.t; }
   event(e) {
     if (e.t === 'pop') {
-      // a crackle is one or two dry snaps; a bang is a shot - the crack, a thump that drops in pitch and a rush of gas after
-      // it - with a few loose snaps on its tail. No two the same: pitch, length and which pipe differ
-      const v = Math.min(2, e.v || 1), n = v < 0.6 ? (this.rnd() < 0.35 ? 1 : 0) : 1 + Math.floor(this.rnd() * 3);
+      // a crackle is a dry snap; a bang is a shot - the crack, a thump that drops in pitch and a rush of gas after
+      // it - a hard one torn into two or three, so close they're one sound. No two the same: pitch, length and which pipe differ
+      const v = Math.min(2, e.v || 1), n = v < 1 ? 0 : Math.floor(this.rnd() * 3);
       this.addPop(0, v);
-      for (let i = 0; i < n; i++) this.addPop(0.018 + this.rnd() * (0.05 + 0.09 * v), v * (0.18 + 0.27 * this.rnd()));
+      for (let i = 0; i < n; i++) this.addPop(0.012 + this.rnd() * 0.035, v * (0.18 + 0.27 * this.rnd()));
     } else if (e.t === 'shift') { this.clunk = 1; this.clunkPh = 0; }
     else if (e.t === 'grind') { this.grind = 1; }
     else if (e.t === 'impact') { this.imp = Math.min(2.5, (e.v || 1)); this.impRing = this.imp * 0.4; }

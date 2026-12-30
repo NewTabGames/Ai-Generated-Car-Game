@@ -462,7 +462,7 @@
     dbSlick: { name: '26x10-17 drag bike slick', short: 'Drag slick rear', width: 0.25, radius: 0.33,
       muX: 2.25, muY: 0.96, loose: 0.65, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.82, coldT: 15, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.35 },
-    // the nitro drag bike's: a V-rated front and a slick 13 in across; the muscle cruiser's: soft-compound radials, the back one 360 mm
+    // the nitro drag bike's: a V-rated front and a slick 13 in across; the muscle cruiser's: soft-compound radials, the back one 420 mm
     // across - as much rubber on the road as a sports car's, under a quarter of the weight
     nbSlickG: { name: '29x13-17 drag bike slick', short: 'Drag slick rear', width: 0.34, radius: 0.365,
       muX: 2.45, muY: 0.98, loose: 0.65, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
@@ -473,7 +473,7 @@
     fatF: { name: '150/60R18 soft front', short: 'Fat soft-compound tyres', width: 0.15, radius: 0.32,
       muX: 1.95, muY: 2.0, loose: 1.05, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.22,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 2600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.05 },
-    fatR: { name: '360/30R18 soft rear', short: 'Fat soft-compound tyres', width: 0.36, radius: 0.345,
+    fatR: { name: '420/28R18 soft rear', short: 'Fat soft-compound tyres', width: 0.42, radius: 0.345,
       muX: 2.15, muY: 2.05, loose: 1.15, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.22,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 3600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.08 },
     // the trophy truck's: BFGoodrich Baja T/A KR3-type 39x13.5R17 desert racing tyres - a stiff 10-ply carcass, big
@@ -806,7 +806,7 @@
       this.launchHold = false; this.launchRpm = this.spec.launchRpm || 4000; this.govT = 0; this.shiftDur = 0.2; this.shiftCut = 1;
       this.chuteOut = false; this.chuteT = 0; this.chuteInfl = 0; this.wheelieBarLoad = 0; this.dcT = 0;
       this.shiftFromG = 0; this.shiftIsDown = false; this.blip = false; this._gPrev = 0;
-      this.popTimer = 0; this.lastThr = 0; this.overrunT = 0; this.overrunD = 1; this.thrHi = 0; this.bangT = 0; this.bangV = 0;
+      this.popTimer = 0; this.lastThr = 0; this.popHeat = 0; this.popLeft = 0; this.popGap = 0; this.thrHi = 0; this.bangT = 0; this.bangV = 0;
       this.stalled = false;
       this.inWater = 0;
       this.time = 0;
@@ -2126,24 +2126,35 @@
       // within the last half second (thrHi: the time left on that) and has come back under 25 %, revs up in the engine's
       // upper half
       this.thrHi = inp.throttle >= 0.6 ? 0.5 : Math.max(0, (this.thrHi || 0) - h);
-      // How hard each one is goes with it (events.bfV: ~0.3 a crackle, 1 a bang, up to ~1.8 on a wild tune). A lift's first
-      // is the big one - the pipe full of unburnt mixture lighting, a tenth of a second after the pedal comes up - and then
-      // it crackles, thick at first and thinning out as the pipe runs lean and the revs fall
-      const popK = s.popScale !== undefined ? s.popScale : 1, hard = 0.75 + 0.25 * Math.min(4, popK);
+      // How many: what the pipe's got in it (popHeat, 0..1). It loads up while the throttle's held open at high revs - a third in
+      // half a second, nearly all of it in three - and empties off the gas. A tap: one pop, now and then two. A long pull up at the
+      // top: a bang, then a string of crackles, close together at first and thinning out. How hard each one is goes with it
+      // (events.bfV: ~0.3 a crackle, 1 a bang, up to ~1.8 on a wild tune)
+      const popK = s.popScale !== undefined ? s.popScale : 1, hard = 0.75 + 0.25 * Math.min(4, popK), revs = rpm / (s.redlineRpm || 6000);
+      const load = this.running && inp.throttle >= 0.6 ? clamp((revs - 0.45) / 0.35, 0, 1) : 0;
+      this.popHeat += (load - this.popHeat) * h / (load > this.popHeat ? 1.2 : inp.throttle >= 0.6 ? 2.5 : 0.7);
       if (inp.throttle < 0.25 && this.lastThr >= 0.25 && this.thrHi > 0 && rpm > Math.max(1800, 0.42 * (s.redlineRpm || 6000)) && this.running) {
-        this.overrunT = this.overrunD = 0.9 + Math.random() * 0.8; this.thrHi = 0;
-        if (Math.random() < 0.35 + 0.65 * popK && popK > 0) { this.bangT = 0.05 + Math.random() * 0.08; this.bangV = (0.85 + 0.35 * Math.random()) * hard; }
+        const q = clamp((this.popHeat - 0.3) / 0.6, 0, 1); this.thrHi = 0; this.popLeft = 0;
+        if (popK > 0 && Math.random() < 0.35 + 0.65 * popK) {
+          const more = popK < 1 ? popK : 1 + 0.4 * (popK - 1);
+          this.popLeft = (Math.random() < 0.2 + 0.05 * Math.min(4, popK) ? 1 : 0) + Math.round(q * 8 * more * (0.6 + 0.8 * Math.random()) * clamp((revs - 0.35) / 0.4, 0.3, 1));
+          this.popGap = q > 0 ? 0.06 + 0.07 * Math.random() : 0.13;
+          this.bangT = 0.04 + Math.random() * 0.1; this.bangV = (0.5 + 0.35 * Math.random() + 0.35 * q) * hard;
+        }
       }
       this.lastThr = inp.throttle;
-      if (this.overrunT > 0) {
-        this.overrunT -= h;
-        if (inp.throttle > 0.3) this.overrunT = 0;
-        else if (rpm > 1800 && Math.random() < h * 11 * popK * Math.max(0, this.overrunT / this.overrunD)) { const q = Math.random(); this._backfire((0.22 + 0.6 * q * q) * hard); }
-      }
+      if (inp.throttle > 0.3) this.popLeft = 0;
       // on the limiter, and held on the starting line's two-step: the cut cylinders' mixture goes off in the hot pipe
-      if (this.fuelCut && Math.random() < h * 3 * popK) this._backfire((0.4 + 0.7 * Math.random()) * hard);
+      if (this.fuelCut && Math.random() < h * 3.5 * popK * this.popHeat) this._backfire((0.4 + 0.7 * Math.random()) * hard);
       else if (launchCut < 0.5 && this.running && rpm > 2500 && Math.random() < h * 3 * popK) this._backfire((0.35 + 0.6 * Math.random()) * hard);
-      if (this.bangT > 0 && (this.bangT -= h) <= 0 && this.running) this._backfire(this.bangV);
+      if (this.bangT > 0 && (this.bangT -= h) <= 0 && this.running) {
+        this._backfire(this.bangV);
+        // (the next of the string: the odd one hard on the last one's heels, each a bit longer coming than the one before)
+        if (this.popLeft > 0 && rpm > 1500) {
+          const q = Math.random(); this.popLeft--; this.bangT = Math.random() < 0.25 ? 0.03 + 0.02 * q : this.popGap * (0.5 + 1.2 * Math.random());
+          this.popGap = Math.min(0.32, this.popGap * 1.1); this.bangV = (0.22 + 0.6 * q * q) * hard;
+        } else this.popLeft = 0;
+      }
       // stall detection
       if (this.running && rpm < 330 && this.locked && this.gear !== 0 && !EV) {
         // (an automatic lets go of the engine before it's dragged to a stop: landing off a jump with the wheels all but stopped
