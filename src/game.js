@@ -205,12 +205,18 @@
       optKey: 'scooterEng', options: [
         ['ev', 'Electric', '100 kW / 220 Nm motor · direct drive · 0-60 ~3.4 s · ~119 mph'],
         ['busa', 'Turbo Hayabusa', 'Suzuki Hayabusa 1,340 cc four with a turbo, where the rear shell was · ~260 hp · 6-speed + quickshifter · ~150 mph'],
+        ['v8', 'Turbo V8', 'A 2.8 L V8 made of two motorcycle fours, one big turbo · ~340 hp · 5-speed + quickshifter · heavier: quicker in a straight line, slower in the corners · ~170 mph'],
       ],
       eng: { busa: {
         hint: 'Turbo Scooter 3000 (Turbo Hayabusa): shift up (E) for DRIVE and floor it - a Hayabusa four with a turbo bolted where the rear shell was, ~260 hp, the bike\'s 6-speed on a quickshifter. Wheelie control holds the front down; the outriggers catch it in a hard turn. ~150 mph on 10 in wheels.',
         info: 'The mobility scooter with its rear shell thrown away for a Suzuki Hayabusa 1,340 cc inline-four and a turbo on ~10 psi: ~260 hp at 10,000, 206 Nm at 7,500 · the bike\'s 6-speed with a quickshifter, chain to the rear axle · wide-track kit, side stabiliser wheels, anti-tip wheels · soft 10 in tyres · 250 kg with the rider · 0-60 ~4.2 s, ~150 mph',
         trans: '6-speed sequential · quickshifter',
-        snd: { nEng: 1, cyl: 4, fmul: 1.5, deep: 0, loud: 0.5, open: 1, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 11000, race: 0.85, rough: 0.07, surge: 1, turbo: 1, tsz: 1 } } } },
+        snd: { nEng: 1, cyl: 4, fmul: 1.5, deep: 0, loud: 0.5, open: 1, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 11000, race: 0.85, rough: 0.07, surge: 1, turbo: 1, tsz: 1 } },
+      v8: {
+        hint: 'Turbo Scooter 3000 (Turbo V8): shift up (E) for DRIVE and squeeze it - a 2.8 L V8 with one big turbo behind the seat, ~340 hp on 10 in tyres. The boost comes in all at once: traction and wheelie control hold on to it. It carries 80 kg more than the Hayabusa one, so brake early.',
+        info: 'The mobility scooter with a V8: two motorcycle fours\' top ends on one crank, 2.8 L, and a single big turbo on ~8 psi · ~340 hp at 9,000, 309 Nm at 6,000 · 5-speed with a quickshifter, chain to the rear axle · stiffer springs and bigger brakes, the wide-track kit, side stabiliser wheels, anti-tip wheels · soft 10 in tyres · 330 kg with the rider · 0-60 ~3.0 s, ~170 mph',
+        trans: '5-speed sequential · quickshifter',
+        snd: { nEng: 1, cyl: 8, fmul: 1.32, deep: 0.12, loud: 0.8, open: 1, whK: 0.38, whPure: 1, whine: 1.5, rpmRef: 9400, race: 0.95, rough: 0.16, surge: 1, turbo: 1, tsz: 1.45 } } } },
     razor: { btn: 'RAZORS EDGE', sub: '110 kW electric glass wedge · 142 mph', paint: 'Go Mango', cam: [1.0, 0.95],
       hint: 'Razors Edge: shift up (E) for DRIVE - a golf cart under a wedge of smoked glass, 110 kW electric, ~142 mph. The paint color is its neon (Esc → Car → Paint).',
       info: 'The game\'s Halloween special after the Lo Res Car: a golf-cart chassis under a faceted body of smoked glass edged in neon, a graveyard on its flanks · 110 kW / 250 Nm electric motor, a single 4.95:1 reduction · 18 x 8.50-8 cart tyres · 530 kg · 0-60 ~4.4 s, ~142 mph',
@@ -2344,18 +2350,23 @@
   const DR = { state: 'idle', t: 0, stagedT: 0, cd: 0, treeT: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1, lastT: 0, side: 1 };
   const slipEl = $('slip'), treeEl = $('dtree');
   function dragReset() { CPU.goStrip = false; Object.assign(DR, { state: 'idle', stagedT: 0, cd: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1 }); showSlip(false); if (CPU.built) cpuPlace(); }
-  function showSlip(v) { slipEl.classList.toggle('hidden', !v); }
-  function renderSlip() {
-    const f = (x, d) => (x === undefined || x === null ? '—' : x.toFixed(d === undefined ? 3 : d));
-    const r = DR.sp;
-    if (CPU.auto && CPU.list.length > 1) { slipEl.innerHTML = `<h4>DRAG RACE · ${FINISH === 1000 ? '1,000 FT' : '¼ MILE'}</h4><table>${cpuSlip()}</table>`; return; }          // (watching a lot of them: all of them, and nobody's in particular)
-    slipEl.innerHTML = `<h4>${CARDEF.short.toUpperCase()} · TIME SLIP</h4><table>
-      <tr><td>R/T</td><td class="${DR.red ? 'red' : ''}">${DR.rt === null ? '—' : (DR.red ? 'RED ' : '') + DR.rt.toFixed(3)}</td></tr>
-      <tr><td>60'</td><td>${f(r.s60)}</td></tr><tr><td>330'</td><td>${f(r.s330)}</td></tr>
-      <tr><td>1/8 ET</td><td>${f(r.s660)}</td></tr><tr><td>1/8 MPH</td><td>${f(r.m660, 2)}</td></tr>
-      ${FINISH === 1000 ? `<tr class="big"><td>1000' ET</td><td>${f(r.s1000)}</td></tr><tr class="big"><td>1000' MPH</td><td>${f(r.m1000, 2)}</td></tr>`
-        : `<tr><td>1000'</td><td>${f(r.s1000)}</td></tr>
-      <tr class="big"><td>1/4 ET</td><td>${f(r.s1320)}</td></tr><tr class="big"><td>1/4 MPH</td><td>${f(r.m1320, 2)}</td></tr>`}${CPU.g ? cpuSlip() : ''}</table>`;
+  function showSlip(v) { slipEl.classList.toggle('hidden', !v); if (v) slipFit(); }
+  // the splits, in order: what they're called, and what's kept under
+  const SPLITS = [['60 ft', 's60', 3], ['330 ft', 's330', 3], ['1/8 mile', 's660', 3], ['1/8 mile mph', 'm660', 1], ['1,000 ft', 's1000', 3]].concat(FINISH === 1000 ? [['1,000 ft mph', 'm1000', 1]] : [['1/4 mile', 's1320', 3], ['1/4 mile mph', 'm1320', 1]]);
+  const SPEEDS = [['0-60 mph', 'v60', 2], ['0-100 mph', 'v100', 2], ['0-150 mph', 'v150', 2]], num = (x, d) => (x === undefined || x === null ? '—' : x.toFixed(d));
+  // (how long to 60, 100 and 150 from when its clock started; true if it's just got to one of them)
+  function stripSpeeds(sp, v, t, dt) {
+    const s = v.forwardSpeed * MPH, s0 = sp._v || 0; let hit = false; sp._v = s;
+    for (const q of [60, 100, 150]) if (sp['v' + q] === undefined && s >= q) { sp['v' + q] = Math.max(0, t - dt * (s - q) / Math.max(1e-6, s - s0)); hit = true; }
+    return hit;
+  }
+  // (on a short window it's drawn smaller, so it all fits)
+  function slipFit() { slipEl.style.transform = ''; const top = slipEl.offsetTop, h = slipEl.offsetHeight, room = top + h - 10; if (h && room < h) { slipEl.style.transformOrigin = '100% 100%'; slipEl.style.transform = 'scale(' + Math.max(0.5, room / h).toFixed(3) + ')'; } }
+  function renderSlip() { slipDraw(); slipFit(); }
+  function slipDraw() {
+    if (CPU.g) { slipEl.innerHTML = cpuSlip(); return; }
+    const r = DR.sp, me = stripMe(), row = ([t, k, d]) => `<tr${k === 's' + FINISH || k === 'm' + FINISH ? ' class="big"' : ''}><td>${t}</td><td>${num(r[k], d)}</td></tr>`;
+    slipEl.innerHTML = `<h4>${esc(me.car.toUpperCase())} · TIME SLIP</h4><div class="what">${esc(me.tune)} · ${me.hp}</div><table><tr><td>Off the line</td><td class="${DR.red ? 'red' : ''}">${DR.rt === null ? '—' : (DR.red ? 'RED ' : '') + DR.rt.toFixed(3)}</td></tr>${SPLITS.map(row).join('')}<tr class="gap"><td></td></tr>${SPEEDS.map(row).join('')}</table>`;
   }
   function setTreeHUD(st) {
     for (const k of ['pre', 'stage', 'a1', 'a2', 'a3', 'green', 'red']) treeEl.querySelector('.' + k).classList.toggle('on', !!st[k]);
@@ -2403,7 +2414,7 @@
       }
     }
     if (DR.state === 'run') {
-      const d = -lead, T = DR.t;
+      const d = -lead, T = DR.t; if (stripSpeeds(DR.sp, veh, T - DR.startT, dt)) renderSlip();
       for (const [m, key] of MARKS) {
         const trapStart = m - 20.117;
         if (DR.trapT[key] === undefined && DR.lastD < trapStart && d >= trapStart) DR.trapT[key] = DR.lastT + (trapStart - DR.lastD) / Math.max(1e-6, d - DR.lastD) * (T - DR.lastT);
@@ -2419,7 +2430,7 @@
             if (!CPU.auto || stripOrder()[0].me) world.drag.setBoard(et, mph, DR.rt);          // (watching: the winner's)
             if (CPU.auto && CPU.list.length > 1) { if (stripOrder()[0].me) hud.toast(CPU.auto.n.toUpperCase() + ' WINS! ' + et.toFixed(3) + ' s @ ' + mph.toFixed(1) + ' mph', 4); }
             else hud.toast(`${et.toFixed(3)} s @ ${mph.toFixed(2)} mph` + (CPU.g ? ' · ' + stripVerdict() : ''), 4);
-            if (!CPU.auto && perf.rec(FINISH === 1000 ? 'et1000' : 'et', et, true)) hud.hint(FINISH === 1000 ? 'NEW BEST 1,000 FT ET!' : 'NEW BEST ¼ MILE ET!', 3);
+            if (!CPU.auto && perf.rec(FINISH === 1000 ? 'et1000' : 'et', et, true)) hud.hint(FINISH === 1000 ? 'NEW BEST 1,000 FT ET!' : 'NEW BEST 1/4 MILE ET!', 3);
           }
         }
       }
@@ -3214,7 +3225,7 @@
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
     medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has up to 10% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind',
     impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 20% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. It plays along for most of the race, then its car has twice the grip and power of yours, and more for as long as you\'re ahead. You won\'t beat it' };
-  const CPU_MAX = 60, stripNew = () => ({ st: 'wait', lane: 0, x: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 }), NOSTRIP = stripNew();
+  const CPU_MAX = 60, stripNew = () => ({ st: 'wait', lane: 0, x: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0, sp: {}, trap: {} }), NOSTRIP = stripNew();
   // (list: the computer's cars. auto: the driver in yours, when you're only watching. g, v, d, fin, strip: the first one's)
   const CPU = { bunch: window.HCCpu.bunch, list: [], auto: null, eye: null, built: false, begun: false, over: false, winT: 0, me: {},
     get g() { return this.list.length ? this.list[0].g : null; }, get v() { return this.list.length ? this.list[0].v : null; }, get d() { return this.list.length ? this.list[0].d : null; },
@@ -3343,7 +3354,7 @@
       SC.dz -= SC.dz * e; SC.dx -= SC.dx * e; SC.side += (side - SC.side) * (cut ? 1 : 1 - Math.exp(-dt * 1.5));
       SC.z = nose(lead) + SC.dz; SC.x = v.px + SC.dx;
       if (want === 'lead') { const D = 3.4 + U * 0.95, sway = Math.sin(T * 0.5) * 0.35; px = SC.x + SC.side * (1.9 + 0.1 * U) + sway; py = 0.85 + high * 0.38; pz = SC.z - D; tx = SC.x + SC.side * 1.25; ty = high * 0.62 + 0.25; tz = SC.z + U * 0.8; }
-      else { const a = 0.3 + T * 0.33, D = 3.6 + U * 1.15, cz = SC.z + len * 0.5; px = SC.x + SC.side * Math.sin(a) * D; pz = cz - Math.cos(a) * D; py = 1 + high * 0.6; tx = SC.x; ty = high * 0.5; tz = cz; const m = W.DRAG.WALL - 0.6; if (Math.abs(px) > m) { py += Math.min(2.5, (Math.abs(px) - m) * 0.8); } }
+      else { const a = 0.3 + T * 0.33, D = 3.6 + U * 1.15, cz = SC.z + len * 0.5; px = SC.x + SC.side * Math.sin(a) * D; pz = cz - Math.cos(a) * D; py = 1 + high * 0.6; tx = SC.x - (cz - pz) * 0.3; ty = high * 0.5; tz = cz + (SC.x - px) * 0.3;     /* (looking to the right of it: the time slip's on that side) */  const m = W.DRAG.WALL - 0.6; if (Math.abs(px) > m) { py += Math.min(2.5, (Math.abs(px) - m) * 0.8); } }
     }
     camera.position.set(px, py + groundH(px, pz), pz); camera.lookAt(_v.set(tx, ty, tz)); camera.near = 0.12 * clamp(len / 4.8, 0.25, 1); camera.fov = fov; camera.updateProjectionMatrix();
     cam.init = false; G.shake = 0; car.setInteriorVisible(true, false);
@@ -3588,7 +3599,7 @@
     b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0; b.zc = zc; b.solid = s.solid; b.clear = s.clear; b.h = s.cgHeight + s.bodyTop;
   }
   function stripReady(R, lane) {
-    Object.assign(R.strip, { st: 'wait', lane, x: W.DRAG.laneX(lane), red: false, start: null, mrt: null, et: null, mph: 0, z: 0 });
+    Object.assign(R.strip, { st: 'wait', lane, x: W.DRAG.laneX(lane), sp: {}, trap: {}, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 });
   }
   // which lane's whose: you (or CPU 1, when you're watching) on the right, or wherever you've driven to, and the rest from there to the left
   function stripLanes() {
@@ -3709,18 +3720,49 @@
     if (R.auto) return;                // (yours is timed like any run of yours)
     const z = -(v.wheels[0].hz + v.wheels[1].hz) / 2, z0 = C.z, t1 = DR.t, t0 = t1 - dt, at = (m) => t0 + dt * clamp((m - z0) / Math.max(1e-6, z - z0), 0, 1);
     if (C.start === null && z - HC > 0) { C.start = at(HC); C.mrt = C.start - C.green; C.red = C.mrt < 0; }
+    // (timed at every mark, the way yours is: the speeds over the last 66 ft before it)
+    if (C.start !== null && C.et === null) {
+      let hit = stripSpeeds(C.sp, v, t1 - C.start, dt);
+      for (const [m, key] of MARKS) {
+        if (C.trap[key] === undefined && z + HC >= m - 20.117) C.trap[key] = at(m - 20.117 - HC);
+        if (C.sp[key] === undefined && z + HC >= m) { const tc = at(m - HC); C.sp[key] = tc - C.start; C.sp['m' + key.slice(1)] = 66 / (tc - C.trap[key]) * 0.681818; hit = true; }
+      }
+      if (hit) renderSlip();
+    }
     if (C.start !== null && C.et === null && z + HC >= fin) {
-      C.et = at(fin - HC) - C.start; C.mph = v.forwardSpeed * MPH; renderSlip();
+      C.et = C.sp['s' + FINISH]; C.mph = C.sp['m' + FINISH]; renderSlip();
       const first = stripOrder()[0].s === C; if (first && CPU.auto) world.drag.setBoard(C.et, C.mph, C.mrt);
       if (CPU.list.length > 1) { if (first) hud.toast(R.n.toUpperCase() + ' WINS! ' + C.et.toFixed(3) + ' s @ ' + C.mph.toFixed(1) + ' mph', 4); }
       else if (DR.state === 'done' && DR.sp['s' + FINISH] !== undefined) hud.toast(stripVerdict(), 3); else if (!C.red) hud.toast((CPU.auto ? R.n : 'CPU') + ' ' + C.et.toFixed(3) + ' s @ ' + C.mph.toFixed(1) + ' mph', 2);
     }
     C.z = z;
   }
+  // what's been done to a car, in a few words: a preset by its name, or how much power and grip it's been given
+  function stripTune(power, grip, more, pre) {
+    const near = (x, y) => Math.abs(x - y) < 0.005; if (near(power, 1) && near(grip, 1) && !more) return 'Stock';
+    for (const [k, t] of [['stage2', 'Stage 2'], ['unhinged', 'Unhinged']]) { const P = pre && pre[k] && pre[k](); if (P && near(P.power, power) && near(P.grip, grip)) return t; }
+    return [near(power, 1) ? '' : Math.round(power * 100) + '% power', near(grip, 1) ? '' : Math.round(grip * 100) + '% grip', more ? more + ' more change' + (more > 1 ? 's' : '') : ''].filter(Boolean).join(', ');
+  }
+  // (its power as it's tuned: horsepower, or a jet's push)
+  function stripHp(s, def) {
+    const b = def.spec, k = (s.torqueScale || 1) / (b.torqueScale || 1), n = (x) => Math.round(x).toLocaleString('en-US');
+    return s.jet ? n(s.jet.thrust * (s.torqueScale || 1) * (1 + (s.jet.ab || 0)) / 4.448) + ' lbf jet' : n((def.hp || 0) * k * (s.rpmStretch || 1)) + ' hp' + (s.nosHp > 0 ? ' + ' + n(s.nosHp) + ' nitrous' : '');
+  }
+  function stripMe() {
+    // (watching: CPU 1's own settings, from its entry)
+    if (SEAT) { const q = SEAT.set ? JSON.parse(SEAT.set) : {}; return { car: carLabel(S.car, optOf()), tune: stripTune(q.w || 1, q.g || 1, q.u ? Object.keys(q.u).length : 0, TUNE_PRESETS), hp: stripHp(sp, CARDEF) }; }
+    const d = tuneDefaults(), more = Object.keys(d).filter((k) => k !== '_stock' && k !== 'power' && k !== 'grip' && tune[k] !== undefined && tune[k] !== d[k]).length;
+    return { car: carLabel(S.car, optOf()), tune: stripTune(tune.power, tune.grip, more, TUNE_PRESETS), hp: stripHp(sp, CARDEF) };
+  }
+  function stripCar(R) {
+    if (R.same) return stripMe();
+    const e = R.ent || {}; let pre = null; try { pre = e.w || e.g ? presetsFor(cpuStock(R.prof.c, R.prof.o), R.prof.c) : null; } catch (x) { /* (no presets for it) */ }
+    return { car: carLabel(R.prof.c, R.prof.o), tune: stripTune(e.w || 1, e.g || 1, e.u ? Object.keys(e.u).length : 0, pre), hp: stripHp(R.v ? R.v.spec : R.def.spec, R.def) };
+  }
   // everybody on the strip, best first: home, by the light and the clock together; then those still running, by how far they are; red lights last
   function stripOrder() {
-    const key = 's' + FINISH, L = [{ me: true, n: CPU.auto ? CPU.auto.n : 'You', R: null, red: DR.red, rt: DR.rt, et: DR.sp[key] === undefined ? null : DR.sp[key], mph: DR.sp['m' + FINISH], z: veh.pz }];
-    for (const R of CPU.list) L.push({ n: R.n, R, s: R.strip, red: R.strip.red, rt: R.strip.mrt, et: R.strip.et, mph: R.strip.mph, z: R.v ? R.v.pz : 0 });
+    const key = 's' + FINISH, L = [{ me: true, n: CPU.auto ? CPU.auto.n : 'You', R: null, red: DR.red, rt: DR.rt, sp: DR.sp, et: DR.sp[key] === undefined ? null : DR.sp[key], mph: DR.sp['m' + FINISH], z: veh.pz }];
+    for (const R of CPU.list) L.push({ n: R.n, R, s: R.strip, red: R.strip.red, rt: R.strip.mrt, sp: R.strip.sp, et: R.strip.et, mph: R.strip.mph, z: R.v ? R.v.pz : 0 });
     const k = (e) => (e.red ? 2e6 : 0) + (e.et !== null ? e.rt + e.et : 1e6 + e.z);
     return L.sort((x, y) => k(x) - k(y));
   }
@@ -3733,16 +3775,28 @@
     if (q.red && L.length === 2) return (q.me && !CPU.auto ? 'you' : solo ? 'the CPU' : q.n) + ' went red - ' + who;
     return who + (q.red || q.et === null ? '!' : ' by ' + (q.rt + q.et - w.rt - w.et).toFixed(3) + ' s');
   }
+  // where it was won: who was ahead at each mark, and the stretch the winner gained the most on
+  function stripStory(w, q) {
+    if (w.red || q.red || w.et === null || q.et === null) return '';
+    const at = [['getting off the line', (e) => e.rt], ['in the first 60 ft', (e) => e.rt + e.sp.s60], ['from 60 to 330 ft', (e) => e.rt + e.sp.s330], ['from 330 ft to the 1/8 mile', (e) => e.rt + e.sp.s660], [FINISH === 1000 ? 'after the 1/8 mile' : 'in the second half', (e) => e.rt + e.et]];
+    const mark = ['the green', '60 ft', '330 ft', 'the 1/8 mile'], gap = at.map((a) => a[1](q) - a[1](w)); if (gap.some((g) => !Number.isFinite(g))) return '';
+    let best = 0, back = -1; gap.forEach((g, i) => { if (g - (i ? gap[i - 1] : 0) > gap[best] - (best ? gap[best - 1] : 0)) best = i; if (g < -0.001 && i < 4 && i) back = i; });
+    return (back > 0 ? 'Still behind at ' + mark[back] + ' (by ' + (-gap[back]).toFixed(3) + ' s), then came past. ' : 'Ahead at every mark. ') + 'Gained most ' + at[best][0] + ': ' + (gap[best] - (best ? gap[best - 1] : 0)).toFixed(3) + ' s';
+  }
   function cpuSlip() {
-    const f = (x, n) => (x === null || x === undefined ? '—' : x.toFixed(n)), won = DR.sp['s' + FINISH] !== undefined ? `<tr><td colspan="4"><b>${stripVerdict()}</b></td></tr>` : '';
-    if (CPU.list.length === 1) {
-      const C = CPU.strip;
-      return `<tr><td colspan="2" style="padding-top:8px;opacity:0.7">${esc(CPU.g.prof.n)}</td></tr><tr><td>R/T</td><td class="${C.red ? 'red' : ''}">${C.red ? 'RED ' : ''}${f(C.mrt, 3)}</td></tr>
-      <tr class="big"><td>ET</td><td>${f(C.et, 3)}</td></tr><tr class="big"><td>MPH</td><td>${C.et === null ? '—' : f(C.mph, 2)}</td></tr>${C.et !== null || C.red ? won : ''}`;
+    const L = stripOrder(), dist = FINISH === 1000 ? '1,000 FT' : '1/4 MILE', done = L[0].et !== null || L[0].red, won = done ? `<div class="won">${esc(stripVerdict())}</div>` : '';
+    for (const e of L) e.is = e.R ? stripCar(e.R) : stripMe();
+    if (L.length === 2) {
+      // (two of them: side by side, everything there is, the better of each marked. CPU 1, or you, on the left)
+      const [a, b] = L[0].me ? L : [L[1], L[0]], cell = (x, better, red) => `<td class="${red ? 'red' : better ? 'best' : ''}">${x}</td>`;
+      const row = ([t, k, d]) => { const x = a.sp[k], y = b.sp[k], both = x !== undefined && y !== undefined, up = k[0] === 'm'; return `<tr${k === 's' + FINISH || k === 'm' + FINISH ? ' class="big"' : ''}><td>${t}</td>${cell(num(x, d), both && (up ? x > y : x < y))}${cell(num(y, d), both && (up ? y > x : y < x))}</tr>`; };
+      const both = a.rt !== null && b.rt !== null && !a.red && !b.red;
+      return `<h4>DRAG RACE · ${dist}</h4><table class="two"><tr class="who"><td></td><td>${esc(a.n)}</td><td>${esc(b.n)}</td></tr><tr class="is"><td>Car</td><td>${esc(a.is.car)}</td><td>${esc(b.is.car)}</td></tr><tr class="is"><td>Tune</td><td>${esc(a.is.tune)}</td><td>${esc(b.is.tune)}</td></tr><tr class="is"><td>Power</td><td>${a.is.hp}</td><td>${b.is.hp}</td></tr><tr class="gap"><td></td></tr>
+        <tr><td>Off the line</td>${cell((a.red ? 'RED ' : '') + num(a.rt, 3), both && a.rt < b.rt, a.red)}${cell((b.red ? 'RED ' : '') + num(b.rt, 3), both && b.rt < a.rt, b.red)}</tr>${SPLITS.map(row).join('')}<tr class="gap"><td></td></tr>${SPEEDS.map(row).join('')}</table>${won}${done ? `<div class="what">${stripStory(L[0], L[1])}</div>` : ''}`;
     }
-    // (more of them: everybody's in one table, as they come home)
-    const L = stripOrder(), top = L.slice(0, 8);
-    return `</table><table class="all"><tr><td></td><td></td><td>R/T</td><td>ET</td><td>MPH</td></tr>${top.map((e, k) => `<tr${e.R === watched() ? ' class="on"' : ''}><td>${e.et !== null && !e.red ? k + 1 : ''}</td><td>${esc(e.n)}</td><td class="${e.red ? 'red' : ''}">${e.red ? 'RED' : f(e.rt, 3)}</td><td>${f(e.et, 3)}</td><td>${e.et === null ? '—' : f(e.mph, 0)}</td></tr>`).join('')}${L.length > 8 ? `<tr><td></td><td colspan="4">and ${L.length - 8} more</td></tr>` : ''}${won ? `<tr><td colspan="5"><b>${stripVerdict()}</b></td></tr>` : ''}`;
+    // (more of them: everybody in one table, best first. What each one is as well; the splits once the first of them's home)
+    const top = L.slice(0, 10), w = L[0], best = (f) => Math.min(...L.map((e) => (e.red ? 1e9 : f(e))).map((x) => (Number.isFinite(x) ? x : 1e9))), c = (e, x, d, f) => `<td class="${x !== undefined && x !== null && !e.red && f(e) === best(f) ? 'best' : ''}">${num(x, d)}</td>`;
+    return `<h4>DRAG RACE · ${dist}</h4><table class="all"><tr class="top"><td></td><td></td>${done ? '<td>Start</td><td>60 ft</td><td>1/8 mi</td><td>' + (FINISH === 1000 ? '1,000' : '1/4 mi') + '</td><td>MPH</td><td>Behind</td>' : ''}</tr>${top.map((e, k) => `<tr${e.R === watched() ? ' class="on"' : ''}><td>${k + 1}</td><td>${esc(e.n)}<small>${esc(e.is.car)} · ${esc(e.is.tune)} · ${e.is.hp}</small></td>${done ? (e.red ? '<td class="red">RED</td>' : c(e, e.rt, 3, (q) => q.rt)) + c(e, e.sp.s60, 3, (q) => q.sp.s60) + c(e, e.sp.s660, 3, (q) => q.sp.s660) + c(e, e.et, 3, (q) => (q.et === null ? NaN : q.et)) + `<td>${e.et === null ? '—' : num(e.mph, 0)}</td><td>${k && e.et !== null && !e.red && w.et !== null ? '+' + (e.rt + e.et - w.rt - w.et).toFixed(3) : ''}</td>` : ''}</tr>`).join('')}</table>${L.length > 10 ? `<div class="what">and ${L.length - 10} more</div>` : ''}${won}`;
   }
   // everybody in order: those home by their time, the rest by how far they've got
   function cpuOrder() {

@@ -236,7 +236,9 @@
   #slip { position: absolute; right: 18px; bottom: calc(min(380px, 42vw) * 0.658 + 24px); background: #f4f1e8; color: #111; font-family: "Courier New", monospace; padding: 10px 14px; border-radius: 3px; min-width: 230px; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
   #slip h4 { margin: 0 0 6px; font: bold 12px Arial; letter-spacing: 0.12em; border-bottom: 1px dashed #999; padding-bottom: 4px; }
   #slip td { padding: 1px 10px 1px 0; font-size: 14px; } #slip td:last-child { padding-right: 0; text-align: right; font-weight: bold; }
-  #slip table.all { margin-top: 8px; border-top: 1px dashed #999; width: 100%; } #slip table.all td { font-size: 12.5px; padding-right: 9px; text-align: right; font-weight: normal; white-space: nowrap; } #slip table.all td:nth-child(2) { text-align: left; } #slip table.all tr.on td { font-weight: bold; } #slip table.all td[colspan] { text-align: left; }
+  #slip .what { font: 12px Arial; color: #555; margin: 0 0 5px; max-width: 340px; line-height: 1.35; } #slip .won { font: bold 14px Arial; margin: 7px 0 4px; } #slip .best { color: #0b7a2b; font-weight: bold; } #slip tr.gap td { height: 6px; padding: 0; }
+  #slip table.two td { padding: 1px 0 1px 14px; text-align: right; font-size: 13.5px; font-weight: normal; vertical-align: top; } #slip table.two td:first-child { padding-left: 0; text-align: left; white-space: nowrap; } #slip table.two td.best, #slip table.two tr.who td { font-weight: bold; } #slip table.two tr.is td { font: 12px Arial; color: #333; max-width: 118px; } #slip table.two tr.big td { font-size: 16px; }
+  #slip table.all td { font-size: 12.5px; padding: 2px 0 2px 11px; text-align: right; font-weight: normal; white-space: nowrap; vertical-align: top; } #slip table.all td:nth-child(1) { padding-left: 0; } #slip table.all td:nth-child(2) { text-align: left; padding-left: 7px; } #slip table.all td.best { font-weight: bold; } #slip table.all tr.top td { color: #777; font: 11px Arial; } #slip table.all tr.on td:nth-child(2) { font-weight: bold; } #slip table.all small { display: block; font: 11px Arial; color: #666; max-width: 230px; white-space: normal; }
   #slip tr.big td { font-size: 17px; } #slip .red { color: #c00; }
   #dtree { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); background: rgba(10,10,12,0.85); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; text-align: center; }
   #dtree .row2 { display: flex; gap: 8px; justify-content: center; margin: 3px 0; }
@@ -6965,6 +6967,8 @@
     autoRatios: [2.48, 1.48, 1.0], autoRev: 2.08, autoFinal: 3.89, tcK: 0.0078, tcStall: 2.2, noLockup: true,
     shiftTimeWOT: 0.25, shiftTimePart: 0.4, launchRpm: 3500,
     lsdPreload: 300, lsdRamp: 0.4, driveEff: 0.85,
+    // (wheelie bars: on slicks it stood up and dragged its tail along the road)
+    wheelieBar: { len: 1.3, clr: 0.17, halfW: 0.3, r: 0.05, k: 420000, damp: 18000, Fmax: 40000 },
     CdA: 0.95,
     bodyHalfW: 0.92, bodyFront: -2.0, bodyRear: 2.3, bodyBottom: -0.38, bodyTop: 0.8,
     bodyPts: ccPts(0.55, 0.5, 2.845, ccBox(0.8, 0.22, 1.0, -0.45, 2.25).concat(ccBox(0.36, 0.3, 1.0, -1.95, -0.45)).concat([[-0.6, 1.35, 0.35], [0.6, 1.35, 0.35]])),
@@ -7370,6 +7374,23 @@
       dragClutch: { rpm0: 3000, rpm1: 6000, kc: 0, rev: 60, base: [[0, 360]], muSlip: 0.25, slipRef: 220 }, wheelieCtl: 3,
       outriggers: { pts: ccPts(0.456, 0.43, 1.35, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
       bodyPts: ccPts(0.456, 0.43, 1.35, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
+        .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9], [-0.26, 0.62, 0.72], [0.26, 0.62, 0.72]])),
+    } },
+    // and a V8: two motorcycle fours' top ends on one crank, 2.8 L, with one big turbo on ~8 psi. ~340 hp and half as much torque again as the
+    // Hayabusa, but 80 kg more to carry, most of it over the back wheels: no more power for its weight, quicker down a straight all the
+    // same, slower round a corner. ~170 mph
+    v8: { label: 'Turbo V8', car: '2.8 TURBO V8', hp: 340, tq: 228, spec: {
+      mass: 330, Ipitch: 70, Iyaw: 77, Iroll: 45, frontWeight: 0.42, Fz0: 1190,          // (its tyres rated for the weight)
+      springF: 21000, springR: 25000, dampBumpF: 1200, dampRebF: 1600, dampBumpR: 1450, dampRebR: 1900, arbF: 2200, arbR: 7000,
+      brakeTorqueF: 115, brakeTorqueR: 150, handbrakeTorque: 150,
+      idleRpm: 1100, limiterRpm: 9800, redlineRpm: 9400, shiftRpm: 9200, engineInertia: 0.07, fricA: 7, fricB: 4, starterTorque: 40,
+      torqueCurve: [[0, 70], [2000, 100], [3000, 130], [4000, 170], [5000, 208], [6000, 228], [7000, 226], [8000, 214], [9000, 198], [9500, 178], [10200, 130]],
+      turbo: { lag: 0.45, base: 0.55, rpm0: 3000, rpm1: 5600 }, boostMax: 8, thrExp: 1.3,
+      autoRatios: [2.45, 1.75, 1.35, 1.12, 1.0], autoRev: 2.45, autoFinal: 1.66, shiftTimeWOT: 0.06, shiftTimePart: 0.1, shiftCutDepth: 0.4,
+      launchRpm: 5000, engineTc: true, tcTd: 0.01,
+      dragClutch: { rpm0: 2600, rpm1: 5200, kc: 0, rev: 90, base: [[0, 520]], muSlip: 0.25, slipRef: 220 }, wheelieCtl: 3,
+      outriggers: { pts: ccPts(0.456, 0.42, 1.35, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 200000, damp: 5000, Fmax: 9000 },
+      bodyPts: ccPts(0.456, 0.42, 1.35, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
         .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9], [-0.26, 0.62, 0.72], [0.26, 0.62, 0.72]])),
     } },
   });
@@ -19649,7 +19670,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     B.scooter = () => {
       WF = 0.08; WR = 0.09;
       wheelStyle = { rim: 'alloy5', rimR: 0.075, tread: 'ribs' };
-      const BUSA = ENGINE === 'busa', sy = BUSA ? 0.06 : 0;       // (the seat sits a little higher over the Hayabusa)
+      const BUSA = ENGINE === 'busa', V8 = ENGINE === 'v8', sy = V8 ? 0.09 : BUSA ? 0.06 : 0;       // (the seat sits a little higher over the Hayabusa)
       // front fairing with the lamp, the tiller rising from it, the low deck, the rear shell, the seat post and seat
       const nose = loft([{ z: -0.86, w: 0.12, yb: 0.12, yt: 0.34, n: 2.4 }, { z: -0.8, w: 0.24, yb: 0.08, yt: 0.44, n: 3 }, { z: -0.62, w: 0.3, yb: 0.1, yt: 0.48, n: 3.5, tw: 0.7 },
         { z: -0.44, w: 0.26, yb: 0.12, yt: 0.44, n: 3.5, tw: 0.6 }, { z: -0.38, w: 0.18, yb: 0.14, yt: 0.3, n: 3 }], { seg: 32 });
@@ -19658,7 +19679,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, rbox(0.44, 0.06, 0.1, 0.03), M.black, 0, 0.1, -0.86);    // bumper
       add(body, rbox(0.44, 0.05, 0.62, 0.02), M.black, 0, 0.16, -0.12);  // the deck
       const black = [], chrome = [], grey = [], amber = [], red = [];                                 // (the small parts, merged at the end)
-      if (!BUSA) {
+      if (!BUSA && !V8) {
         const tub = loft([{ z: 0.12, w: 0.24, yb: 0.12, yt: 0.34, n: 3 }, { z: 0.2, w: 0.32, yb: 0.1, yt: 0.44, n: 3.5, tw: 0.75 }, { z: 0.6, w: 0.34, yb: 0.12, yt: 0.46, n: 3.5, tw: 0.75 },
           { z: 0.76, w: 0.3, yb: 0.14, yt: 0.4, n: 3 }, { z: 0.82, w: 0.2, yb: 0.18, yt: 0.32, n: 2.5 }], { seg: 32 });
         add(body, tub, M.paint, 0, 0, 0);
@@ -19675,6 +19696,48 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         { const h = hitAt(tub, V3(0, -1, 0), 0.16, 0.64), f = hitAt(tub, V3(0, -1, 0), -0.12, 0.7); black.push(onG(cylZ(0.026, 0.03, 0.014, 18), h, 0.005), onG(rbox(0.014, 0.03, 0.01, 0.003), h, 0.014));
           black.push(onG(rbox(0.03, 0.08, 0.008, 0.003), f, 0.002)); chrome.push(tubeG(f.p, f.p.clone().add(V3(0, 0.05, 0.02)), 0.006, 8)); red.push(put(new THREE.SphereGeometry(0.014, 12, 8), f.p.x, f.p.y + 0.055, f.p.z + 0.022)); }
         add(body, new THREE.CylinderGeometry(0.035, 0.035, 0.24, 14), M.alu, 0, 0.54, 0.36);   // (the seat's post, down into the shell)
+      } else if (V8) {
+        // The V8, bare where the rear shell was: two motorcycle fours on one crank, across the frame under the seat, a bank leaning
+        // each way; the intakes down in the valley between them. The back bank's headers go straight up into one big turbo high on a
+        // bracket behind the seat, the front bank's come round both sides to it; two pipes out of the back; the chain to the axle on the left
+        const eg = new THREE.Group(); eg.position.set(0, 0, 0.44); body.add(eg);
+        const cam = new THREE.MeshStandardMaterial({ color: 0x9a1512, roughness: 0.4, metalness: 0.3 });
+        add(eg, rbox(0.46, 0.22, 0.46, 0.04), M.alu, 0, 0.24, 0.02); add(eg, rbox(0.4, 0.05, 0.36, 0.02), M.black, 0, 0.12, 0.02);        // crankcase, sump
+        add(eg, cylX(0.105, 0.105, 0.05, 28), M.alu, 0.245, 0.25, 0.08); add(eg, cylX(0.08, 0.08, 0.05, 24), M.alu, -0.245, 0.27, -0.06);
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.2; chrome.push(cylX(0.006, 0.006, 0.01, 6).translate(0.274, 0.25 + Math.cos(a) * 0.09, 0.52 + Math.sin(a) * 0.09)); }
+        for (const sd of [-1, 1]) {
+          const cy = new THREE.Group(); cy.position.set(0, 0.32, 0.02 + sd * 0.05); cy.rotation.x = sd * 0.66; eg.add(cy);
+          add(cy, rbox(0.4, 0.14, 0.15, 0.02), M.alu, 0, 0.07, 0);
+          for (let k = 0; k < 4; k++) add(cy, new THREE.BoxGeometry(0.42, 0.006, 0.16), M.alu, 0, 0.03 + k * 0.026, 0);
+          add(cy, rbox(0.42, 0.07, 0.17, 0.02), M.alu, 0, 0.165, 0); add(cy, rbox(0.4, 0.05, 0.15, 0.02), cam, 0, 0.222, 0);
+          for (let k = 0; k < 4; k++) { const x = -0.15 + k * 0.1; add(cy, cylX(0.012, 0.012, 0.02, 8), M.chrome, x, 0.25, 0); add(cy, cylZ(0.018, 0.02, 0.05, 12), M.black, x, 0.17, -sd * 0.1); }
+          const leads = []; for (let k = 0; k < 4; k++) { const x = -0.15 + k * 0.1; leads.push(pathG([V3(x, 0.25, 0), V3(x, 0.268, -sd * 0.03), V3(x * 0.95, 0.24, -sd * 0.085)], 0.005, 6, 12)); } addAll(cy, leads, M.rubber);
+        }
+        add(eg, rbox(0.36, 0.07, 0.1, 0.03), M.black, 0, 0.56, 0.02);                              // plenum over the valley
+        // the turbo: turbine on the left of it, compressor and its filter on the right
+        const tb = V3(-0.05, 0.6, 0.95), hot = M.steel;          // (nearly twice the Hayabusa's)
+        add(body, new THREE.TorusGeometry(0.1, 0.055, 14, 28), hot, tb.x, tb.y, tb.z, 0, Math.PI / 2, 0); add(body, cylX(0.095, 0.095, 0.05, 24), hot, tb.x, tb.y, tb.z); add(body, cylX(0.062, 0.062, 0.12, 22), hot, tb.x + 0.07, tb.y, tb.z);
+        add(body, new THREE.TorusGeometry(0.102, 0.05, 14, 28), M.alu, tb.x + 0.16, tb.y, tb.z, 0, Math.PI / 2, 0); add(body, cylX(0.095, 0.095, 0.075, 26), M.alu, tb.x + 0.175, tb.y, tb.z);
+        add(body, cylX(0.075, 0.105, 0.15, 24), new THREE.MeshStandardMaterial({ color: 0x8a1010, roughness: 0.6 }), tb.x + 0.285, tb.y, tb.z); add(body, cylX(0.07, 0.07, 0.014, 22), M.chrome, tb.x + 0.366, tb.y, tb.z);
+        for (let k = 0; k < 4; k++) { const x = -0.15 + k * 0.1; pipe(body, [V3(x, 0.45, 0.66), V3(x, 0.44, 0.74), V3(x * 0.55 - 0.01, 0.42, 0.81), V3(tb.x + (k - 1.5) * 0.016, tb.y - 0.11, tb.z - 0.03)], 0.018, hot, 10); }
+        for (const sx of [-1, 1]) {
+          for (const x of [0.15, 0.05]) pipe(body, [V3(sx * x, 0.45, 0.26), V3(sx * x, 0.41, 0.17), V3(sx * 0.21, 0.34, 0.15), V3(sx * 0.262, 0.3, 0.28)], 0.016, hot, 10);
+          pipe(body, [V3(sx * 0.262, 0.3, 0.28), V3(sx * 0.29, 0.3, 0.45), V3(sx * 0.25, 0.38, 0.72), V3(sx * 0.1 + tb.x * 0.5, 0.43, 0.86), V3(tb.x, tb.y - 0.11, tb.z)], 0.024, hot, 18);
+          pipe(body, [V3(tb.x - 0.05, tb.y - 0.06, tb.z + 0.02), V3(sx * 0.1 - 0.05, 0.45, 1.03), V3(sx * 0.15, 0.31, 1.02), V3(sx * 0.15, 0.24, 1.04)], 0.032, hot, 14);
+          add(body, tipG(0.042, 0.042, 0.08), M.chrome, sx * 0.15, 0.24, 1.06); P.tips.push(toRoot(V3(sx * 0.15, 0.24, 1.1)));
+        }
+        const cp = [V3(tb.x + 0.16, tb.y + 0.12, tb.z - 0.01), V3(0.2, 0.735, 0.82), V3(0.31, 0.66, 0.62), V3(0.24, 0.57, 0.47), V3(0.16, 0.56, 0.46)];
+        pipe(body, cp, 0.036, M.alu, 18);
+        { const c = new THREE.CatmullRomCurve3(cp); for (const t of [0.35, 0.72]) { const p = c.getPoint(t), u = c.getTangent(t); black.push(tubeG(p.clone().addScaledVector(u, -0.03), p.clone().addScaledVector(u, 0.03), 0.042, 16)); for (const s of [-0.022, 0.022]) chrome.push(tubeG(p.clone().addScaledVector(u, s - 0.004), p.clone().addScaledVector(u, s + 0.004), 0.044, 16)); } }
+        chrome.push(pathG([V3(tb.x + 0.05, tb.y + 0.05, tb.z), V3(0.06, 0.6, 0.8), V3(0.24, 0.5, 0.68), V3(0.235, 0.34, 0.56)], 0.006, 6, 18));          // (its oil feed)
+        // the chain and its guard, the subframe, the rear bar and its lamps, as on the Hayabusa one
+        add(body, rbox(0.02, 0.1, 0.26, 0.02), M.black, -0.28, 0.2, 0.56); add(body, cylX(0.07, 0.07, 0.008, 24), M.steel, -0.295, RR, zR);
+        for (const sx of [-1, 1]) {
+          pipe(body, [V3(sx * 0.21, 0.18, 0.1), V3(sx * 0.235, 0.62 + sy, 0.1), V3(sx * 0.235, 0.64 + sy, 0.6), V3(sx * 0.23, 0.36, 0.94)], 0.017, M.black, 8);
+          tubeAB(body, V3(sx * 0.23, 0.36, 0.94), V3(sx * 0.22, 0.2, 0.7), 0.014, M.black); tubeAB(body, V3(sx * 0.234, 0.5, 0.78), V3(tb.x + sx * 0.09, tb.y - 0.09, tb.z), 0.01, M.black);
+          const t = add(body, rbox(0.08, 0.05, 0.02, 0.01), M.tail, sx * 0.17, 0.37, 0.965); t.castShadow = false; red.push(cylZ(0.016, 0.016, 0.008, 14).translate(sx * 0.236, 0.37, 0.968));
+        }
+        add(body, rbox(0.52, 0.05, 0.03, 0.01), M.black, 0, 0.37, 0.95); plateAt(body, 0, 0.3, 0.973, 0, 0.55);
       } else {
         // The turbo Hayabusa, bare where the rear shell was: crank across the frame under the seat, the cylinders
         // leaning back, the exhaust side facing the rear - four headers into the turbo on the right-hand corner, its
@@ -19810,7 +19873,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       SW = { colG: new THREE.Group(), sw: new THREE.Group() }; model.add(SW.colG); SW.colG.add(SW.sw);
       addAll(body, black, M.black, true); addAll(body, chrome, M.chrome); addAll(body, grey, M.grey); addAll(body, amber, M.amber); addAll(body, red, M.tail);
       cluster = { parent: body, pos: V3(0, 0.96 + 0.016 * 0.878 + 0.0765 * 0.479, -0.382 - 0.016 * 0.479 + 0.0765 * 0.878), rot: -0.5, w: 0.12, h: 0.06 };   // (on the console's face)
-      if (!BUSA) P.tips.push(toRoot(V3(0, 0.2, 0.85)));
+      if (!BUSA && !V8) P.tips.push(toRoot(V3(0, 0.2, 0.85)));
       spots(0.05, 0.28, -0.9);
       driver = person({ hip: V3(0, 0.78 + sy, 0.33), lean: 0.1, hands: [V3(-0.2, 1.0, -0.28), V3(0.2, 1.0, -0.28)],
         knee: { dx: 0.12, y: 0.84 + sy * 0.6, z: -0.08 }, foot: { dx: 0.14, y: 0.22, z: -0.26 } });
@@ -20657,7 +20720,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, rbox(1.56, 0.14, 0.2, 0.06), M.seat, 0, 1.02, 0.5);
       SW = steering(V3(-0.42, 1.3, zC + 0.62), 0.5, 0.2);
       tubeAB(body, V3(-0.42, 1.3, zC + 0.6), V3(-0.42, 1.2, zC + 0.42), 0.035, M.black, 10);
-      cluster = { parent: body, pos: V3(-0.42, 1.425, zC + 0.574), rot: -0.25, w: 0.4, h: 0.15 };
+      cluster = { parent: body, pos: V3(-0.42, 1.425, zC + 0.574), rot: -0.25, w: 0.4, h: 0.15, pad: 62 };       // (its figures in towards the middle: the steering wheel's rim hid the ends of them)
       driver = person({ hip: V3(-0.42, 1.05, -0.02), lean: 0.2, hands: [V3(-0.6, 1.36, zC + 0.6), V3(-0.24, 1.36, zC + 0.6)],
         knee: { dx: 0.1, y: 1.14, z: -0.42 }, foot: { dx: 0.12, y: 0.78, z: -0.8 }, helmet: false });
       P.hideCockpit.push(driver);
@@ -21028,7 +21091,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const jg = new THREE.Group(); jg.position.set(0, ey, ez0); body.add(jg);
         const aluD = M.alu.clone(); aluD.side = THREE.DoubleSide;
         const heat = new THREE.MeshStandardMaterial({ color: 0x7a6a78, roughness: 0.3, metalness: 1 });
-        const bell = new THREE.LatheGeometry([[0.235, 0], [0.225, 0.02], [0.2, 0.05], [0.18, 0.1], [0.172, 0.16]].map(([r, y]) => new THREE.Vector2(r, y)), 32);
+        const bell = new THREE.LatheGeometry([[0.235, 0], [0.225, 0.02], [0.2, 0.05], [0.18, 0.1], [0.17, 0.158], [0.156, 0.185]].map(([r, y]) => new THREE.Vector2(r, y)), 32);
         bell.rotateX(Math.PI / 2); add(jg, bell, aluD, 0, 0, 0);
         jetFan = new THREE.Group(); jetFan.position.set(0, 0, 0.15); jg.add(jetFan);
         add(jetFan, new THREE.CircleGeometry(0.165, 32), M.black, 0, 0, 0.005, 0, Math.PI, 0);
@@ -22050,6 +22113,17 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       regPlate(body, 'ROD 034', 0, 0.532, ZT + 0.02);
       for (const x of [-0.1, 0.1]) chr.push(rbox(0.022, 0.05, 0.005, 0.002).translate(x, 0.452, ZT + 0.007));
       chr.push(rbox(0.09, 0.022, 0.035, 0.008).translate(0, 0.625, ZT + 0.02));
+      // the wheelie bars, on the back axle and not the body (they stay where they are when it squats): a ladder of two chrome tubes a side, back
+      // under the tail to a small wheel in a fork, a cross tube between the two sides (the physics' wheelieBar)
+      P.axleKit = (corner, side, left) => {
+        const dx = side * (0.3 - trackR / 2), yw = 0.17 - RR, L = 1.3, at = (u, up) => V3(dx, -0.05 + (yw + 0.02 + 0.05) * u + up * (1 - 0.55 * u), 0.03 + (L - 0.03) * u);
+        tubeAB(corner, at(0, 0), at(1, 0), 0.019, M.chrome, 12); tubeAB(corner, at(0.02, 0.11), at(0.93, 0.11), 0.014, M.chrome, 10);
+        for (const u of [0.3, 0.52, 0.74]) tubeAB(corner, at(u, 0), at(u + 0.07, 0.11), 0.009, M.chrome, 8);
+        add(corner, rbox(0.03, 0.2, 0.11, 0.012), M.black, dx, 0.02, 0);                       // (its bracket on the axle tube)
+        if (left) for (const u of [0.45, 0.9]) tubeAB(corner, at(u, 0), at(u, 0).add(V3(-side * 0.6, 0, 0)), 0.012, M.chrome, 10);
+        add(corner, cylX(0.05, 0.05, 0.05, 24), M.rubber, dx, yw, L); add(corner, cylX(0.028, 0.028, 0.054, 16), M.alu, dx, yw, L); add(corner, cylX(0.008, 0.008, 0.09, 8), M.chrome, dx, yw, L);
+        for (const s of [-0.036, 0.036]) add(corner, rbox(0.008, 0.075, 0.05, 0.003), M.chrome, dx + s, yw + 0.022, L - 0.008);
+      };
       // the deck lid: its shut lines, two strap hinges at the top, the T handle at the bottom
       for (const sx of [-1, 1]) {
         sL.push(lineG(Array.from({ length: 15 }, (_, i) => down(sx * (0.4 - 0.07 * i / 14), 1.2 + i * 0.054)), 0.0035, 0.0015), lineG([0, 0.1, 0.2, 0.3, 0.4].map((x) => down(sx * x, 1.2)), 0.0035, 0.0015), lineG([0, 0.11, 0.22, 0.33].map((x) => down(sx * x, 1.956)), 0.0035, 0.0015));
@@ -24633,6 +24707,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         cal.rotation.x = -ph; cal.userData.caliper = true;
       }
       wheels.push({ corner, flip, spin, left, front: frontW, side, stock, pkg });
+      if (P.axleKit && !frontW) P.axleKit(corner, side, left);
     }
     // the dually: two tyres each end of the rear axle - the physics' wheel is the pair, the outer tyre drawn outboard of its
     // centre with the deep-dished wheel, the inner one inboard (its tyre and a plain wheel)
@@ -24670,15 +24745,15 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     // ---------------------------------------------------------------- the display
     const cgx = clusterCanvas.getContext('2d', { willReadFrequently: true });
     function drawCluster(t) {
-      const g = cgx, w = 512, h = 256;
+      const g = cgx, w = 512, h = 256, pad = (cluster && cluster.pad) || 16;
       g.fillStyle = '#07090b'; g.fillRect(0, 0, w, h);
       const r = clamp(t.rpm / (t.redline || 7000), 0, 1.1);
       for (let k = 0; k < 10; k++) { g.fillStyle = r > (EV ? k * 0.1 : 0.55 + k * 0.045) ? (EV ? '#35c6ff' : k < 5 ? '#29ff5a' : k < 8 ? '#ffd21a' : '#ff2a1a') : '#1b1f22'; g.fillRect(16 + k * 48, 12, 40, 22); }
       g.fillStyle = '#e8f0f4'; g.font = 'bold 120px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillText(String(Math.round(t.speedMph)), 16, 128);
-      g.font = 'bold 36px Arial'; g.fillStyle = '#8fb2c6'; g.fillText('MPH', 20, 214);
-      g.fillStyle = '#ffffff'; g.font = 'bold 90px Arial'; g.textAlign = 'right'; g.fillText(t.gear.replace(/^[DM](?=\d)/, '') || 'D', 496, 140);
-      g.font = 'bold 30px Arial'; g.fillStyle = '#8fb2c6'; g.fillText(JETC ? Math.round(t.rpm / 100) + '% N1' : EV ? Math.round(clamp(t.rpm / (t.redline || 1), 0, 1) * 100) + '% MOTOR' : Math.round(t.rpm) + ' RPM', 496, 214);
+      g.fillText(String(Math.round(t.speedMph)), pad, pad > 16 ? 112 : 128);
+      g.font = 'bold 36px Arial'; g.fillStyle = '#8fb2c6'; g.fillText('MPH', pad + 4, pad > 16 ? 194 : 214);
+      g.fillStyle = '#ffffff'; g.font = 'bold 90px Arial'; g.textAlign = 'right'; g.fillText(t.gear.replace(/^[DM](?=\d)/, '') || 'D', w - pad, pad > 16 ? 122 : 140);
+      g.font = 'bold 30px Arial'; g.fillStyle = '#8fb2c6'; g.fillText(JETC ? Math.round(t.rpm / 100) + '% N1' : EV ? Math.round(clamp(t.rpm / (t.redline || 1), 0, 1) * 100) + '% MOTOR' : Math.round(t.rpm) + ' RPM', w - pad, pad > 16 ? 194 : 214);
       clusterTex.needsUpdate = true;
     }
     function drawScreen() {}
@@ -24751,7 +24826,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     return {
       root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW.sw, eye: toRoot(eye),
       exhaustTips: P.tips, sootTips: P.soot || null, materials: M, headlights: P.spots, tailLens: [], mirrors: P.mirrors || [],
-      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, setFlaps: flaps ? setFlaps : null, jetFire: jetFx, variant: 'cc', cls: CAR,
+      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, setFlaps: flaps ? setFlaps : null, jetFire: jetFx, variant: 'cc', cls: CAR, shutIn: CAR === 'bluebird',
       setEngine: P.couchTurbo ? setEngine : undefined,
       setTurbo: P.setTurbo,
       afterWheels: P.rcSusp ? () => P.rcSusp(wheels) : P.tandem ? () => { for (const w of wheels) if (w.tag) w.tag.rotation.x = w.spin.rotation.x; } : undefined,
@@ -28073,10 +28148,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
             const T = V.TIRES[V.DRAG_BASE(name)]; if (!k) { const m = measure(THREE, holder), stock = new THREE.Group(); for (const c of holder.children.slice()) stock.add(c); holder.add(stock); k = { holder, stock, m }; kit.push(k); }
             const m = k.m;
             const R = T && T.radius ? T.radius / holder.scale.x : opts && opts.radius ? opts.radius(w.front) : m.R, W0 = m.W;
-            const W = road ? W0 : sand ? W0 * (sand === 'p' ? 1.08 : 0.88) : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
+            const shut = !road && !sand && !!model.shutIn, W = road ? W0 : shut && !w.front ? Math.min(W0 + 0.02, 0.95 * R) : sand ? W0 * (sand === 'p' ? 1.08 : 0.88) : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
             const G = wheelGeos(THREE, R, W, fat, round, road, sand, sand === 'p' && turnedRound(holder)), g = new THREE.Group();
             for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], mat(road && q !== 'dark' ? q + 'T' : sand && q === 'tyre' ? 'tyreS' : q)); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
-            g.position.x = w.front ? 0 : round ? 0 : -(W - W0) * 0.25;      // (most of the extra width goes inboard)
+            g.position.x = shut ? (W0 - W) / 2 - (w.front ? 0.03 : 0.045) : w.front || round ? 0 : -(W - W0) * 0.25;      // (most of the extra width goes inboard; in under a fairing over the wheel, all of it: it came out through it)
             holder.add(g); k[q0] = g; fresh = true;
           }
           k.stock.visible = !on; for (const q of ['g', 't', 'p', 's']) if (k[q]) k[q].visible = on && q === q0;
@@ -32142,12 +32217,18 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       optKey: 'scooterEng', options: [
         ['ev', 'Electric', '100 kW / 220 Nm motor · direct drive · 0-60 ~3.4 s · ~119 mph'],
         ['busa', 'Turbo Hayabusa', 'Suzuki Hayabusa 1,340 cc four with a turbo, where the rear shell was · ~260 hp · 6-speed + quickshifter · ~150 mph'],
+        ['v8', 'Turbo V8', 'A 2.8 L V8 made of two motorcycle fours, one big turbo · ~340 hp · 5-speed + quickshifter · heavier: quicker in a straight line, slower in the corners · ~170 mph'],
       ],
       eng: { busa: {
         hint: 'Turbo Scooter 3000 (Turbo Hayabusa): shift up (E) for DRIVE and floor it - a Hayabusa four with a turbo bolted where the rear shell was, ~260 hp, the bike\'s 6-speed on a quickshifter. Wheelie control holds the front down; the outriggers catch it in a hard turn. ~150 mph on 10 in wheels.',
         info: 'The mobility scooter with its rear shell thrown away for a Suzuki Hayabusa 1,340 cc inline-four and a turbo on ~10 psi: ~260 hp at 10,000, 206 Nm at 7,500 · the bike\'s 6-speed with a quickshifter, chain to the rear axle · wide-track kit, side stabiliser wheels, anti-tip wheels · soft 10 in tyres · 250 kg with the rider · 0-60 ~4.2 s, ~150 mph',
         trans: '6-speed sequential · quickshifter',
-        snd: { nEng: 1, cyl: 4, fmul: 1.5, deep: 0, loud: 0.5, open: 1, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 11000, race: 0.85, rough: 0.07, surge: 1, turbo: 1, tsz: 1 } } } },
+        snd: { nEng: 1, cyl: 4, fmul: 1.5, deep: 0, loud: 0.5, open: 1, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 11000, race: 0.85, rough: 0.07, surge: 1, turbo: 1, tsz: 1 } },
+      v8: {
+        hint: 'Turbo Scooter 3000 (Turbo V8): shift up (E) for DRIVE and squeeze it - a 2.8 L V8 with one big turbo behind the seat, ~340 hp on 10 in tyres. The boost comes in all at once: traction and wheelie control hold on to it. It carries 80 kg more than the Hayabusa one, so brake early.',
+        info: 'The mobility scooter with a V8: two motorcycle fours\' top ends on one crank, 2.8 L, and a single big turbo on ~8 psi · ~340 hp at 9,000, 309 Nm at 6,000 · 5-speed with a quickshifter, chain to the rear axle · stiffer springs and bigger brakes, the wide-track kit, side stabiliser wheels, anti-tip wheels · soft 10 in tyres · 330 kg with the rider · 0-60 ~3.0 s, ~170 mph',
+        trans: '5-speed sequential · quickshifter',
+        snd: { nEng: 1, cyl: 8, fmul: 1.32, deep: 0.12, loud: 0.8, open: 1, whK: 0.38, whPure: 1, whine: 1.5, rpmRef: 9400, race: 0.95, rough: 0.16, surge: 1, turbo: 1, tsz: 1.45 } } } },
     razor: { btn: 'RAZORS EDGE', sub: '110 kW electric glass wedge · 142 mph', paint: 'Go Mango', cam: [1.0, 0.95],
       hint: 'Razors Edge: shift up (E) for DRIVE - a golf cart under a wedge of smoked glass, 110 kW electric, ~142 mph. The paint color is its neon (Esc → Car → Paint).',
       info: 'The game\'s Halloween special after the Lo Res Car: a golf-cart chassis under a faceted body of smoked glass edged in neon, a graveyard on its flanks · 110 kW / 250 Nm electric motor, a single 4.95:1 reduction · 18 x 8.50-8 cart tyres · 530 kg · 0-60 ~4.4 s, ~142 mph',
@@ -34281,18 +34362,23 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   const DR = { state: 'idle', t: 0, stagedT: 0, cd: 0, treeT: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1, lastT: 0, side: 1 };
   const slipEl = $('slip'), treeEl = $('dtree');
   function dragReset() { CPU.goStrip = false; Object.assign(DR, { state: 'idle', stagedT: 0, cd: 0, greenT: null, startT: null, rt: null, red: false, sp: {}, trapT: {}, lastD: -1 }); showSlip(false); if (CPU.built) cpuPlace(); }
-  function showSlip(v) { slipEl.classList.toggle('hidden', !v); }
-  function renderSlip() {
-    const f = (x, d) => (x === undefined || x === null ? '—' : x.toFixed(d === undefined ? 3 : d));
-    const r = DR.sp;
-    if (CPU.auto && CPU.list.length > 1) { slipEl.innerHTML = `<h4>DRAG RACE · ${FINISH === 1000 ? '1,000 FT' : '¼ MILE'}</h4><table>${cpuSlip()}</table>`; return; }          // (watching a lot of them: all of them, and nobody's in particular)
-    slipEl.innerHTML = `<h4>${CARDEF.short.toUpperCase()} · TIME SLIP</h4><table>
-      <tr><td>R/T</td><td class="${DR.red ? 'red' : ''}">${DR.rt === null ? '—' : (DR.red ? 'RED ' : '') + DR.rt.toFixed(3)}</td></tr>
-      <tr><td>60'</td><td>${f(r.s60)}</td></tr><tr><td>330'</td><td>${f(r.s330)}</td></tr>
-      <tr><td>1/8 ET</td><td>${f(r.s660)}</td></tr><tr><td>1/8 MPH</td><td>${f(r.m660, 2)}</td></tr>
-      ${FINISH === 1000 ? `<tr class="big"><td>1000' ET</td><td>${f(r.s1000)}</td></tr><tr class="big"><td>1000' MPH</td><td>${f(r.m1000, 2)}</td></tr>`
-        : `<tr><td>1000'</td><td>${f(r.s1000)}</td></tr>
-      <tr class="big"><td>1/4 ET</td><td>${f(r.s1320)}</td></tr><tr class="big"><td>1/4 MPH</td><td>${f(r.m1320, 2)}</td></tr>`}${CPU.g ? cpuSlip() : ''}</table>`;
+  function showSlip(v) { slipEl.classList.toggle('hidden', !v); if (v) slipFit(); }
+  // the splits, in order: what they're called, and what's kept under
+  const SPLITS = [['60 ft', 's60', 3], ['330 ft', 's330', 3], ['1/8 mile', 's660', 3], ['1/8 mile mph', 'm660', 1], ['1,000 ft', 's1000', 3]].concat(FINISH === 1000 ? [['1,000 ft mph', 'm1000', 1]] : [['1/4 mile', 's1320', 3], ['1/4 mile mph', 'm1320', 1]]);
+  const SPEEDS = [['0-60 mph', 'v60', 2], ['0-100 mph', 'v100', 2], ['0-150 mph', 'v150', 2]], num = (x, d) => (x === undefined || x === null ? '—' : x.toFixed(d));
+  // (how long to 60, 100 and 150 from when its clock started; true if it's just got to one of them)
+  function stripSpeeds(sp, v, t, dt) {
+    const s = v.forwardSpeed * MPH, s0 = sp._v || 0; let hit = false; sp._v = s;
+    for (const q of [60, 100, 150]) if (sp['v' + q] === undefined && s >= q) { sp['v' + q] = Math.max(0, t - dt * (s - q) / Math.max(1e-6, s - s0)); hit = true; }
+    return hit;
+  }
+  // (on a short window it's drawn smaller, so it all fits)
+  function slipFit() { slipEl.style.transform = ''; const top = slipEl.offsetTop, h = slipEl.offsetHeight, room = top + h - 10; if (h && room < h) { slipEl.style.transformOrigin = '100% 100%'; slipEl.style.transform = 'scale(' + Math.max(0.5, room / h).toFixed(3) + ')'; } }
+  function renderSlip() { slipDraw(); slipFit(); }
+  function slipDraw() {
+    if (CPU.g) { slipEl.innerHTML = cpuSlip(); return; }
+    const r = DR.sp, me = stripMe(), row = ([t, k, d]) => `<tr${k === 's' + FINISH || k === 'm' + FINISH ? ' class="big"' : ''}><td>${t}</td><td>${num(r[k], d)}</td></tr>`;
+    slipEl.innerHTML = `<h4>${esc(me.car.toUpperCase())} · TIME SLIP</h4><div class="what">${esc(me.tune)} · ${me.hp}</div><table><tr><td>Off the line</td><td class="${DR.red ? 'red' : ''}">${DR.rt === null ? '—' : (DR.red ? 'RED ' : '') + DR.rt.toFixed(3)}</td></tr>${SPLITS.map(row).join('')}<tr class="gap"><td></td></tr>${SPEEDS.map(row).join('')}</table>`;
   }
   function setTreeHUD(st) {
     for (const k of ['pre', 'stage', 'a1', 'a2', 'a3', 'green', 'red']) treeEl.querySelector('.' + k).classList.toggle('on', !!st[k]);
@@ -34340,7 +34426,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       }
     }
     if (DR.state === 'run') {
-      const d = -lead, T = DR.t;
+      const d = -lead, T = DR.t; if (stripSpeeds(DR.sp, veh, T - DR.startT, dt)) renderSlip();
       for (const [m, key] of MARKS) {
         const trapStart = m - 20.117;
         if (DR.trapT[key] === undefined && DR.lastD < trapStart && d >= trapStart) DR.trapT[key] = DR.lastT + (trapStart - DR.lastD) / Math.max(1e-6, d - DR.lastD) * (T - DR.lastT);
@@ -34356,7 +34442,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
             if (!CPU.auto || stripOrder()[0].me) world.drag.setBoard(et, mph, DR.rt);          // (watching: the winner's)
             if (CPU.auto && CPU.list.length > 1) { if (stripOrder()[0].me) hud.toast(CPU.auto.n.toUpperCase() + ' WINS! ' + et.toFixed(3) + ' s @ ' + mph.toFixed(1) + ' mph', 4); }
             else hud.toast(`${et.toFixed(3)} s @ ${mph.toFixed(2)} mph` + (CPU.g ? ' · ' + stripVerdict() : ''), 4);
-            if (!CPU.auto && perf.rec(FINISH === 1000 ? 'et1000' : 'et', et, true)) hud.hint(FINISH === 1000 ? 'NEW BEST 1,000 FT ET!' : 'NEW BEST ¼ MILE ET!', 3);
+            if (!CPU.auto && perf.rec(FINISH === 1000 ? 'et1000' : 'et', et, true)) hud.hint(FINISH === 1000 ? 'NEW BEST 1,000 FT ET!' : 'NEW BEST 1/4 MILE ET!', 3);
           }
         }
       }
@@ -35151,7 +35237,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   const CPU_TXT = { baby: 'Can barely drive: hits a ton of stuff, resets all the time and spends half the race in reverse', easy: 'Drives OK. Hits some stuff, resets now and then, reverses a little',
     medium: 'A good driver. Barely hits anything, hardly ever resets, and gets it wrong and reverses once a race. Sometimes gets in your way or tries to spin you out', hard: 'Better still. Rarely puts a wheel wrong, and only resets or reverses when there\'s no other way. Plays dirty: blocks you, and PITs you when it can. Its car has up to 10% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind',
     impossible: 'Right on the limit, every corner, and it doesn\'t hit things - except you, most times it gets the chance. Its car has up to 20% more grip and power than yours, and a bit extra when it\'s chasing or a long way behind', god: 'Perfect, and out to get you: blocks and PITs you every chance it has. It plays along for most of the race, then its car has twice the grip and power of yours, and more for as long as you\'re ahead. You won\'t beat it' };
-  const CPU_MAX = 60, stripNew = () => ({ st: 'wait', lane: 0, x: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 }), NOSTRIP = stripNew();
+  const CPU_MAX = 60, stripNew = () => ({ st: 'wait', lane: 0, x: 0, rt: 0, roll: 0, red: false, start: null, mrt: null, et: null, mph: 0, z: 0, sp: {}, trap: {} }), NOSTRIP = stripNew();
   // (list: the computer's cars. auto: the driver in yours, when you're only watching. g, v, d, fin, strip: the first one's)
   const CPU = { bunch: window.HCCpu.bunch, list: [], auto: null, eye: null, built: false, begun: false, over: false, winT: 0, me: {},
     get g() { return this.list.length ? this.list[0].g : null; }, get v() { return this.list.length ? this.list[0].v : null; }, get d() { return this.list.length ? this.list[0].d : null; },
@@ -35280,7 +35366,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       SC.dz -= SC.dz * e; SC.dx -= SC.dx * e; SC.side += (side - SC.side) * (cut ? 1 : 1 - Math.exp(-dt * 1.5));
       SC.z = nose(lead) + SC.dz; SC.x = v.px + SC.dx;
       if (want === 'lead') { const D = 3.4 + U * 0.95, sway = Math.sin(T * 0.5) * 0.35; px = SC.x + SC.side * (1.9 + 0.1 * U) + sway; py = 0.85 + high * 0.38; pz = SC.z - D; tx = SC.x + SC.side * 1.25; ty = high * 0.62 + 0.25; tz = SC.z + U * 0.8; }
-      else { const a = 0.3 + T * 0.33, D = 3.6 + U * 1.15, cz = SC.z + len * 0.5; px = SC.x + SC.side * Math.sin(a) * D; pz = cz - Math.cos(a) * D; py = 1 + high * 0.6; tx = SC.x; ty = high * 0.5; tz = cz; const m = W.DRAG.WALL - 0.6; if (Math.abs(px) > m) { py += Math.min(2.5, (Math.abs(px) - m) * 0.8); } }
+      else { const a = 0.3 + T * 0.33, D = 3.6 + U * 1.15, cz = SC.z + len * 0.5; px = SC.x + SC.side * Math.sin(a) * D; pz = cz - Math.cos(a) * D; py = 1 + high * 0.6; tx = SC.x - (cz - pz) * 0.3; ty = high * 0.5; tz = cz + (SC.x - px) * 0.3;     /* (looking to the right of it: the time slip's on that side) */  const m = W.DRAG.WALL - 0.6; if (Math.abs(px) > m) { py += Math.min(2.5, (Math.abs(px) - m) * 0.8); } }
     }
     camera.position.set(px, py + groundH(px, pz), pz); camera.lookAt(_v.set(tx, ty, tz)); camera.near = 0.12 * clamp(len / 4.8, 0.25, 1); camera.fov = fov; camera.updateProjectionMatrix();
     cam.init = false; G.shake = 0; car.setInteriorVisible(true, false);
@@ -35525,7 +35611,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0; b.zc = zc; b.solid = s.solid; b.clear = s.clear; b.h = s.cgHeight + s.bodyTop;
   }
   function stripReady(R, lane) {
-    Object.assign(R.strip, { st: 'wait', lane, x: W.DRAG.laneX(lane), red: false, start: null, mrt: null, et: null, mph: 0, z: 0 });
+    Object.assign(R.strip, { st: 'wait', lane, x: W.DRAG.laneX(lane), sp: {}, trap: {}, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 });
   }
   // which lane's whose: you (or CPU 1, when you're watching) on the right, or wherever you've driven to, and the rest from there to the left
   function stripLanes() {
@@ -35646,18 +35732,49 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     if (R.auto) return;                // (yours is timed like any run of yours)
     const z = -(v.wheels[0].hz + v.wheels[1].hz) / 2, z0 = C.z, t1 = DR.t, t0 = t1 - dt, at = (m) => t0 + dt * clamp((m - z0) / Math.max(1e-6, z - z0), 0, 1);
     if (C.start === null && z - HC > 0) { C.start = at(HC); C.mrt = C.start - C.green; C.red = C.mrt < 0; }
+    // (timed at every mark, the way yours is: the speeds over the last 66 ft before it)
+    if (C.start !== null && C.et === null) {
+      let hit = stripSpeeds(C.sp, v, t1 - C.start, dt);
+      for (const [m, key] of MARKS) {
+        if (C.trap[key] === undefined && z + HC >= m - 20.117) C.trap[key] = at(m - 20.117 - HC);
+        if (C.sp[key] === undefined && z + HC >= m) { const tc = at(m - HC); C.sp[key] = tc - C.start; C.sp['m' + key.slice(1)] = 66 / (tc - C.trap[key]) * 0.681818; hit = true; }
+      }
+      if (hit) renderSlip();
+    }
     if (C.start !== null && C.et === null && z + HC >= fin) {
-      C.et = at(fin - HC) - C.start; C.mph = v.forwardSpeed * MPH; renderSlip();
+      C.et = C.sp['s' + FINISH]; C.mph = C.sp['m' + FINISH]; renderSlip();
       const first = stripOrder()[0].s === C; if (first && CPU.auto) world.drag.setBoard(C.et, C.mph, C.mrt);
       if (CPU.list.length > 1) { if (first) hud.toast(R.n.toUpperCase() + ' WINS! ' + C.et.toFixed(3) + ' s @ ' + C.mph.toFixed(1) + ' mph', 4); }
       else if (DR.state === 'done' && DR.sp['s' + FINISH] !== undefined) hud.toast(stripVerdict(), 3); else if (!C.red) hud.toast((CPU.auto ? R.n : 'CPU') + ' ' + C.et.toFixed(3) + ' s @ ' + C.mph.toFixed(1) + ' mph', 2);
     }
     C.z = z;
   }
+  // what's been done to a car, in a few words: a preset by its name, or how much power and grip it's been given
+  function stripTune(power, grip, more, pre) {
+    const near = (x, y) => Math.abs(x - y) < 0.005; if (near(power, 1) && near(grip, 1) && !more) return 'Stock';
+    for (const [k, t] of [['stage2', 'Stage 2'], ['unhinged', 'Unhinged']]) { const P = pre && pre[k] && pre[k](); if (P && near(P.power, power) && near(P.grip, grip)) return t; }
+    return [near(power, 1) ? '' : Math.round(power * 100) + '% power', near(grip, 1) ? '' : Math.round(grip * 100) + '% grip', more ? more + ' more change' + (more > 1 ? 's' : '') : ''].filter(Boolean).join(', ');
+  }
+  // (its power as it's tuned: horsepower, or a jet's push)
+  function stripHp(s, def) {
+    const b = def.spec, k = (s.torqueScale || 1) / (b.torqueScale || 1), n = (x) => Math.round(x).toLocaleString('en-US');
+    return s.jet ? n(s.jet.thrust * (s.torqueScale || 1) * (1 + (s.jet.ab || 0)) / 4.448) + ' lbf jet' : n((def.hp || 0) * k * (s.rpmStretch || 1)) + ' hp' + (s.nosHp > 0 ? ' + ' + n(s.nosHp) + ' nitrous' : '');
+  }
+  function stripMe() {
+    // (watching: CPU 1's own settings, from its entry)
+    if (SEAT) { const q = SEAT.set ? JSON.parse(SEAT.set) : {}; return { car: carLabel(S.car, optOf()), tune: stripTune(q.w || 1, q.g || 1, q.u ? Object.keys(q.u).length : 0, TUNE_PRESETS), hp: stripHp(sp, CARDEF) }; }
+    const d = tuneDefaults(), more = Object.keys(d).filter((k) => k !== '_stock' && k !== 'power' && k !== 'grip' && tune[k] !== undefined && tune[k] !== d[k]).length;
+    return { car: carLabel(S.car, optOf()), tune: stripTune(tune.power, tune.grip, more, TUNE_PRESETS), hp: stripHp(sp, CARDEF) };
+  }
+  function stripCar(R) {
+    if (R.same) return stripMe();
+    const e = R.ent || {}; let pre = null; try { pre = e.w || e.g ? presetsFor(cpuStock(R.prof.c, R.prof.o), R.prof.c) : null; } catch (x) { /* (no presets for it) */ }
+    return { car: carLabel(R.prof.c, R.prof.o), tune: stripTune(e.w || 1, e.g || 1, e.u ? Object.keys(e.u).length : 0, pre), hp: stripHp(R.v ? R.v.spec : R.def.spec, R.def) };
+  }
   // everybody on the strip, best first: home, by the light and the clock together; then those still running, by how far they are; red lights last
   function stripOrder() {
-    const key = 's' + FINISH, L = [{ me: true, n: CPU.auto ? CPU.auto.n : 'You', R: null, red: DR.red, rt: DR.rt, et: DR.sp[key] === undefined ? null : DR.sp[key], mph: DR.sp['m' + FINISH], z: veh.pz }];
-    for (const R of CPU.list) L.push({ n: R.n, R, s: R.strip, red: R.strip.red, rt: R.strip.mrt, et: R.strip.et, mph: R.strip.mph, z: R.v ? R.v.pz : 0 });
+    const key = 's' + FINISH, L = [{ me: true, n: CPU.auto ? CPU.auto.n : 'You', R: null, red: DR.red, rt: DR.rt, sp: DR.sp, et: DR.sp[key] === undefined ? null : DR.sp[key], mph: DR.sp['m' + FINISH], z: veh.pz }];
+    for (const R of CPU.list) L.push({ n: R.n, R, s: R.strip, red: R.strip.red, rt: R.strip.mrt, sp: R.strip.sp, et: R.strip.et, mph: R.strip.mph, z: R.v ? R.v.pz : 0 });
     const k = (e) => (e.red ? 2e6 : 0) + (e.et !== null ? e.rt + e.et : 1e6 + e.z);
     return L.sort((x, y) => k(x) - k(y));
   }
@@ -35670,16 +35787,28 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     if (q.red && L.length === 2) return (q.me && !CPU.auto ? 'you' : solo ? 'the CPU' : q.n) + ' went red - ' + who;
     return who + (q.red || q.et === null ? '!' : ' by ' + (q.rt + q.et - w.rt - w.et).toFixed(3) + ' s');
   }
+  // where it was won: who was ahead at each mark, and the stretch the winner gained the most on
+  function stripStory(w, q) {
+    if (w.red || q.red || w.et === null || q.et === null) return '';
+    const at = [['getting off the line', (e) => e.rt], ['in the first 60 ft', (e) => e.rt + e.sp.s60], ['from 60 to 330 ft', (e) => e.rt + e.sp.s330], ['from 330 ft to the 1/8 mile', (e) => e.rt + e.sp.s660], [FINISH === 1000 ? 'after the 1/8 mile' : 'in the second half', (e) => e.rt + e.et]];
+    const mark = ['the green', '60 ft', '330 ft', 'the 1/8 mile'], gap = at.map((a) => a[1](q) - a[1](w)); if (gap.some((g) => !Number.isFinite(g))) return '';
+    let best = 0, back = -1; gap.forEach((g, i) => { if (g - (i ? gap[i - 1] : 0) > gap[best] - (best ? gap[best - 1] : 0)) best = i; if (g < -0.001 && i < 4 && i) back = i; });
+    return (back > 0 ? 'Still behind at ' + mark[back] + ' (by ' + (-gap[back]).toFixed(3) + ' s), then came past. ' : 'Ahead at every mark. ') + 'Gained most ' + at[best][0] + ': ' + (gap[best] - (best ? gap[best - 1] : 0)).toFixed(3) + ' s';
+  }
   function cpuSlip() {
-    const f = (x, n) => (x === null || x === undefined ? '—' : x.toFixed(n)), won = DR.sp['s' + FINISH] !== undefined ? `<tr><td colspan="4"><b>${stripVerdict()}</b></td></tr>` : '';
-    if (CPU.list.length === 1) {
-      const C = CPU.strip;
-      return `<tr><td colspan="2" style="padding-top:8px;opacity:0.7">${esc(CPU.g.prof.n)}</td></tr><tr><td>R/T</td><td class="${C.red ? 'red' : ''}">${C.red ? 'RED ' : ''}${f(C.mrt, 3)}</td></tr>
-      <tr class="big"><td>ET</td><td>${f(C.et, 3)}</td></tr><tr class="big"><td>MPH</td><td>${C.et === null ? '—' : f(C.mph, 2)}</td></tr>${C.et !== null || C.red ? won : ''}`;
+    const L = stripOrder(), dist = FINISH === 1000 ? '1,000 FT' : '1/4 MILE', done = L[0].et !== null || L[0].red, won = done ? `<div class="won">${esc(stripVerdict())}</div>` : '';
+    for (const e of L) e.is = e.R ? stripCar(e.R) : stripMe();
+    if (L.length === 2) {
+      // (two of them: side by side, everything there is, the better of each marked. CPU 1, or you, on the left)
+      const [a, b] = L[0].me ? L : [L[1], L[0]], cell = (x, better, red) => `<td class="${red ? 'red' : better ? 'best' : ''}">${x}</td>`;
+      const row = ([t, k, d]) => { const x = a.sp[k], y = b.sp[k], both = x !== undefined && y !== undefined, up = k[0] === 'm'; return `<tr${k === 's' + FINISH || k === 'm' + FINISH ? ' class="big"' : ''}><td>${t}</td>${cell(num(x, d), both && (up ? x > y : x < y))}${cell(num(y, d), both && (up ? y > x : y < x))}</tr>`; };
+      const both = a.rt !== null && b.rt !== null && !a.red && !b.red;
+      return `<h4>DRAG RACE · ${dist}</h4><table class="two"><tr class="who"><td></td><td>${esc(a.n)}</td><td>${esc(b.n)}</td></tr><tr class="is"><td>Car</td><td>${esc(a.is.car)}</td><td>${esc(b.is.car)}</td></tr><tr class="is"><td>Tune</td><td>${esc(a.is.tune)}</td><td>${esc(b.is.tune)}</td></tr><tr class="is"><td>Power</td><td>${a.is.hp}</td><td>${b.is.hp}</td></tr><tr class="gap"><td></td></tr>
+        <tr><td>Off the line</td>${cell((a.red ? 'RED ' : '') + num(a.rt, 3), both && a.rt < b.rt, a.red)}${cell((b.red ? 'RED ' : '') + num(b.rt, 3), both && b.rt < a.rt, b.red)}</tr>${SPLITS.map(row).join('')}<tr class="gap"><td></td></tr>${SPEEDS.map(row).join('')}</table>${won}${done ? `<div class="what">${stripStory(L[0], L[1])}</div>` : ''}`;
     }
-    // (more of them: everybody's in one table, as they come home)
-    const L = stripOrder(), top = L.slice(0, 8);
-    return `</table><table class="all"><tr><td></td><td></td><td>R/T</td><td>ET</td><td>MPH</td></tr>${top.map((e, k) => `<tr${e.R === watched() ? ' class="on"' : ''}><td>${e.et !== null && !e.red ? k + 1 : ''}</td><td>${esc(e.n)}</td><td class="${e.red ? 'red' : ''}">${e.red ? 'RED' : f(e.rt, 3)}</td><td>${f(e.et, 3)}</td><td>${e.et === null ? '—' : f(e.mph, 0)}</td></tr>`).join('')}${L.length > 8 ? `<tr><td></td><td colspan="4">and ${L.length - 8} more</td></tr>` : ''}${won ? `<tr><td colspan="5"><b>${stripVerdict()}</b></td></tr>` : ''}`;
+    // (more of them: everybody in one table, best first. What each one is as well; the splits once the first of them's home)
+    const top = L.slice(0, 10), w = L[0], best = (f) => Math.min(...L.map((e) => (e.red ? 1e9 : f(e))).map((x) => (Number.isFinite(x) ? x : 1e9))), c = (e, x, d, f) => `<td class="${x !== undefined && x !== null && !e.red && f(e) === best(f) ? 'best' : ''}">${num(x, d)}</td>`;
+    return `<h4>DRAG RACE · ${dist}</h4><table class="all"><tr class="top"><td></td><td></td>${done ? '<td>Start</td><td>60 ft</td><td>1/8 mi</td><td>' + (FINISH === 1000 ? '1,000' : '1/4 mi') + '</td><td>MPH</td><td>Behind</td>' : ''}</tr>${top.map((e, k) => `<tr${e.R === watched() ? ' class="on"' : ''}><td>${k + 1}</td><td>${esc(e.n)}<small>${esc(e.is.car)} · ${esc(e.is.tune)} · ${e.is.hp}</small></td>${done ? (e.red ? '<td class="red">RED</td>' : c(e, e.rt, 3, (q) => q.rt)) + c(e, e.sp.s60, 3, (q) => q.sp.s60) + c(e, e.sp.s660, 3, (q) => q.sp.s660) + c(e, e.et, 3, (q) => (q.et === null ? NaN : q.et)) + `<td>${e.et === null ? '—' : num(e.mph, 0)}</td><td>${k && e.et !== null && !e.red && w.et !== null ? '+' + (e.rt + e.et - w.rt - w.et).toFixed(3) : ''}</td>` : ''}</tr>`).join('')}</table>${L.length > 10 ? `<div class="what">and ${L.length - 10} more</div>` : ''}${won}`;
   }
   // everybody in order: those home by their time, the rest by how far they've got
   function cpuOrder() {

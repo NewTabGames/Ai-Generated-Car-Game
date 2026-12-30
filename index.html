@@ -236,7 +236,9 @@
   #slip { position: absolute; right: 18px; bottom: calc(min(380px, 42vw) * 0.658 + 24px); background: #f4f1e8; color: #111; font-family: "Courier New", monospace; padding: 10px 14px; border-radius: 3px; min-width: 230px; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
   #slip h4 { margin: 0 0 6px; font: bold 12px Arial; letter-spacing: 0.12em; border-bottom: 1px dashed #999; padding-bottom: 4px; }
   #slip td { padding: 1px 10px 1px 0; font-size: 14px; } #slip td:last-child { padding-right: 0; text-align: right; font-weight: bold; }
-  #slip table.all { margin-top: 8px; border-top: 1px dashed #999; width: 100%; } #slip table.all td { font-size: 12.5px; padding-right: 9px; text-align: right; font-weight: normal; white-space: nowrap; } #slip table.all td:nth-child(2) { text-align: left; } #slip table.all tr.on td { font-weight: bold; } #slip table.all td[colspan] { text-align: left; }
+  #slip .what { font: 12px Arial; color: #555; margin: 0 0 5px; max-width: 340px; line-height: 1.35; } #slip .won { font: bold 14px Arial; margin: 7px 0 4px; } #slip .best { color: #0b7a2b; font-weight: bold; } #slip tr.gap td { height: 6px; padding: 0; }
+  #slip table.two td { padding: 1px 0 1px 14px; text-align: right; font-size: 13.5px; font-weight: normal; vertical-align: top; } #slip table.two td:first-child { padding-left: 0; text-align: left; white-space: nowrap; } #slip table.two td.best, #slip table.two tr.who td { font-weight: bold; } #slip table.two tr.is td { font: 12px Arial; color: #333; max-width: 118px; } #slip table.two tr.big td { font-size: 16px; }
+  #slip table.all td { font-size: 12.5px; padding: 2px 0 2px 11px; text-align: right; font-weight: normal; white-space: nowrap; vertical-align: top; } #slip table.all td:nth-child(1) { padding-left: 0; } #slip table.all td:nth-child(2) { text-align: left; padding-left: 7px; } #slip table.all td.best { font-weight: bold; } #slip table.all tr.top td { color: #777; font: 11px Arial; } #slip table.all tr.on td:nth-child(2) { font-weight: bold; } #slip table.all small { display: block; font: 11px Arial; color: #666; max-width: 230px; white-space: normal; }
   #slip tr.big td { font-size: 17px; } #slip .red { color: #c00; }
   #dtree { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); background: rgba(10,10,12,0.85); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; text-align: center; }
   #dtree .row2 { display: flex; gap: 8px; justify-content: center; margin: 3px 0; }
@@ -354,7 +356,7 @@
 <script src="src/logger.js?v=ed55de8670"></script>
 <script src="src/net.js?v=fa4aa7035c"></script>
 <script src="src/worldgen.js?v=dcda8df335"></script>
-<script src="src/vehicle.js?v=fa98409813"></script>
+<script src="src/vehicle.js?v=3d785b0740"></script>
 <script src="src/batch.js?v=072668a125"></script>
 <script src="src/cpu.js?v=2db2c6e68c"></script>
 <script src="src/cup.js?v=8d623970f8"></script>
@@ -373,14 +375,14 @@
 <script src="src/monster.js?v=91e3b80a66"></script>
 <script src="src/kart.js?v=23d604a084"></script>
 <script src="src/mower.js?v=d7c4caabb9"></script>
-<script src="src/crushers.js?v=c382349d1b"></script>
+<script src="src/crushers.js?v=036fd52e77"></script>
 <script src="src/tank.js?v=0aa895fb16"></script>
 <script src="src/sandcrawler.js?v=5a6881c714"></script>
 <script src="src/bike.js?v=c5892bfb2e"></script>
 <script src="src/offroad.js?v=aba8edef7b"></script>
 <script src="src/atv.js?v=489e0ecd5a"></script>
 <script src="src/unicycle.js?v=1ac1485c1e"></script>
-<script src="src/dragwheels.js?v=631c489d04"></script>
+<script src="src/dragwheels.js?v=34a30661bf"></script>
 <script src="src/softlight.js?v=b495ba801c"></script>
 <script src="src/jetfire.js?v=63675bf5c0"></script>
 <script src="src/hollow.js?v=c9f99f2824"></script>
@@ -391,6 +393,6 @@
 <script src="src/dirt.js?v=54fda17e03"></script>
 <script src="src/fx.js?v=a78aaa5bc7"></script>
 <script src="src/hud.js?v=18aae9b8a4"></script>
-<script src="src/game.js?v=356c410317"></script>
+<script src="src/game.js?v=72f8a169f8"></script>
 </body>
 </html>

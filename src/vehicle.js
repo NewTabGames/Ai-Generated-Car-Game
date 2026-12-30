@@ -3797,6 +3797,8 @@
     autoRatios: [2.48, 1.48, 1.0], autoRev: 2.08, autoFinal: 3.89, tcK: 0.0078, tcStall: 2.2, noLockup: true,
     shiftTimeWOT: 0.25, shiftTimePart: 0.4, launchRpm: 3500,
     lsdPreload: 300, lsdRamp: 0.4, driveEff: 0.85,
+    // (wheelie bars: on slicks it stood up and dragged its tail along the road)
+    wheelieBar: { len: 1.3, clr: 0.17, halfW: 0.3, r: 0.05, k: 420000, damp: 18000, Fmax: 40000 },
     CdA: 0.95,
     bodyHalfW: 0.92, bodyFront: -2.0, bodyRear: 2.3, bodyBottom: -0.38, bodyTop: 0.8,
     bodyPts: ccPts(0.55, 0.5, 2.845, ccBox(0.8, 0.22, 1.0, -0.45, 2.25).concat(ccBox(0.36, 0.3, 1.0, -1.95, -0.45)).concat([[-0.6, 1.35, 0.35], [0.6, 1.35, 0.35]])),
@@ -4202,6 +4204,23 @@
       dragClutch: { rpm0: 3000, rpm1: 6000, kc: 0, rev: 60, base: [[0, 360]], muSlip: 0.25, slipRef: 220 }, wheelieCtl: 3,
       outriggers: { pts: ccPts(0.456, 0.43, 1.35, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 160000, damp: 4000, Fmax: 7000 },
       bodyPts: ccPts(0.456, 0.43, 1.35, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
+        .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9], [-0.26, 0.62, 0.72], [0.26, 0.62, 0.72]])),
+    } },
+    // and a V8: two motorcycle fours' top ends on one crank, 2.8 L, with one big turbo on ~8 psi. ~340 hp and half as much torque again as the
+    // Hayabusa, but 80 kg more to carry, most of it over the back wheels: no more power for its weight, quicker down a straight all the
+    // same, slower round a corner. ~170 mph
+    v8: { label: 'Turbo V8', car: '2.8 TURBO V8', hp: 340, tq: 228, spec: {
+      mass: 330, Ipitch: 70, Iyaw: 77, Iroll: 45, frontWeight: 0.42, Fz0: 1190,          // (its tyres rated for the weight)
+      springF: 21000, springR: 25000, dampBumpF: 1200, dampRebF: 1600, dampBumpR: 1450, dampRebR: 1900, arbF: 2200, arbR: 7000,
+      brakeTorqueF: 115, brakeTorqueR: 150, handbrakeTorque: 150,
+      idleRpm: 1100, limiterRpm: 9800, redlineRpm: 9400, shiftRpm: 9200, engineInertia: 0.07, fricA: 7, fricB: 4, starterTorque: 40,
+      torqueCurve: [[0, 70], [2000, 100], [3000, 130], [4000, 170], [5000, 208], [6000, 228], [7000, 226], [8000, 214], [9000, 198], [9500, 178], [10200, 130]],
+      turbo: { lag: 0.45, base: 0.55, rpm0: 3000, rpm1: 5600 }, boostMax: 8, thrExp: 1.3,
+      autoRatios: [2.45, 1.75, 1.35, 1.12, 1.0], autoRev: 2.45, autoFinal: 1.66, shiftTimeWOT: 0.06, shiftTimePart: 0.1, shiftCutDepth: 0.4,
+      launchRpm: 5000, engineTc: true, tcTd: 0.01,
+      dragClutch: { rpm0: 2600, rpm1: 5200, kc: 0, rev: 90, base: [[0, 520]], muSlip: 0.25, slipRef: 220 }, wheelieCtl: 3,
+      outriggers: { pts: ccPts(0.456, 0.42, 1.35, [[-0.74, 0.08, 0.05], [0.74, 0.08, 0.05]]), r: 0.05, k: 200000, damp: 5000, Fmax: 9000 },
+      bodyPts: ccPts(0.456, 0.42, 1.35, ccBox(0.3, 0.1, 0.45, -0.8, 0.64).concat(ccBox(0.25, 0.55, 1.35, 0.0, 0.45))
         .concat([[0, 1.55, 0.35], [0, 1.0, -0.6], [0, 0.5, -0.9], [-0.26, 0.62, 0.72], [0.26, 0.62, 0.72]])),
     } },
   });
