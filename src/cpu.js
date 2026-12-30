@@ -572,7 +572,14 @@
     }
     steerTo(x, z, la, dt, turn) {
       const v = this.v, s = v.spec, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), rx = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), rz = 2 * (v.qx * v.qz - v.qy * v.qw);
-      const dx = x - v.px, dz = z - v.pz, al = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz), spd = Math.hypot(v.vx, v.vz);
+      const dx = x - v.px, dz = z - v.pz, spd = Math.hypot(v.vx, v.vz); let al = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
+      // (spun right round and going nowhere much: where it wants to go is behind it, now over one shoulder, now over the other, and it sawed the wheel from lock
+      // to lock and never came round. One way, and all the way: the way it's turning already, or the shorter)
+      if (dt && turn === undefined && !s.bike && !s.uni && !s.tracks) {
+        if (this.uT && (Math.abs(al) < 1.1 || spd > 12)) this.uT = 0;
+        else if (!this.uT && Math.abs(al) > 1.9 && spd < 9) this.uT = Math.abs(v.wy) > 0.5 && Math.abs(al) > 2.4 ? -Math.sign(v.wy) : Math.sign(al);
+        if (this.uT && Math.sign(al) !== this.uT) al = this.uT * 1.5;
+      }
       let kap = turn !== undefined ? turn : 2 * Math.sin(clamp(al, -1.5, 1.5)) / la;
       const vf = v.vx * fx + v.vz * fz, vr = v.vx * rx + v.vz * rz, beta = vf > 3 ? Math.atan2(vr, vf) : 0; this.beta = beta; if (s.steerAScale && !s.uni && turn === undefined)          // (so light it's always sliding a little: it's where it's going that it steers by, not where it's pointing)
         kap = 2 * Math.sin(clamp(al - clamp(beta, -0.35, 0.35), -1.5, 1.5)) / la;
@@ -837,7 +844,7 @@
       const tc = this.hands ? (this.tc0 === undefined ? (this.tc0 = v.tcMode) : this.tc0) : v.tcMode, mud = this.sf[me.i] === 4 && lv.corner > 0.55;
       // (a go at it without, 2.5 s of it, and then with it on again: 670 hp and nothing holding it back only polishes the mud. It
       // used to stay off for good, through every hole for the rest of the race)
-      this.mudT = mud && spd < 2 && this.t > 3 ? (this.mudT || 0) + dt : 0; if (!mud) this.mudTC = false;
+      this.mudT = mud && spd < 2 && this.t > 3 && !this.uT ? (this.mudT || 0) + dt : 0; if (!mud) this.mudTC = false;
       if (this.mudT > (this.mudTC ? 2.5 : 1.3)) { this.mudT = 0; this.mudTC = !this.mudTC; }
       if (this.dr) v.tcMode = 3; else if (mud && (this.mudTC || (this.sf[(me.i + Math.round(30 / (T.L / n0))) % n0] !== 4 && spd > 4))) v.tcMode = 3; else if (this.hands) v.tcMode = tc;       // (nearly through a hole, with way on: all the drive there is)
       if (this.fly > 0 && !this.done) this.miracle(dt, me, spd);
@@ -1079,6 +1086,9 @@
       // swinging its nose round, and goes at it again)
       const cross = racing && !uni && !this.done && !v.spec.bike && !v.spec.tracks && !v.spec.noReverse && (v.spec.maxSteer || 0.5) < 0.3 && spd < 5 && this.t > 4 && fx * me.tx + fz * me.tz < 0.5;
       this.crossT = cross ? (this.crossT || 0) + dt : 0; if (this.crossT > 0.8 && this.t - this.revT > 1.5 && up > 0.6) { this.crossT = 0; this.revT = this.t; this.reverse(2.2); return null; }
+      // (and anything turning round in the mud that hasn't got there: back a bit, the nose swinging round the other way, and on again)
+      this.uTt = this.uT && racing && spd < 7 && !this.done ? (this.uTt || 0) + dt : 0;
+      if (this.uTt > 3.2 && this.t - this.revT > 1.5 && up > 0.6 && !v.spec.noReverse) { this.uTt = 0; this.revT = this.t; this.reverse(2); return null; }
       if (this.offT > 0.8 && may) return this.back('off');
       if (this.turnT > (spd < 3 ? 2.5 : 4) && may) return this.back('turned');
       if (this.stuckT > 1.8 && !(this.fly > 0.3) && this.t - this.revT > (may ? 8 : 3) && !uni && !v.spec.noReverse) { this.revT = this.t; this.reverse(1.6); return null; }
@@ -1153,6 +1163,8 @@
       }
       // (nothing else to stop the wheels running away then: it feathers the gas - spinning them flat out in mud only swings the back round)
       if (this.noTc > 0 && !uni) { let rim = 0; for (const w of v.wheels) rim = Math.max(rim, Math.abs(w.omega * w.radius)); thr *= clamp(1 - (rim - spd - RIM) * 0.12, 0.12, 1); }
+      // (turning round in the mud: gently does it. Spinning, the back wheels have no hold sideways and the front ones just plough straight on)
+      if (this.uT && mud0 && !uni) { let rim = 0; for (const w of v.wheels) rim = Math.max(rim, Math.abs(w.omega * w.radius)); thr = Math.min(thr, clamp(0.55 + (4.5 - spd) * 0.3, 0, 1)) * clamp(1 - (rim - spd - 1.2) * 0.35, 0.03, 1); }
       // (and in the mud with the back coming round: only as much wheelspin as leaves it some hold sideways. One that can't turn its front wheels far enough
       // to catch it - a land-speed car's ten degrees - went round and round on the spot)
       if (mud0 && !uni && !air && !v.spec.bike && !v.spec.tracks && spd > 1) {

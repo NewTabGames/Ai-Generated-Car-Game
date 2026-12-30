@@ -354,7 +354,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
       this.mesh.frustumCulled = false; this.mesh.renderOrder = 1;
       scene.add(this.mesh);
       this.last = [null, null, null, null];
-      this.patchT = [0, 0, 0, 0];
+      this.patchT = [0, 0, 0, 0, 0, 0, 0, 0];
     }
     _quad(pts, rgb, h) {
       const q = this.k; this.k = (this.k + 1) % this.max;
@@ -393,7 +393,7 @@ void main(){ vec4 t = texture2D(map, vUv); if (t.a * vA < 0.004) discard;
       this._quad([[cx - ux * hl - rx * hw, cz - uz * hl - rz * hw, al], [cx - ux * hl + rx * hw, cz - uz * hl + rz * hw, al],
         [cx + ux * hl - rx * hw, cz + uz * hl - rz * hw, al], [cx + ux * hl + rx * hw, cz + uz * hl + rz * hw, al]], Skids.RUBBER, h);
     }
-    break(wi) { this.last[wi] = null; }
+    break(wi) { this.last[wi] = this.last[wi + 4] = null; }      // (wi + 4: the other tyre of a twin)
     static get RUBBER() { return [0.018, 0.018, 0.02]; }
     clear() { this.pos.fill(0); this.col.fill(0); this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true; this.last = [null, null, null, null]; }
   }

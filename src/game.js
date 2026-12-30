@@ -199,9 +199,9 @@
       info: 'A V12 with electric motors on top · 1,001 hp at 9,000, 700 lb-ft · 7-speed dual-clutch · all-wheel drive · 1,890 kg · 0-60 2.5 s, 210 mph',
       trans: '7-speed dual-clutch · AWD', tyres: '265 / 355 track-day tyres',
       snd: { nEng: 1, cyl: 12, fmul: 1.05, deep: 0.12, loud: 0.7, open: 0.9, whK: 0.09, whPure: 0, whine: 0.8, rpmRef: 9500, race: 0.6, rough: 0.1 } },
-    exelsio: { btn: 'LAMBORGHINI EXELSIO', sub: '6.5 L V12, 740 hp · carbon and light · 212 mph', paint: 'Pearl White', cam: [0.95, 0.85],
-      hint: 'Lamborghini Exelsio: shift up (E) for DRIVE - the lightest of the three V12s and the one that likes corners best.',
-      info: 'All wings, fins and holes · 6.5 L V12, 740 hp at 8,400, 509 lb-ft · 7-speed · all-wheel drive · 1,450 kg · 0-60 2.7 s, 212 mph',
+    exelsio: { btn: 'LAMBORGHINI EXELSIO', sub: '6.5 L V12, 960 hp · carbon and light · 225 mph', paint: 'Pearl White', cam: [0.95, 0.85],
+      hint: 'Lamborghini Exelsio: shift up (E) for DRIVE - the lightest of the three V12s, the quickest, and the one that likes corners best.',
+      info: 'All wings, fins and holes · 6.5 L V12, 960 hp at 8,600, 640 lb-ft · 7-speed · all-wheel drive · 1,400 kg · 0-60 2.2 s, 225 mph',
       trans: '7-speed automated · AWD', tyres: '265 / 355 track-day tyres',
       snd: { nEng: 1, cyl: 12, fmul: 0.9, deep: 0.3, loud: 0.95, open: 0.9, whK: 0.118, whPure: 0, whine: 0, rpmRef: 8700, race: 0.65, rough: 0.2 } },
     arego: { btn: 'KOENIGSEGG AREGO', sub: '5.0 L twin-turbo V8, 1,140 hp · 253 mph', paint: 'Pearl White', cam: [0.95, 0.85],
@@ -299,20 +299,20 @@
       info: '1.4 m long, 1 m wide · 49 cc single, 4.2 hp · 3-speed · 140 kg with somebody in it · 37 mph',
       trans: '3-speed · one rear wheel', tyres: 'Tiny tyres',
       snd: { nEng: 1, cyl: 1, fmul: 1, deep: 0, loud: 0.35, open: 0.6, whK: 0.118, whPure: 0, whine: 0, rpmRef: 7200, race: 0, rough: 0.4 } },
-    quadv8: { btn: 'QUADV8', sub: 'Four V8s, 2,800 hp · eight tyres · all-wheel drive · 172 mph', paint: 'Electric Purple', cam: [1.25, 1.05],
-      hint: 'QuadV8: shift up (E) for DRIVE - four engines, two tyres on every corner. It sits down and leaves: 60 in two seconds. Then remember it weighs 3.3 tons.',
-      info: 'Four 8.4 L V8s in one frame · 2,800 hp at 6,000, 2,500 lb-ft · 3-speed · all-wheel drive · duals all round · 0-60 2.0 s, ¼ mile 9.4 s, 172 mph',
+    quadv8: { btn: 'QUADV8', sub: 'Four V8s, 4,000 hp · eight tyres · all-wheel drive · 215 mph', paint: 'Electric Purple', cam: [1.25, 1.05],
+      hint: 'QuadV8: shift up (E) for DRIVE - four engines, two tyres on every corner. It sits down and leaves: 60 in under two seconds. Then remember it weighs 3.3 tons.',
+      info: 'Four 8.4 L V8s in one frame · 4,000 hp at 6,000, 3,500 lb-ft · 3-speed · all-wheel drive · duals all round · 0-60 1.9 s, ¼ mile 8.4 s, 215 mph',
       trans: '3-speed automatic · AWD', tyres: 'Dual drag radials, all four corners',
       snd: { nEng: 4, cyl: 8, fmul: 0.76, deep: 0.6, loud: 1, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 6500, race: 0.4, rough: 0.5 } },
     triple: { btn: 'TRIPLE THREAT', sub: 'Drag trike · blown 6.6 L V8, 720 hp, 720 kg · 160 mph', paint: 'Liquid Silver', cam: [0.95, 1.0],
       hint: 'Triple Threat: shift up (E) for DRIVE - one wheel in front, two fat ones behind and a horsepower for every kilo. Straight lines are its thing; ease off well before a corner.',
-      info: 'Handlebars behind a blown V8 · 6.6 L, 720 hp at 6,200, 640 lb-ft · 3-speed · 0-60 2.7 s, ¼ mile 10.0 s, 160 mph',
+      info: 'Handlebars behind a blown V8 · 6.6 L, 720 hp at 6,200, 640 lb-ft · 3-speed · 0-60 2.4 s, ¼ mile 9.6 s, 160 mph',
       trans: '3-speed automatic · RWD', tyres: '260 front / 420 rear',
       snd: { nEng: 1, cyl: 8, fmul: 0.88, deep: 0.4, loud: 1, open: 1, whK: 0.14, whPure: 0, whine: 1.8, rpmRef: 6800, race: 0.35, rough: 0.6 } },
-    nightmare: { btn: 'NIGHTMARE', sub: 'Show truck · blown 24-cylinder, 3,000 hp · 122 mph', paint: 'Viper Red', cam: [1.7, 1.25],
-      hint: 'Nightmare: shift up (E) for DRIVE - nearly ten tons and eleven yards long, with 5,200 lb-ft to shove it. Swing wide, brake early, and take tight corners slowly.',
-      info: 'A stretched sleeper-cab truck · a 24-cylinder with three blowers, 3,000 hp at 3,600, 5,200 lb-ft · 6-speed · twin rear axles on duals · 9,800 kg · 0-60 4.0 s, 122 mph',
-      trans: '6-speed automatic · twin rear axles', tyres: 'Truck tyres, duals behind',
+    nightmare: { btn: 'NIGHTMARE', sub: 'Show truck · four blowers, 24 cylinders, 20,000 hp · 292 mph', paint: 'Plum Crazy', cam: [1.7, 1.25],
+      hint: 'Nightmare: shift up (E) for DRIVE - eight tons, eleven yards long, and 60 in a second and a half. It keeps pulling to nearly 300. It does not corner like it accelerates: brake early, swing wide, and take tight corners slowly.',
+      info: 'A stretched sleeper-cab truck · a 24-cylinder with four blowers, 20,000 hp at 4,000, 29,000 lb-ft · 6-speed · twin rear axles on duals · 8,200 kg · 0-60 1.5 s, ¼ mile 6.8 s, 292 mph',
+      trans: '6-speed automatic · twin rear axles', tyres: 'Truck tyres in front, soft show-truck duals behind',
       snd: { nEng: 2, cyl: 12, fmul: 0.62, deep: 0.9, loud: 0.95, open: 1, whK: 0.2, whPure: 0, whine: 1.6, rpmRef: 4000, race: 0, rough: 0.4 } },
     mini: { btn: 'MINI DOOKIE', sub: '15 kW electric city pod · 55 mph', paint: 'Bronze Yellow', cam: [0.8, 1.0],
       hint: 'Mini Dookie: shift up (E) for DRIVE - an electric one-seat city pod: 20 hp, one gear, 55 mph and in no hurry getting there. Silent at a standstill; lift off and it regenerates.',
@@ -1108,7 +1108,7 @@
     if (seatTyres && seatTyres.key && seatTyres.key !== tyreSet()) { seatTyres = null; handTyres = true; }          // (others picked by hand since: those, for this race)
     veh.tcMode = S.tcMode; veh.absOn = S.abs;
     if (!FIXED && !CPU.auto && veh.transType !== S.trans) { veh.setTransmission(S.trans); ownDrop(); car.setTransmission(S.trans); }
-    ownDrop(); veh.setTires(tireF(), tireR()); car.setTires(tireF(), tireR());
+    ownDrop(); veh.setTires(tireF(), tireR()); car.setTires(tireF(), tireR()); ownSoon();
     perf.rollout = S.rollout;
     car.setPaint(S.paint);
     hud.units = S.units;
@@ -1985,6 +1985,16 @@
   const digOf = (slip, Fz) => clamp((slip - 1.5) / 11, 0, 1) * clamp(Fz / 3000, 0.35, 1.4), MUDDY = () => OFFMODE || !W.hasWater;
   const DUST_SMALL = { rate: 0.35, alpha: 0.3, size: 0.4, grow: 0.9, life: 0.9, up: 0.6 };
   const PF = [0, 0, 0, 0, 0, 0, 0];
+  // where a wheel's marks go: one strip under it - or, where the model has two tyres side by side there (wheel.dual: how far each is from the
+  // middle, how wide, and how far the pair's own middle is out), a strip under each with the gap between them left clean
+  const TW = [[0, 0, 0, 0], [0, 0, 0, 0]], TW1 = [TW[0]];
+  function twins(i, w, fx, fz) {
+    const d = car.wheels[i] && car.wheels[i].dual, W0 = w.tire.width;
+    if (!d) { const a = TW1[0]; a[0] = i; a[1] = w.cpx; a[2] = w.cpz; a[3] = W0; return TW1; }
+    const m = (d[2] || 0) * (car.wheels[i].left ? -1 : 1);
+    for (let k = 0; k < 2; k++) { const a = TW[k], o = m + (k ? d[0] : -d[0]); a[0] = i + 4 * k; a[1] = w.cpx - fz * o; a[2] = w.cpz + fx * o; a[3] = Math.min(d[1], d[0] * 2) * 0.78; }
+    return TW;
+  }
   function effects(dt) {
     const a = carAxes();
     const speed = Math.hypot(veh.vx, veh.vy, veh.vz);
@@ -2015,9 +2025,9 @@
         const amt = clamp((slip - 3.2) / 11, 0, 1) * heat * clamp(w.Fz / 2500, 0, 1) * clamp((w.rho - 0.9) / 0.6, 0, 1);
         rate = amt * 150; alpha = 0.28 + 0.4 * amt; size = 0.4; grow = 1.5 + 2.1 * amt; life = 2.8 + 3.2 * amt;
         const sk = past * clamp((slip - 1.2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1);
-        skids.add(i, w.cpx, w.cpz, fx, fz, w.tire.width, sk, groundH);
+        for (const [k, x, z, tw] of twins(i, w, fx, fz)) skids.add(k, x, z, fx, fz, tw, sk, groundH);
         // spinning on the spot (burnout / launch): rubber piles up where the tyre sits
-        if (slip > 5 && w.rho > 2 && Math.abs(veh.forwardSpeed) < 4) skids.patch(i, w.cpx, w.cpz, fx, fz, w.tire.width, clamp((slip - 5) / 10, 0.35, 1) * clamp(w.Fz / 3000, 0.3, 1), groundH, dt);
+        if (slip > 5 && w.rho > 2 && Math.abs(veh.forwardSpeed) < 4) for (const [k, x, z, tw] of twins(i, w, fx, fz)) skids.patch(k, x, z, fx, fz, tw, clamp((slip - 5) / 10, 0.35, 1) * clamp(w.Fz / 3000, 0.3, 1), groundH, dt);
       } else if (w.surface !== 4) {
         const amt = clamp((slip - 1.0) / 7 + (w.surface === 2 ? 0.25 : 1) * clamp((speed - 6) / 50, 0, 0.6), 0, 1);
         // a tyre spinning hard in loose ground throws a rooster tail of it, darker for dirt
@@ -2026,7 +2036,7 @@
         size = 0.42 + 0.3 * roost; grow = 1.2 + 1.1 * roost; life = 1.1 + 0.6 * amt + 0.3 * roost; up = roost * 3;
         // loose ground: a spinning or sliding tyre digs a soil-colored rut
         const rut = past * clamp((slip - 2) / 5, 0, 1) * clamp(w.Fz / 3500, 0.2, 1) * 0.6;
-        skids.add(i, w.cpx, w.cpz, fx, fz, w.tire.width * 1.1, rut, groundH, SOIL[w.surface]);
+        for (const [k, x, z, tw] of twins(i, w, fx, fz)) skids.add(k, x, z, fx, fz, tw * 1.1, rut, groundH, SOIL[w.surface]);
       } else { skids.break(i); if (MUDDY()) { const q = digOf(slip, w.Fz); rate = 48 * q; alpha = 0.16 + 0.12 * q; size = 0.35; grow = 1; life = 0.7; up = 1.5 * q; shade = 1.7; } }       // (mud: hardly any dust in it, a dirty spray)
       if (MONSTER) { rate *= 1.5; size *= 2.1; grow *= 1.4; up *= 1.5; }   // 43 in wide paddle tyres throw a lot of dirt
       if (MINI < 1) { const k = Math.sqrt(MINI); rate *= 3 * k; size *= k * 0.6; grow *= k; up *= k; }   // (a scale model's: little puffs)
@@ -2196,8 +2206,26 @@
     for (const m of car.mirrors) drawMirror(m);
     ghostReady(); if (GH.car) { GH.car.root.visible = true; GH.car.root.position.copy(car.root.position); GH.car.root.traverse((o) => { o.frustumCulled = false; }); }
     warmGhosts(true); if (GH.car) { GH.car.root.visible = false; GH.car.root.traverse((o) => { o.frustumCulled = true; }); }
-    cam.mode = mode; cam.init = false; camera.near = near; camera.fov = fov; camera.updateProjectionMatrix(); car.setInteriorVisible(true, false); on.forEach((o) => { o.visible = false; }); ownMerge();
+    cam.mode = mode; cam.init = false; camera.near = near; camera.fov = fov; camera.updateProjectionMatrix(); car.setInteriorVisible(true, false); on.forEach((o) => { o.visible = false; }); warmTyres(); ownMerge();
   }
+  // every other kind of tyre there is for it, on for one picture each: picked in the menu later, they're made and their shaders are ready. (The first
+  // time each kind went on, that was all done on the frame you pressed Resume, and the game stuck)
+  function warmTyres() {
+    if (!car.wheels || !car.setTires) return; const f = tireF(), r = tireR(), sp = veh.spec, back = [];
+    for (const w of car.wheels) for (const q of [w.corner, w.tag]) if (q) q.traverse((o) => { back.push([o, o.frustumCulled]); });
+    try {
+      for (const P of [VEH.ROAD_PKG, VEH.DRAG_PKG, VEH.SAND_PKG]) {
+        const p = P(f, r, sp); if (!p || !VEH.TIRES[p.front] || !VEH.TIRES[p.rear]) continue; car.setTires(p.front, p.rear);
+        for (const w of car.wheels) for (const q of [w.corner, w.tag]) if (q) q.traverse((o) => { o.frustumCulled = false; });
+        car.root.updateMatrixWorld(true); AO.mark(); POST.render(camera);
+      }
+    } catch (e) { console.warn('tyres ahead', e); }
+    for (const w of car.wheels) for (const q of [w.corner, w.tag]) if (q) q.traverse((o) => { o.frustumCulled = true; }); for (const [o, c] of back) o.frustumCulled = c;
+    car.setTires(f, r); AO.mark();
+  }
+  // (and what was changed in the menu is put together again there, a moment after the last change, not on the first frame back in the game)
+  let ownT = 0;
+  function ownSoon() { clearTimeout(ownT); if (G.loadDone) ownT = setTimeout(() => { if (G.menu && !ownM && ownBad <= 3) ownMerge(); }, 220); }
   // the others' cars drawn once, every part of them, wherever they are: what the graphics card has to make ready for a car it
   // does the first time that car's drawn, and that stopped the race for a quarter of a second as one came into view
   function warmGhosts(always) {
@@ -3242,7 +3270,7 @@
         const zc = (gv.spec.bodyFront + gv.spec.bodyRear) / 2;
         const soft = g.softT > 0;
         ONLINE.boxes.push({ x: x - fx / fln * zc, z: z - fz / fln * zc, hx: gv.spec.bodyHalfW, hz: (gv.spec.bodyRear - gv.spec.bodyFront) / 2, c: fz / fln, s: fx / fln,
-          vx: soft ? veh.vx : L(8), vz: soft ? veh.vz : L(10), m: gv.spec.mass, ghost: true, uid: g.uid, zc, solid: gv.spec.solid, clear: gv.spec.clear, h: gv.spec.cgHeight + gv.spec.bodyTop });
+          vx: soft ? veh.vx : L(8), vz: soft ? veh.vz : L(10), m: gv.spec.mass, ghost: true, uid: g.uid, zc, foot: gv.spec.foot, solid: gv.spec.solid, clear: gv.spec.clear, h: gv.spec.cgHeight + gv.spec.bodyTop });
       }
       dots.push({ x, z, r: g.cpu || null }); if (!CPU.auto) { const w = g.wind || (g.wind = {}); w.x = x; w.z = z; w.vx = A[8]; w.vz = A[10]; w.hw = gv.spec.bodyHalfW; w.hl = (gv.spec.bodyRear - gv.spec.bodyFront) / 2; w.cda = g.cda || (g.cda = VEH.Vehicle.cdaOf(gv.spec)); winds.push(w); }
       // its tyre smoke
@@ -3746,7 +3774,7 @@
     if (R.gone) return;
     const v = R.v, s = v.spec, fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), l = Math.hypot(fx, fz) || 1, zc = (s.bodyFront + s.bodyRear) / 2, hl = (s.bodyRear - s.bodyFront) / 2, b = R.box || (R.box = { ghost: true, uid: R.uid });
     R.rv.prey = true; R.rv.drv = R.d; R.rv.m = s.mass; R.rv.god = R.lvl === 'god'; R.rv.x = v.px; R.rv.z = v.pz; R.rv.vx = v.vx; R.rv.vz = v.vz; R.rv.hw = s.bodyHalfW; R.rv.hl = hl; R.rv.cda = R.cda || (R.cda = VEH.Vehicle.cdaOf(s)); R.rv.fx = fx / l; R.rv.fz = fz / l; R.rv.solid = s.solid; R.rv.clear = s.clear; R.rv.tall = s.cgHeight + s.bodyTop; R.rv.up = b.up = (R.d && R.d.up) || 0;
-    b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0; b.zc = zc; b.solid = s.solid; b.clear = s.clear; b.h = s.cgHeight + s.bodyTop;
+    b.x = v.px - fx / l * zc; b.z = v.pz - fz / l * zc; b.hx = s.bodyHalfW; b.hz = hl; b.c = fz / l; b.s = fx / l; b.vx = v.vx; b.vz = v.vz; b.m = s.mass; b.jx = b.jz = 0; b.zc = zc; b.foot = s.foot; b.solid = s.solid; b.clear = s.clear; b.h = s.cgHeight + s.bodyTop;
   }
   function stripReady(R, lane) {
     Object.assign(R.strip, { st: 'wait', lane, x: W.DRAG.laneX(lane), sp: {}, trap: {}, red: false, start: null, mrt: null, et: null, mph: 0, z: 0 });
@@ -4100,17 +4128,17 @@
       RACE.walls.push({ x: RACE.px + nx * w + ox * HX, z: RACE.pz + nz * w + oz * HX, hx: HX, hz: 30, c: az, s: ax, mu: 0.8, wall: true });
     }
   }
+  // (a car's footprint: one box, or a three-wheeler's few: [x, z, half width, half length] from the CG)
+  const footOf = (s) => s.foot || [[0, 0.5 * (s.bodyFront + s.bodyRear), s.bodyHalfW, 0.5 * (s.bodyRear - s.bodyFront)]];
   // touching a wall is rough going - no riding along it: the speed bleeds off fast and the car's thrown about (hops,
   // kicks in roll, pitch and yaw every ~0.2 s), the streak's gone
   function raceBump(dt) {
     RACE.bumpT -= dt;
     const a = carAxes(), fl = Math.hypot(a.fx, a.fz) || 1, rl = Math.hypot(a.rx, a.rz) || 1;
     const fX = a.fx / fl, fZ = a.fz / fl, rX = a.rx / rl, rZ = a.rz / rl;
-    const zc = 0.5 * (sp.bodyFront + sp.bodyRear), hl = 0.5 * (sp.bodyRear - sp.bodyFront), hw = sp.bodyHalfW;
-    const cx = veh.px - fX * zc, cz = veh.pz - fZ * zc;
     let mx = -1e9, mn = 1e9;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const x = cx + rX * hw * sx + fX * hl * sz, z = cz + rZ * hw * sx + fZ * hl * sz;
+    for (const [, zc, hw, hl] of footOf(sp)) for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = veh.px - fX * zc + rX * hw * sx + fX * hl * sz, z = veh.pz - fZ * zc + rZ * hw * sx + fZ * hl * sz;
       const lat = (x - RACE.px) * -RACE.tz + (z - RACE.pz) * RACE.tx;
       if (lat > mx) mx = lat; if (lat < mn) mn = lat;
     }
@@ -4145,16 +4173,15 @@
     const a = carAxes(), fl = Math.hypot(a.fx, a.fz) || 1, rl = Math.hypot(a.rx, a.rz) || 1;
     const fX = a.fx / fl, fZ = a.fz / fl, rX = a.rx / rl, rZ = a.rz / rl;
     // (the body's footprint, as the physics has it: the bales' colliders are 0.6 m round)
-    const zc = 0.5 * (sp.bodyFront + sp.bodyRear), hl = 0.5 * (sp.bodyRear - sp.bodyFront), hw = sp.bodyHalfW, R = 0.6 + 0.08;
+    const zc = 0.5 * (sp.bodyFront + sp.bodyRear), F = footOf(sp), R = 0.6 + 0.08;
     const cx = veh.px - fX * zc, cz = veh.pz - fZ * zc, H = hayCells(), on = new Set();
     const i0 = Math.floor(cx / 8), j0 = Math.floor(cz / 8);
     for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
       const l = H.get((i + 4096) * 8192 + j + 4096);
       if (!l) continue;
       for (const [k, bx, bz] of l) {
-        const dx = bx - cx, dz = bz - cz, lx = dx * rX + dz * rZ, lz = -(dx * fX + dz * fZ);
-        const ex = lx - clamp(lx, -hw, hw), ez = lz - clamp(lz, -hl, hl);
-        if (ex * ex + ez * ez < R * R) on.add(k);
+        const dx = bx - cx, dz = bz - cz, lx = dx * rX + dz * rZ, lz = -(dx * fX + dz * fZ) + zc;
+        for (const [, z, hw, hl] of F) { const ex = lx - clamp(lx, -hw, hw), ez = lz - z - clamp(lz - z, -hl, hl); if (ex * ex + ez * ez < R * R) on.add(k); }
       }
     }
     let hit = false;

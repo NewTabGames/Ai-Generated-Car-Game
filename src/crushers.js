@@ -6761,7 +6761,7 @@
     // the dually: two tyres each end of the rear axle - the physics' wheel is the pair, the outer tyre drawn outboard of its
     // centre with the deep-dished wheel, the inner one inboard (its tyre and a plain wheel)
     if (CAR === 'diesel' || CAR === 'busderby' || wheelStyle.duals) for (const w of wheels) if (!w.front || wheelStyle.duals) {
-      const off = wheelStyle.duals || (CAR === 'busderby' ? 0.15 : 0.137);
+      const off = wheelStyle.duals || (CAR === 'busderby' ? 0.15 : 0.137); w.dual = [off, geo[w.front].W];
       for (const m of w.spin.children.slice()) m.position.x += off;
       const inner = new THREE.Group(); inner.position.x = -off; w.spin.add(inner);
       for (const m of w.stock.slice()) { const c = add(inner, m.geometry, M.rubber, 0, 0, 0); w.stock.push(c); }
@@ -6772,7 +6772,7 @@
     // the coach's tandem: the physics' rear wheel is the drive axle (duals) and the tag axle together - the drive axle
     // drawn DZ ahead of it on two tyres, the tag axle DZ behind on one, turning with it (afterWheels)
     if (P.tandem) for (const w of wheels) if (!w.front) {
-      const dz = P.tandem.dz, G = geo[false], off = 0.17;
+      const dz = P.tandem.dz, G = geo[false], off = 0.17; w.dual = [off, G.W];
       w.spin.position.z = w.left ? dz : -dz;
       for (const m of w.spin.children.slice()) m.position.x += off;
       const inner = new THREE.Group(); inner.position.x = -off; w.spin.add(inner);
@@ -6787,7 +6787,7 @@
     }
     // the Blue Bird ran twin wheels at the back: a second one inboard of each rear
     if (CAR === 'bluebird') for (const w of wheels) if (!w.front) {
-      const s2 = new THREE.Group(); s2.position.x = -0.2; w.spin.add(s2);
+      const s2 = new THREE.Group(); s2.position.x = -0.2; w.spin.add(s2); w.dual = [0.1, geo[false].W, -0.1];
       for (const l of [w.stock, w.pkg]) for (const m of l.slice()) { const c = add(s2, m.geometry, M.rubber, 0, 0, 0); c.visible = l === w.stock; l.push(c); } rim(s2, geo[false].R, geo[false].W, geo[false].rimR, 'disc');
     }
 

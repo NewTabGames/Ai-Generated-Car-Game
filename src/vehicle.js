@@ -1190,6 +1190,9 @@
       // (a course's mud is thin and slick: 40 % less grip than the lake bed's muck the surface table gives - and 40 % less drag
       // with it, or a car on road tyres couldn't push itself through. A hovercraft's pads don't touch it)
       const mudK = s.hover ? 1 : (world.C && world.C.MUD_K) || 1;
+      // (an offroad course's mud, at walking pace: it hasn't the drag of ploughing through it at speed, and a wheel turning slowly digs down to something
+      // firmer. Without it a rear-drive car that had once lost its way on couldn't get going again up the least slope. All gone by 18 mph)
+      const crawl = mudK < 1 && !s.trackEnv ? clamp(1 - Math.hypot(this.vx, this.vz) / 8, 0, 1) : 0, mudG = mudK * (1 + 0.75 * crawl), mudD = mudK * (1 - 0.75 * crawl);
       const qx = this.qx, qy = this.qy, qz = this.qz, qw = this.qw;
       const m00 = 1 - 2 * (qy * qy + qz * qz), m01 = 2 * (qx * qy - qz * qw), m02 = 2 * (qx * qz + qy * qw);
       const m10 = 2 * (qx * qy + qz * qw), m11 = 1 - 2 * (qx * qx + qz * qz), m12 = 2 * (qy * qz - qx * qw);
@@ -1500,7 +1503,7 @@
         let kd = fade * 0.03 / Lx;
         if (kd > 0) {
           const kpE = ty.kappaPeak * Math.pow(clamp(w.Fz / s.Fz0, 0.35, 2.5), 0.2);
-          const muE = ((w.surface >= 1 && w.surface <= 4) || w.surface === 6 ? (ty.loose || ty.muY) * (ty.looseKx ? ty.looseKx[w.surface] : 1) : ty.muX) * s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edge;
+          const muE = ((w.surface >= 1 && w.surface <= 4) || w.surface === 6 ? (ty.loose || ty.muY) * (ty.looseKx ? ty.looseKx[w.surface] : 1) : ty.muX) * s.surfMu[w.surface] * (w.surface === 4 ? mudG : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edge;
           const gain = muE * w.Fz * ty.B * ty.C * kd / kpE * h * r * r / w.inertia;
           const cap = s.tireDampCap || 3;
           if (gain > cap) kd *= cap / gain;
@@ -1515,7 +1518,7 @@
         const loadF = clamp(1 - s.loadSens * (Fzn / s.Fz0 - 1), 0.72, 1.18);
         // burnout in a dragster (no front brakes to hold it): the slicks come out of the water box wet and spin up
         const wet = s.burnoutWet && this.lineLockActive && !w.front ? s.burnoutWet : 1;
-        const mu = s.surfMu[w.surface] * (w.surface === 4 ? mudK : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * loadF * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edgeG * (w.front ? 1 : this.edgeR) * wet;
+        const mu = s.surfMu[w.surface] * (w.surface === 4 ? mudG : 1) * (w.surface === 5 ? ty.prep : w.surface === 6 ? sandSlope(w.ny) : 1) * loadF * tempGrip(w.temp, ty) * (s.gripScale || 1) * this.edgeG * (w.front ? 1 : this.edgeR) * wet;
         const loose = (w.surface >= 1 && w.surface <= 4) || w.surface === 6;
         let Fxt = 0, Fyt = 0;
         if (rho > 1e-7) {
@@ -1538,7 +1541,7 @@
         // through has it all to turn against, as ever)
         let rrK = 1; if (w.surface === 4 && !s.hover && !s.trackEnv) {
           const q = 0.7 * clamp(-w.kappa * Math.sign(vxw) / 0.08, 0, 1); rrK = 1 - q;
-          Fxt -= q * s.surfCrr[4] * mudK * (ty.crr ? ty.crr[4] : 1) * Fzn * clamp(vxw / 0.4, -1, 1);
+          Fxt -= q * s.surfCrr[4] * mudD * (ty.crr ? ty.crr[4] : 1) * Fzn * clamp(vxw / 0.4, -1, 1);
         }
         const tfx = fx * Fxt + lx * Fyt, tfy = fy * Fxt + ly * Fyt, tfz = fz * Fxt + lz * Fyt;
         Fx += tfx; Fy += tfy; Fz += tfz;
@@ -1555,7 +1558,7 @@
         if (s.tyrePerfect && ty.warmT > 1) w.temp = (ty.warmT + ty.hotT) / 2;
         if (w.surface === 0 && rho > 0.8 && !s.hover) squeal = Math.max(squeal, Math.min(1, (rho - 0.8) / 1.2) * Math.min(1, Fzn / 3000));
         // rolling resistance torque (applied below)
-        w.rrT = -rrK * s.surfCrr[w.surface] * (w.surface === 4 ? mudK : 1) * (ty.crr ? ty.crr[w.surface] : 1) * Fzn * r * clamp(w.omega * r / 0.4, -1, 1);
+        w.rrT = -rrK * s.surfCrr[w.surface] * (w.surface === 4 ? mudD : 1) * (ty.crr ? ty.crr[w.surface] : 1) * Fzn * r * clamp(w.omega * r / 0.4, -1, 1);
       }
       this.squeal = squeal;
 
@@ -2455,7 +2458,8 @@
       const Gdot = gliding && this._gPrev ? (G - this._gPrev) / h : 0;
       this._gPrev = G;
       const Te = this.Te;
-      const lsdCap = s.lsdPreload + s.lsdRamp * Math.abs(this.lastTin);
+      // (mudLock: a diff lock, in with a driven wheel in the mud and next to no way on)
+      const lsdCap = (s.lsdPreload + s.lsdRamp * Math.abs(this.lastTin)) + (s.mudLock && (wl.surface === 4 || wr.surface === 4) ? s.mudLock * clamp(2 - Math.hypot(this.vx, this.vz) / 5, 0, 1) : 0);
       const dW = wl.omega - wr.omega;
       // (oneWheel: the two back wheels are really one - the new bikes: just the torque that has them turning together)
       const Tb = s.oneWheel ? -(dW * Ir / h + TL - TR) / 2 : -lsdCap * Math.tanh(dW / 2.5);
@@ -2814,6 +2818,12 @@
     }
 
     _obstacles(m00, m20, m02, m22) {
+      // (foot: a body that isn't a box from above - a three-wheeler, an arrow of a thing - is a few of them, [x, z, half width, half length] from the CG: what's
+      // beside the one wheel, where there's no car, isn't hit)
+      const F = this.spec.foot; if (F && !this.spec.solid) for (const p of F) this._obst(m00, m20, m02, m22, p); else this._obst(m00, m20, m02, m22, null);
+    }
+
+    _obst(m00, m20, m02, m22, part) {
       const s = this.spec;
       // car footprint in XZ (yaw only)
       let rX = m00, rZ = m20; let l = Math.hypot(rX, rZ) || 1; rX /= l; rZ /= l;
@@ -2821,8 +2831,8 @@
       let bX = m02, bZ = m22; l = Math.hypot(bX, bZ) || 1; bX /= l; bZ /= l;
       // (the footprint is the body's shadow on the ground: a car stood up on its tail or rolled on its side covers less
       // ground - taken as the full box, a truck pitched up against a wall read metres of overlap and was flung away)
-      const zc = 0.5 * (s.bodyFront + s.bodyRear) * l, hl = Math.max(0.5 * (s.bodyRear - s.bodyFront) * l, 0.5 * (s.bodyTop - s.bodyBottom) * Math.sqrt(Math.max(0, 1 - l * l))), hw = Math.max(s.bodyHalfW * lr, 0.5 * (s.bodyTop - s.bodyBottom) * Math.sqrt(Math.max(0, 1 - lr * lr)));
-      const cx = this.px + bX * zc, cz = this.pz + bZ * zc;
+      const zc = (part ? part[1] : 0.5 * (s.bodyFront + s.bodyRear)) * l, xc = part ? part[0] * lr : 0, hl = Math.max((part ? part[3] : 0.5 * (s.bodyRear - s.bodyFront)) * l, 0.5 * (s.bodyTop - s.bodyBottom) * Math.sqrt(Math.max(0, 1 - l * l))), hw = Math.max((part ? part[2] : s.bodyHalfW) * lr, 0.5 * (s.bodyTop - s.bodyBottom) * Math.sqrt(Math.max(0, 1 - lr * lr)));
+      const cx = this.px + bX * zc + rX * xc, cz = this.pz + bZ * zc + rZ * xc;
       // skip when flying high over things (and trees, posts and rocks don't stop the Sandcrawler: it rolls them flat)
       if (!s.flattens) for (const c of this._circles) {
         const dx = c.x - cx, dz = c.z - cz;
@@ -2848,7 +2858,7 @@
         if (b.m) {
           // (something with room to drive under it - the Sandcrawler - is only solid where its track units are, to a car low
           // enough to go under its belly; to anything taller, all of it)
-          const P = b.solid && s.cgHeight + s.bodyTop < b.clear ? b.solid : null, Q = s.solid && b.h !== undefined && b.h < s.clear ? s.solid : null, n = P ? P.length : 1, m = Q ? Q.length : 1;
+          const P = b.solid ? (s.cgHeight + s.bodyTop < b.clear ? b.solid : null) : b.foot || null, Q = s.solid && b.h !== undefined && b.h < s.clear ? s.solid : null, n = P ? P.length : 1, m = Q ? Q.length : 1;
           if (!P && !Q) { this._carBox(b, b, cx, cz, rX, rZ, bX, bZ, hw, hl, m00, m20, m02, m22); continue; }
           const wx = b.s, wz = b.c, ox = b.x + wx * (b.zc || 0), oz = b.z + wz * (b.zc || 0), t = this._part || (this._part = {});
           for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
@@ -3530,33 +3540,34 @@
   // The wish list: twenty-six in one go (models: wishlist.js), each from its real car's figures - or the ones it would have. From
   // those: tyres of its widths and kind, springs and dampers for its weight, a torque curve through its two peaks, gearing that
   // runs out just past its top speed, and the drag that makes that its top speed
-  const WISH_TYRE = { street: [1.2, 1.05, 0.92], sport: [1.36, 1.2, 0.95], cup: [1.56, 1.36, 0.93], slick: [1.74, 1.52, 0.9], drag: [2.0, 1.25, 0.9], at: [1.06, 0.9, 0.97], small: [1.05, 0.95, 0.97], tiny: [0.95, 0.68, 0.98], truck: [1.12, 0.84, 0.96] };
-  const wishTyre = (id, w, kind) => { const [x, y, cold] = WISH_TYRE[kind], hot = kind === 'cup' || kind === 'slick' || kind === 'drag'; TIRES[id] = { name: { street: 'Street tyres', sport: 'Summer performance tyres', cup: 'Track-day tyres', slick: 'Racing slicks', drag: 'Drag radials', at: 'All-terrain tyres', small: 'Little road tyres', tiny: 'Tiny road tyres', truck: 'Highway truck tyres' }[kind] + ' ' + Math.round(w * 1000) + ' mm', short: { street: 'Street', sport: 'Summer', cup: 'Track-day', slick: 'Slicks', drag: 'Drag radials', at: 'All-terrain', small: 'Road', tiny: 'Tiny', truck: 'Truck' }[kind], width: w,
+  const WISH_TYRE = { street: [1.2, 1.05, 0.92], sport: [1.36, 1.2, 0.95], cup: [1.56, 1.36, 0.93], slick: [1.74, 1.52, 0.9], drag: [2.0, 1.25, 0.9], show: [2.9, 0.88, 0.97], at: [1.06, 0.9, 0.97], small: [1.05, 0.95, 0.97], tiny: [0.95, 0.68, 0.98], truck: [1.12, 0.84, 0.96] };
+  const wishTyre = (id, w, kind, g) => { const [x, y, cold] = g || WISH_TYRE[kind], hot = kind === 'cup' || kind === 'slick' || kind === 'drag'; TIRES[id] = { name: { street: 'Street tyres', sport: 'Summer performance tyres', cup: 'Track-day tyres', slick: 'Racing slicks', drag: 'Drag radials', at: 'All-terrain tyres', small: 'Little road tyres', tiny: 'Tiny road tyres', truck: 'Highway truck tyres', show: 'Show truck tyres' }[kind] + ' ' + Math.round(w * 1000) + ' mm', short: { street: 'Street', sport: 'Summer', cup: 'Track-day', slick: 'Slicks', drag: 'Drag radials', at: 'All-terrain', small: 'Road', tiny: 'Tiny', truck: 'Truck', show: 'Show truck' }[kind], width: w,
     muX: x, muY: y, loose: kind === 'at' ? 1.25 : hot ? 0.88 : 0.98, kappaPeak: 0.11, alphaPeak: hot ? 0.115 : 0.13, relaxX: 0.15, relaxY: 0.32, B: 1.8, C: 1.42, E: -0.24, heatCap: 2200 + 6000 * w, cold, coldT: hot ? 20 : 10, warmT: hot ? 60 : 40, hotT: 115, overheat: 0.003, prep: 1.1 }; tyreSand(TIRES[id]); tyreDrag(id, TIRES[id]); tyrePaddle(id, TIRES[id]);
     // (and road tyres for every one of them, as for what's built for the dirt: on all-terrains that's more grip on tarmac; in place of track-day
     // tyres, slicks or drag radials it's a bit less, but they need no warming up and don't skate as badly on grass and dirt)
-    { const t = TIRES[id], at = kind === 'at', own = kind === 'tiny' || kind === 'truck' || kind === 'small' || kind === 'street'; TIRES[id + '~T'] = Object.assign({}, t, { name: 'Road tyres', short: 'Road tyres', roadOf: id, muX: at ? t.muX * 1.2 : own ? t.muX * 1.03 : Math.min(t.muX, 1.32), muY: at ? t.muY * 1.13 : t.muY * (own ? 1.02 : 1) > 1.15 ? 1.15 : t.muY * (own ? 1.02 : 1),
+    { const t = TIRES[id], at = kind === 'at', own = kind === 'tiny' || kind === 'show' || kind === 'truck' || kind === 'small' || kind === 'street'; TIRES[id + '~T'] = Object.assign({}, t, { name: 'Road tyres', short: 'Road tyres', roadOf: id, muX: at ? t.muX * 1.2 : own ? t.muX * 1.03 : Math.min(t.muX, 1.32), muY: at ? t.muY * 1.13 : t.muY * (own ? 1.02 : 1) > 1.15 ? 1.15 : t.muY * (own ? 1.02 : 1),
       loose: at ? 0.95 : 1.06, looseY: undefined, alphaPeak: Math.max(0.125, t.alphaPeak), cold: 0.97, coldT: 10, warmT: 35, hotT: 115, prep: 1.05, crr: [0.95, 1, 1, 1, 1, 0.95, t.crr[6]] }); }
     return id; };
   const wish = (id, name, q) => {
-    const E = q.eng, m = q.mass, wb = q.wb, fw = q.fw, RF = q.r[0], RR = q.r[1], top = q.top / 2.23694, ev = !!E.ev, eff = q.awd ? 0.87 : 0.89, aero = q.aero || 0, mf = m * fw / 2, mr = m * (1 - fw) / 2, st = q.stiff || 170, G = q.gears || [3.1, 2.2, 1.68, 1.33, 1.07, 0.88, 0.74];
+    const E = q.eng, m = q.mass, wb = q.wb, fw = q.fw, RF = q.r[0], RR = q.r[1], top = q.top / 2.23694, ev = !!E.ev, eff = q.awd ? 0.87 : 0.89, aero = q.aero || 0, mf = m * fw / 2, mr = m * (1 - fw) / 2, st = q.stiff || 170, dmp = q.damp || 1, G = q.gears || [3.1, 2.2, 1.68, 1.33, 1.07, 0.88, 0.74];
     const kF = st * mf, kR = st * 1.05 * mr, tqP = E.hp * 5252 / E.rpm, lim = E.lim, revAt = (E.topRpm || (ev ? lim * 0.97 : E.rpm * 1.02)) * Math.PI / 30, P = E.hp * 745.7 * eff - 0.013 * m * 9.81 * top, CdT = Math.max(0.2, P / (0.6 * top ** 3)), wd = 0.09 * aero;
     const curve = ev ? evCurve(E.tq * LBFT, E.hp * 0.7457, lim) : [[0, E.tq * 0.4], [1000, E.tq * (E.turbo ? 0.42 : 0.55)], [E.r1 * 0.6, E.tq * (E.turbo ? 0.72 : 0.8)], [E.r1, E.tq], [E.r2 || E.r1 + 300, E.tq * 0.995], [E.rpm, tqP], [lim, tqP * E.rpm / lim * 0.95], [lim + 600, tqP * 0.6]];
-    const pts = q.pts || ccBox(q.hw * 0.93, 0.13, q.h * 0.55, -q.f + 0.1, q.b - 0.1).concat([[-q.hw * 0.55, q.h, 0.1], [q.hw * 0.55, q.h, 0.1], [0, 0.12, -q.f], [0, 0.2, q.b]]);
+    const pts = q.pts || (q.foot ? q.foot.flatMap(([hw, a, b]) => ccBox(hw * 0.95, 0.13, q.h * 0.5, a + 0.04, b - 0.04)).concat([[-q.foot[1][0] * 0.6, q.h, 0.1], [q.foot[1][0] * 0.6, q.h, 0.1]]) : 0) || ccBox(q.hw * 0.93, 0.13, q.h * 0.55, -q.f + 0.1, q.b - 0.1).concat([[-q.hw * 0.55, q.h, 0.1], [q.hw * 0.55, q.h, 0.1], [0, 0.12, -q.f], [0, 0.2, q.b]]);
     const S = { name, mass: m, Ipitch: m * (0.445 * (q.il || wb)) ** 2, Iyaw: m * (0.475 * (q.il || wb)) ** 2, Iroll: m * (0.35 * (q.iw || q.hw * 1.65)) ** 2, cgHeight: q.cg, wheelbase: wb, frontWeight: fw, trackF: q.t[0], trackR: q.t[1], wheelRadius: RR, wheelRadiusF: RF, wheelRadiusR: RR,
-      wheelInertiaF: q.w[0] * RF * RF * 38, wheelInertiaR: q.w[1] * RR * RR * 38, frontTire: wishTyre(id + 'F', q.w[0], q.tyre), rearTire: wishTyre(id + 'R', q.w[1], q.tyreR || q.tyre), Fz0: m * 9.81 / 4, loadSens: 0.1,
-      springF: kF, springR: kR, dampBumpF: 0.76 * Math.sqrt(kF * mf), dampRebF: 1.2 * Math.sqrt(kF * mf), dampBumpR: 0.78 * Math.sqrt(kR * mr), dampRebR: 1.24 * Math.sqrt(kR * mr), arbF: m * 19 * (q.arb || 1), arbR: m * 8.5 * (q.arb || 1), travelUp: 0.07, travelDown: 0.08, suspS0: 0.22,
+      wheelInertiaF: q.w[0] * RF * RF * 38, wheelInertiaR: q.w[1] * RR * RR * 38, frontTire: wishTyre(id + 'F', q.w[0], q.tyre, q.gripF), rearTire: wishTyre(id + 'R', q.w[1], q.tyreR || q.tyre, q.gripR), Fz0: m * 9.81 / 4, loadSens: 0.1,
+      springF: kF, springR: kR, dampBumpF: 0.76 * dmp * Math.sqrt(kF * mf), dampRebF: 1.2 * dmp * Math.sqrt(kF * mf), dampBumpR: 0.78 * dmp * Math.sqrt(kR * mr), dampRebR: 1.24 * dmp * Math.sqrt(kR * mr), arbF: m * 19 * (q.arb || 1), arbR: m * 8.5 * (q.arb || 1), travelUp: 0.07, travelDown: 0.08, suspS0: 0.22,
       brakeTorqueF: 8.6 * m * RF, brakeTorqueR: 5.4 * m * RR, handbrakeTorque: 4.8 * m * RR, maxSteer: 0.56, steerRate: 5, steerRatio: 15.5, idleRpm: 800, limiterRpm: lim, redlineRpm: lim - 100, shiftRpm: Math.min(lim - 150, E.shift || E.rpm * 1.06), engineInertia: 0.1 + E.tq * 0.00025, fricA: 8 + E.tq * 0.035, fricB: 6 + E.tq * 0.025, starterTorque: 90 + E.tq * 0.2, torqueCurve: curve,
       boostMax: E.turbo ? E.psi || 16 : 0, popScale: ev ? 0 : 1, autoRatios: ev ? [1] : G, autoRev: ev ? 1 : G[0] * 0.95, autoFinal: revAt * RR / (top * (ev ? 1 : G[G.length - 1])), shiftTimeWOT: q.slow ? 0.35 : 0.1, shiftTimePart: q.slow ? 0.45 : 0.2, shiftCutDepth: 0.5, launchRpm: Math.min(E.r1 || 3000, 3800), engineTc: true, tcRefBody: true,
       dragClutch: ev ? EV_CLUTCH : { rpm0: E.bite ? E.bite[0] : 1500, rpm1: E.bite ? E.bite[1] : 3400, kc: 0, base: [[0, 2.2 * E.tq]], muSlip: 0.15, slipRef: 150, rev: 500 }, lsdPreload: 60 + m * 0.06, lsdRamp: 0.35, driveEff: eff, CdA: Math.max(0.15, CdT - wd), bodyHalfW: q.hw, bodyFront: -q.f + wb * (fw - 0.5), bodyRear: q.b + wb * (fw - 0.5), bodyBottom: 0.12 - q.cg, bodyTop: q.h - q.cg, bodyPts: ccPts(q.cg, fw, wb, pts) };
     if (aero) S.wings = [{ ClA: aero * 0.56, CdA: wd * 0.75, z: q.b - 0.2 + wb * (fw - 0.5), y: q.h - 0.15 - q.cg }, { ClA: aero * 0.44, CdA: wd * 0.25, z: -q.f + 0.3 + wb * (fw - 0.5), y: 0.12 - q.cg }];
+    if (q.foot) S.foot = q.foot.map(([hw, a, b]) => [0, (a + b) / 2 + wb * (fw - 0.5), hw, (b - a) / 2]);          // (given as [half width, front, back], from the middle of the wheelbase)
     if (E.turbo) S.turbo = { lag: E.lag || 0.28, base: 0.5, rpm0: E.r1 * 0.45, rpm1: E.r1 * 0.95 };
     if (ev) Object.assign(S, { electric: true, idleRpm: 0, shiftRpm: lim + 1000, engineInertia: 0.03, fricA: 1, fricB: 1, starterTorque: 0, noCoastBlip: true });
     if (q.awd) Object.assign(S, { awd: true, awdFront: q.awd, tcTargets: [0.13, 0.16, 0.2], lsdPreloadF: 60, centerPreload: 500 });
     CARS[id] = { name, short: q.short || name, car: q.label, hp: E.hp, tq: E.tq, cc: true, wish: q.pkg || 'carKnob', kbLat: q.kb, spec: Object.assign(S, q.spec) };
   };
   wish('vigot', 'Ferrari Vigot', { label: '6.3 L V12 HYBRID', mass: 1480, wb: 2.65, fw: 0.41, cg: 0.44, t: [1.68, 1.66], r: [0.345, 0.36], w: [0.265, 0.345], tyre: 'cup', f: 2.42, b: 2.42, hw: 1.0, h: 1.12, top: 217, aero: 1.6, eng: { hp: 950, tq: 660, r1: 5200, r2: 7000, rpm: 9000, lim: 9300 } });
-  for (const [id, name, label, m, hp, tq, rpm, lim, top] of [['centio', 'Lamborghini Centio', '6.5 L V12', 1575, 770, 531, 8500, 8800, 219], ['estopia', 'Lamborghini Estopia', '6.5 L V12 HYBRID', 1890, 1001, 700, 9000, 9500, 217], ['exelsio', 'Lamborghini Exelsio', '6.5 L V12', 1450, 740, 509, 8400, 8700, 221]])
+  for (const [id, name, label, m, hp, tq, rpm, lim, top] of [['centio', 'Lamborghini Centio', '6.5 L V12', 1575, 770, 531, 8500, 8800, 219], ['estopia', 'Lamborghini Estopia', '6.5 L V12 HYBRID', 1890, 1001, 700, 9000, 9500, 217], ['exelsio', 'Lamborghini Exelsio', '6.5 L V12', 1400, 960, 640, 8600, 9000, 234]])
     wish(id, name, { label, mass: m, wb: 2.78, fw: 0.43, cg: 0.45, t: [1.7, 1.68], r: [0.345, 0.36], w: [0.265, 0.355], tyre: 'cup', f: 2.5, b: 2.44, hw: 1.015, h: 1.17, top, awd: 0.3, aero: id === 'estopia' ? 0.7 : 1.5, eng: { hp, tq, r1: 5500, r2: 6750, rpm, lim } });
   wish('arego', 'Koenigsegg Arego', { label: '5.0 L TWIN-TURBO V8', mass: 1510, wb: 2.68, fw: 0.44, cg: 0.44, t: [1.7, 1.65], r: [0.34, 0.36], w: [0.265, 0.345], tyre: 'cup', f: 2.2, b: 2.24, hw: 1.0, h: 1.14, top: 260, aero: 0.9, eng: { hp: 1140, tq: 885, r1: 2900, r2: 6100, rpm: 7100, lim: 7500, turbo: 1, psi: 21 } });
   wish('jesko', 'Koenigsegg Jesko', { label: '5.1 L TWIN-TURBO V8', mass: 1520, wb: 2.7, fw: 0.45, cg: 0.45, t: [1.72, 1.68], r: [0.345, 0.365], w: [0.265, 0.345], tyre: 'cup', f: 2.38, b: 2.28, hw: 1.015, h: 1.2, top: 280, aero: 2.4, gears: [3.0, 2.3, 1.85, 1.53, 1.29, 1.1, 0.95, 0.83, 0.73], eng: { hp: 1280, tq: 960, r1: 3200, r2: 6000, rpm: 7800, lim: 8500, turbo: 1, psi: 25 } });
@@ -3574,15 +3585,18 @@
   wish('hoover', 'Hoovertruck', { label: '3.5 L TWIN-TURBO V6', mass: 1700, wb: 2.9, fw: 0.54, cg: 0.5, t: [1.74, 1.74], r: [0.34, 0.34], w: [0.315, 0.315], tyre: 'cup', f: 2.58, b: 2.66, hw: 1.04, h: 1.46, top: 170, awd: 0.45, aero: 0.6, stiff: 180, gears: [3.2, 2.2, 1.6, 1.22, 0.98, 0.8], eng: { hp: 914, tq: 702, r1: 4000, r2: 6200, rpm: 7200, lim: 7700, turbo: 1, psi: 40, lag: 0.4 } });
   wish('storm', 'Stormwinder', { label: '6.2 L SUPERCHARGED V8', mass: 1250, wb: 2.8, fw: 0.47, cg: 0.45, t: [1.6, 1.62], r: [0.36, 0.38], w: [0.285, 0.36], tyre: 'cup', f: 2.34, b: 2.2, hw: 0.98, h: 1.37, top: 185, aero: 1.0, stiff: 160, gears: [2.97, 2.07, 1.43, 1.0, 0.84, 0.66], eng: { hp: 755, tq: 715, r1: 4400, r2: 4800, rpm: 6400, lim: 6700, topRpm: 6000 } });
   wish('raptor', 'Ford Raptor', { label: '5.2 L SUPERCHARGED V8', mass: 2720, wb: 3.69, fw: 0.57, cg: 0.82, t: [1.88, 1.88], r: [0.465, 0.465], w: [0.35, 0.35], tyre: 'at', f: 2.92, b: 3.14, hw: 1.08, h: 1.98, top: 120, awd: 0.4, stiff: 62, arb: 0.75, slow: 1, kb: 6, il: 3.9, pkg: 'truckMud', gears: [4.7, 2.99, 2.15, 1.77, 1.52, 1.28, 1.0, 0.85, 0.69, 0.64], eng: { hp: 700, tq: 640, r1: 4000, r2: 4500, rpm: 6000, lim: 6500, topRpm: 3700 }, spec: { travelUp: 0.17, travelDown: 0.18, suspS0: 0.4 } });
-  // (three wheels: the pair at the single end 2 cm apart, turning as one, and no roll stiffness there)
-  wish('exo', 'Exo Speeder', { label: '220 kW ELECTRIC', mass: 480, wb: 2.75, fw: 0.52, cg: 0.34, t: [1.72, 0.02], r: [0.4, 0.43], w: [0.13, 0.15], tyre: 'cup', f: 1.7, b: 2.0, hw: 0.92, h: 1.05, top: 150, aero: 0.4, stiff: 170, kb: 8, pkg: 'ccKnob', eng: { hp: 295, tq: 221, lim: 14000, ev: 1 }, spec: { arbR: 0, oneWheel: true, lsdPreload: 300, lsdRamp: 0 } });
+  // (three wheels: the pair at the single end 2 cm apart, turning as one, and no roll stiffness there. All the roll's held by one axle, so its shocks are far
+  // stiffer than a car's, and the weight's low: on a car's they rocked from side to side and steered themselves with it, and a wheel lifted in every bend)
+  wish('exo', 'Exo Speeder', { label: '220 kW ELECTRIC', mass: 480, wb: 2.75, fw: 0.52, cg: 0.31, damp: 2.1, t: [1.72, 0.02], r: [0.4, 0.43], w: [0.13, 0.17], tyre: 'street', tyreR: 'cup', f: 1.8, b: 2.0, hw: 0.94, h: 1.05, foot: [[0.94, -1.8, -0.95], [0.43, -0.95, 0.85], [0.22, 0.85, 2.0]], top: 150, aero: 0.6, stiff: 170, kb: 5.5, pkg: 'ccKnob', eng: { hp: 295, tq: 221, lim: 14000, ev: 1 }, spec: { arbR: 0, oneWheel: true, lsdPreload: 300, lsdRamp: 0 } });
   wish('osiris', 'Osiris Bolt', { label: '900 kW ELECTRIC', mass: 1650, wb: 3.2, fw: 0.47, cg: 0.4, t: [1.7, 1.72], r: [0.4, 0.42], w: [0.24, 0.28], tyre: 'cup', f: 2.55, b: 2.5, hw: 1.0, h: 1.24, top: 230, awd: 0.4, aero: 0.9, eng: { hp: 1207, tq: 1100, lim: 15000, ev: 1 } });
-  wish('peel', 'Peel P50', { label: '49 CC SINGLE', mass: 140, wb: 1.0, fw: 0.64, cg: 0.34, t: [0.76, 0.02], r: [0.16, 0.16], w: [0.1, 0.1], tyre: 'tiny', f: 0.76, b: 0.74, hw: 0.5, h: 1.2, top: 38, kb: 7, slow: 1, stiff: 260, pkg: 'ccKnob', gears: [3.2, 1.8, 1.1], eng: { hp: 4.2, tq: 3.6, r1: 4500, r2: 5000, rpm: 6500, lim: 7200 }, spec: { arbR: 0, oneWheel: true, lsdPreload: 40, lsdRamp: 0, engineInertia: 0.004, fricA: 0.25, fricB: 0.15, starterTorque: 5, noESC: true, dragClutch: { rpm0: 1800, rpm1: 3600, kc: 0, base: [[0, 12]], muSlip: 0.15, slipRef: 150, rev: 30 } } });
-  wish('quadv8', 'QuadV8', { label: 'FOUR 8.4 L V8s', mass: 3300, wb: 3.7, fw: 0.49, cg: 0.62, t: [1.95, 1.95], r: [0.52, 0.52], w: [0.42, 0.42], tyre: 'drag', f: 2.4, b: 2.5, hw: 1.42, h: 1.75, top: 175, awd: 0.5, stiff: 130, slow: 1, kb: 6, il: 3.6, pkg: 'truckMud', gears: [2.48, 1.48, 1.0], eng: { hp: 2800, tq: 2500, r1: 3800, r2: 4600, rpm: 6000, lim: 6500 }, spec: { wheelInertiaF: 12, wheelInertiaR: 12, noESC: true } });
-  wish('triple', 'Triple Threat', { label: 'BLOWN 6.6 L V8', mass: 720, wb: 2.95, fw: 0.36, cg: 0.45, t: [0.02, 1.5], r: [0.33, 0.4], w: [0.26, 0.42], tyre: 'street', tyreR: 'cup', f: 1.95, b: 1.9, hw: 0.96, h: 1.25, top: 165, stiff: 150, kb: 4.5, pkg: 'ccKnob', gears: [2.48, 1.48, 1.0], eng: { hp: 720, tq: 640, r1: 3600, r2: 4600, rpm: 6200, lim: 6800 }, spec: { arbF: 0, wheelieBar: { len: 0.75, clr: 0.075, halfW: 0.25, r: 0.04, k: 120000, damp: 7000, Fmax: 9000 } } });
+  wish('peel', 'Peel P50', { label: '49 CC SINGLE', mass: 140, wb: 1.0, fw: 0.64, cg: 0.27, damp: 2.2, t: [0.76, 0.02], r: [0.16, 0.16], w: [0.1, 0.1], tyre: 'tiny', f: 0.76, b: 0.76, hw: 0.5, h: 1.2, foot: [[0.44, -0.76, -0.6], [0.5, -0.6, 0.62], [0.43, 0.62, 0.76]], top: 38, kb: 7, slow: 1, stiff: 190, pkg: 'ccKnob', gears: [3.2, 1.8, 1.1], eng: { hp: 4.2, tq: 3.6, r1: 4500, r2: 5000, rpm: 6500, lim: 7200 }, spec: { arbR: 0, oneWheel: true, lsdPreload: 40, lsdRamp: 0, engineInertia: 0.004, fricA: 0.25, fricB: 0.15, starterTorque: 5, noESC: true, dragClutch: { rpm0: 1800, rpm1: 3600, kc: 0, base: [[0, 12]], muSlip: 0.15, slipRef: 150, rev: 30 } } });
+  wish('quadv8', 'QuadV8', { label: 'FOUR 8.4 L V8s', mass: 3300, wb: 3.7, fw: 0.49, cg: 0.62, t: [1.95, 1.95], r: [0.52, 0.52], w: [0.42, 0.42], tyre: 'drag', f: 2.4, b: 2.5, hw: 1.42, h: 1.75, top: 220, awd: 0.5, stiff: 130, slow: 1, kb: 6, il: 3.6, pkg: 'truckMud', gears: [2.48, 1.48, 1.0], eng: { hp: 4000, tq: 3500, r1: 3800, r2: 4600, rpm: 6000, lim: 6500 }, spec: { wheelInertiaF: 12, wheelInertiaR: 12, noESC: true } });
+  // (one wheel to steer it and 720 hp behind: with the grip even all round it swapped ends in every bend out of Sport. The back tyres hold more than the
+  // front, the axle lets them turn at their own speeds, and traction control stays in early in every mode it's on)
+  wish('triple', 'Triple Threat', { label: 'BLOWN 6.6 L V8', mass: 720, wb: 2.95, fw: 0.36, cg: 0.34, damp: 2, t: [0.02, 1.5], r: [0.33, 0.4], w: [0.26, 0.42], tyre: 'street', tyreR: 'cup', gripF: [1.2, 0.95, 0.92], gripR: [1.75, 1.6, 0.93], f: 1.9, b: 1.88, hw: 0.96, h: 1.25, foot: [[0.3, -1.9, -0.45], [0.55, -0.45, 0.9], [0.96, 0.9, 1.88]], top: 165, stiff: 150, kb: 4.5, pkg: 'ccKnob', gears: [2.48, 1.48, 1.0], eng: { hp: 720, tq: 640, r1: 3600, r2: 4600, rpm: 6200, lim: 6800 }, spec: { arbF: 0, tcTargets: [0.08, 0.09, 0.1], lsdPreload: 40, lsdRamp: 0.15, mudLock: 1500, wheelieBar: { len: 0.75, clr: 0.075, halfW: 0.25, r: 0.04, k: 120000, damp: 7000, Fmax: 9000 } } });
   // (its mud-terrains: a semi's, not a pickup's - on those it dug in sideways and went over)
   TIRES.semiMud = Object.assign({}, TIRES.truckMud, { short: 'Mud-terrains', width: 0.56, muX: 1.0, muY: 0.72, looseY: 1.2, heatCap: 20000, inertiaAdd: 2 });
-  wish('nightmare', 'Nightmare', { label: 'BLOWN 24-CYLINDER', mass: 9800, wb: 6.6, fw: 0.42, cg: 1.05, t: [2.0, 1.86], r: [0.52, 0.52], w: [0.3, 0.56], tyre: 'truck', f: 4.6, b: 4.8, hw: 1.2, h: 2.75, top: 125, stiff: 105, slow: 1, kb: 3.6, il: 6.0, iw: 2.2, pkg: 'semiMud', gears: [4.1, 2.8, 1.95, 1.4, 1.0, 0.76], eng: { hp: 3000, tq: 5200, r1: 2000, r2: 2600, rpm: 3600, lim: 4000 }, spec: { wheelInertiaF: 11, wheelInertiaR: 40, maxSteer: 0.6, steerRate: 2.4, steerRatio: 20, noESC: false, fzMax: 260000, bodyK: 1500000, bodyC: 90000, brakeTorqueF: 14000, brakeTorqueR: 26000, engineInertia: 3.0, fricA: 90, fricB: 70, starterTorque: 1200, bodyPts: ccPts(1.05, 0.42, 6.6, [...ccBox(1.05, 0.5, 2.5, -0.1, 2.1), ...ccBox(0.8, 0.4, 1.8, -4.4, -0.2), ...ccBox(1.0, 0.6, 1.1, 2.3, 4.7)]) } });
+  wish('nightmare', 'Nightmare', { label: 'BLOWN 24-CYLINDER', mass: 8200, wb: 6.6, fw: 0.42, cg: 1.05, t: [2.0, 1.86], r: [0.52, 0.52], w: [0.3, 0.56], tyre: 'truck', tyreR: 'show', f: 4.6, b: 4.8, hw: 1.2, h: 2.75, top: 302, stiff: 105, kb: 3.6, il: 6.0, iw: 2.2, pkg: 'semiMud', gears: [4.1, 2.8, 1.95, 1.4, 1.0, 0.76], eng: { hp: 20000, tq: 29000, r1: 2200, r2: 2800, rpm: 4000, lim: 4400 }, spec: { wheelInertiaF: 11, wheelInertiaR: 40, maxSteer: 0.6, steerRate: 2.4, steerRatio: 20, wheelieCtl: 4, noESC: false, fzMax: 260000, bodyK: 1500000, bodyC: 90000, brakeTorqueF: 14000, brakeTorqueR: 26000, engineInertia: 3.0, fricA: 90, fricB: 70, starterTorque: 1200, bodyPts: ccPts(1.05, 0.42, 6.6, [...ccBox(1.05, 0.5, 2.5, -0.1, 2.1), ...ccBox(0.8, 0.4, 1.8, -4.4, -0.2), ...ccBox(1.0, 0.6, 1.1, 2.3, 4.7)]) } });
 /*WISH*/
   // Mini Dookie: the game's Pamingo Mini (the Fiat Pongo concept) - a one-seat electric city pod, a 15 kW / 60 Nm motor
   // through a single 9:1 reduction, skinny eco tyres. 670 kg; ~55 mph and in no hurry getting there
