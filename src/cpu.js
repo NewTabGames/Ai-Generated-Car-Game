@@ -214,7 +214,7 @@
       // (and a better driver gets more out of it than that all the same, a tall or a heavy one too: low - what of it doesn't tip it)
       this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1)))));
       this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
-      this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards)
+      this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch|razor/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards, and the Razors Edge, short and light, slides off the far side)
       this.more = 0; this.moreG = 1; this.g = {}; this.help = undefined; this.helpWas = 0;
       // (weak: how short of power it is for its weight, against a car that isn't)
       { let top = 0; for (const [n, t] of s.torqueCurve || []) top = Math.max(top, n * t / 5252); this.weak = s.jet || !top ? 0 : clamp(0.3 * s.mass / (top * (s.torqueScale || 1)) - 1, 0, 5);
@@ -704,11 +704,12 @@
         if (this.foul && this.foul.q === q) continue;
         if (q.solid && q.hw > 3) { const u = this.under(q, me, la, gap, len, spd); if (u) { if (gap > -q.hl) { lt = u.lt; lo = -1e9; hi = 1e9; near = null; duck = u; } if (u.vt < vt) vt = u.vt; continue; } }
         // (behind it and not clear of it yet: no faster than leaves it room)
-        // (a light one leaves a heavy one more: leaning on its bumper gets it nowhere)
+        // (a light one leaves a heavy one more: leaning on its bumper gets it nowhere. But out beside it and clear, it goes: a few inches short
+        // of all the room it'd like, it braked and dropped in behind again)
         const bulk = q.m > v.spec.mass * 1.6 && lv.foul !== 1 && !uni && !(q.solid && q.hw > 3), dare = bulk ? 0 : lv.foul || 0;
         // (one that's stopped, or as good as, just put back on the road: that's one to go round - see below - not to pull up behind)
         const slow = !uni && !this.done && spd - vr > 4 && vr < spd * 0.6;
-        const cap = Math.abs(me.sd - r.sd) <= need * (bulk ? 1 : 0.85) && gap > len * 0.6 ? Math.max(0, vr) + Math.max(bulk ? -4 : 0, gap - len - (bulk ? 1.6 : 1) + 0.9 * dare) * (0.9 + 0.5 * dare) : 1e9; if (!slow) vt = Math.min(vt, cap);
+        const cap = Math.abs(me.sd - r.sd) <= need * (bulk ? 0.88 : 0.85) && gap > len * 0.6 ? Math.max(0, vr) + Math.max(bulk ? -4 : 0, gap - len - (bulk ? 1.6 : 1) + 0.9 * dare) * (0.9 + 0.5 * dare) : 1e9; if (!slow) vt = Math.min(vt, cap);
         if (gap < len * 1.1 && Math.abs(me.sd - r.sd) > need * 0.6) { if (!side1 || Math.abs(gap) < Math.abs(side1.gap)) side1 = { gap, len, sd: r.sd }; if (slow) vt = Math.min(vt, cap); if (me.sd < r.sd) hi = Math.min(hi, r.sd - need); else lo = Math.max(lo, r.sd + need); }
         else if (!near || gap < near.gap) { if (near && near.slow) vt = Math.min(vt, near.cap); near = { gap, len, need, sd: r.sd, q, vr, slow, cap, i: r.i }; } else if (slow) vt = Math.min(vt, cap);
       }
@@ -969,7 +970,8 @@
       // (a motorcycle doesn't stop dead and back up, hands off the bars: it was off the road before it had. It backs right off for a bit)
       if (this.lull > 0) { this.lull -= dt; return; }
       const stop = (t) => { if (this.v.spec.bike && !this.o.uni) { this.lull = 1.5 + t; this.lullV = Math.max(9, spd * 0.5); } else this.reverse(t); };
-      if (this.onceAt.length && this.t > 3 && this.dist > Math.min(...this.onceAt)) { this.onceAt = this.onceAt.filter((d) => d > this.dist); stop(1.2 + u()); return; }
+      // (at a slow bit, where people do get it wrong - not from 100 mph in the middle of nowhere, nor last with the last one about to go out)
+      if (this.onceAt.length && this.t > 3 && !this.peril && this.dist > Math.min(...this.onceAt) && (spd < 17 || this.dist > Math.min(...this.onceAt) + 500)) { this.onceAt = this.onceAt.filter((d) => d > this.dist); stop(1.2 + u()); return; }
       if (this.slip) { this.slip.t -= dt; if (this.slip.t <= 0) this.slip = null; return; }
       this.slipT -= dt;
       if (this.slipT > 0 || this.t < 3 || spd < 2) return;
@@ -1001,8 +1003,10 @@
       const v = this.v, R = this.rev, vf = v.forwardSpeed; R.w += dt;
       v.input.handbrake = 0; v.input.airAssist = true; this.beta = 0;
       if (R.st === 0) {                    // (stopping)
-        v.input.throttle = 0; v.input.brake = 0.7; v.input.steer *= 0.9;
-        if (Math.abs(vf) < 0.7 || R.w > 6) { v.selectReverse(); R.st = 1; R.w = 0; }
+        // (still steering, and no harder on the brakes than leaves the tyres some for that: it let go of the wheel, and in a bend it went straight off)
+        v.input.throttle = 0; v.input.brake = 0.7; if (spd > 4 && this.me) { const p = pointAt(this.T, this.me.s + 4 + spd * 0.5, this.p); v.input.brake = clamp(0.7 - 28 * Math.abs(this.line.k[p.i]), 0.3, 0.7); this.steerTo(p.x - p.tz * this.lane, p.z + p.tx * this.lane, 4 + spd * 0.5, dt); this.beta = 0; } else v.input.steer *= 0.9;
+        if (R.w > 16) { this.rev = null; this.revT = this.t; } else if (Math.abs(vf) < 0.7 || (R.w > 6 && Math.abs(vf) < 2.3)) {          // (not before it's all but stopped: it wouldn't go into reverse, and drove off forwards on full lock)
+          v.selectReverse(); R.st = 1; R.w = 0; }
       } else if (R.st === 1) {             // (backwards, swinging its nose round towards the road)
         const p = pointAt(this.T, this.me.s + 12 + this.hl, this.p); { const e = this.escT > 0 ? this.esc : 0; this.steerTo(p.x - p.tz * e, p.z + p.tx * e, 8); } v.input.steer = clamp(-v.input.steer * 1.4, -1, 1);
         if (v.spec.rearSteerMax) v.input.rearSteer = 0;

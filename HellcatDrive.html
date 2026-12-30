@@ -6731,7 +6731,8 @@
     springF: 20000, springR: 24000, dampBumpF: 1200, dampRebF: 1700, dampBumpR: 1400, dampRebR: 2000,
     arbF: 12000, arbR: 0, travelUp: 0.06, travelDown: 0.06, suspS0: 0.15, rearToe: 0.004,
     // (a yaw-rate stability control, braking a wheel: on the short cart frame, power in a turn swaps its ends)
-    brakeTorqueF: 350, brakeTorqueR: 300, handbrakeTorque: 400, noABS: true,
+    // (cpuTrust: how near its limit a CPU takes it. Any nearer and its inside wheels lift, and it wobbles off the road)
+    brakeTorqueF: 350, brakeTorqueR: 300, handbrakeTorque: 400, noABS: true, cpuTrust: 0.82,
     maxSteer: 0.55, steerRate: 4, steerRatio: 14,
     electric: true, idleRpm: 0, limiterRpm: 12000, redlineRpm: 12000, shiftRpm: 13000, engineInertia: 0.04, fricA: 1, fricB: 1.5, starterTorque: 0,
     torqueCurve: evCurve(250, 110, 12000), boostMax: 0, popScale: 0,
@@ -7369,7 +7370,7 @@
       torqueCurve: [[0, 200], [1000, 250], [2000, 290], [3000, 312], [4000, 325], [4800, 318], [5200, 288], [5800, 250], [6200, 215], [6800, 170]],
       boostMax: 0,
       autoRatios: [3.06, 1.63, 1.0, 0.7], autoRev: 2.29, autoFinal: 3.08, tcK: 0.0072, tcStall: 2.0, lockupTorque: 700,
-      launchRpm: 2400, engineTc: false, dragClutch: undefined,
+      launchRpm: 2400, engineTc: false, dragClutch: undefined, cpuTrust: 0.74,
       lsdPreload: 60, lsdRamp: 0.2, driveEff: 0.86,
     } },
   });
@@ -8518,7 +8519,7 @@
       // (and a better driver gets more out of it than that all the same, a tall or a heavy one too: low - what of it doesn't tip it)
       this.edgeG0 = v.edgeG = Math.min(v.edge, Math.max(this.most, Math.min(this.lv.hold || 1.5, this.most * (1 + (this.lv.bite || 0.5) * (v.edge - 1)))));
       this.low0 = v.low = this.T ? 1 - Math.min(1, this.most / v.edgeG) : 0;
-      this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards)
+      this.dk = /hellcat|demon|drag pak|challenger/i.test(s.name || '') ? (/hellcat/i.test(s.name) ? 0.6 : 0.15) : /chevelle|hot ?rod|superbird/i.test(s.name || '') ? 1.6 : (s.bike && !s.uni) || /dragster|funny car|couch|razor/i.test(s.name || '') ? 0 : 1;       // (some of them drift better than they race: they keep it straight, most of the time. A bike, a dragster or the couch only ends up backwards, and the Razors Edge, short and light, slides off the far side)
       this.more = 0; this.moreG = 1; this.g = {}; this.help = undefined; this.helpWas = 0;
       // (weak: how short of power it is for its weight, against a car that isn't)
       { let top = 0; for (const [n, t] of s.torqueCurve || []) top = Math.max(top, n * t / 5252); this.weak = s.jet || !top ? 0 : clamp(0.3 * s.mass / (top * (s.torqueScale || 1)) - 1, 0, 5);
@@ -9008,11 +9009,12 @@
         if (this.foul && this.foul.q === q) continue;
         if (q.solid && q.hw > 3) { const u = this.under(q, me, la, gap, len, spd); if (u) { if (gap > -q.hl) { lt = u.lt; lo = -1e9; hi = 1e9; near = null; duck = u; } if (u.vt < vt) vt = u.vt; continue; } }
         // (behind it and not clear of it yet: no faster than leaves it room)
-        // (a light one leaves a heavy one more: leaning on its bumper gets it nowhere)
+        // (a light one leaves a heavy one more: leaning on its bumper gets it nowhere. But out beside it and clear, it goes: a few inches short
+        // of all the room it'd like, it braked and dropped in behind again)
         const bulk = q.m > v.spec.mass * 1.6 && lv.foul !== 1 && !uni && !(q.solid && q.hw > 3), dare = bulk ? 0 : lv.foul || 0;
         // (one that's stopped, or as good as, just put back on the road: that's one to go round - see below - not to pull up behind)
         const slow = !uni && !this.done && spd - vr > 4 && vr < spd * 0.6;
-        const cap = Math.abs(me.sd - r.sd) <= need * (bulk ? 1 : 0.85) && gap > len * 0.6 ? Math.max(0, vr) + Math.max(bulk ? -4 : 0, gap - len - (bulk ? 1.6 : 1) + 0.9 * dare) * (0.9 + 0.5 * dare) : 1e9; if (!slow) vt = Math.min(vt, cap);
+        const cap = Math.abs(me.sd - r.sd) <= need * (bulk ? 0.88 : 0.85) && gap > len * 0.6 ? Math.max(0, vr) + Math.max(bulk ? -4 : 0, gap - len - (bulk ? 1.6 : 1) + 0.9 * dare) * (0.9 + 0.5 * dare) : 1e9; if (!slow) vt = Math.min(vt, cap);
         if (gap < len * 1.1 && Math.abs(me.sd - r.sd) > need * 0.6) { if (!side1 || Math.abs(gap) < Math.abs(side1.gap)) side1 = { gap, len, sd: r.sd }; if (slow) vt = Math.min(vt, cap); if (me.sd < r.sd) hi = Math.min(hi, r.sd - need); else lo = Math.max(lo, r.sd + need); }
         else if (!near || gap < near.gap) { if (near && near.slow) vt = Math.min(vt, near.cap); near = { gap, len, need, sd: r.sd, q, vr, slow, cap, i: r.i }; } else if (slow) vt = Math.min(vt, cap);
       }
@@ -9273,7 +9275,8 @@
       // (a motorcycle doesn't stop dead and back up, hands off the bars: it was off the road before it had. It backs right off for a bit)
       if (this.lull > 0) { this.lull -= dt; return; }
       const stop = (t) => { if (this.v.spec.bike && !this.o.uni) { this.lull = 1.5 + t; this.lullV = Math.max(9, spd * 0.5); } else this.reverse(t); };
-      if (this.onceAt.length && this.t > 3 && this.dist > Math.min(...this.onceAt)) { this.onceAt = this.onceAt.filter((d) => d > this.dist); stop(1.2 + u()); return; }
+      // (at a slow bit, where people do get it wrong - not from 100 mph in the middle of nowhere, nor last with the last one about to go out)
+      if (this.onceAt.length && this.t > 3 && !this.peril && this.dist > Math.min(...this.onceAt) && (spd < 17 || this.dist > Math.min(...this.onceAt) + 500)) { this.onceAt = this.onceAt.filter((d) => d > this.dist); stop(1.2 + u()); return; }
       if (this.slip) { this.slip.t -= dt; if (this.slip.t <= 0) this.slip = null; return; }
       this.slipT -= dt;
       if (this.slipT > 0 || this.t < 3 || spd < 2) return;
@@ -9305,8 +9308,10 @@
       const v = this.v, R = this.rev, vf = v.forwardSpeed; R.w += dt;
       v.input.handbrake = 0; v.input.airAssist = true; this.beta = 0;
       if (R.st === 0) {                    // (stopping)
-        v.input.throttle = 0; v.input.brake = 0.7; v.input.steer *= 0.9;
-        if (Math.abs(vf) < 0.7 || R.w > 6) { v.selectReverse(); R.st = 1; R.w = 0; }
+        // (still steering, and no harder on the brakes than leaves the tyres some for that: it let go of the wheel, and in a bend it went straight off)
+        v.input.throttle = 0; v.input.brake = 0.7; if (spd > 4 && this.me) { const p = pointAt(this.T, this.me.s + 4 + spd * 0.5, this.p); v.input.brake = clamp(0.7 - 28 * Math.abs(this.line.k[p.i]), 0.3, 0.7); this.steerTo(p.x - p.tz * this.lane, p.z + p.tx * this.lane, 4 + spd * 0.5, dt); this.beta = 0; } else v.input.steer *= 0.9;
+        if (R.w > 16) { this.rev = null; this.revT = this.t; } else if (Math.abs(vf) < 0.7 || (R.w > 6 && Math.abs(vf) < 2.3)) {          // (not before it's all but stopped: it wouldn't go into reverse, and drove off forwards on full lock)
+          v.selectReverse(); R.st = 1; R.w = 0; }
       } else if (R.st === 1) {             // (backwards, swinging its nose round towards the road)
         const p = pointAt(this.T, this.me.s + 12 + this.hl, this.p); { const e = this.escT > 0 ? this.esc : 0; this.steerTo(p.x - p.tz * e, p.z + p.tx * e, 8); } v.input.steer = clamp(-v.input.steer * 1.4, -1, 1);
         if (v.spec.rearSteerMax) v.input.rearSteer = 0;
@@ -33890,10 +33895,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     const wheelDeg = S.cockpitWheel === 'real' || CPU.auto ? veh.steerAngle * sp.steerRatio : (input.source === 'wheel' ? input.raw.steer * S.wheelDeg / 2 * Math.PI / 180 : veh.steerAngle / sp.maxSteer * S.wheelDeg / 2 * Math.PI / 180);
     car.steerWheel.rotation.z = -wheelDeg;
     car.setChute(veh.chuteOut, veh.chuteInfl || 0, veh.chuteT || 0);
-    const night = world.preset === 'night';
-    car.setLights({ brake: veh.input.brake > 0.04 || veh.lineLockActive, reverse: veh.gear < 0 && !veh.park, headlights: G.lightsOn || night, night });
-    // (switched off they stay in the scene, at no brightness: a light joining it has every shader compiled again, seconds of it)
-    for (const h of car.headlights || []) h.visible = true;
+    ownLights();
     G.dashT = (G.dashT || 0) + dt;
     if (G.dashT > (cam.mode === 2 ? 1 / 40 : 1 / 8)) {
       G.dashT = 0;
@@ -34764,10 +34766,17 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     if (m.setEngine) for (const k of [0.3, 1]) ex.push(() => m.setEngine(like({ spool: k, boost: 10 * k, eOmega: 300 * k }), 0.1));
     return ex;
   }
+  // its lamps as they are now. (switched off, the headlights stay in the scene at no brightness: a light joining or leaving it has every shader
+  // compiled again, seconds of it)
+  function ownLights() {
+    const night = world.preset === 'night';
+    car.setLights({ brake: veh.input.brake > 0.04 || veh.lineLockActive, reverse: veh.gear < 0 && !veh.park, headlights: G.lightsOn || night, night });
+    for (const h of car.headlights || []) h.visible = true;
+  }
   function ownMerge() {
     ownDrop(); if (ownBad > 3 || TANK) return; const w = [0, 1, 2, 3].map((i) => { const q = car.wheels[i]; return q && [q.corner.position.clone(), q.corner.rotation.y, q.spin.rotation.x]; }), ex = ownExercise(car, veh);
     try { ownM = HCBatch.make(THREE, car, ex, { lite: false, apart: ownApart }); } catch (e) { console.warn('batching your car', e); ownM = null; ownBad = 9; }
-    w.forEach((q, i) => { if (q) { const c = car.wheels[i]; c.corner.position.copy(q[0]); c.corner.rotation.y = q[1]; c.spin.rotation.x = q[2]; } }); if (car.afterWheels) car.afterWheels(); AO.mark();
+    w.forEach((q, i) => { if (q) { const c = car.wheels[i]; c.corner.position.copy(q[0]); c.corner.rotation.y = q[1]; c.spin.rotation.x = q[2]; } }); if (car.afterWheels) car.afterWheels(); ownLights(); AO.mark();          // (its lamps too: trying them all left them off for a frame, and the game stood still for five seconds)
   }
   function ownBatch() {
     const use = G.started && cam.mode !== 2 && !G.debugCam && !G.menu; ownN++;

@@ -2004,10 +2004,7 @@
     const wheelDeg = S.cockpitWheel === 'real' || CPU.auto ? veh.steerAngle * sp.steerRatio : (input.source === 'wheel' ? input.raw.steer * S.wheelDeg / 2 * Math.PI / 180 : veh.steerAngle / sp.maxSteer * S.wheelDeg / 2 * Math.PI / 180);
     car.steerWheel.rotation.z = -wheelDeg;
     car.setChute(veh.chuteOut, veh.chuteInfl || 0, veh.chuteT || 0);
-    const night = world.preset === 'night';
-    car.setLights({ brake: veh.input.brake > 0.04 || veh.lineLockActive, reverse: veh.gear < 0 && !veh.park, headlights: G.lightsOn || night, night });
-    // (switched off they stay in the scene, at no brightness: a light joining it has every shader compiled again, seconds of it)
-    for (const h of car.headlights || []) h.visible = true;
+    ownLights();
     G.dashT = (G.dashT || 0) + dt;
     if (G.dashT > (cam.mode === 2 ? 1 / 40 : 1 / 8)) {
       G.dashT = 0;
@@ -2878,10 +2875,17 @@
     if (m.setEngine) for (const k of [0.3, 1]) ex.push(() => m.setEngine(like({ spool: k, boost: 10 * k, eOmega: 300 * k }), 0.1));
     return ex;
   }
+  // its lamps as they are now. (switched off, the headlights stay in the scene at no brightness: a light joining or leaving it has every shader
+  // compiled again, seconds of it)
+  function ownLights() {
+    const night = world.preset === 'night';
+    car.setLights({ brake: veh.input.brake > 0.04 || veh.lineLockActive, reverse: veh.gear < 0 && !veh.park, headlights: G.lightsOn || night, night });
+    for (const h of car.headlights || []) h.visible = true;
+  }
   function ownMerge() {
     ownDrop(); if (ownBad > 3 || TANK) return; const w = [0, 1, 2, 3].map((i) => { const q = car.wheels[i]; return q && [q.corner.position.clone(), q.corner.rotation.y, q.spin.rotation.x]; }), ex = ownExercise(car, veh);
     try { ownM = HCBatch.make(THREE, car, ex, { lite: false, apart: ownApart }); } catch (e) { console.warn('batching your car', e); ownM = null; ownBad = 9; }
-    w.forEach((q, i) => { if (q) { const c = car.wheels[i]; c.corner.position.copy(q[0]); c.corner.rotation.y = q[1]; c.spin.rotation.x = q[2]; } }); if (car.afterWheels) car.afterWheels(); AO.mark();
+    w.forEach((q, i) => { if (q) { const c = car.wheels[i]; c.corner.position.copy(q[0]); c.corner.rotation.y = q[1]; c.spin.rotation.x = q[2]; } }); if (car.afterWheels) car.afterWheels(); ownLights(); AO.mark();          // (its lamps too: trying them all left them off for a frame, and the game stood still for five seconds)
   }
   function ownBatch() {
     const use = G.started && cam.mode !== 2 && !G.debugCam && !G.menu; ownN++;

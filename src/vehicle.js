@@ -3570,7 +3570,8 @@
     springF: 20000, springR: 24000, dampBumpF: 1200, dampRebF: 1700, dampBumpR: 1400, dampRebR: 2000,
     arbF: 12000, arbR: 0, travelUp: 0.06, travelDown: 0.06, suspS0: 0.15, rearToe: 0.004,
     // (a yaw-rate stability control, braking a wheel: on the short cart frame, power in a turn swaps its ends)
-    brakeTorqueF: 350, brakeTorqueR: 300, handbrakeTorque: 400, noABS: true,
+    // (cpuTrust: how near its limit a CPU takes it. Any nearer and its inside wheels lift, and it wobbles off the road)
+    brakeTorqueF: 350, brakeTorqueR: 300, handbrakeTorque: 400, noABS: true, cpuTrust: 0.82,
     maxSteer: 0.55, steerRate: 4, steerRatio: 14,
     electric: true, idleRpm: 0, limiterRpm: 12000, redlineRpm: 12000, shiftRpm: 13000, engineInertia: 0.04, fricA: 1, fricB: 1.5, starterTorque: 0,
     torqueCurve: evCurve(250, 110, 12000), boostMax: 0, popScale: 0,
@@ -4208,7 +4209,7 @@
       torqueCurve: [[0, 200], [1000, 250], [2000, 290], [3000, 312], [4000, 325], [4800, 318], [5200, 288], [5800, 250], [6200, 215], [6800, 170]],
       boostMax: 0,
       autoRatios: [3.06, 1.63, 1.0, 0.7], autoRev: 2.29, autoFinal: 3.08, tcK: 0.0072, tcStall: 2.0, lockupTorque: 700,
-      launchRpm: 2400, engineTc: false, dragClutch: undefined,
+      launchRpm: 2400, engineTc: false, dragClutch: undefined, cpuTrust: 0.74,
       lsdPreload: 60, lsdRamp: 0.2, driveEff: 0.86,
     } },
   });
