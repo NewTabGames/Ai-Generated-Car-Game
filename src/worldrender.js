@@ -1441,13 +1441,13 @@ void main(){
   vec3 col = mix(uHorizon, uZenith, pow(max(h, 0.0), 0.45));
   col = mix(col, uGround, smoothstep(0.0, -0.12, h));
   float sd = max(dot(d, uSunDir), 0.0);
-  col += uSunCol * (pow(sd, 1600.0) * 30.0 * (1.0 - uNight * 0.6) + pow(sd, 90.0) * 0.4 + pow(sd, 7.0) * 0.14);
+  col += uSunCol * (pow(sd, 1600.0) * 16.0 * (1.0 - uNight * 0.6) + pow(sd, 90.0) * mix(0.24, 0.4, uNight) + pow(sd, 7.0) * mix(0.09, 0.14, uNight));
   if (uNight > 0.0 && h > 0.0) { vec2 sp = d.xz / (h + 0.3) * 260.0; float st = step(0.9975, hash12(floor(sp))) * (0.5 + 0.5 * hash12(floor(sp) + 3.1)); col += vec3(st) * uNight * smoothstep(0.02, 0.2, h); }
   if (h > 0.005) {
     vec2 uv = d.xz / (h + 0.12) * 1.3 + vec2(uTime * 0.006, uTime * 0.002);
     float c = fbm3(uv * 1.3) * 0.65 + fbm3(uv * 4.1 + 3.0) * 0.35;
     c = smoothstep(0.52, 0.82, c) * uCloud * smoothstep(0.005, 0.18, h);
-    vec3 cc = mix(vec3(1.0), uHorizon, 0.25) * (1.0 - uNight * 0.93) + uSunCol * pow(sd, 6.0) * 0.5;
+    vec3 cc = mix(vec3(1.0), uHorizon, 0.25) * (1.0 - uNight * 0.93) + uSunCol * pow(sd, 6.0) * mix(0.32, 0.5, uNight);
     col = mix(col, cc, c * 0.9);
   }
   gl_FragColor = vec4(col, 1.0);

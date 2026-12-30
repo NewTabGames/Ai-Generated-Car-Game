@@ -112,6 +112,9 @@
           if (!holder) continue;
           let k = kit.find((x) => x.holder === holder);
           if (!k && !on) continue;
+          // (a bike's drawn with one wheel at each axle: the other side's holder is empty, and stays so. A wheel put in it rides up
+          // through the real one's tread whenever the bike leans)
+          if (!k) { let any = false; holder.traverse((o) => { if (o.isMesh) any = true; }); if (!any) continue; }
           if (!k || (on && !k[q0])) {
             // (the stock wheel into a group of its own, to hide as one)
             const T = V.TIRES[V.DRAG_BASE(name)]; if (!k) { const m = measure(THREE, holder), stock = new THREE.Group(); for (const c of holder.children.slice()) stock.add(c); holder.add(stock); k = { holder, stock, m }; kit.push(k); }

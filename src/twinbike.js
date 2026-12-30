@@ -121,8 +121,9 @@
       const [f, r] = port, a = [f, V3(0.12, f.y - 0.01, f.z - 0.06), V3(0.2, f.y - 0.13, f.z - 0.05), V3(0.235, 0.3, EZ - 0.12), V3(0.245, 0.17, EZ + 0.02), V3(0.25, 0.15, EZ + 0.22), V3(0.262, 0.165, EZ + 0.44)], b = [r, V3(0.13, r.y + 0.005, r.z + 0.05), V3(0.205, r.y - 0.09, r.z + 0.075), V3(0.235, 0.37, EZ + 0.22), V3(0.25, 0.27, EZ + 0.3), V3(0.262, 0.245, EZ + 0.48)];
       for (const q of [a, b]) { ex.push(tubeG(q, TR, 80)); const e = q[q.length - 1], d = e.clone().sub(q[q.length - 2]).normalize(); alu.push(put(new THREE.TorusGeometry(TR, 0.0035, 6, 24), 0, 0, 0)); alu.pop(); mouth(e, d, TR); }
     } else {
-      const [f, r] = port, a = [f, V3(0.12, f.y - 0.02, f.z - 0.05), V3(0.19, f.y - 0.17, f.z - 0.02), V3(0.205, 0.22, EZ - 0.02), V3(0.21, 0.2, EZ + 0.2), V3(0.215, 0.215, EZ + 0.4)], b = [r, V3(0.12, r.y - 0.01, r.z + 0.05), V3(0.185, r.y - 0.12, r.z + 0.07), V3(0.2, 0.34, EZ + 0.26), V3(0.21, 0.31, EZ + 0.42)];
-      for (const q of [a, b]) { ex.push(tubeG(q, TR * 0.78, 70)); const e = q[q.length - 1], z1 = zR - 0.08 + (q === a ? 0.1 : 0), n = V3(0.225 + (q === a ? 0 : 0.004), e.y + (q === a ? 0.035 : 0.055), z1), d = n.clone().sub(e).normalize(); ex.push(rodG(e.clone().addScaledVector(d, -0.03), n, 0.048, 24)); mouth(n.clone(), d, 0.036); alu.push(rodG(n.clone().addScaledVector(d, -0.012), n.clone().addScaledVector(d, 0.001), 0.0495, 24)); }
+      const [f, r] = port, a = [f, V3(0.12, f.y - 0.02, f.z - 0.05), V3(0.19, f.y - 0.17, f.z - 0.02), V3(0.205, 0.21, EZ - 0.02), V3(0.213, 0.168, EZ + 0.1), V3(0.22, 0.162, EZ + 0.22)], b = [r, V3(0.12, r.y - 0.01, r.z + 0.05), V3(0.185, r.y - 0.12, r.z + 0.07), V3(0.202, 0.33, EZ + 0.2), V3(0.22, 0.262, EZ + 0.3)];
+      // (short, one over the other, low down and done with before the wheel: longer, they ran through the swingarm, the axle and the shock)
+      for (const q of [a, b]) { ex.push(tubeG(q, TR * 0.78, 70)); const e = q[q.length - 1], n = V3(0.246, e.y + 0.008, q === a ? 0.47 : 0.435), d = n.clone().sub(e).normalize(); ex.push(rodG(e.clone().addScaledVector(d, -0.03), n, 0.044, 24)); mouth(n.clone(), d, 0.034); alu.push(rodG(n.clone().addScaledVector(d, -0.012), n.clone().addScaledVector(d, 0.001), 0.0455, 24)); }
     }
 
     // ---------------------------------------------------------------- frame, tank, seat, tail

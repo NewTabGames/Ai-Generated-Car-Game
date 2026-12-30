@@ -96,7 +96,7 @@ void main(){ vec2 sz = vec2(textureSize(tS, 0)), uv = gl_FragCoord.xy / sz; vec3
       // (how much of the sun can be seen, once for the whole picture: a few looks at the sky round it)
       vertexShader: `uniform sampler2D tK; uniform vec4 uFl; uniform float uAsp; varying float vSee;
 void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); vSee = 0.0; if (uFl.z > 0.0) { for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 u = uFl.xy + vec2(float(x) / uAsp, float(y)) * 0.007; if (u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0) vSee += smoothstep(0.3, 1.2, textureLod(tK, u, 0.0).g) / 9.0; } } }` });
-    const RAYS = { low: { cut: 2, n: 8, L: 2, k: 0.4, fl: 1, f: 0.6 }, medium: { cut: 2, n: 12, L: 2, k: 0.7, fl: 2, f: 1 }, high: { cut: 1, n: 12, L: 3, k: 1.05, fl: 3, f: 1.4 } };
+    const RAYS = { low: { cut: 2, n: 8, L: 2, k: 0.22, fl: 1, f: 0.35 }, medium: { cut: 2, n: 12, L: 2, k: 0.38, fl: 2, f: 0.55 }, high: { cut: 1, n: 12, L: 3, k: 0.65, fl: 3, f: 0.9 } };
     const was = { on: false, vp: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion() }, _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
     const quad = new THREE.Mesh(new THREE.BufferGeometry(), null), qs = new THREE.Scene(), qc = new THREE.Camera();
     quad.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); quad.frustumCulled = false; qs.add(quad);
