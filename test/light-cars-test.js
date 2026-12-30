@@ -18,7 +18,17 @@ function chase(small, big, seed, aware) {
   for (let t = 0; t < 60; t += dt) { b.d.foulT = Math.min(b.d.foulT, 0.4); a.d.race(dt, [b.rv]); if (b.box.jx || b.box.jz) { shove += Math.hypot(b.box.jx, b.box.jz) / a.v.spec.mass; b.v.pushAt(-b.box.jx, -b.box.jz, b.box.cx, b.box.cz); } box(a); b.d.race(dt, [a.rv]); box(b); }
   return shove;
 }
-let blind = 0, sees = 0; const P = [[['superbike', 'street'], ['ram']], [['kart', 'tag'], ['chevelle']], [['bike', 'race'], ['hellcat']], [['mower', 'fx'], ['diesel']], [['atv', 'race'], ['gtr']], [['golf', 'busa'], ['sixseven']]];
-P.forEach(([s, b], i) => { for (const q of [7, 21]) { blind += chase(s, b, q + i * 7, false); sees += chase(s, b, q + i * 7, true); } });
-ok(sees < blind * 0.75, `a heavy one after them at every chance, 12 races: shoved about ${sees.toFixed(0)} m/s in all looking out for it, ${blind.toFixed(0)} not`);
-console.log(bad ? bad + ' failed' : 'light cars: all good'); process.exit(bad ? 1 : 0);
+// (in parts, side by side: it's a lot of driving)
+const { spawn } = require('child_process'), part = (e) => new Promise((r) => { let t = ''; const c = spawn(process.execPath, [__filename], { env: Object.assign({}, process.env, e) }); c.stdout.on('data', (d) => (t += d)); c.stderr.on('data', (d) => (t += d)); c.on('close', (k) => r({ t, k })); });
+// (one race is all luck - a single shunt is half the total: so a lot of them)
+const SEEDS = [7, 21, 40, 63, 101, 115, 133, 152, 171, 190, 209, 228, 247, 266, 285, 304];
+const P = [[['superbike', 'street'], ['ram']], [['kart', 'tag'], ['chevelle']], [['bike', 'race'], ['hellcat']], [['mower', 'fx'], ['diesel']], [['atv', 'race'], ['gtr']], [['golf', 'busa'], ['sixseven']]];
+if (process.env.PART !== undefined) {
+  let blind = 0, sees = 0; SEEDS.filter((q, i) => i % 4 === +process.env.PART).forEach((q) => P.forEach(([s, b], i) => { blind += chase(s, b, q + i * 7, false); sees += chase(s, b, q + i * 7, true); }));
+  console.log('PART ' + JSON.stringify([blind, sees])); process.exit(0);
+}
+Promise.all([0, 1, 2, 3].map((i) => part({ PART: i }))).then((L) => {
+  let blind = 0, sees = 0; for (const q of L) { const m = /PART (.*)/.exec(q.t); if (!m) { console.log(q.t); process.exit(1); } const [a, b] = JSON.parse(m[1]); blind += a; sees += b; }
+  ok(sees < blind * 0.75, `a heavy one after them at every chance, ${SEEDS.length * P.length} races: shoved about ${sees.toFixed(0)} m/s in all looking out for it, ${blind.toFixed(0)} not`);
+  console.log(bad ? bad + ' failed' : 'light cars: all good'); process.exit(bad ? 1 : 0);
+});
