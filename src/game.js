@@ -288,23 +288,23 @@
           info: 'A Pro Street bike: 40 psi through a 1,640 cc four, ~700 hp and 350 lb-ft · a drag slick on a 1.83 m wheelbase, no wheelie bars, wheelie control · ~318 kg with the rider · ¼ mile ~7.1 s @ 221 mph on a prepped strip',
           trans: '6-speed · air shifter', tyres: 'Drag slick rear', snd: { nEng: 1, cyl: 4, fmul: 1.25, deep: 0.25, loud: 1, open: 1, whK: 0.45, whPure: 1, whine: 1.2, rpmRef: 11000, race: 1, rough: 0.2, surge: 1, turbo: 1, tsz: 1.1 } },
       } },
-    nitrobike: { btn: 'NITRO V-TWIN', sub: 'A V-twin drag bike with everything showing · 2.2 m between the wheels, a fat slick, wheelie bars, a parachute pack · 310 hp on gas, 1,000 on nitro', paint: 'Pitch Black', tc: 1, map: 'drag', cam: [1.1, 0.95],
-      hint: 'Nitro V-Twin: shift up (E) for DRIVE - a 160 ci V-twin, 310 hp, three gears. Warm the slick (hold B), then hold SPACE, floor it, let go: it goes off down the strip sitting on its wheelie bars, the front wheel in the air. Don\'t ask much of it in a corner. ¼ mile in ~8.6 s.',
-      info: 'A V-twin drag bike: a 160 ci (2,622 cc) pushrod twin on petrol, ~310 hp and 285 lb-ft, out in the open under two arching frame rails · 3-speed, air-shifted · 2.2 m wheelbase, an 11 in slick, wheelie bars · ~400 kg · 0-60 ~1.8 s, ¼ mile ~8.6 s @ 166 mph',
+    nitrobike: { btn: 'NITRO V-TWIN', sub: 'A V-twin drag bike with everything showing · 2.2 m between the wheels, a fat slick, wheelie bars, a parachute pack · 360 hp on gas, 1,160 on nitro', paint: 'Pitch Black', tc: 1, map: 'drag', cam: [1.1, 0.95],
+      hint: 'Nitro V-Twin: shift up (E) for DRIVE - a 160 ci V-twin, 360 hp, three gears. Warm the slick (hold B), then hold SPACE, floor it, let go: it goes off down the strip sitting on its wheelie bars, the front wheel in the air. Don\'t ask much of it in a corner. ¼ mile in ~8.2 s.',
+      info: 'A V-twin drag bike: a 160 ci (2,622 cc) pushrod twin on petrol, ~360 hp and 330 lb-ft, out in the open under two arching frame rails · 3-speed, air-shifted · 2.2 m wheelbase, a 13 in slick, wheelie bars · ~400 kg · 0-60 ~1.7 s, ¼ mile ~8.2 s @ 174 mph',
       trans: '3-speed · air shifter', tyres: 'Drag slick rear',
       snd: { nEng: 1, cyl: 2, vt: 45, fmul: 1.12, deep: 0.45, loud: 1, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 6500, race: 0.95, rough: 0.6 },
       optKey: 'nbVer', optLabel: 'Version', options: [
-        ['gas', 'Gas', '160 ci V-twin on petrol · ~310 hp · 3-speed · slick and wheelie bars · ¼ mile ~8.6 s @ 166 mph'],
-        ['nitro', 'Nitro', 'Blown, on nitromethane · ~1,000 hp · 2-speed, a slipping clutch · ¼ mile ~6.6 s @ 235 mph'],
+        ['gas', 'Gas', '160 ci V-twin on petrol · ~360 hp · 3-speed · slick and wheelie bars · ¼ mile ~8.2 s @ 174 mph'],
+        ['nitro', 'Nitro', 'Blown, on nitromethane · ~1,160 hp · 2-speed, a slipping clutch · ¼ mile ~6.4 s @ 246 mph'],
       ],
       eng: {
-        nitro: { hint: 'Nitro V-Twin: shift up (E) for DRIVE - ~1,000 hp from two cylinders. Warm the slick (hold B), hold SPACE, floor it, let go, and hold it straight. 235 mph at the end of the strip: brake in good time.',
-          info: 'The V-twin supercharged and on nitromethane: ~1,000 hp, 850 lb-ft · a 2-speed behind a slipping clutch · an 11 in nitro slick, wheelie bars · ~440 kg · ¼ mile ~6.6 s @ 235 mph',
+        nitro: { hint: 'Nitro V-Twin: shift up (E) for DRIVE - ~1,160 hp from two cylinders. Warm the slick (hold B), hold SPACE, floor it, let go, and hold it straight. 246 mph at the end of the strip: brake in good time.',
+          info: 'The V-twin supercharged and on nitromethane: ~1,160 hp, 985 lb-ft · a 2-speed behind a slipping clutch · a 13 in nitro slick, wheelie bars · ~440 kg · ¼ mile ~6.4 s @ 246 mph',
           trans: '2-speed · slipper clutch', tyres: 'Nitro slick rear', snd: { nEng: 1, cyl: 2, vt: 45, fmul: 0.98, deep: 0.6, loud: 1.2, open: 1, whK: 0.3, whPure: 0.4, whine: 0.5, rpmRef: 6500, race: 1, rough: 0.8 } },
       } },
     fatbike: { btn: 'FAT-TIRE CRUISER', sub: 'A long, low muscle cruiser in black · a 360 mm back tyre and a fat front, in the softest rubber there is · crazy grip · 165 hp V-twin, or 320 with a turbo', paint: 'Pitch Black', tc: 1, cam: [0.95, 1.05],
       hint: 'Fat-Tire Cruiser: shift up (E) for DRIVE - a 1,500 cc V-twin, 165 hp, on a 360 mm back tyre. It holds on like nothing else: turn in, keep turning in, get on the gas early. ~155 mph.',
-      info: 'A muscle cruiser: a liquid-cooled 1,500 cc 60-degree V-twin, 165 hp at 8,250 and 118 lb-ft · 6-speed, belt drive · 150 mm front and 360 mm rear soft-compound tyres, close to 2 g in a corner · twin shocks, drag bars, a short tail · 1.7 m wheelbase, ~385 kg · 0-60 ~2.7 s, ~155 mph',
+      info: 'A muscle cruiser: a liquid-cooled 1,500 cc 60-degree V-twin, 165 hp at 8,250 and 118 lb-ft · 6-speed, belt drive · 150 mm front and 360 mm rear soft-compound tyres, close to 2 g in a corner · twin shocks, drag bars, no rear fender · 1.7 m wheelbase, ~385 kg · 0-60 ~2.7 s, ~155 mph',
       trans: '6-speed · belt drive', tyres: 'Fat soft-compound tyres',
       snd: { nEng: 1, cyl: 2, vt: 60, fmul: 1.5, deep: 0.3, loud: 0.75, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 8700, race: 0.65, rough: 0.35 },
       optKey: 'fbVer', optLabel: 'Version', options: [
@@ -573,6 +573,7 @@
     : CC && VEH.CARS[S.car].make ? VEH.CARS[S.car].make(S[CCD.optKey])
     : (VEH.CARS[S.car] && !VEH.CARS[S.car].more ? VEH.CARS[S.car] : VEH.CARS.hellcat);
   const DEMON = S.car === 'demon', DRAGPAK = S.car === 'dragpak';
+  const NITROB = S.car === 'nitrobike' && CARDEF.engine === 'nitro';       // (the V-twin on nitro: its two pipes alight as well)
   const NITRO = DRAGSTER && CARDEF.cls !== 'tad', FUNNY = DRAGSTER && CARDEF.cls === 'fc';   // (Top Fuel and the Funny Car burn nitro)
   const FIXED = DEMON || DRAGPAK || PULLER || DRAGSTER || MONSTER || KART || MOWER || CC;   // factory-fixed driveline and tyres
   // chase camera: distance / height scale (the tractor is 7 m long and 2.4 m tall; a dragster is 9 m long with its
@@ -1834,7 +1835,7 @@
       }
     }
     // nitro burns in the pipes: a Top Fuel engine under power lights all eight zoomies (alcohol burns nearly invisible)
-    if (DRAGSTER) flames.burn(veh.running && !veh.fuelCut ? clamp(veh.thrEff * veh.tcCut * (veh.rpm() - 3000) / 4500, 0, 1) * (NITRO ? 1 : 0.35) : 0);
+    if (DRAGSTER || NITROB) flames.burn(veh.running && !veh.fuelCut ? clamp(veh.thrEff * veh.tcCut * (veh.rpm() - (NITROB ? 2200 : 3000)) / (NITROB ? 2600 : 4500), 0, 1) * (NITRO ? 1 : NITROB ? 0.7 : 0.35) : 0);
     if (car.sootTips && car.sootTips.length && CCD) soot(dt, SOOT0, car, veh.running, CCD.soot, clamp(veh.thrEff, 0, 1), veh.spool || 0, veh.rpm() / sp.redlineRpm, veh.vx, veh.vy, veh.vz, tune.smoke);
     // (the smoke's fill budget follows the frame rate while the smoke is what's filling the screen: a slower GPU
     // draws fewer of the nearest puffs one by one and more of them as the flat veil)

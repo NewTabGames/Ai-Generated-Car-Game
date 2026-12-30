@@ -462,13 +462,13 @@
     dbSlick: { name: '26x10-17 drag bike slick', short: 'Drag slick rear', width: 0.25, radius: 0.33,
       muX: 2.25, muY: 0.96, loose: 0.65, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 2000, cold: 0.82, coldT: 15, warmT: 60, hotT: 120, overheat: 0.003, prep: 1.35 },
-    // the nitro drag bike's: a V-rated front and an 11 in slick; the muscle cruiser's: soft-compound radials, the back one 360 mm
+    // the nitro drag bike's: a V-rated front and a slick 13 in across; the muscle cruiser's: soft-compound radials, the back one 360 mm
     // across - as much rubber on the road as a sports car's, under a quarter of the weight
-    nbSlickG: { name: '26x11-17 drag bike slick', short: 'Drag slick rear', width: 0.29, radius: 0.34,
-      muX: 2.3, muY: 0.98, loose: 0.65, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+    nbSlickG: { name: '29x13-17 drag bike slick', short: 'Drag slick rear', width: 0.34, radius: 0.365,
+      muX: 2.45, muY: 0.98, loose: 0.65, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 2400, cold: 0.82, coldT: 15, warmT: 60, hotT: 125, overheat: 0.003, prep: 1.35 },
-    nbSlick: { name: '26x11-17 nitro slick', short: 'Nitro slick rear', width: 0.29, radius: 0.34,
-      muX: 2.7, muY: 0.98, loose: 0.6, kappaPeak: 0.12, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
+    nbSlick: { name: '29x13-17 nitro slick', short: 'Nitro slick rear', width: 0.34, radius: 0.365,
+      muX: 2.95, muY: 0.98, loose: 0.6, kappaPeak: 0.12, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.24,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 2600, cold: 0.82, coldT: 15, warmT: 60, hotT: 130, overheat: 0.003, prep: 1.4 },
     fatF: { name: '150/60R18 soft front', short: 'Fat soft-compound tyres', width: 0.15, radius: 0.32,
       muX: 1.95, muY: 2.0, loose: 1.05, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.22,
@@ -4426,14 +4426,14 @@
     } },
   }, 'street', 'Big-bore four');
   // The nitro V-twin: a drag bike of the Harley sort, 2.2 m between the wheels and wheelie bars out the back. On petrol, a 160 ci
-  // (2,622 cc) pushrod twin, ~310 hp through three gears: mid 8s. On nitromethane, blown, ~1,000 hp and two gears through a slipping
-  // clutch: ~6.6 s at 235 mph. The front hangs a hand off the ground on the bars half way down the strip. It turns, about as
+  // (2,622 cc) pushrod twin, ~360 hp through three gears: low 8s. On nitromethane, blown, ~1,160 hp and two gears through a slipping
+  // clutch: ~6.4 s at 246 mph. The front hangs a hand off the ground on the bars half way down the strip. It turns, about as
   // much as a gate does
   const nbPts = ccPts(0.45, 0.46, 2.2, [[-0.2, 0.2, 0.4], [0.2, 0.2, 0.4], [-0.16, 0.08, -0.1], [0.16, 0.08, -0.1], [0, 0.7, -1.15], [0, 1.07, -0.6], [0, 0.82, 1.1], [0, 0.7, 1.55], [-0.32, 0.8, -0.55], [0.32, 0.8, -0.55]]);
-  CARS.nitrobike = { name: 'Nitro V-Twin', short: 'Nitro V-Twin', car: '160 CI V-TWIN', hp: 310, tq: 285, cc: true, kbLat: 5, spec: {
+  CARS.nitrobike = { name: 'Nitro V-Twin', short: 'Nitro V-Twin', car: '160 CI V-TWIN', hp: 360, tq: 330, cc: true, kbLat: 5, spec: {
     name: 'Nitro V-Twin',
     mass: 400, Ipitch: 235, Iyaw: 245, Iroll: 32, cgHeight: 0.45, wheelbase: 2.2, frontWeight: 0.46,
-    trackF: 0.02, trackR: 0.02, wheelRadius: 0.34, wheelRadiusF: 0.3, wheelRadiusR: 0.34, wheelInertiaF: 0.17, wheelInertiaR: 0.55,
+    trackF: 0.02, trackR: 0.02, wheelRadius: 0.365, wheelRadiusF: 0.3, wheelRadiusR: 0.365, wheelInertiaF: 0.17, wheelInertiaR: 0.7,
     frontTire: 'dbF', rearTire: 'nbSlickG', Fz0: 1100, loadSens: 0.06,
     springF: 19000, springR: 42000, dampBumpF: 1000, dampRebF: 1500, dampBumpR: 1800, dampRebR: 2700,
     arbF: 0, arbR: 0, travelUp: 0.05, travelDown: 0.045, suspS0: 0.14,
@@ -4441,23 +4441,23 @@
     maxSteer: 0.36, steerRate: 4, steerRatio: 1, ackermann: 0, rearToe: 0,
     bike: { kp: 170, kd: 36, vMin: 1.5, maxLean: 0.56, yawK: 32, alignK: 24, selfK: 1, leanAid: 1 },
     idleRpm: 1300, limiterRpm: 7200, redlineRpm: 7000, shiftRpm: 6800, engineInertia: 0.08, fricA: 9, fricB: 5, starterTorque: 90,
-    // (lb-ft: 285 at 5,000, 310 hp at 6,250)
-    torqueCurve: [[0, 120], [1500, 190], [3000, 245], [4000, 272], [5000, 285], [5750, 278], [6250, 260], [7000, 220], [7600, 130]],
+    // (lb-ft: 330 at 5,000, 360 hp at 6,250)
+    torqueCurve: [[0, 130], [1500, 220], [3000, 284], [4000, 315], [5000, 330], [5750, 323], [6250, 302], [7000, 256], [7600, 150]],
     boostMax: 0, popScale: 2,
     autoRatios: [1.95, 1.32, 1.0], autoRev: 1.95, autoFinal: 3.3, shiftTimeWOT: 0.03, shiftTimePart: 0.12, shiftCutDepth: 0.3,
     launchRpm: 4800, engineTc: true, tcCombined: true, tcRefBody: true, wheelieCtl: 5,
     wheelieBar: { len: 1.36, clr: 0.105, halfW: 0.15, r: 0.052, k: 90000, damp: 3500, Fmax: 9000 },
-    dragClutch: { rpm0: 3200, rpm1: 5600, kc: 0, base: [[0, 640]], muSlip: 0.2, slipRef: 220, rev: 120 },
+    dragClutch: { rpm0: 3200, rpm1: 5600, kc: 0, base: [[0, 740]], muSlip: 0.2, slipRef: 220, rev: 120 },
     oneWheel: true, lsdPreload: 500, lsdRamp: 0, driveEff: 0.92,
     CdA: 0.4,
     bodyHalfW: 0.34, bodyFront: -1.15, bodyRear: 1.55, bodyBottom: -0.38, bodyTop: 0.62, bodyPts: nbPts,
   } };
   ccEngines('nitrobike', {
-    nitro: { label: 'Nitro', car: 'BLOWN NITRO V-TWIN', hp: 1000, tq: 850, spec: {
+    nitro: { label: 'Nitro', car: 'BLOWN NITRO V-TWIN', hp: 1160, tq: 985, spec: {
       mass: 440, rearTire: 'nbSlick',
-      torqueCurve: [[0, 260], [1500, 480], [3000, 700], [4000, 800], [5000, 850], [5750, 845], [6250, 838], [7000, 740], [7600, 420]], boostMax: 30, centrifugal: true, popScale: 5,
+      torqueCurve: [[0, 300], [1500, 555], [3000, 810], [4000, 925], [5000, 985], [5750, 980], [6250, 975], [7000, 860], [7600, 490]], boostMax: 30, centrifugal: true, popScale: 5,
       autoRatios: [1.45, 1.0], autoRev: 1.45, autoFinal: 2.3, launchRpm: 4600, engineInertia: 0.11,
-      dragClutch: { rpm0: 3200, rpm1: 6000, kc: 0, base: [[0, 1750]], muSlip: 0.2, slipRef: 220, rev: 200 }, CdA: 0.38,
+      dragClutch: { rpm0: 3200, rpm1: 6000, kc: 0, base: [[0, 2050]], muSlip: 0.2, slipRef: 220, rev: 200 }, CdA: 0.38,
     } },
   }, 'gas', 'Gas V-twin');
   // The muscle cruiser: a 1.7 m power cruiser on the fattest tyres there are, 150 mm in front and 360 behind, of the softest rubber.
