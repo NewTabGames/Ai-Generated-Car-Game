@@ -6,7 +6,7 @@
   'use strict';
 
   const ACTIONS = [
-    ['shiftUp', 'Shift up / paddle +'], ['shiftDown', 'Shift down / paddle −'], ['handbrake', 'Handbrake'],
+    ['shiftUp', 'Drive mode + (shift up in manual)'], ['shiftDown', 'Drive mode − (shift down in manual)'], ['handbrake', 'Handbrake'],
     ['rev', 'Hold: neutral rev'], ['lineLock', 'Hold: line lock (burnout)'], ['camera', 'Change view (MODE)'],
     ['reset', 'Reset car to road'], ['pause', 'Menu / pause'], ['horn', 'Horn'], ['tcMode', 'Drive mode (TC/ESC)'],
     ['lights', 'Headlights'], ['lookBack', 'Look back'], ['reverse', 'Reverse (R ↔ D)'], ['engine', 'Engine start/stop'],

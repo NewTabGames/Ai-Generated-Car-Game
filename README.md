@@ -236,8 +236,8 @@ An opponent to race offline: on the rally stages, the mower tracks, a generated 
 | **Brake / Reverse** | `S` | `Down Arrow` |
 | **Steering** | `A` / `D` | `Left` / `Right Arrow` |
 | **Handbrake** | `Space` | — |
-| **Shift Up (Manual)** | `E` | `Right Shift` |
-| **Shift Down (Manual)** | `Q` | `Right Ctrl` |
+| **Next Drive Mode (Shift Up with manual shifting on)** | `E` | `Right Shift` |
+| **Previous Drive Mode (Shift Down with manual shifting on)** | `Q` | `Right Ctrl` |
 | **Clutch** | `Z` | — |
 | **Neutral Rev** | Hold `R` | — |
 | **Line Lock (Burnout)** | Hold `B` | — |
@@ -248,7 +248,7 @@ An opponent to race offline: on the rally stages, the mower tracks, a generated 
 | **Flip Back Over** | Steer left / right while on the roof or side | — |
 | **Camera View** | `C` | — |
 | **Look Back** | `V` | — |
-| **Drive Mode (TC / ESC)** | `T` | — |
+| **Drive Mode (TC / ESC; with manual shifting on, only in Esc → Car)** | `T` | — |
 | **Headlights** | `L` | — |
 | **Reverse (R ↔ D)** | `X` | — |
 | **Auto ↔ Manual Shift** | `M` | — |

@@ -11279,7 +11279,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
   'use strict';
 
   const ACTIONS = [
-    ['shiftUp', 'Shift up / paddle +'], ['shiftDown', 'Shift down / paddle −'], ['handbrake', 'Handbrake'],
+    ['shiftUp', 'Drive mode + (shift up in manual)'], ['shiftDown', 'Drive mode − (shift down in manual)'], ['handbrake', 'Handbrake'],
     ['rev', 'Hold: neutral rev'], ['lineLock', 'Hold: line lock (burnout)'], ['camera', 'Change view (MODE)'],
     ['reset', 'Reset car to road'], ['pause', 'Menu / pause'], ['horn', 'Horn'], ['tcMode', 'Drive mode (TC/ESC)'],
     ['lights', 'Headlights'], ['lookBack', 'Look back'], ['reverse', 'Reverse (R ↔ D)'], ['engine', 'Engine start/stop'],
@@ -31907,7 +31907,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   const DEFAULTS = {
     car: 'hellcat', fuel: 'e85', tree: 'pro', rollout: true, pullerEng: 'hemi4', dragClass: 'tf', kartClass: 'tag', mowerClass: 'bp',
     miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
-    trans: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
+    trans: 'auto', shift: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
     viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, dirt: true, motionBlur: true, rays: 'medium', resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
     map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, autoSpec: false, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
@@ -32006,12 +32006,12 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
           info: 'The jet cart with an engine half as big again as the Unhinged one - 2.4 times the stock turbojet across: an afterburning fighter-trainer turbojet, ~3,300 lbf of thrust dry and ~4,600 lbf lit, on a longer, wider frame with the thrust through the centre of gravity, half its weight on the nose, a big fin on the afterburner can and a slippery streamliner body held down (~1,800 lb from 150 mph up - no more, so it never crushes itself onto its belly) · 700 kg · 0-60 in 0.8 s once spooled, 0-400 in ~8 s, 600 mph - Stage 2 ~700 mph, Unhinged 800 mph. Flat out it flies off crests for seconds and lands on its wheels',
           trans: 'Jet thrust · electric reverse', tyres: 'Cart radials', cam: [1.3, 1.75],          // (the chase camera back and up: over the engine and its fin)
           snd: { jet: 1, nEng: 1, cyl: 8, ev: 0, whK: 0.3, whPure: 1, whine: 1, rpmRef: 10000, open: 1, fmul: 1, deep: 0, loud: 0.8, race: 0 } },
-        busa: { hint: 'Golf cart (Record): shift up (E) for DRIVE and floor it - a Hayabusa 1,340 cc four behind the seats, ~190 hp through the bike\'s 6-speed (E / Q or the paddles), a stretched, lowered frame and a wheelie bar. The real one did 118.76 mph. Stability control is on (Sport).',
+        busa: { hint: 'Golf cart (Record): shift up (E) for DRIVE and floor it - a Hayabusa 1,340 cc four behind the seats, ~190 hp through the bike\'s 6-speed, a stretched, lowered frame and a wheelie bar. The real one did 118.76 mph. Stability control is on (Sport).',
           info: 'Built like the world\'s fastest golf cart (118.76 mph): a stretched, lowered cart frame with a Suzuki Hayabusa 1,340 cc inline-four (~190 hp at 9,700) bare behind the seats, the bike\'s 6-speed on a quickshifter, a chain to the rear axle, a wheelie bar · slicks · 500 kg · 0-60 ~4.8 s, ~120 mph',
           trans: '6-speed sequential · quickshifter', tyres: 'Cart slicks', snd: { nEng: 1, cyl: 4, fmul: 1.5, deep: 0, loud: 0.5, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 11000, race: 0.9, rough: 0.06 } },
       } },
     rally: { btn: 'RALLY CAR', sub: 'Rally4, Rally2 and Group B · gravel tyres, sequential boxes · 208-530 hp · its own gravel stages', paint: 'B5 Blue', cam: [1.0, 1.0], map: 'rally',
-      hint: 'Rally4: shift up (E) for DRIVE - front-wheel drive, a 1.2 turbo triple with 208 hp and a 5-speed sequential that flat-shifts (E / Q or the paddles). SPACE is the hydraulic handbrake for the hairpins. Its home is the gravel of the Rally Stage (and the Windy Rally Stage: Esc → Play).',
+      hint: 'Rally4: shift up (E) for DRIVE - front-wheel drive, a 1.2 turbo triple with 208 hp and a 5-speed sequential that flat-shifts. SPACE is the hydraulic handbrake for the hairpins. Its home is the gravel of the Rally Stage (and the Windy Rally Stage: Esc → Play).',
       info: 'A Rally4 hatch · front-wheel drive, a plated front diff · 1.2 L turbo triple on a 30 mm restrictor, 208 hp at 5,500, 290 Nm · 5-speed sequential dog box · long-travel dampers, hydraulic handbrake, roll cage · 195/65R15 gravel tyres · 1,240 kg with the crew · 0-60 ~6 s',
       trans: '5-speed sequential · FWD', tyres: 'Gravel rally tyres',
       snd: { nEng: 1, cyl: 3, fmul: 1.25, deep: 0.05, loud: 0.45, open: 0, whK: 0.45, whPure: 1, whine: 0.9, rpmRef: 6600, race: 0.8, rough: 0.12, surge: 1, turbo: 1, tsz: 0.8 },
@@ -32021,7 +32021,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         ['gb', 'Group B', 'The 1986 monsters: mid-engined, four-wheel drive, a twin-charged 1.8 four at ~530 hp and an anti-lag that bangs on every lift · 0-60 ~3 s', 'TorRed'],
       ],
       eng: {
-        r2: { hint: 'Rally2: shift up (E) for DRIVE - four-wheel drive, a 1.6 turbo four with 290 hp, a 5-speed sequential (E / Q or the paddles). SPACE is the hydraulic handbrake. Launch: hold SPACE, floor it, let go.',
+        r2: { hint: 'Rally2: shift up (E) for DRIVE - four-wheel drive, a 1.6 turbo four with 290 hp, a 5-speed sequential. SPACE is the hydraulic handbrake. Launch: hold SPACE, floor it, let go.',
           info: 'A Rally2 car · four-wheel drive with no centre diff, plated front and rear diffs · 1.6 L turbo four on a 32 mm restrictor, 290 hp at 5,500, 420 Nm · 5-speed sequential · long-travel dampers, hydraulic handbrake, roll cage · gravel tyres · 1,390 kg with the crew · 0-60 ~4 s',
           trans: '5-speed sequential · 4WD', snd: { nEng: 1, cyl: 4, fmul: 1.3, deep: 0.05, loud: 0.55, open: 0, whK: 0.42, whPure: 1, whine: 1.0, rpmRef: 7000, race: 0.85, rough: 0.1, surge: 1, turbo: 1, tsz: 0.9 } },
         gb: { hint: 'Group B: shift up (E) for DRIVE - mid-engined, four-wheel drive, ~530 hp from a twin-charged 1.8. The turbo takes a moment to wake up, then it goes; the anti-lag bangs on every lift. Launch: hold SPACE, floor it, let go. Traction control Off is the real thing.',
@@ -32029,7 +32029,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
           trans: '5-speed · 4WD', snd: { nEng: 1, cyl: 4, fmul: 1.15, deep: 0.1, loud: 0.8, open: 0, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 8400, race: 1, rough: 0.12, surge: 1, turbo: 1, tsz: 1.15 } },
       } },
     couch: { btn: 'COUCH CAR', sub: '850 hp turbo four · 190 mph sofa', paint: 'Saddle', tc: 2, cam: [0.75, 0.85],
-      hint: 'Couch Car: shift up (E) for DRIVE and floor it - an 850 hp turbo four out in the open beside you and a 5-speed sequential (E / Q or the paddles). The turbo needs a moment to spool: hold SPACE, floor it and let go for a launch-control start. Traction control is on Track, and wheelie bars keep the front down - and on its short wheelbase it is twitchy at speed.',
+      hint: 'Couch Car: shift up (E) for DRIVE and floor it - an 850 hp turbo four out in the open beside you and a 5-speed sequential. The turbo needs a moment to spool: hold SPACE, floor it and let go for a launch-control start. Traction control is on Track, and wheelie bars keep the front down - and on its short wheelbase it is twitchy at speed.',
       info: 'Half a leather sofa on a tube chassis, the other half cut away for the engine · 1.6 L turbo four built like a drag engine, ~850 hp on 40 psi and E85, a big single turbo over its headers · 5-speed sequential with a quickshifter, locked diff · R-compound tyres in the softest compound, sticky from cold - small 10 in fronts, wide 13.5 in rears · wheelie bars · 520 kg with the driver · 0-60 ~2.4 s, ~190 mph',
       trans: '5-speed sequential · quickshifter', tyres: 'R-compound 10 / 13 in',
       snd: { nEng: 1, cyl: 4, fmul: 1.3, deep: 0.15, loud: 0.5, open: 1, whK: 0.42, whPure: 1, whine: 1.4, rpmRef: 8300, race: 1, rough: 0.15, surge: 1, turbo: 1, tsz: 1.35 } },
@@ -32049,12 +32049,12 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       trans: '3-speed · multi-plate clutch', tyres: 'Dunlop 37 x 7',
       snd: { nEng: 1, cyl: 12, fmul: 0.55, deep: 0.9, loud: 1, open: 1, whK: 0.52, whPure: 1, whine: 1.0, rpmRef: 3300, race: 0.8, rough: 0.2 } },
     gtr: { btn: 'NISSAN GTR', sub: '565 hp twin-turbo V6 · AWD · 196 mph', paint: 'Millennium Jade', cam: [1.0, 1.0],
-      hint: 'Nissan GTR: shift up (E) for DRIVE - a 565 hp twin-turbo V6, a 6-speed dual-clutch (E / Q or the paddles to shift yourself) and all-wheel drive. Launch control: hold SPACE, floor it, let go.',
+      hint: 'Nissan GTR: shift up (E) for DRIVE - a 565 hp twin-turbo V6, a 6-speed dual-clutch and all-wheel drive. Launch control: hold SPACE, floor it, let go.',
       info: 'Nissan GT-R (R35), the 2024 car: the slim grille over a wide lower intake, tall headlamps drawn back up the fenders, a low wing, four round tail lamps, bronze ten-spoke wheels · VR38DETT 3.8 L twin-turbo V6, 565 hp at 6,800, 467 lb-ft · GR6 6-speed dual-clutch · ATTESA E-TS all-wheel drive, rear-biased · 1,752 kg · 0-60 ~3.5 s floored, ~196 mph',
       trans: '6-speed dual-clutch · AWD', tyres: 'Summer tyres',
       snd: { nEng: 1, cyl: 6, fmul: 1.2, deep: 0, loud: 0.15, open: 0, whK: 0.55, whPure: 1, whine: 0.7, rpmRef: 7000, race: 0.35, rough: 0.05, turbo: 1, tsz: 0.9, tn: 2, bov: 1 } },
     viper: { btn: 'VIPER ACR', sub: 'The 2016 Dodge Viper ACR · 8.4 L V10, 645 hp · 6-speed · the big wing and the splitter · 177 mph', paint: 'Pearl White', cam: [1.0, 1.0],
-      hint: 'Viper ACR: shift up (E) for DRIVE - an 8.4 L V10 with no turbo and no supercharger, 645 hp and 600 lb-ft to the back wheels through a 6-speed (E / Q or the paddles to shift yourself; the clutch is worked for you). The wing and the splitter hold it down harder the faster it goes: it corners best flat out, and it is lively below that. Warm the tyres first.',
+      hint: 'Viper ACR: shift up (E) for DRIVE - an 8.4 L V10 with no turbo and no supercharger, 645 hp and 600 lb-ft to the back wheels through a 6-speed (the clutch is worked for you). The wing and the splitter hold it down harder the faster it goes: it corners best flat out, and it is lively below that. Warm the tyres first.',
       info: '2016 Dodge Viper ACR with the Extreme Aero package, to its real dimensions (4.46 m long, 1.94 m wide, 1.25 m tall, a 2.51 m wheelbase): the long louvred hood, the slim lamps, the double-bubble roof, the vents behind the front wheels, side pipes, the carbon splitter on its rods, dive planes, a two-element wing and the diffuser · 8.4 L V10, 645 hp at 6,200, 600 lb-ft at 5,000 · Tremec TR6060 6-speed, 3.55s, limited-slip · carbon-ceramic brakes · Kumho Ecsta V720s, 295 front, 355 rear · ~1,535 kg · 0-60 ~3.5 s, the quarter in the low 11s, ~1,900 lb of downforce at 177 mph. It held the lap record at 13 race tracks',
       trans: '6-speed manual (auto-clutch) · RWD', tyres: 'Kumho Ecsta V720',
       snd: { nEng: 1, cyl: 10, fmul: 0.95, deep: 0.45, loud: 0.75, open: 0.45, whK: 0.118, whPure: 0, whine: 0, rpmRef: 6300, race: 0.45, rough: 0.22 } },
@@ -32068,7 +32068,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         ['twinair', '0.9 TwinAir', 'Fiat\'s 0.9 L turbo two-cylinder under the rear floor · 85 hp · 5-speed automated manual · 0-60 ~7 s · ~105 mph'],
       ],
       eng: { twinair: {
-        hint: 'Mini Dookie (0.9 TwinAir): shift up (E) for DRIVE - Fiat\'s little turbo two-cylinder under the rear floor, 85 hp, and a 5-speed automated manual (E / Q to shift yourself) that takes its time over every shift. ~105 mph.',
+        hint: 'Mini Dookie (0.9 TwinAir): shift up (E) for DRIVE - Fiat\'s little turbo two-cylinder under the rear floor, 85 hp, and a 5-speed automated manual that takes its time over every shift. ~105 mph.',
         info: 'The game\'s Pamingo Mini with a petrol engine: the Fiat 0.9 TwinAir turbo two-cylinder, 85 hp at 5,500, 145 Nm at 1,900, mounted across under the rear floor behind the seat · 5-speed automated manual (a robot works the clutch) · 145/70R15 eco tyres · 670 kg · 0-60 ~7 s, ~105 mph',
         trans: '5-speed automated manual',
         snd: { nEng: 1, cyl: 2, vt: 180, fmul: 1.35, deep: 0, loud: 0.1, open: 0, whK: 0.5, whPure: 1, whine: 0.45, rpmRef: 6000, race: 0.1, rough: 0.2, turbo: 1, tsz: 0.75, bov: 1 } } } },
@@ -32087,7 +32087,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         ['busa', 'Turbo Hayabusa', 'Suzuki Hayabusa 1,340 cc four with a turbo, where the rear shell was · ~260 hp · 6-speed + quickshifter · ~150 mph'],
       ],
       eng: { busa: {
-        hint: 'Turbo Scooter 3000 (Turbo Hayabusa): shift up (E) for DRIVE and floor it - a Hayabusa four with a turbo bolted where the rear shell was, ~260 hp, the bike\'s 6-speed on a quickshifter (E / Q or the paddles). Wheelie control holds the front down; the outriggers catch it in a hard turn. ~150 mph on 10 in wheels.',
+        hint: 'Turbo Scooter 3000 (Turbo Hayabusa): shift up (E) for DRIVE and floor it - a Hayabusa four with a turbo bolted where the rear shell was, ~260 hp, the bike\'s 6-speed on a quickshifter. Wheelie control holds the front down; the outriggers catch it in a hard turn. ~150 mph on 10 in wheels.',
         info: 'The mobility scooter with its rear shell thrown away for a Suzuki Hayabusa 1,340 cc inline-four and a turbo on ~10 psi: ~260 hp at 10,000, 206 Nm at 7,500 · the bike\'s 6-speed with a quickshifter, chain to the rear axle · wide-track kit, side stabiliser wheels, anti-tip wheels · soft 10 in tyres · 250 kg with the rider · 0-60 ~4.2 s, ~150 mph',
         trans: '6-speed sequential · quickshifter',
         snd: { nEng: 1, cyl: 4, fmul: 1.5, deep: 0, loud: 0.5, open: 1, whK: 0.5, whPure: 1, whine: 1.3, rpmRef: 11000, race: 0.85, rough: 0.07, surge: 1, turbo: 1, tsz: 1 } } } },
@@ -32125,7 +32125,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
           snd: { nEng: 1, cyl: 8, fmul: 0.92, deep: 0.4, loud: 0.9, open: 1, whK: 0.118, whPure: 0, whine: 0.4, rpmRef: 7000, race: 1, rough: 0.2 } },
       } },
     buggy: { btn: 'DUNE BUGGY', sub: 'A VW sand rail · tube frame, diamond-plate floor, two buckets and a roll cage · a 1600 VW, a built 2276 on dual Webers, or an LS V8 · sand paddles or off-road knobbies · its own sand dunes', paint: 'Crimson', tc: 1, cam: [0.95, 1.05], map: 'dunes',
-      hint: 'Dune Buggy: shift up (E) for DRIVE - a stock 1600 VW flat-four, ~60 hp through the VW 4-speed (it shifts for you, or E / Q), 560 kg, ~80 mph. Light, rear-engined and loose on its skinny fronts - it slides in the dirt. Tyres (Esc → Car): sand paddles for the dunes, or off-road knobbies.',
+      hint: 'Dune Buggy: shift up (E) for DRIVE - a stock 1600 VW flat-four, ~60 hp through the VW 4-speed (it shifts for you), 560 kg, ~80 mph. Light, rear-engined and loose on its skinny fronts - it slides in the dirt. Tyres (Esc → Car): sand paddles for the dunes, or off-road knobbies.',
       info: 'A VW-based sand rail: a chromoly tube frame on a diamond-plate floor, a roll cage with two lamps, two high-back buckets, the battery on the nose · 1600 cc VW flat-four (dual-port), ~60 hp, 82 lb-ft · VW 4-speed transaxle · VW beam front end on coil-overs, trailing arms at the back · 5.60-15 fronts, 235/75R15 rears on polished five-spokes · ~560 kg with the driver, 38 / 62 · 0-60 ~10 s, ~80 mph',
       trans: 'VW 4-speed', tyres: 'Buggy tyres',
       snd: { nEng: 1, cyl: 4, fmul: 1.25, deep: 0.1, loud: 0.35, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 5000, race: 0.3, rough: 0.35 },
@@ -32209,7 +32209,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
           trans: '6-speed · belt drive', tyres: 'Fat soft-compound tyres', snd: { nEng: 1, cyl: 2, vt: 60, fmul: 1.4, deep: 0.35, loud: 0.8, open: 1, whK: 0.45, whPure: 1, whine: 0.8, rpmRef: 8700, race: 0.75, rough: 0.35, surge: 1, turbo: 1, tsz: 0.9 } },
       } },
     bike: { btn: 'TOURING BAGGER', sub: 'A Street Glide-type touring bike · 117 ci V-twin · batwing fairing, hard bags · leans into the turns · stock, a 190 hp race bagger and a 400 hp turbo drag bagger', paint: 'Smoke Show', tc: 1, cam: [0.95, 1.25],
-      hint: 'Touring Bagger: shift up (E) for DRIVE - a 117 ci V-twin, 105 hp and 130 lb-ft through a 6-speed (it shifts for you, or E / Q). You ride it like a bike: steer and it leans into the turn, and a foot goes down when you stop. Lean it too far and the floorboards scrape. ~125 mph.',
+      hint: 'Touring Bagger: shift up (E) for DRIVE - a 117 ci V-twin, 105 hp and 130 lb-ft through a 6-speed (it shifts for you). You ride it like a bike: steer and it leans into the turn, and a foot goes down when you stop. Lean it too far and the floorboards scrape. ~125 mph.',
       info: 'Built like a Street Glide: a 117 ci (1,923 cc) 45-degree V-twin, 105 hp at 5,020, 130 lb-ft at 3,500 · a 6-speed and a belt final drive · the batwing fairing on the forks with its short smoked screen and LED headlamp · hard saddlebags, floorboards, black pipes · 130/60B19 front, 180/55B18 rear · 368 kg wet + the rider · leans ~32 degrees before the floorboards touch · 0-60 ~4.0 s, ~125 mph',
       trans: '6-speed · belt drive', tyres: 'Touring tyres',
       snd: { nEng: 1, cyl: 2, vt: 45, fmul: 1.3, deep: 0.35, loud: 0.55, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 5500, race: 0.4, rough: 0.45 },
@@ -32291,7 +32291,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         ['turbo', 'Turbo drag quad', 'The 450 turbocharged on race fuel, ~140 hp · a stretched swingarm, a wheelie bar, drag slicks · 0-60 ~3.6 s · ~117 mph', undefined, 0],
       ],
       eng: {
-        race: { hint: 'ATV (450 race quad): shift up (E) for DRIVE - a 449 cc race single, ~47 hp through a 5-speed (it shifts for you, or E / Q): 0-60 in ~6 s, ~77 mph. A wider stance and long-travel race suspension - it corners flat, and it will wheelie in first.',
+        race: { hint: 'ATV (450 race quad): shift up (E) for DRIVE - a 449 cc race single, ~47 hp through a 5-speed (it shifts for you): 0-60 in ~6 s, ~77 mph. A wider stance and long-travel race suspension - it corners flat, and it will wheelie in first.',
           info: 'A 450 race quad: a 449 cc DOHC single, ~47 hp at 9,000, 30 lb-ft · 5-speed, a manual clutch worked for you, a chain to a solid axle · long-travel A-arms and a swingarm on piggyback shocks (~9 / 10 in), a wider stance, nerf bars · 21x7-10 / 20x11-9 knobbies · ~185 kg + the rider · 0-60 ~6 s, ~77 mph',
           trans: '5-speed', tyres: 'ATV knobbies',
           snd: { nEng: 1, cyl: 1, fmul: 1.25, deep: 0.1, loud: 0.65, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 10500, race: 0.9, rough: 0.3 } },
@@ -32879,12 +32879,12 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     else if (DRAGSTER) setTimeout(() => hud.hint(CARDEF.short + ' dragster: shift up (E) for DRIVE. Burnout: hold B and floor it (it rolls — no front brakes). Stage, hold SPACE (clutch pedal) and floor it, let go on green. '
       + (DRAGMAP ? 'The chutes pop by themselves past the ' + (FINISH === 1000 ? '1,000 ft' : '¼ mile') + ' line (F pulls them).' : 'It lives on the Drag Strip map (Esc → Play).'), 11), 1600);
     else if (KART) setTimeout(() => hud.hint('Go-kart: shift up (E) for DRIVE and floor it. No suspension and a solid rear axle: brake in a straight line, turn in smoothly, let it roll through the corner.'
-      + (CARDEF.cls === 'kz' ? ' KZ shifter: 6 gears - E / Q or the paddles (M holds it in manual).' : CARDEF.cls === 'tag' ? ' The clutch is fully in by 6,000 rpm, so it pulls away off the pipe - it comes alive past ~9,000.'
-        : CARDEF.cls === 'sc' ? ' Supercharged: 200 hp through 6 gears (E / Q or the paddles). Traction control is on Track - with it Off, any real throttle lights up the slicks.' : ''), 10), 1600);
+      + (CARDEF.cls === 'kz' ? ' KZ shifter: 6 gears. It shifts for you (M: shift it yourself).' : CARDEF.cls === 'tag' ? ' The clutch is fully in by 6,000 rpm, so it pulls away off the pipe - it comes alive past ~9,000.'
+        : CARDEF.cls === 'sc' ? ' Supercharged: 200 hp through 6 gears. Traction control is on Track - with it Off, any real throttle lights up the slicks.' : ''), 10), 1600);
     else if (MOWER) setTimeout(() => hud.hint('Racing mower: shift up (E) for DRIVE and floor it - blades out, racing number on. '
       + (CARDEF.cls === 'bp' ? 'A real garden tractor on turf tyres: turn in gently and let it slide. '
         : CARDEF.cls === 'fx' ? 'Tube chassis, 34 hp single, kart dirt tyres: it digs in on grass and dirt. '
-          : 'A 189 hp superbike engine and racing slicks: 0-100 in ~6.3 s, ~150 mph, 6 gears (E / Q or the paddles). Keep it on the pavement - slicks are hopeless on grass and dirt. ')
+          : 'A 189 hp superbike engine and racing slicks: 0-100 in ~6.3 s, ~150 mph, 6 gears. Keep it on the pavement - slicks are hopeless on grass and dirt. ')
       + (CARDEF.cls === 'rec' ? (S.map === 'straight' ? 'The Straightaway is its record strip: see how close to 150 you get.' : 'Its record strip is the Straightaway map (Esc → Play).')
         : MOWTRACK ? 'Laps are timed at the start / finish arch - left turns, anticlockwise.' : MOWCOURSE ? 'Laps are timed at the start / finish arch.' : 'Its home is the Mower Track map (Esc → Play); the Windy Mower Track twists.'), 11), 1600);
     else if (CC) setTimeout(() => hud.hint(CCD.hint + (CCD.map && S.map !== CCD.map && !(CCD.map === 'rally' && S.map === 'rallywind') ? ' Its home is the ' + (MAP_NAMES[CCD.map] || CCD.map) + ' map (Esc → Play).' : TRKMAP ? ' ' + TRACK_HINT[S.map] : DUNESMAP ? ' ' + DUNES_HINT : ''), 14), 1600);
@@ -33268,14 +33268,14 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         add(row('Staying straight', 'Traction control on Track (the default) plays crew chief: it backs off the clutch and timing when the slicks start to spin. Off is the real thing — on plain asphalt it goes up in smoke and swaps ends.', el('<span></span>')));
       }
       if (KART) {
-        add(row(CARDEF.name, CARDEF.cls === 'sc' ? '998 cc supercharged inline-four (H2-type centrifugal blower, ~20 psi), ~200 hp at 11,000, 14,000 limiter · 6-speed dog box with a quickshifter (E / Q, paddles) · auto clutch · wheelie bar · brakes on all four wheels · 245 kg with the driver · slicks · starts on Track traction control'
-          : CARDEF.cls === 'kz' ? '125 cc 2-stroke single, ~48 hp at 13,500, 14,500 limiter · 6-speed sequential (E / Q, paddles) · brakes on all four wheels · 175 kg with the driver · slicks'
+        add(row(CARDEF.name, CARDEF.cls === 'sc' ? '998 cc supercharged inline-four (H2-type centrifugal blower, ~20 psi), ~200 hp at 11,000, 14,000 limiter · 6-speed dog box with a quickshifter · auto clutch · wheelie bar · brakes on all four wheels · 245 kg with the driver · slicks · starts on Track traction control'
+          : CARDEF.cls === 'kz' ? '125 cc 2-stroke single, ~48 hp at 13,500, 14,500 limiter · 6-speed sequential · brakes on all four wheels · 175 kg with the driver · slicks'
           : CARDEF.cls === 'tag' ? 'Water-cooled 125 cc 2-stroke single, ~30 hp at 13,000, 19.5 Nm, 16,000 limiter · centrifugal clutch straight to the axle · rear brake only · 158 kg with the driver · slicks'
           : '390 cc 4-stroke single, ~13 hp, governed · centrifugal clutch · one rear disc · hard long-life tyres · 235 kg with the driver', el('<span></span>')));
         add(row('Driving a kart', 'No suspension, no differential: the tyres and the flexing frame do everything. Brake in a straight line (the rear-braked karts lock up easily), turn in smoothly and carry the speed - scrubbing the fronts or sliding the rear costs time. Slicks need a lap to warm up.', el('<span></span>')));
       }
       if (MOWER) {
-        add(row(CARDEF.name, CARDEF.cls === 'rec' ? '999 cc superbike inline-four, ~189 hp at 13,000, 116 Nm · 6-speed with a quickshifter (E / Q, paddles) · 18x7.5-10 racing slicks on 10 in wheels · short-travel suspension · ~225 kg with the rider · starts on Track traction control'
+        add(row(CARDEF.name, CARDEF.cls === 'rec' ? '999 cc superbike inline-four, ~189 hp at 13,000, 116 Nm · 6-speed with a quickshifter · 18x7.5-10 racing slicks on 10 in wheels · short-travel suspension · ~225 kg with the rider · starts on Track traction control'
           : CARDEF.cls === 'fx' ? '459 cc OHV single built on pump gas, ~34 hp at 7,400 · centrifugal clutch, 3-speed box, chain to a solid axle · go-kart dirt tyres · no suspension, pinned front axle · hydraulic brakes · 205 kg with the driver'
             : 'Garden tractor, stamped-steel frame · 810 cc OHV V-twin built inside, ~38 hp at 6,000 · the mower\'s 5-speed transaxle re-geared · foot clutch (worked for you) · turf tyres · no suspension · 265 kg with the driver', el('<span></span>')));
         add(row('Driving a racing mower', 'No suspension: the soft tyres and the seat are it. The driver sits high on a narrow track - on level ground the tyres slide before it tips, but a side slope or a bump taken sideways can put it over. Turn in smoothly, lift to tighten the line, and lean on the throttle out of the turn. Real races run on grass and dirt ovals.', el('<span></span>')));
@@ -33352,6 +33352,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         S.offroad = Object.assign({}, S.offroad, { [S.car]: v }); applyVehicleSettings();
       })));
       if (!FIXED && !OFFROAD() && !DRAGW() && !SANDW()) add(row('Rear tyres', 'Drag radials: huge launch grip once warm (do a burnout!), soft sidewall, less cornering grip, slick when cold', seg([['street', 'Pirelli P Zero 275/40ZR20'], ['drag', 'Nitto NT555R II 315/35R20 drag radials']], S.rearTire, (v) => { if (carLocked()) return; S.rearTire = v; applyVehicleSettings(); })));
+      if (veh.transType === 'auto' && veh.nGears > 1) add(row('Shifting', 'Automatic: the bumpers, paddles or E / Q change the drive mode as you drive · Manual: they shift the gears, and the drive mode is only changed here', seg([['auto', 'Automatic'], ['manual', 'Manual']], S.shift, (v) => { S.shift = v; saveS(); })));
       add(row(DRAGPAK || PULLER || DRAGSTER || MONSTER ? 'Traction control' + (DRAGPAK ? ' (Holley EFI)' : DRAGSTER ? ' (clutch management)' : '') : 'Drive mode (ESC / traction)', DRAGPAK ? 'Timing-based wheel-speed traction management — Street: most intervention · Track: least · Off: all on you (no ESC on a race car)' : 'Street: full nannies · Sport: some slip · Track: TC only, ESC off · Off: everything off', seg(TC_NAMES.map((n, i) => [i, n]), S.tcMode, (v) => { S.tcMode = v; applyVehicleSettings(); })));
       if (!sp.noABS) add(row('ABS', '', seg([[true, 'On'], [false, 'Off']], S.abs, (v) => { S.abs = v; applyVehicleSettings(); })));
       const sw = el('<div class="swatches"></div>');
@@ -33418,10 +33419,10 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
 <h3>Rolled over?</h3><p>On its roof or its side and nearly stopped: steer left or right (keys or wheel) and it rolls back over onto its wheels, GTA style. <kbd>Backspace</kbd> also puts it back on its wheels.</p>
 <h3>Rev it</h3><p>In <b>P</b>ark or <b>N</b>eutral the throttle revs the engine freely. While driving, hold <kbd>R</kbd> (or your Rev button) to put the car in neutral and rev with the pedal — let go to drop it back in gear (neutral drop = instant wheelspin).</p>
 <h3>Drag launch</h3><p>Track or Sport mode, warm tyres, hold the brake, bring the throttle up, release the brake and floor it. The 0–60 / ¼-mile timers start automatically from a stop. Real Hellcat: 3.6 s / 11.8 s @ 125 mph on P Zeros.</p>
-<h3>Shifting</h3><p>Automatic: <kbd>E</kbd>/<kbd>Q</kbd> or paddles for manual override (M-mode, press <kbd>M</kbd> to return to D). Keyboard: hold <kbd>S</kbd> at a stop to reverse. Manual: auto-clutch by default; map a clutch pedal to do it yourself.</p>
+<h3>Shifting</h3><p>Automatic: the car shifts, and the bumpers, paddles or <kbd>E</kbd>/<kbd>Q</kbd> change the drive mode (Street, Sport, Track, Off). Turn on manual shifting under <b>Car</b> (or press <kbd>M</kbd>) and they shift the gears instead; the drive mode is then only changed under <b>Car</b>. Keyboard: hold <kbd>S</kbd> at a stop to reverse. Manual: auto-clutch by default; map a clutch pedal to do it yourself.</p>
 <h3>Keyboard</h3><table class="keys">
 <tr><td>Throttle / brake / steer</td><td><kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd> or arrows</td></tr>
-<tr><td>Shift up / down</td><td><kbd>E</kbd> / <kbd>Q</kbd></td></tr>
+<tr><td>Drive mode up / down (gears, with manual shifting on)</td><td><kbd>E</kbd> / <kbd>Q</kbd></td></tr>
 <tr><td>Hold: neutral rev</td><td><kbd>R</kbd></td></tr><tr><td>Hold: line lock (burnout)</td><td><kbd>B</kbd></td></tr>
 <tr><td>Handbrake</td><td><kbd>Space</kbd></td></tr><tr><td>Clutch (manual)</td><td><kbd>Z</kbd></td></tr>
 <tr><td>Change view (chase / far / cockpit)</td><td><kbd>C</kbd></td></tr><tr><td>Look back</td><td><kbd>V</kbd></td></tr>
@@ -33430,7 +33431,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
 <tr><td>Horn / headlights</td><td><kbd>H</kbd> / <kbd>L</kbd></td></tr><tr><td>Monster truck rear steer: mode / manual</td><td><kbd>G</kbd> / <kbd>,</kbd> <kbd>.</kbd></td></tr><tr><td>Parachute (Drag Pak, dragsters)</td><td><kbd>F</kbd></td></tr><tr><td>Nitrous (set a shot in Esc → Tune)</td><td><kbd>N</kbd></td></tr><tr><td>Reset to road</td><td><kbd>Backspace</kbd></td></tr>
 <tr><td>Menu</td><td><kbd>Esc</kbd> (then arrows, <kbd>Enter</kbd>, <kbd>Q</kbd> <kbd>E</kbd> for the tabs)</td></tr><tr><td>Orbit camera / zoom</td><td>drag mouse / wheel</td></tr></table>
 <h3>Controller</h3><table class="keys">
-<tr><td>Throttle / brake / steer</td><td><kbd>RT</kbd> <kbd>LT</kbd> left stick</td></tr><tr><td>Shift up / down</td><td><kbd>RB</kbd> / <kbd>LB</kbd></td></tr>
+<tr><td>Throttle / brake / steer</td><td><kbd>RT</kbd> <kbd>LT</kbd> left stick</td></tr><tr><td>Drive mode up / down (gears, with manual shifting on)</td><td><kbd>RB</kbd> / <kbd>LB</kbd></td></tr>
 <tr><td>Handbrake / hold: neutral rev / hold: line lock</td><td><kbd>A</kbd> / <kbd>B</kbd> / <kbd>X</kbd></td></tr><tr><td>Change view / look back</td><td><kbd>Y</kbd> / D-pad down</td></tr>
 <tr><td>Reverse / engine / headlights</td><td>D-pad left / right / up</td></tr><tr><td>Horn / drive mode</td><td>press the left / right stick</td></tr><tr><td>Menu / reset car</td><td><kbd>Start</kbd> / <kbd>Back</kbd></td></tr>
 <tr><td>In the menus</td><td>D-pad or left stick to move, <kbd>A</kbd> select, <kbd>B</kbd> back, <kbd>LB</kbd> <kbd>RB</kbd> tabs, <kbd>X</kbd> the big button, <kbd>Y</kbd> slider back to stock, right stick scrolls</td></tr></table>
@@ -33489,8 +33490,8 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   // ------------------------------------------------------------------ wheel setup wizard
   const WZ = {};
   const BUTTON_STEPS = [
-    ['shiftUp', 'SHIFT UP', 'Pull the RIGHT paddle (or your upshift button)'],
-    ['shiftDown', 'SHIFT DOWN', 'Pull the LEFT paddle'],
+    ['shiftUp', 'NEXT DRIVE MODE / SHIFT UP', 'Pull the RIGHT paddle: the next drive mode, or a gear up with manual shifting on'],
+    ['shiftDown', 'LAST DRIVE MODE / SHIFT DOWN', 'Pull the LEFT paddle: the drive mode before, or a gear down with manual shifting on'],
     ['camera', 'CHANGE VIEW', 'Press the button you want for the camera (e.g. MODE)'],
     ['rev', 'NEUTRAL REV (hold)', 'Button you\'ll hold to rev in neutral'],
     ['lineLock', 'LINE LOCK (hold)', 'Button you\'ll hold for burnouts'],
@@ -33593,6 +33594,8 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   }
 
   // ------------------------------------------------------------------ per-frame: controls
+  const byHand = () => veh.transType === 'manual' || (S.shift === 'manual' && veh.nGears > 1);
+  function driveMode(d) { S.tcMode = veh.tcMode = (veh.tcMode + d + 4) % 4; saveS(); hud.toast('Drive mode: ' + TC_NAMES[veh.tcMode], 1.2); }
   function handleControls(dt) {
     const st = input.state, P = input.pressed, A = input.actions;
     // (made the same button as Select in the wheel setup: in a menu it selects)
@@ -33608,11 +33611,14 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       { const b = bumpers(), d = P.shiftUp || b > 0 ? 1 : P.shiftDown || b < 0 ? -1 : 0; if (d) { SPOT.byHand(20); watchNext(d); } }
       autoDrive(dt); return;
     }
-    if (P.shiftUp && !CPU.auto && raceWaits()) raceStart(); else if (P.shiftUp) veh.shiftUp();
-    if (P.shiftDown) veh.shiftDown();
+    // (shifting by hand is a setting: with it on the bumpers / paddles are the gears, with it off they go through the drive modes -
+    // and the right one still takes it out of park)
+    const hand = byHand();
+    if (P.shiftUp && (hand || veh.park || veh.gear === 0)) veh.shiftUp(); else if (P.shiftUp && !hand) driveMode(1);
+    if (P.shiftDown) { if (hand) veh.shiftDown(); else driveMode(-1); }
     if (P.reverse) veh.selectReverse();
     if (P.park) veh.selectPark();
-    if (P.tcMode) { S.tcMode = veh.tcMode = (veh.tcMode + 1) % 4; saveS(); hud.toast('Drive mode: ' + TC_NAMES[veh.tcMode]); }
+    if (P.tcMode) { if (hand) hud.toast('Shifting by hand: the drive mode is in the menu, under Car', 2); else driveMode(1); }
     if (P.reset) resetCar();
     if (P.chute && sp.chuteCdA) {
       const was = veh.chuteOut;
@@ -33623,8 +33629,9 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     if (P.engine) { if (veh.running) { veh.stopEngine(); hud.toast('Engine off'); } else veh.startEngine(); }
     if (P.lights) { G.lightsOn = !G.lightsOn; hud.toast(G.lightsOn ? 'Headlights on' : 'Headlights off', 1); }
     if (P.autoManual) {
-      if (veh.transType === 'auto') { veh.setAutoMode(!veh.autoManual); hud.toast(veh.autoManual ? 'Manual shifting (M)' : 'Automatic (D)', 1.2); }
+      if (veh.transType === 'auto' && veh.nGears > 1) { S.shift = hand ? 'auto' : 'manual'; saveS(); hud.toast(byHand() ? 'Manual shifting (M)' : 'Automatic (D)', 1.2); }
     }
+    if (veh.transType === 'auto') { const m = byHand() && !veh.park && veh.gear >= 1; if (m !== veh.autoManual) veh.setAutoMode(m); }
     if (P.lineLock) hud.hint(DRAGSTER ? (Math.abs(veh.forwardSpeed) < 3 ? 'BURNOUT — wet slicks. Floor it (it rolls: no front brakes)!' : 'Burnout only arms below ~7 mph')
       : Math.abs(veh.forwardSpeed) < 3 ? 'LINE LOCK — front brakes held. Floor it!' : 'Line lock only arms below ~7 mph', 2.5);
     if (P.rev) hud.hint('NEUTRAL — rev it! Release to drop it in gear.', 2);
