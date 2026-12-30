@@ -64,7 +64,7 @@
       add(slide, put(cylX(0.012, 0.012, 0.24, 12), ...at(0, RF, zF).toArray()), M.steel, 0, 0, 0);
       add(front, mergeG([yH + 0.045, yH - 0.13].map((y) => put(bx(0.25, 0.03, 0.075, 0.012), ...at(0, y, up(y) + 0.012).toArray(), RAKE))), M.black, 0, 0, 0); }
     // the fender: a slim blade over the tyre, its skirts down to the fork's feet
-    { const N = 26, J = 8, pos = [], idx = [], a0 = 0.35, a1 = 2.45; for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N, t = i / N, w = 0.072 * (0.55 + 0.45 * Math.sin(Math.PI * clamp(t * 1.1, 0, 1))); for (let j = 0; j <= J; j++) { const q = (j / J * 2 - 1), r = RF + 0.018 - 0.05 * Math.pow(Math.abs(q), 2.4); pos.push(q * w, Math.sin(a) * r, -Math.cos(a) * r); } }
+    { const N = 26, J = 8, pos = [], idx = [], a0 = 0.35, a1 = 2.45; for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N, t = i / N, w = 0.072 * (0.55 + 0.45 * Math.sin(Math.PI * clamp(t * 1.1, 0, 1))); for (let j = 0; j <= J; j++) { const q = (j / J * 2 - 1), r = RF + 0.018 - 0.05 * (w / 0.072) ** 2 * Math.pow(Math.abs(q), 2.4); pos.push(q * w, Math.sin(a) * r, -Math.cos(a) * r); } }
       for (let i = 0; i < N; i++) for (let j = 0; j < J; j++) { const a = i * (J + 1) + j, b = a + 1, c = a + J + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); add(slide, g, DRAG ? M.paint : M.blackD, ...at(0, RF, zF).toArray());
       add(slide, mergeG([-1, 1].map((sx) => rodG(at(sx * fx, RF + 0.1, up(RF + 0.1)), at(sx * 0.062, RF + 0.24, zF + 0.09), 0.007, 6))), M.black, 0, 0, 0); }
@@ -287,7 +287,8 @@
       root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW, eye, exhaustTips: tips, materials: M, headlights: spots, tailLens: [], mirrors: [],
       setPaint, setLights, setInteriorVisible,
       setTires(f, r) { const T = (root.HCVehicle && root.HCVehicle.TIRES) || {}; for (const w of wheels) { const n = w.front ? f : r, on = n === 'ccKnob', r0 = w.front ? RF : RR; for (const m of w.stock) m.visible = !on; for (const m of w.pkg) m.visible = on; w.spin.scale.setScalar(((T[n] && T[n].radius) || r0) / r0); } },
-      setTransmission: noop, drawCluster, drawScreen: noop, setChute: noop, afterWheels, setRider, variant: 'bike', cls: VER,
+      setTransmission: noop, drawCluster, drawScreen: noop, setChute: noop, afterWheels, setRider, variant: 'bike', cls: VER, hugged: !DRAG,          // (hugged: a guard close over the back tyre, no room for a wider one)
+     
     };
   }
   root.HCSportBike = { build };

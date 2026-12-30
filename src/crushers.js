@@ -1340,6 +1340,7 @@
     // wheelie bars on the back axle, hung from each rear wheel's corner: x out from the middle, y the little wheels' height, L how far back, r their size;
     // y0 where the lower tube starts under the axle, up the gap to the upper one, k how thick it all is
     const wheelieKit = (o) => (corner, side, left) => {
+      if (o.tuned) { const g = new THREE.Group(); g.visible = false; corner.add(g); (P.bars = P.bars || []).push(g); corner = g; }          // (only there once the car's tuned for it: setBar)
       const dx = side * (o.x - trackR / 2), yw = o.y - RR, L = o.L, k = o.k, at = (u, up) => V3(dx, o.y0 + (yw + 0.02 * k - o.y0) * u + up * (1 - 0.55 * u), 0.03 + (L - 0.03) * u);
       tubeAB(corner, at(0, 0), at(1, 0), 0.019 * k, o.mat, 12); tubeAB(corner, at(0.02, o.up), at(0.93, o.up), 0.014 * k, o.mat, 10);
       for (const u of [0.3, 0.52, 0.74]) tubeAB(corner, at(u, 0), at(u + 0.07, o.up), 0.009 * k, o.mat, 8);
@@ -1393,7 +1394,13 @@
         for (const sx of [-1, 1]) {
           tubeAB(q, sideAt(sx, 0.9, -0.52), V3(sx * 0.775, 1.0, -0.54), 0.012, M.black); add(q, rbox(0.13, 0.095, 0.05, 0.018), M.black, sx * 0.79, 1.02, -0.55, 0, sx * -0.12, 0); add(q, rbox(0.12, 0.16, 0.02, 0.02), M.black, sx * 0.48, 0.75, 1.222);
           const hd = hitAt(g, V3(-sx, 0, 0), 0.82, -0.02); if (hd) onSurf(q, rbox(0.13, 0.028, 0.02, 0.009), M.black, hd, 0.009);
-          for (const [z, r] of [[zF, RF], [zR, RR]]) add(q, arcGeo(z, r, 0.335, 0.357, 0.14, Math.PI - 0.14, 0.03), M.black, sx > 0 ? W(z) - 0.012 : -W(z) - 0.018, 0, 0);
+          // (the wheel arches' trims: laid on the side all the way round - flat arcs stood off it, where it tucks in lower down)
+          for (const [zc, r] of [[zF, RF], [zR, RR]]) {
+            const R = []; for (let i = 0; i <= 36; i++) { const a = 0.06 + (Math.PI - 0.12) * i / 36, at = (k) => [r + k * Math.sin(a) * 0.97, zc + k * Math.cos(a)], [y, z] = at(0.362), h = hitAt(g, V3(-sx, 0, 0), y, z); if (!h || h.p.x * sx < 0.5) continue; const x = h.p.x * sx, p = (k, d) => { const [v, w] = at(k); return V3(sx * (x + d), v, w); }; R.push([p(0.338, -0.03), p(0.34, 0.008), p(0.347, 0.013), p(0.358, 0.012), p(0.366, -0.006)]); }
+            const v = [], f = (...P3) => { for (const u of sx > 0 ? P3 : [P3[0], P3[2], P3[1]]) v.push(u.x, u.y, u.z); };
+            for (let i = 0; i + 1 < R.length; i++) for (let k = 0; k < 4; k++) { const a = R[i][k], b = R[i + 1][k], c = R[i + 1][k + 1], d = R[i][k + 1]; f(a, c, b); f(a, d, c); }
+            const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); t.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(v.length / 3 * 2), 2)); t.computeVertexNormals(); add(q, t, M.black, 0, 0, 0);
+          }
           add(q, strapGeo([-0.44, -0.3, -0.1, 0.1, 0.15].map((z) => sideAt(sx, 0.5, z, 0.008)), V3(0, 1, 0), 0.045, 0.014, 10), M.black, 0, 0, 0);
           const d = []; for (const y of [0.93, 0.85, 0.75, 0.65, 0.5, 0.4]) d.push(sideAt(sx, y, -0.46, 0.001)); for (const [y, z] of [[0.3, -0.45], [0.27, -0.42], [0.26, -0.3], [0.26, 0], [0.27, 0.13], [0.3, 0.17]]) d.push(sideAt(sx, y, z, 0.001)); for (const y of [0.4, 0.5, 0.65, 0.75, 0.85, 0.94]) d.push(sideAt(sx, y, 0.18, 0.001)); line(q, d, 0.0032);
           line(q, [[0.84, -1.02], [1.0, -0.93], [1.15, -0.83], [1.3, -0.7], [1.42, -0.58], [1.5, -0.46], [1.52, -0.2], [1.53, 0.3], [1.52, 0.78]].map(([y, z]) => sideAt(sx, y, z, 0.002)), 0.008, 40);
@@ -1419,7 +1426,7 @@
         }
         add(body, cylZ(0.026, 0.029, 0.12, 16), M.chrome, 0.34, 0.2, 1.2); add(body, new THREE.CircleGeometry(0.021, 16), M.black, 0.34, 0.2, 1.2605, 0, 0, 0, false);
         P.tips.push(toRoot(V3(0.34, 0.2, 1.28)));
-        P.axleKit = wheelieKit({ x: 0.22, y: 0.11, L: 0.8, r: 0.04, y0: -0.105, up: 0.05, k: 0.8, mat: M.chrome });       // (the physics' wheelieBar: with a lot more power it stands up)
+        P.axleKit = wheelieKit({ x: 0.22, y: 0.11, L: 0.8, r: 0.04, y0: -0.105, up: 0.05, k: 0.8, mat: M.chrome, tuned: true });       // (the physics' tunedBar: only on an Unhinged one, which stands up)
       }
       // inside: the orange seat, a little dash, the wheel - all in the middle
       gather(body, M.orange, (q) => { add(q, rbox(0.5, 0.12, 0.5, 0.05), M.orange, 0, 0.5, 0.15); const b = new THREE.Group(); b.position.set(0, 0.92, 0.42); b.rotation.x = 0.18; q.add(b); add(b, rbox(0.5, 0.7, 0.12, 0.05), M.orange, 0, 0, 0); add(b, rbox(0.28, 0.16, 0.09, 0.035), M.orange, 0, 0.44, 0.01);
@@ -6689,7 +6696,7 @@
     return {
       root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW.sw, eye: toRoot(eye),
       exhaustTips: P.tips, sootTips: P.soot || null, materials: M, headlights: P.spots, tailLens: [], mirrors: P.mirrors || [],
-      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setJet, setJetSize, setFlaps: flaps ? setFlaps : null, jetFire: jetFx, variant: 'cc', cls: CAR, shutIn: CAR === 'bluebird',
+      setPaint, setLights, setTires, setInteriorVisible, setTransmission, drawCluster, drawScreen, setChute, setBar: P.bars ? (on) => { for (const g of P.bars) g.visible = !!on; } : undefined, setJet, setJetSize, setFlaps: flaps ? setFlaps : null, jetFire: jetFx, variant: 'cc', cls: CAR, shutIn: CAR === 'bluebird',
       setEngine: P.couchTurbo ? setEngine : undefined,
       setTurbo: P.setTurbo,
       afterWheels: P.rcSusp ? () => P.rcSusp(wheels) : P.tandem ? () => { for (const w of wheels) if (w.tag) w.tag.rotation.x = w.spin.rotation.x; } : undefined,

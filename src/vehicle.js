@@ -3267,6 +3267,7 @@
       launchRpm: 3200,
       dragClutch: { rpm0: 1900, rpm1: 3200, kc: 0.00045, rev: 12, base: [[0, 20]], muSlip: 0.2, slipRef: 150 },
       CdA: 0.75,
+      wheelieBar: { len: 0.62, clr: 0.11, halfW: 0.19, r: 0.035, k: 90000, damp: 3500, Fmax: 7000 },
       bodyHalfW: 0.52, bodyFront: -1.07, bodyRear: 0.78, bodyBottom: -0.34, bodyTop: 1.03,
       bodyPts: mowerPts(0.36, 0.44, 1.22, mowerBox([[0.35, 0.28, -1.0], [0.3, 0.62, -0.95], [0.3, 0.72, -0.35], [0.52, 0.12, -0.45], [0.52, 0.12, 0.25],
         [0.5, 0.6, 0.6], [0.35, 0.3, 0.85], [0.25, 1.2, 0.3]]).concat([[0, 0.95, 0.45], [0, 0.95, -0.35], [0, 1.45, 0.25]])),
@@ -3289,6 +3290,7 @@
       launchRpm: 4200,
       dragClutch: { rpm0: 2800, rpm1: 4200, kc: 0.00023, rev: 10, base: [[0, 10]], muSlip: 0.2, slipRef: 180 },
       CdA: 0.55,
+      wheelieBar: { len: 0.6, clr: 0.1, halfW: 0.19, r: 0.035, k: 90000, damp: 3000, Fmax: 6000 },
       bodyHalfW: 0.5, bodyFront: -1.0, bodyRear: 0.8, bodyBottom: -0.3, bodyTop: 0.98,
       bodyPts: mowerPts(0.32, 0.42, 1.22, mowerBox([[0.32, 0.22, -0.98], [0.28, 0.52, -0.9], [0.28, 0.6, -0.35], [0.5, 0.1, -0.4], [0.5, 0.1, 0.25],
         [0.48, 0.45, 0.6], [0.35, 0.22, 0.85], [0.24, 1.08, 0.3]]).concat([[0, 0.8, 0.45], [0, 0.85, -0.3], [0, 1.33, 0.25]])),
@@ -3313,6 +3315,7 @@
       launchRpm: 7000, engineTc: true, thrExp: 1.3,
       dragClutch: { rpm0: 3500, rpm1: 7000, kc: 0.00012, rev: 30, base: [[0, 50]], muSlip: 0.25, slipRef: 220 },
       CdA: 0.58,
+      wheelieBar: { len: 0.9, clr: 0.115, halfW: 0.2, r: 0.04, k: 140000, damp: 4500, Fmax: 9000 },
       bodyHalfW: 0.66, bodyFront: -1.4, bodyRear: 1.2, bodyBottom: -0.34, bodyTop: 1.0,
       bodyPts: mowerPts(0.38, 0.42, 1.38, mowerBox([[0.4, 0.2, -1.3], [0.36, 0.6, -1.2], [0.36, 0.72, -0.45], [0.62, 0.12, -0.5], [0.62, 0.12, 0.35],
         [0.62, 0.55, 0.7], [0.45, 0.3, 1.25], [0.25, 1.15, 0.35]]).concat([[0, 0.95, 0.5], [0, 0.95, -0.4], [0, 1.42, 0.3]])),
@@ -4186,8 +4189,8 @@
       launchRpm: 2200, engineTc: false,
       dragClutch: { rpm0: 1250, rpm1: 2300, kc: 0, base: [[0, 260]], muSlip: 0.15, slipRef: 150, rev: 200 },
       lsdPreload: 5, driveEff: 0.9, mass: 670,
-      // (so short, with an Unhinged tune it stood right up)
-      wheelieBar: { len: 0.8, clr: 0.11, halfW: 0.22, r: 0.04, k: 200000, damp: 9000, Fmax: 25000 },
+      // (so short, with an Unhinged tune it stood right up: then, and only then, it has a wheelie bar. tuneSpec puts it on)
+      tunedBar: { len: 0.8, clr: 0.11, halfW: 0.22, r: 0.04, k: 200000, damp: 9000, Fmax: 25000 },
     } },
   });
   // Turbo Scooter 3000 with the name made literal: a Suzuki Hayabusa 1,340 cc four with a turbo on ~10 psi, ~260 hp at
@@ -4577,6 +4580,8 @@
     oneWheel: true, lsdPreload: 400, lsdRamp: 0, driveEff: 0.91,
     CdA: 0.5,
     bodyHalfW: 0.38, bodyFront: -1.15, bodyRear: 1.15, bodyBottom: -0.3, bodyTop: 0.62, bodyPts: fbPts,
+    // (a wheelie bar, on an Unhinged one only: tuneSpec. Its two wheels close together and well up, so it can lean)
+    tunedBar: { len: 0.85, clr: 0.14, halfW: 0.05, r: 0.04, k: 160000, damp: 6000, Fmax: 14000 },
   } };
   ccEngines('fatbike', {
     turbo: { label: 'Turbo', car: '1,500 CC TURBO V-TWIN', hp: 320, tq: 232, spec: {
@@ -4850,6 +4855,7 @@
     const EVb = !!b.electric;
     const pr = EVb ? 1 : (1 + t.boost / 14.7) / (1 + b.boostMax / 14.7);          // supercharger pressure ratio vs stock
     s.torqueScale = (b.torqueScale || 1) * t.power * pr;
+    if (b.tunedBar) s.wheelieBar = t.power >= 1.6 ? b.tunedBar : undefined;
     s.boostMax = EVb ? 0 : t.boost; s.rpmStretch = t.stretch;
     s.limiterRpm = t.limiter; s.redlineRpm = t.limiter - (b.limiterRpm - b.redlineRpm);
     s.noLimiter = !!t.nolimit || !!b.noLimiter;

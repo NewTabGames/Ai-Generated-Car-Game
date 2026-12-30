@@ -53,8 +53,8 @@
     const h = W / 2, rr = R * (road ? 0.69 : rear ? 0.55 : 0.7), S = R - rr, rh = h * (rear || road ? 0.86 : 0.8);
     const X = (geo, x, y, z) => geo.translate(x, y, z), cyl = (r0, r1, w, n, open) => new THREE.CylinderGeometry(r0, r1, w, n, 1, !!open).rotateZ(-Math.PI / 2);
     // tyre: bead, the wall bulging out over the rim, a square shoulder, the flat tread (a bike's crowned right over)
-    const pts = [], wall = [[rr - 0.004 * R, rh * 0.96, 0], [rr + S * 0.1, rh * 1.05, 0.06], [rr + S * 0.32, h * 0.99, 0.13], [rr + S * 0.55, h, 0.2], [rr + S * 0.78, h * 0.97, 0.27]];
-    const sh = round ? [[R - S * 0.13, h * 0.84, 0.31], [R - S * 0.05, h * 0.6, 0.36], [R - S * 0.012, h * 0.32, 0.42], [R, 0.0001, 0.5]] : [[R - S * 0.07, h * 0.93, 0.31], [R - S * 0.02, h * 0.86, 0.34], [R, h * 0.76, 0.37], [R, 0.0001, 0.5]];
+    const pts = [], slim = round && !rear && !road, wall = [[rr - 0.004 * R, rh * 0.96, 0], [rr + S * 0.1, rh * 1.05, 0.06], [rr + S * 0.32, h * 0.99, 0.13], [rr + S * (slim ? 0.46 : 0.55), h, 0.2], [rr + S * (slim ? 0.63 : 0.78), h * 0.96, 0.27]];
+    const sh = slim ? [[R - S * 0.21, h * 0.84, 0.31], [R - S * 0.09, h * 0.6, 0.36], [R - S * 0.022, h * 0.32, 0.42], [R, 0.0001, 0.5]] : round ? [[R - S * 0.13, h * 0.84, 0.31], [R - S * 0.05, h * 0.6, 0.36], [R - S * 0.012, h * 0.32, 0.42], [R, 0.0001, 0.5]] : [[R - S * 0.07, h * 0.93, 0.31], [R - S * 0.02, h * 0.86, 0.34], [R, h * 0.76, 0.37], [R, 0.0001, 0.5]];
     const half = wall.concat(sh); for (const p of half) pts.push([p[0], p[1], 1 - p[2]]); for (let i = half.length - 2; i >= 0; i--) pts.push([half[i][0], -half[i][1], half[i][2]]);
     const N = 64, lathe = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), N), uv = lathe.attributes.uv;
     for (let i = 0; i <= N; i++) for (let j = 0; j < pts.length; j++) uv.setXY(i * pts.length + j, i / N, pts[j][2]);
@@ -141,7 +141,7 @@
             const T = V.TIRES[V.DRAG_BASE(name)]; if (!k) { const m = measure(THREE, holder), stock = new THREE.Group(); for (const c of holder.children.slice()) stock.add(c); holder.add(stock); k = { holder, stock, m }; kit.push(k); }
             const m = k.m;
             const R = T && T.radius ? T.radius / holder.scale.x : opts && opts.radius ? opts.radius(w.front) : m.R, W0 = m.W;
-            const shut = !road && !sand && !!model.shutIn, W = road ? W0 : shut && !w.front ? Math.min(W0 + 0.02, 0.95 * R) : sand ? W0 * (sand === 'p' ? 1.08 : 0.88) : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
+            const shut = !road && !sand && !!model.shutIn, W = road ? W0 : shut && !w.front ? Math.min(W0 + 0.02, 0.95 * R) : sand ? W0 * (sand === 'p' ? 1.08 : 0.88) : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) * (round ? 0.82 : 1) : model.hugged ? W0 * 0.94 : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
             const G = wheelGeos(THREE, R, W, fat, round, road, sand, sand === 'p' && turnedRound(holder)), g = new THREE.Group();
             for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], mat(road && q !== 'dark' ? q + 'T' : sand && q === 'tyre' ? 'tyreS' : q)); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
             g.position.x = shut ? (W0 - W) / 2 - (w.front ? 0.03 : 0.045) : w.front || round ? 0 : -(W - W0) * 0.25;      // (most of the extra width goes inboard; in under a fairing over the wheel, all of it: it came out through it)

@@ -883,6 +883,7 @@
   scene.add(car.root);
   car.setTires(tireF(), tireR()); car.setTransmission(veh.transType);
   if (car.setTurbo) { car.setTurbo(tune.turboSize || 1); onTune = () => { ownDrop(); car.setTurbo(tune.turboSize || 1); }; }
+  if (car.setBar) { car.setBar(veh.spec.wheelieBar); onTune = () => { ownDrop(); car.setBar(veh.spec.wheelieBar); }; }          // (a wheelie bar that's only on it with an Unhinged tune)
 
   const smoke = new FX.Particles(THREE, scene, 2800), sparks = new FX.Sparks(THREE, scene, 700), clods = new FX.Clods(THREE, scene, 1600);
   smoke.setCamera(camera);
@@ -2392,7 +2393,7 @@
         if (staged && v < 0.3) DR.stagedT += dt; else DR.stagedT = 0;
         // (three, two, one, and then the lights)
         DR.cd = DR.stagedT > 0.3 && !(CPU.auto && !CPU.goStrip && !inRoom()) ? DR.cd + dt : 0;
-        if (DR.cd >= 3) { CPU.goStrip = false; DR.cd = 0; DR.state = 'tree'; DR.treeT = DR.t; DR.lane = lane; DR.sp = {}; DR.trapT = {}; DR.red = false; DR.rt = null; renderSlip(); showSlip(true); }
+        if (DR.cd >= 3) { CPU.goStrip = false; DR.cd = 0; DR.state = 'tree'; DR.treeT = DR.t; DR.lane = lane; DR.sp = {}; DR.trapT = {}; DR.red = false; DR.rt = null; DR.slipUp = false; showSlip(false); }
       }
     }
     if (DR.state === 'tree' || DR.state === 'run') {
@@ -2436,6 +2437,11 @@
       }
       DR.lastD = d; DR.lastT = T;
       if (DR.state === 'run' && T - DR.startT > 3 && v < 1) { DR.state = 'done'; }
+    }
+    // (the time slip once the race is over: everybody home, or stopped short of it for good)
+    if (DR.state === 'done' && !DR.slipUp) {
+      let all = true; for (const { v: cv, strip: C } of CPU.list) { if (!cv || C.et !== null) continue; C.still = C.st === 'go' && Math.abs(cv.forwardSpeed) < 0.5 ? (C.still || 0) + dt : 0; if (C.still < 4) all = false; }
+      if (all) { DR.slipUp = true; renderSlip(); showSlip(true); }
     }
     if (DR.state !== 'idle') tree.pre = tree.pre || DR.state === 'tree';
     if (DR.state === 'idle') { if (DR.lane !== undefined && DR.lane !== lane) world.drag.setTree(DR.lane, {}); DR.lane = lane; }
@@ -2716,7 +2722,7 @@
     return (n + ' ' + (w.toLowerCase().startsWith(n.toLowerCase()) ? w.slice(n.length).trim() : w)).trim();
   }
   function netProfile() {
-    return { n: String(S.netName || 'Driver').slice(0, 16), c: S.car, o: optOf(), p: S.paint, tf: tireF(), tr: tireR(), js: JET ? +jetSize().toFixed(2) : STOCK.turbo ? tune.turboSize || 1 : 1, cd: +(sp.cgDrop || 0).toFixed(3) };
+    return { n: String(S.netName || 'Driver').slice(0, 16), c: S.car, o: optOf(), p: S.paint, tf: tireF(), tr: tireR(), js: JET ? +jetSize().toFixed(2) : STOCK.turbo ? tune.turboSize || 1 : 1, cd: +(sp.cgDrop || 0).toFixed(3), ...(STOCK.tunedBar ? { wb: sp.wheelieBar ? 1 : 0 } : {}) };
   }
   // (paint, tyres, a tune that grows the jet: sent when they change)
   function netProfileSync() {
@@ -2829,6 +2835,7 @@
       if (g.prof.p !== prof.p) { g.model.setPaint(prof.p); ghostBatch(g); g.warm = false; }
       // (its engine a different size: merged again round the new one, or the fan stuck out of a casing still the old size)
       if (g.model.setJetSize && (g.prof.js || 1) !== (prof.js || 1)) { if (g.bat) { g.bat.undo(); g.bat = null; } g.model.setJetSize(prof.js || 1); ghostBatch(g); g.warm = false; }
+      if (g.model.setBar && !g.prof.wb !== !prof.wb) { if (g.bat) { g.bat.undo(); g.bat = null; } g.model.setBar(prof.wb); ghostBatch(g); g.warm = false; }
       if (g.name !== prof.n) setTag(g, prof.n);
       g.prof = prof;
       renderOnlineIfOpen();
@@ -2846,6 +2853,7 @@
       model.setTires(tf, tr); model.setPaint(prof.p);
       if (model.setInteriorVisible) model.setInteriorVisible(true, false);
       if (model.setJetSize) model.setJetSize(prof.js || 1);
+      if (model.setBar) model.setBar(prof.wb);
       // (no headlight spot lights on the others' cars: a light joining the scene recompiles every material - a hitch)
       const lights = []; model.root.traverse((o) => { if (o.isLight) lights.push(o); });
       for (const l of lights) l.parent.remove(l);
@@ -3328,14 +3336,14 @@
     trunk(x, z, r) { W.collidersNear(x, z, r + 2, _cC, _cB); for (const c of _cC) if (Math.hypot(c.x - x, c.z - z) < c.r + r) { const g = groundH(c.x, c.z); if (W.leaves(c.x, g, c.z, c.x, g + 9, c.z) > 0) return true; } return false; },
     // (a building or the stands between the two of them)
     wall(x0, z0, x1, z1) { const l = Math.hypot(x1 - x0, z1 - z0); if (l < 1) return false; W.collidersNear((x0 + x1) / 2, (z0 + z1) / 2, l / 2, _cC, _cB); for (const b of _cB) for (let k = 1; k < 8; k++) { const x = x0 + (x1 - x0) * k / 8, z = z0 + (z1 - z0) * k / 8, dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz) return true; } return false; } };
-  // ...and on a drag strip: along the noses of everybody at the line; from behind them for the countdown and the lights; then just
+  // ...and on a drag strip: along the noses of everybody at the line; from ahead of them on the right for the countdown, the lights and the launch; then just
   // ahead of whoever's in front, looking back at them and the rest coming; and round the winner once they're home
   const SC = { shot: '', t: 0, x: 0, z: 0, look: 0, hand: 0, R: null, swap: 0 };
   function stripCamera(dt) {
     const wide = W.DRAG.EDGE, run = DR.state === 'run' || DR.state === 'done', count = DR.cd > 0 || DR.state === 'tree', cars = [null, ...CPU.list].filter((R) => !R || R.v), at = (R) => (R ? R.v : veh), nose = (R) => at(R).pz - (at(R).spec.cgToFront || 1.4);
     let lead = CPU.eye || null; const first = cars.reduce((b, R) => (nose(R) < nose(b) ? R : b), cars[0]), far = nose(first), order = stripOrder(), home = order[0].et !== null && !order[0].red;
     SC.hand = Math.max(0, SC.hand - dt);
-    const go = far < -9 || (SC.shot === 'lead' || SC.shot === 'round') && far < -2, want = go ? (home && -nose(order[0].R) > FINISH * 0.3048 + 70 ? 'round' : 'lead') : count || run ? 'lights' : 'line';
+    const go = far < -24 || (SC.shot === 'lead' || SC.shot === 'round') && far < -2, want = go ? (home && -nose(order[0].R) > FINISH * 0.3048 + 70 ? 'round' : 'lead') : count || run ? 'lights' : 'line';
     // (whoever's in front - but not to and fro between two of them nose to nose)
     if (want === 'lead' || want === 'round') {
       const to = home ? order[0].R : first; SC.swap = to !== lead && (home || SC.shot !== want || nose(lead) - nose(to) > 1.2) ? SC.swap + dt : 0;
@@ -3345,8 +3353,13 @@
     const v = at(lead), s = v.spec, len = s.bodyRear - s.bodyFront || 4.8, U = clamp(len, 2.4, 11), high = Math.max(0.5, (s.cgHeight || 0.5) + (s.bodyTop || 0.6)), T = SC.t; let px, py, pz, tx, ty, tz, fov = S.chaseFov - 4;
     if (want === 'line') {           // (slowly from one end of the line to the other and back, low down in front of them)
       const u = Math.cos(T * 0.2 * Math.min(1, 9 / wide) + 0.35); px = u * wide * 0.96; py = 1.15; pz = -5.3; tx = u * wide * 0.3; ty = 0.7; tz = 2; fov += 4;          // (this side of the poles of lights)
-    } else if (want === 'lights') {  // (coming down behind them)
-      const u = Math.min(1, T / 4.2), k = u * u * (3 - 2 * u), D = 9 + wide * 0.62; px = (0.45 - 0.3 * k) * wide; pz = D * (1.25 - 0.25 * k) + 4; py = (4.6 - 2.3 * k) * (0.8 + wide * 0.035); tx = 0; ty = 1.3; tz = -10;
+    } else if (want === 'lights') {  // (from ahead of them on the right, low, looking back across the line: the lights, and them leaving it; round after them as they go by)
+      const big = Math.max(...cars.map((R) => clamp((at(R).spec.bodyRear - at(R).spec.bodyFront) || 4.8, 2, 11))), n = W.DRAG.N, o = Math.min(1, T / 5);
+      px = Math.min(W.DRAG.WALL - 0.5, W.DRAG.LANE + 3.2 + big * 0.35); py = 1.55 + big * 0.1 + (n - 2) * 0.5; pz = Math.max(-4.3, -3.4 - big * 0.42 - (n - 2) * 0.4) + o * 0.5;          // (this side of the poles of lights)
+      // (what it looks at: the line in front of the nearest few, then the first of them away)
+      const f = at(first), go = clamp((-0.5 - far) / 5, 0, 1), u = go * go * (3 - 2 * go), x0 = W.DRAG.LANE - 2.6 - (n - 2) * 1.5, z0 = 0.3 + big * 0.22, gx = f.px * 0.55 + W.DRAG.LANE * 0.45, gz = far + big * 0.3, e = cut ? 1 : 1 - Math.exp(-dt * 9);
+      const wx = x0 + (gx - x0) * u, wz = z0 + (gz - z0) * u; if (cut) { SC.x = wx; SC.z = wz; } SC.x += (wx - SC.x) * e; SC.z += (wz - SC.z) * e;
+      tx = SC.x; tz = SC.z; ty = 0.75 + big * 0.03 + (1 - u) * 0.35;
     } else {
       // (the car's place eased, so a new leader is a quick swing over and not a jump)
       const e = cut ? 1 : 1 - Math.exp(-dt * 5), side = lead && at(null).px > v.px || !lead && cars.length < 2 ? 1 : v.px > 0.5 ? -1 : 1;
@@ -3499,7 +3512,7 @@
       if (same) id = S.car;
       const n = CPU.list.length, R = { uid: 'cpu' + (n ? n + 1 : ''), k: n, num: k, lvl: e.l, n: name(k), same, w: same || mine ? 1 : e.w || 1, ent: same || mine ? {} : e, h: same || mine ? undefined : e.h, def: same ? CARDEF : defOf(id, opt), tc: same ? S.tcMode : m && m.tc !== undefined ? m.tc : 1,
         g: null, v: null, d: null, going: false, wait: 0, fin: 0, out: 0, gone: false, smk: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]), strip: stripNew(), rv: {}, box: null, others: [] };
-      R.prof = Object.assign({ n: R.n, c: id, o: opt, p: e.p ? e.p : old && old.c === id && CAR.PAINTS[old.p] !== undefined ? old.p : !same && !n && m && m.paint && m.paint !== S.paint ? m.paint : fresh() }, same ? { tf: tireF(), tr: tireR(), js: netProfile().js, cd: netProfile().cd } : ((t) => ({ tf: t.front, tr: t.rear, js: R.def.spec.jet ? clamp(Math.sqrt(R.w), 0.75, 1.8) * (R.def.spec.jet.size || 1) : 1 }))(cpuTyrePick(mine ? {} : e, id, R.def)));
+      R.prof = Object.assign({ n: R.n, c: id, o: opt, p: e.p ? e.p : old && old.c === id && CAR.PAINTS[old.p] !== undefined ? old.p : !same && !n && m && m.paint && m.paint !== S.paint ? m.paint : fresh() }, same ? { tf: tireF(), tr: tireR(), js: netProfile().js, cd: netProfile().cd, wb: netProfile().wb } : ((t) => ({ tf: t.front, tr: t.rear, js: R.def.spec.jet ? clamp(Math.sqrt(R.w), 0.75, 1.8) * (R.def.spec.jet.size || 1) : 1, wb: R.def.spec.tunedBar && !mine && cpuTuneOf(R.def.spec, e).power >= 1.6 ? 1 : 0 }))(cpuTyrePick(mine ? {} : e, id, R.def)));
       CPU.list.push(R);
     });
     // (the big ones - a coach, the sandcrawler - to the back of the grid, the longest last: the rest would only be stuck behind them)

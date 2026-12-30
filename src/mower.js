@@ -494,6 +494,16 @@
       rootG.add(corner);
       const flip = new THREE.Group(); if (left) flip.rotation.y = Math.PI; corner.add(flip);
       const spin = new THREE.Group(); flip.add(spin);
+      // (the wheelie bar, off the back axle: two tubes a side out past the tail to a little wheel, tied across. The physics' wheelieBar)
+      if (!frontW) {
+        const [x, y, L, r] = BP ? [0.19, 0.11, 0.62, 0.035] : FX ? [0.19, 0.1, 0.6, 0.035] : [0.2, 0.115, 0.9, 0.04], dx = side * (x - trackR / 2), yw = y - RR, lo = Math.min(-0.03, yw + 0.045), at = (u, h) => new THREE.Vector3(dx, lo + (yw + 0.016 - lo) * u + h * (1 - 0.5 * u), 0.02 + (L - 0.02) * u);
+        tubeAB(corner, at(0, 0), at(1, 0), 0.0125, M.chrome, 12); tubeAB(corner, at(0.02, 0.055), at(0.92, 0.055), 0.0095, M.chrome, 10);
+        for (const u of [0.4, 0.62, 0.8]) tubeAB(corner, at(u, 0), at(u + 0.07, 0.055), 0.006, M.chrome, 8);
+        add(corner, rbox(0.022, 0.12, 0.075, 0.008), M.black, dx, lo / 2 + 0.02, 0);
+        if (left) for (const u of [0.55, 0.9]) tubeAB(corner, at(u, 0), at(u, 0).add(new THREE.Vector3(2 * x, 0, 0)), 0.009, M.chrome, 10);
+        add(corner, cylX(r, r, 0.036, 22), M.rubber, dx, yw, L); add(corner, cylX(r * 0.55, r * 0.55, 0.039, 14), M.chrome, dx, yw, L);
+        for (const q of [-0.026, 0.026]) add(corner, rbox(0.006, 0.058, 0.038, 0.002), M.chrome, dx + q, yw + 0.015, L - 0.006);
+      }
       const stock = [add(spin, G.carc, M.rubber, 0, 0, 0)]; if (G.trR) stock.push(add(spin, left ? G.trL : G.trR, M.rubber, 0, 0, 0));
       const pkg = [add(spin, G.carcBar, M.rubber, 0, 0, 0), add(spin, left ? G.barL : G.barR, M.rubber, 0, 0, 0)]; for (const m of pkg) m.visible = false;
       rim(spin, G.R, G.W, G.rimR);

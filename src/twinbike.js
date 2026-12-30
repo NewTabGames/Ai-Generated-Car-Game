@@ -60,7 +60,7 @@
       add(front, mergeG([yH + 0.035, yH - 0.13].map((y) => put(bx(2 * fx + 0.075, 0.034, 0.085, 0.014), ...at(0, y, up(y) + 0.012).toArray(), RAKE))), M.black, 0, 0, 0); }
     // (the cruiser's front fender: a short blade close over the tyre. The drag bike hasn't one)
     const arch = (R, W, a0, a1, edge, N) => { const J = 10, pos = [], idx = []; N = N || 26;
-      for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N, w = edge(i / N) * W / 2; for (let j = 0; j <= J; j++) { const q = j / J * 2 - 1, r = R - 0.09 * W / 0.2 * Math.pow(Math.abs(q), 2.6); pos.push(q * w, Math.sin(a) * r, -Math.cos(a) * r); } }
+      for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N, w = edge(i / N) * W / 2; for (let j = 0; j <= J; j++) { const q = j / J * 2 - 1, r = R - 0.09 * W / 0.2 * edge(i / N) ** 2 * Math.pow(Math.abs(q), 2.6); pos.push(q * w, Math.sin(a) * r, -Math.cos(a) * r); } }
       for (let i = 0; i < N; i++) for (let j = 0; j < J; j++) { const a = i * (J + 1) + j, b = a + 1, c = a + J + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
     if (!DRAG) { add(slide, arch(RF + 0.022, 0.185, 0.95, 2.75, (t) => 0.8 + 0.2 * Math.sin(Math.PI * t)), M.paint, ...at(0, RF, zF).toArray());
@@ -233,6 +233,18 @@
       const ch = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, true, 'catmullrom', 0.1), 100, DRAG ? 0.007 : 0.0055, 6, true); if (!DRAG) ch.scale(2.3, 1, 1); add(swing, mergeG([put(ch, X, 0, 0, -swAng), put(cylX(r0 * 0.95, r0 * 0.95, DRAG ? 0.01 : 0.026, 22), X, 0, 0)]), DRAG ? M.steel : M.rubber, 0, 0, 0);
       if (!DRAG) { const g = put(bx(0.04, 0.16, 0.2, 0.03), -0.165, 0.0, 0.0); add(body, g, M.black, pivot.x, pivot.y, pivot.z); }
     }
+    // the cruiser's wheelie bar, only on an Unhinged one (setBar; the physics' tunedBar): two rails a side off the axle, back past the tyre, then in
+    // to a pair of little wheels close together, so it can still lean. On the swingarm, so it goes up and down with the wheel
+    let bar = null;
+    if (!DRAG) {
+      bar = new THREE.Group(); bar.visible = false; swing.add(bar); const g = [], x = arm + 0.03, yW = 0.14 - RR, L = 0.85, Q = (sx, k, h) => V3(sx * [x, x, 0.052][k], ay + [[0, -0.075, yW + 0.045], [0.075, 0.005, yW + 0.09]][h][k], az + [0.012, 0.43, L - 0.02][k]);
+      for (const sx of [-1, 1]) {
+        for (const h of [0, 1]) g.push(rodG(Q(sx, 0, h), Q(sx, 1, h), 0.0115, 12), rodG(Q(sx, 1, h), Q(sx, 2, h), 0.0115, 12), put(new THREE.SphereGeometry(0.0125, 12, 8), ...Q(sx, 1, h).toArray()));
+        g.push(rodG(Q(sx, 1, 0), Q(sx, 1, 1), 0.009, 10), rodG(Q(sx, 0, 0).lerp(Q(sx, 1, 0), 0.45), Q(sx, 1, 1), 0.007, 8), rodG(Q(sx, 1, 0), Q(sx, 1, 1).lerp(Q(sx, 2, 1), 0.55), 0.007, 8), put(bx(0.012, 0.12, 0.05, 0.005), sx * x, ay + 0.037, az + 0.012), put(bx(0.008, 0.11, 0.045, 0.003), sx * 0.052, ay + yW + 0.035, az + L));
+      }
+      for (const h of [0, 1]) g.push(rodG(Q(-1, 1, h), Q(1, 1, h), 0.01, 10)); g.push(put(cylX(0.008, 0.008, 0.16, 10), 0, ay + yW, az + L));
+      add(bar, mergeG(g), M.steel, 0, 0, 0); add(bar, mergeG([-1, 1].map((s) => put(cylX(0.04, 0.04, 0.034, 24), s * 0.028, ay + yW, az + L))), M.rubber, 0, 0, 0);
+    }
     // the wheelie bars: two long rails a side off the axle plates, braced, to a pair of little wheels a finger off the ground; the 'chute's pack on top of them
     if (DRAG) {
       const g = [], w = [], y0 = RR, zE = zR + 1.36, w0 = arm + 0.012, wE = 0.12, A = (sx, t, h) => V3(sx * (w0 + (wE - w0) * t), (y0 + 0.05) * (1 - t) + 0.17 * t - (h ? (1 - t) * 0.2 + 0.055 * t : 0), zR - 0.02 + (zE - zR) * t);
@@ -273,7 +285,7 @@
       setLights(o) { M.tail.emissiveIntensity = o.brake ? 4 : (o.headlights ? 1.4 : 0.4); M.head.emissiveIntensity = o.headlights ? 3.5 : 1.2; for (const s of spots) { s.visible = !!o.headlights; s.intensity = o.headlights ? 160 : 0; } },
       setInteriorVisible: noop,
       setTires(f, r) { const T = (root.HCVehicle && root.HCVehicle.TIRES) || {}; for (const w of wheels) { const n = w.front ? f : r, on = n === 'ccKnob', r0 = w.front ? RF : RR; for (const m of w.stock) m.visible = !on; for (const m of w.pkg) m.visible = on; w.spin.scale.setScalar(((T[n] && T[n].radius) || r0) / r0); } },
-      setTransmission: noop, drawCluster, drawScreen: noop, setChute: noop, afterWheels, setRider: noop, variant: 'bike', cls: VER,
+      setTransmission: noop, drawCluster, drawScreen: noop, setChute: noop, setBar: bar ? (on) => { bar.visible = !!on; } : undefined, afterWheels, setRider: noop, variant: 'bike', cls: VER,
     };
   }
   root.HCTwinBike = { build };

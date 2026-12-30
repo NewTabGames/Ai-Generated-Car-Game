@@ -690,7 +690,7 @@
       const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12 * 6), 3));
       const lines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0xdddddd }));
       lines.frustumCulled = false; ch.add(lines);          // (they're stretched out behind as it opens)
-      ch.userData = { canopy, lines, sx };
+      ch.userData = { canopy, lines, sx, cy };
       chutes.push(ch);
     }
 
@@ -944,7 +944,7 @@
       for (const ch of chutes) {
         ch.visible = !!out && (infl > 0.03 || t < 1.2);
         if (!ch.visible) continue;
-        const { canopy, lines, sx } = ch.userData;
+        const { canopy, lines, sx, cy } = ch.userData;
         const pay = clamp(t / 0.35, 0, 1), Lc = 1.0 + 7.5 * pay;
         const s = 0.12 + 0.88 * infl;
         canopy.scale.set(s, s, 0.5 + 0.1 * infl + (1 - infl) * 1.8 * pay);          // a shallow cup when full
