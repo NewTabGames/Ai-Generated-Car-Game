@@ -7,9 +7,9 @@ const MPH = 2.23694;
 const flat = (surf, water) => ({ C: { WATER_LEVEL: water === undefined ? -1e4 : water }, ground(x, z, o) { o.h = water === undefined ? 0 : -3; o.nx = 0; o.ny = 1; o.nz = 0; o.surface = water === undefined ? surf : 4; return o; }, collidersNear(x, z, r, c, b) { c.length = 0; b.length = 0; } });
 // the traction-control mode each starts on in the game
 const TC = { couch: 2, bluebird: 2, scooter: 1 };
-const TARGET = { hellcat: 199, couch: 190, eggrod: 142, banana: 100, bluebird: 301, gtr: 196, viper: 177, mini: 55, potty: 45, scooter: 119, razor: 142,
+const TARGET = { hellcat: 199, couch: 190, eggrod: 142, banana: 100, bluebird: 301, gtr: 196, viper: 177, culara: 205, mini: 55, potty: 45, scooter: 119, razor: 142,
   'mini:twinair': 100, 'scooter:busa': 160, 'scooter:v8': 171, 'razor:ls': 165, golf: 19, 'golf:lsv': 35, 'golf:hot': 84, 'golf:busa': 119, 'golf:jet': 187, 'golf:mega': 600, rally: 116, 'rally:r2': 120, 'rally:gb': 140, cyber: 112, 'cyber:rwd': 112, 'cyber:beast': 130 };
-const ALL = 'couch,eggrod,banana,bluebird,gtr,viper,mini,potty,scooter,razor,mini:twinair,scooter:busa,scooter:v8,razor:ls,golf,golf:lsv,golf:hot,golf:busa,golf:jet,golf:mega,rally,rally:r2,rally:gb,cyber:rwd,cyber,cyber:beast';
+const ALL = 'couch,eggrod,banana,bluebird,gtr,viper,culara,mini,potty,scooter,razor,mini:twinair,scooter:busa,scooter:v8,razor:ls,golf,golf:lsv,golf:hot,golf:busa,golf:jet,golf:mega,rally,rally:r2,rally:gb,cyber:rwd,cyber,cyber:beast';
 const defOf = (key) => { const [id, eng] = key.split(':'); return eng ? CARS[id].make(eng) : CARS[id]; };
 function mk(key, surf, water) {
   const id = key.split(':')[0];

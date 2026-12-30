@@ -330,6 +330,13 @@
     viperR: { name: 'Kumho Ecsta V720 355/30ZR19', short: 'Ecsta V720', width: 0.355,
       muX: 1.62, muY: 1.38, loose: 0.9, kappaPeak: 0.11, alphaPeak: 0.115, relaxX: 0.15, relaxY: 0.3,
       B: 1.85, C: 1.43, E: -0.25, heatCap: 4400, cold: 0.93, coldT: 20, warmT: 60, hotT: 115, overheat: 0.003, prep: 1.15 },
+    // the Culara STX: track-day tyres on 18s, near enough slicks with a number on them; soft, on next to no weight
+    culaF: { name: '255/35ZR18 track-day', short: 'Track-day 18s', width: 0.255,
+      muX: 1.6, muY: 1.42, loose: 0.85, kappaPeak: 0.1, alphaPeak: 0.115, relaxX: 0.13, relaxY: 0.26,
+      B: 1.85, C: 1.43, E: -0.25, heatCap: 2600, cold: 0.92, coldT: 20, warmT: 60, hotT: 115, overheat: 0.003, prep: 1.12 },
+    culaR: { name: '295/35ZR18 track-day', short: 'Track-day 18s', width: 0.295,
+      muX: 1.72, muY: 1.48, loose: 0.85, kappaPeak: 0.11, alphaPeak: 0.115, relaxX: 0.14, relaxY: 0.26,
+      B: 1.85, C: 1.43, E: -0.25, heatCap: 3000, cold: 0.92, coldT: 20, warmT: 60, hotT: 115, overheat: 0.003, prep: 1.15 },
     // the Superbird: F70-14 Goodyear Polyglas GTs - bias-belted, 1970's best street tyre, a long way short of a radial's grip
     sbirdF: { name: 'F70-14 Polyglas GT', short: 'F70-14 Polyglas', width: 0.21,
       muX: 1.02, muY: 0.92, loose: 1.0, kappaPeak: 0.12, alphaPeak: 0.14, relaxX: 0.19, relaxY: 0.42,
@@ -687,7 +694,7 @@
     if (['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike'].includes(car)) return { front: 'ccKnob', rear: 'ccKnob' };
     if (car === 'atv') return kind === 'knobby' ? { front: 'atvKnobF', rear: 'atvKnobR' } : { front: 'atvRib', rear: 'atvPaddle' };
     if (car === 'ram' || car === 'cyber' || car === 'diesel') return { front: 'truckMud', rear: 'truckMud' };
-    if (['eggrod', 'banana', 'gtr', 'viper', 'prius', 'sixseven', 'hotrod', 'chevelle', 'superbird', 'bluebird', 'silverbullet'].includes(car)) return { front: 'carKnob', rear: 'carKnob' };
+    if (['eggrod', 'banana', 'gtr', 'viper', 'culara', 'prius', 'sixseven', 'hotrod', 'chevelle', 'superbird', 'bluebird', 'silverbullet'].includes(car)) return { front: 'carKnob', rear: 'carKnob' };
     if (CARS[car] && CARS[car].cc) return { front: 'ccKnob', rear: 'ccKnob' };
     return { front: 'offroad', rear: 'offroad' };
   }
@@ -3491,6 +3498,30 @@
     CdA: 0.88, wings: [{ ClA: 1.35, CdA: 0.24, z: 1.45, y: 0.72 }, { ClA: 1.0, CdA: 0.04, z: -1.35, y: -0.28 }],
     bodyHalfW: 0.97, bodyFront: -2.25, bodyRear: 2.2, bodyBottom: -0.33, bodyTop: 0.79,
   } };
+  // Culara STX (Car Crushers 2): a racing single-seater's layout with a number plate on it - a carbon tub, a 3.5 L V8 that
+  // revs past 10,000 bolted to the back of it, a 6-speed sequential, wings and a floor that press it down with more than its
+  // own weight at 150 mph. 620 kg with somebody in it, 575 hp: 0-60 in ~2.6 s, ~205 mph. The wings' pull is what it corners
+  // on, so it's at its best fast and only ordinary slow
+  CARS.culara = { name: 'Culara STX', short: 'Culara STX', car: '3.5 L V8', hp: 575, tq: 310, cc: true, kbLat: 9, spec: {
+    name: 'Culara STX', Fz0: 2600, loadSens: 0.1,
+    mass: 620, Ipitch: 610, Iyaw: 690, Iroll: 120, cgHeight: 0.3, wheelbase: 2.9, frontWeight: 0.42,
+    trackF: 1.7, trackR: 1.66, wheelRadius: 0.33, wheelRadiusF: 0.318, wheelRadiusR: 0.33, wheelInertiaF: 0.75, wheelInertiaR: 0.95,
+    frontTire: 'culaF', rearTire: 'culaR',
+    springF: 62000, springR: 78000, dampBumpF: 2300, dampRebF: 3500, dampBumpR: 2800, dampRebR: 4200,
+    arbF: 26000, arbR: 12000, travelUp: 0.055, travelDown: 0.06, suspS0: 0.2,
+    brakeTorqueF: 2700, brakeTorqueR: 1700, handbrakeTorque: 1100,
+    maxSteer: 0.42, steerRate: 5, steerRatio: 12,
+    idleRpm: 1400, limiterRpm: 10900, redlineRpm: 10700, shiftRpm: 10600, engineInertia: 0.075, fricA: 14, fricB: 6, starterTorque: 90,
+    torqueCurve: [[0, 90], [1500, 150], [3000, 205], [4500, 245], [6000, 278], [7500, 300], [9000, 310], [10000, 300], [10500, 288], [10900, 262], [11500, 200]],
+    boostMax: 0, popScale: 1.3,
+    autoRatios: [2.75, 2.05, 1.62, 1.34, 1.14, 0.98], autoRev: 2.8, autoFinal: 4.0, shiftTimeWOT: 0.06, shiftTimePart: 0.11, shiftCutDepth: 0.6,
+    launchRpm: 5200, engineTc: true, tcRefBody: true,
+    dragClutch: { rpm0: 2600, rpm1: 5600, kc: 0, base: [[0, 620]], muSlip: 0.15, slipRef: 200, rev: 500 },
+    lsdPreload: 90, lsdRamp: 0.4, driveEff: 0.9,
+    CdA: 0.62, wings: [{ ClA: 1.55, CdA: 0.13, z: 1.35, y: 0.55 }, { ClA: 1.25, CdA: 0.04, z: -1.7, y: -0.18 }],
+    bodyHalfW: 0.99, bodyFront: -2.4, bodyRear: 1.76, bodyBottom: -0.215, bodyTop: 0.78,
+    bodyPts: ccPts(0.3, 0.42, 2.9, ccBox(0.95, 0.085, 0.7, -2.1, 1.88).concat([[0, 0.07, -0.6], [0, 1.05, 0.52], [-0.66, 1.1, 1.8], [0.66, 1.1, 1.8], [0, 0.28, -2.16]])),
+  } };
   // Mini Dookie: the game's Pamingo Mini (the Fiat Pongo concept) - a one-seat electric city pod, a 15 kW / 60 Nm motor
   // through a single 9:1 reduction, skinny eco tyres. 670 kg; ~55 mph and in no hurry getting there
   CARS.mini = { name: 'Mini Dookie', short: 'Mini Dookie', car: '15 kW ELECTRIC', hp: 20, tq: 44, cc: true, kbLat: 7, spec: {
@@ -4933,8 +4964,8 @@
   // How long each one really is, for bumping into (bodyFront, bodyRear): these are drawn longer than the body they were given - a nose, a plow, a
   // wheelie bar, wheels out past the box - and went that far into whatever was in front of them. [m more at the front, at the back], measured
   // off the models. What touches the ground stays as it was (ptF, ptR)
-  const HULL = { banana: [0.55, 0], potty: [0.8, 0.46], couch: [0.3, 0.56], scooter: [0.16, 0.52], bluebird: [0.72, 0], busderby: [1.08, 0.18], prius: [0.28, 0], chevelle: [0.28, 0], eggrod: [0, 0.55], golf: [0.1, 0.38], buggy: [0, 0.32], mini: [0.05, 0.15],
-    mower: [0, 0.19], monster: [0.1, 0.17], avenger: [0.12, 0.25], atv: [0.2, 0.08], trophy: [0.18, 0.17], superbird: [0.17, 0], razor: [0.15, 0.07], dragster: [0, 1.75], puller: [0, 1.9], rally: [0.08, 0.03] };
+  const HULL = { banana: [0.55, 0], potty: [0.8, 0.46], couch: [0.3, 1.0], scooter: [0.16, 0.52], bluebird: [0.72, 0], busderby: [1.08, 0.18], prius: [0.28, 0], chevelle: [0.28, 0], eggrod: [0, 0.55], golf: [0.1, 0.38], buggy: [0, 0.32], mini: [0.05, 0.15],
+    mower: [0, 0.45], monster: [0.1, 0.17], avenger: [0.12, 0.25], atv: [0.2, 0.08], trophy: [0.18, 0.17], superbird: [0.17, 0], razor: [0.15, 0.07], dragster: [0, 1.75], puller: [0, 1.9], rally: [0.08, 0.03] };
   const longer = (s, f, r) => { if (s.bodyFront === undefined) return; s.ptF = s.bodyFront; s.ptR = s.bodyRear; s.bodyFront -= f; s.bodyRear += r; };
   for (const id in HULL) {
     const C = CARS[id], [f, r] = HULL[id]; if (!C) continue; const seen = new WeakSet(); if (C.spec) { longer(C.spec, f, r); seen.add(C.spec); }
