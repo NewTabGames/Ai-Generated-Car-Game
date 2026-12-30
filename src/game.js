@@ -2165,6 +2165,7 @@
   }
   const ENG_SND = engSndFor(S.car, CARDEF);
   function audioUpdate() {
+    audio.hush(!!G.paused);
     if (!audio.ready || audio.ctx.state === 'suspended') return;
     let squeal = veh.squeal || 0, spin = 0, pitch = 0.5;
     for (const w of veh.wheels) {
@@ -3366,8 +3367,9 @@
   // (what "Surprise me" picks from: any car, bike, kart or mower there is, but nothing insane - the giants, the tracked, the
   // tiny, the jets and the machines built for one straight line. Those you can still pick for them yourself)
   const INSANE = ['unicycle', 'sandcrawler', 'tank', 'coach', 'busderby', 'firetruck', 'puller', 'dragster', 'bluebird', 'silverbullet', 'potty', 'rc', 'golf'];
-  // (the drag bikes only on a strip)
-  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => !INSANE.includes(k) && ((k !== 'dragbike' && k !== 'nitrobike') || map === 'drag') && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
+  // (the drag bikes only on a strip. With Crazy cars on, S.crazy: all of it, anywhere - but the unicycle, which has races of its own, and
+  // whatever won't fit a lane of the strip)
+  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => (S.crazy ? k !== 'unicycle' : !INSANE.includes(k) && ((k !== 'dragbike' && k !== 'nitrobike') || map === 'drag')) && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
   // n of them for a race on that map: no two alike till there are none left, and none of those in not if there's any other way
   function cpuDeal(map, n, not) {
     const all = cpuPool(map), out = []; let bag = all.filter((q) => !(not || []).includes(q));
@@ -3569,7 +3571,7 @@
       if (held) { R.going = false; d.grid(dt, cpuLeft()); continue; }
       if (!R.going) { R.wait -= dt; if (R.wait > 0) { d.grid(dt, 0); continue; } R.going = true; d.go(); }
       if (R.lvl === 'god') d.hunt(dt, R.fin || R.out ? null : cpuPrey(R));
-      { const left = d.resetLeft(), why = d.race(dt, R.others); if (why) { LOG.add('cpu', R.n + ' (' + R.prof.c + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); if (R === CPU.eye) freeReset(R.n, why, left); } }
+      { const left = d.resetLeft(), why = d.race(dt, R.others); if (why) { LOG.add('cpu', R.n + ' (' + R.prof.c + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); } }
       for (let k = R.k + 1; k < L.length; k++) { const q = L[k], b = q.box; if (b && (b.jx || b.jz)) { q.v.pushAt(-b.jx, -b.jz, b.cx, b.cz); q.v.events.impact = 0; b.jx = b.jz = 0; } }
       cpuBox(R);
       if (!R.fin && !R.out && ORACE.on && d.dist >= end) {
@@ -3598,7 +3600,7 @@
     if (!A.going) { A.wait -= dt; if (A.wait > 0) { d.grid(dt, 0); return; } A.going = true; d.go(); }
     if (ORACE.fin && !d.done) { d.done = true; d.parkN = CPU.list.filter((q) => q.fin).length; }
     if (A.lvl === 'god') d.hunt(dt, ORACE.fin || ORACE.out ? null : cpuPrey(A));
-    { const left = d.resetLeft(), why = d.race(dt, A.others); if (why) { LOG.add('cpu', 'CPU 1 (' + S.car + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); if (!CPU.eye) freeReset(A.n, why, left); } }
+    { const left = d.resetLeft(), why = d.race(dt, A.others); if (why) { LOG.add('cpu', 'CPU 1 (' + S.car + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); } }
     if (SEAT) veh.input.nos = tune.nos > 0 && veh.input.throttle > 0.9;
   }
   function cpuStrip(R, dt) {
@@ -3645,8 +3647,6 @@
   function cpuOrder() {
     return CPU.list.map((R) => ({ id: String(R.num), n: R.n, c: carLabel(R.prof.c, R.prof.o), fin: R.fin, out: R.out, dist: R.d.dist })).concat({ id: CPU.auto && !CPU.auto.you ? '0' : 'me', n: CPU.auto ? CPU.auto.n : 'You', c: carLabel(S.car, optOf()), fin: ORACE.fin, out: ORACE.out, dist: ORACE.dist, me: true }).sort(CUP.order);
   }
-  // (the one you're watching put back before its 30 s were up: why it was let)
-  function freeReset(n, why, left) { if (left > 0 && (why === 'over' || why === 'off')) hud.toast(n + (why === 'over' ? ' rolled over' : ' was stranded off the course') + ' · free reset', 2.5); }
   function cpuTable() {
     const L = cpuOrder(), end = CRS_T.L * raceLaps();
     return `<div class="rrLaps cars" style="max-height:${champLive() ? 24 : 34}vh;overflow:auto">${L.map((e, k) => `<div class="${e.me ? 'best' : ''}"><span>${k + 1}. ${esc(e.n)}</span><span class="car">${esc(e.c)}</span><span>${e.out ? 'Out on lap ' + Math.min(raceLaps(), Math.max(1, Math.floor(e.dist / CRS_T.L + 0.02) + 1)) : e.fin ? (k ? '+' + (e.fin - L[0].fin).toFixed(2) + ' s' : lapFmt(e.fin)) : elimOn() ? 'Still in it' : dist(end - e.dist) + ' to go'}</span></div>`).join('')}</div>`;
@@ -4458,6 +4458,8 @@
         add(row(many ? 'Everyone\'s level' : 'Level', one ? CPU_TXT[Q[0].l] : 'A mix: set each one below, or pick a level for all of them', seg(many ? LV.concat([['mix', 'Mixed']]) : LV, one ? Q[0].l : 'mix', (v) => { P.cpus.forEach((e, k) => { e.l = v === 'mix' ? LV[LV.length - 1 - k % LV.length][0] : v; }); })));
         if (P.map !== 'uni' && !many) add(row('It drives', Q[0].c === 'same' ? 'Your car with your tune, so it comes down to the driving' : 'As it comes, on its own tyres', dice(pick(CARS, Q[0].c, (v) => setCar(P.cpus[0], v)))));
         if (P.map !== 'uni' && many) add(row('Everyone\'s car', 'Randomize gives each one a different car. Or set them below', dice(pick([['', Q.every((e) => e.c === Q[0].c) ? 'All the same' : 'A mix'], ...CARS], Q.every((e) => e.c === Q[0].c) ? Q[0].c : '', (v) => { if (v) P.cpus.forEach((e) => setCar(e, v)); }))));
+        // (cars dealt at random already: dealt again, from the new lot)
+        if (P.map !== 'uni') add(row('Crazy cars', 'What a random car can be, in every kind of race. On: anything at all, the Sandcrawler, the tank, the buses, the fire truck, the dragsters and the RC truck too', seg([[false, 'Off'], [true, 'On']], !!S.crazy, (v) => { S.crazy = v; if (S.cpuRnd) randomize(); })));
         const w = el('<div class="btns"></div>'), more = (n) => { for (let k = 0; k < n && P.cpus.length < CPU_MAX; k++) P.cpus.push(another(P.cpus[P.cpus.length - 1])); renderMenu(); };
         for (const [t, f, on] of [['+ Add a CPU', () => more(1), Q.length < CPU_MAX], ['+ Add 5', () => more(5), Q.length < CPU_MAX], ['Just one', () => { P.cpus.length = 1; P.watch = false; renderMenu(); }, many], ['All back to stock', () => { for (const e of P.cpus) { bare(e); delete e.p; } renderMenu(); }, many && Q.some((e) => entSet(e))]]) if (on) { const b = el(`<button class="btn small">${t}</button>`); b.addEventListener('click', f); w.appendChild(b); }
         add(row('More of them', /drag/.test(P.map) && Q.length > (P.watch ? 2 : 1) ? 'The strip only has two lanes, so the rest sit this one out' : Q.length >= 16 ? 'That\'s a lot of cars to draw: if it gets slow, take some out' : 'Each new one has the same level and car as the last, with nothing changed on it', w));
@@ -4556,17 +4558,20 @@
     const q = S.champSet = CUP.setupNorm(S.champSet), any = 'Surprise me';
     const pick = (opts, v, f) => { const x = el('<select class="txt"></select>'); for (const [k, t] of opts) { const o = document.createElement('option'); o.value = k; o.textContent = t; o.selected = String(k) === String(v); x.appendChild(o); } x.addEventListener('change', () => { f(x.value); saveS(); renderMenu(); }); return x; };
     add(el('<div class="sect">The championship</div>'));
-    add(row('Races', '', slider(CUP.LEAST, CUP.MOST, 1, q.races.length, (v) => String(v), (v) => { while (q.races.length > v) q.races.pop(); while (q.races.length < v) q.races.push(CUP.raceNorm()); saveS(); clearTimeout(champT); champT = setTimeout(() => { if (G.menu && curTab === 'Play') renderMenu(); }, 350); })));
     add(row('Points', CUP.POINTS[q.pts][1], seg(Object.entries(CUP.POINTS).map(([k, t]) => [k, t[0]]), q.pts, (v) => { q.pts = v; })));
     { const w = el('<div class="btns"></div>'), b = el('<button class="btn small">Randomize everything</button>'), c = el('<button class="btn small ghost">All races to Surprise me</button>'); b.addEventListener('click', () => { S.champSet = CUP.setupRandom(); randomize(); saveS(); renderMenu(); }); c.addEventListener('click', () => { q.races = q.races.map(() => CUP.raceNorm()); saveS(); renderMenu(); }); w.appendChild(b); if (q.races.some((r) => JSON.stringify(r) !== JSON.stringify(CUP.raceNorm()))) w.appendChild(c);
       add(row('Leave it to chance', 'How many races, where and which cars', w)); }
+    const many = (n) => { while (q.races.length > n) q.races.pop(); while (q.races.length < n) q.races.push(CUP.raceNorm()); saveS(); renderMenu(); };
+    add(row('How many races', 'Between ' + CUP.LEAST + ' and ' + CUP.MOST, seg(Array.from({ length: CUP.MOST - CUP.LEAST + 1 }, (_, i) => [CUP.LEAST + i, String(CUP.LEAST + i)]), q.races.length, (v) => many(+v))));
     q.races.forEach((r, k) => {
       const w = el('<div class="btns wrap"></div>');
       w.appendChild(pick([['', any], ...Object.entries(CUP.COURSES).map(([c, t]) => [c, t[0]])], r.c, (v) => { r.c = v; }));
       w.appendChild(pick([[0, 'Any laps'], ...CUP.LAPS.map((n) => [n, n + (n > 1 ? ' laps' : ' lap')])], r.laps, (v) => { r.laps = +v; }));
       if (!r.c || CUP.isMade(r.c)) { w.appendChild(pick([['', 'Any length'], ['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], r.len, (v) => { r.len = v; })); w.appendChild(pick([['', 'Any corners'], ['flowing', 'Flowing'], ['mixed', 'Mixed'], ['technical', 'Technical']], r.twist, (v) => { r.twist = v; })); }
+      if (q.races.length > CUP.LEAST) { const b = el('<button class="btn small ghost" title="Take this race out">✕</button>'); b.addEventListener('click', () => { q.races.splice(k, 1); saveS(); renderMenu(); }); w.appendChild(b); }
       add(row('Race ' + (k + 1), '', w));
     });
+    if (q.races.length < CUP.MOST) { const b = el('<button class="btn small">+ Add a race</button>'); b.addEventListener('click', () => many(q.races.length + 1)); add(row('', '', b)); }
   }
   let champT = 0;
   // the one you're in the middle of: the table, and the races

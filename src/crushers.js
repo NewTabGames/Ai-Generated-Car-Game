@@ -4357,9 +4357,10 @@
       add(body, rbox(0.22, 0.2, 0.7, 0.04), M.black, 0, 0.42, -0.05);
       tubeAB(body, V3(0, 0.52, 0.0), V3(0, 0.62, 0.04), 0.012, M.chrome); add(body, new THREE.SphereGeometry(0.022, 12, 8), M.black, 0, 0.63, 0.045);
       muscleIn(g, M.redIn, { sz: 0.02, cy: 0.33, ct: 0.855, c0: -0.53, c1: 0.71, rz: 0.79, dz: -0.459, dy: 0.785, mz: -0.17, py: 0.955, p0: 1.1, p1: 1.62 });
-      SW = steering(V3(-0.4, 0.92, -0.38), 0.45, 0.2);
-      tubeAB(body, V3(-0.4, 0.92, -0.39), V3(-0.4, 0.83, -0.6), 0.03, M.black, 10);
-      driver = person({ hip: V3(-0.42, 0.44, 0.06), lean: 0.32, hands: [V3(-0.58, 0.93, -0.36), V3(-0.22, 0.93, -0.36)],
+      // (low and far enough back that the rim's clear of the windshield)
+      SW = steering(V3(-0.4, 0.855, -0.19), 0.45, 0.19);
+      tubeAB(body, V3(-0.4, 0.855, -0.2), V3(-0.4, 0.79, -0.56), 0.03, M.black, 10);
+      driver = person({ hip: V3(-0.42, 0.44, 0.06), lean: 0.32, hands: [V3(-0.57, 0.865, -0.17), V3(-0.23, 0.865, -0.17)],
         knee: { dx: 0.08, y: 0.62, z: -0.45 }, foot: { dx: 0.1, y: 0.32, z: -0.85 }, helmet: false });
       // (seated low enough that his hair clears the roof lining; the eyes where they were)
       driver.userData.eye = eyeOf(V3(-0.42, 0.48, 0.06), 0.32); addM(driver, beltsG(V3(-0.42, 0.44, 0.06), 0.32), M.black);
@@ -6127,16 +6128,17 @@
     // carcass built smaller by their depth, so their tops are the tyre's real rolling radius and they sit on the rubber
     // instead of floating round it. Gravel: small tight blocks four and three across, staggered, shoulder blocks turned
     // down the shoulder; mud: big staggered knobs with wide voids and lugs running down each sidewall
-    function blockTread(R, W, rimR, kind) {
+    function blockTread(R, W, rimR, kind, left) {
       const mud = kind === 'mud', at = kind === 'at', rcT = kind === 'rc', depth = mud ? 0.02 : at ? 0.017 : rcT ? 0.0075 : 0.012, rc = R - depth, h = W / 2, list = [];
       const box = (w, ht, l, x, r, ang, tilt) => { const b = new THREE.BoxGeometry(w, ht, l); if (tilt) b.rotateZ(tilt); b.translate(x, r, 0); b.rotateX(ang); list.push(b); };
       const pitch = mud ? 0.062 : at ? 0.052 : rcT ? 0.021 : 0.042, N = Math.round(2 * Math.PI * R / pitch), bl = pitch * (mud ? 0.55 : at ? 0.62 : rcT ? 0.6 : 0.6);
       for (let k = 0; k < N; k++) {
         const a = k * 2 * Math.PI / N, odd = k & 1;
         if (rcT) {
-          // (an RC monster-truck tyre: big chevron blocks two a row, staggered and angled, and lugs down each sidewall)
+          // (an RC monster-truck tyre: big chevron blocks two a row, staggered and angled, and lugs down each sidewall. A left one's
+          // drawn turned round, so its chevrons are laid the other way: they all point forwards over the top)
           for (const sx of [-1, 1]) {
-            const b = new THREE.BoxGeometry(W * 0.4, depth + 0.002, bl); b.rotateY(sx * (odd ? 0.45 : 0.3)); b.translate(sx * W * (odd ? 0.27 : 0.21), rc + depth / 2 - 0.001, 0); b.rotateX(a); list.push(b);
+            const b = new THREE.BoxGeometry(W * 0.4, depth + 0.002, bl); b.rotateY((left ? 1 : -1) * sx * (odd ? 0.45 : 0.3)); b.translate(sx * W * (odd ? 0.27 : 0.21), rc + depth / 2 - 0.001, 0); b.rotateX(a); list.push(b);
             const lg = (k + (sx > 0 ? 1 : 0)) & 1; box(0.005, 0.012 + 0.006 * lg, bl * 0.8, sx * (h - 0.0015), rc - 0.004 - 0.003 * lg, a);
           }
         } else if (at) {
@@ -6458,7 +6460,7 @@
       const st = wheelStyle.tread === 'gravel' || wheelStyle.tread === 'at' || wheelStyle.tread === 'rc' ? blockTread(R, W, rimR, wheelStyle.tread) : { carc: carcass(R, W, rimR), tr: tread(R, W, wheelStyle.tread) };
       // (the package tyres: every car's mud knobbies - the RC truck's are its belted slicks, a smooth round-shouldered
       // carcass with the two thin grooves round the crown its speed-run slicks have)
-      geo[front] = { R, W, rimR, carc: st.carc, tr: st.tr, pk: CAR === 'rc' ? rcSlick(R, W, rimR) : blockTread(R + 0.006, W * 1.04, rimR, 'mud') };
+      geo[front] = { R, W, rimR, carc: st.carc, tr: st.tr, trL: wheelStyle.tread === 'rc' ? blockTread(R, W, rimR, 'rc', true).tr : st.tr, pk: CAR === 'rc' ? rcSlick(R, W, rimR) : blockTread(R + 0.006, W * 1.04, rimR, 'mud') };
     }
     const wheels = [];
     for (let i = 0; i < 4; i++) {
@@ -6470,7 +6472,7 @@
       const spin = new THREE.Group(); flip.add(spin);
       // (the landspeeder has none: its four corners are the repulsors' pads, invisible)
       if (P.noWheels) { wheels.push({ corner, flip, spin, left, front: frontW, side, stock: [], pkg: [] }); continue; }
-      const stock = [add(spin, G.carc, M.rubber, 0, 0, 0)].concat(G.tr ? [add(spin, G.tr, M.rubber, 0, 0, 0)] : []);
+      const stock = [add(spin, G.carc, M.rubber, 0, 0, 0)].concat(G.tr ? [add(spin, left ? G.trL : G.tr, M.rubber, 0, 0, 0)] : []);
       const pkg = [add(spin, G.pk.carc, M.rubber, 0, 0, 0), add(spin, G.pk.tr, M.rubber, 0, 0, 0)]; for (const m of pkg) m.visible = false;
       rim(spin, G.R, G.W, G.rimR, CAR === 'diesel' && !frontW ? 'dualR' : wheelStyle.rim);
       // (the valve stem: on whatever of the wheel's face stands furthest out near its lip - a spoke, the barrel's edge)

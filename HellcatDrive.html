@@ -3370,14 +3370,16 @@
     // Karts: knobby tyres on 6 in rims (12x5.00-6 front, 13x6.50-6 rear) with a bigger rear sprocket to match. About an
     // inch more ground clearance and more than twice the bite on dirt and grass - and a lot less grip on pavement,
     // where the knobs squirm and it slides like a rental on ice
+    // (digs: in mud, as in sand, a spinning one keeps its hold sideways. A kart's clutch only bites with its back tyres turning well over walking
+    // pace: without it, every time it was slow in the mud it swung round and sat there)
     kartKnobF: { name: 'Knobby 12x5.00-6', short: 'Knobbies', width: 0.127, radius: 0.152,
-      muX: 1.05, muY: 1.0, loose: 1.35, looseKx: [1, 1.05, 1.1, 1.15, 0.85, 1], kappaPeak: 0.12, alphaPeak: 0.13, relaxX: 0.09, relaxY: 0.13,
+      muX: 1.05, muY: 1.0, loose: 1.35, looseKx: [1, 1.05, 1.1, 1.15, 1, 1], looseKy: [1, 1.05, 1.1, 1.15, 1.05, 1], digs: true, kappaPeak: 0.12, alphaPeak: 0.13, relaxX: 0.09, relaxY: 0.13,
       B: 1.8, C: 1.3, E: -0.1, heatCap: 900, cold: 0.97, coldT: 10, warmT: 30, hotT: 110, overheat: 0.003, prep: 1.02,
-      crr: [1.3, 1.2, 1.2, 1.1, 1, 1.3], massAdd: 1.5, inertiaAdd: 0.015 },
+      crr: [1.3, 1.2, 1.2, 1.1, 0.9, 1.3], massAdd: 1.5, inertiaAdd: 0.015 },
     kartKnobR: { name: 'Knobby 13x6.50-6', short: 'Knobbies', width: 0.165, radius: 0.165,
-      muX: 1.02, muY: 0.98, loose: 1.35, looseKx: [1, 1.05, 1.1, 1.15, 0.85, 1], kappaPeak: 0.12, alphaPeak: 0.13, relaxX: 0.1, relaxY: 0.14,
+      muX: 1.02, muY: 0.98, loose: 1.35, looseKx: [1, 1.05, 1.1, 1.15, 1, 1], looseKy: [1, 1.05, 1.1, 1.15, 1.05, 1], digs: true, kappaPeak: 0.12, alphaPeak: 0.13, relaxX: 0.1, relaxY: 0.14,
       B: 1.8, C: 1.3, E: -0.1, heatCap: 1100, cold: 0.97, coldT: 10, warmT: 30, hotT: 110, overheat: 0.003, prep: 1.02,
-      crr: [1.3, 1.2, 1.2, 1.1, 1, 1.3], massAdd: 2, inertiaAdd: 0.03, finalK: 0.165 / 0.14 },
+      crr: [1.3, 1.2, 1.2, 1.1, 0.9, 1.3], massAdd: 2, inertiaAdd: 0.03, finalK: 0.165 / 0.14 },
     // Racing lawn mowers (no radius: each mower's own wheel sizes). B-Prepared: lawnmower turf tyres - the rules ban slicks
     // and kart tyres - a shallow rounded tread made not to tear up a lawn, run soft (~10 psi). Modest grip anywhere, at
     // home on grass. (The narrow fronts let go before the 10 in wide rears: equal grip both ends spun it in every corner)
@@ -4641,7 +4643,7 @@
           const f = mu * Fzn * MF(rho, ty) / rho;
           Fxt = (loose ? (ty.loose || ty.muY) * (ty.looseKx ? ty.looseKx[w.surface] : 1) : ty.muX) * f * sx;
           const kY = loose ? (ty.looseY || ty.loose || ty.muY) * (ty.looseKy ? ty.looseKy[w.surface] : 1) : ty.muY;
-          if (w.surface === 6) {
+          if (w.surface === 6 || (ty.digs && w.surface === 4)) {
             // in sand a tyre spinning digs itself in and the sand banks up against its side: it keeps most of its sideways
             // hold (only a quarter of the wheelspin counts against it, and past ~2.5 x its peak slip it's just digging deeper)
             // - and sliding sideways it ploughs a furrow, the push back holding at its peak rather than falling away past it.
@@ -8781,11 +8783,14 @@
     // (bogged down, it holds the traction control off: from next to nothing on a loose slope the module sees wheelspin and
     // leaves the engine with nothing, foot flat to the floor. And an engine that's died it starts again)
     step(dt) {
-      if (this.hands) return; const v = this.v;
+      // (on its roof, waiting for its reset: off the gas - and the brake, which is the gas in reverse. And no help from the air
+      // assist, which takes rocking on a roof for a jump, and revs to bring the nose up)
+      const flat = this.overT > 0.8 && 1 - 2 * (this.v.qx * this.v.qx + this.v.qz * this.v.qz) < 0.35, v = this.v, aid = v.input.airAssist; if (flat) this.thr = v.input.throttle = v.input.brake = 0;
+      if (this.hands) return;
       this.noTc = this.slowT > 0.5 && !this.done ? 1.5 : (this.noTc || 0) - dt; v.tcHold = this.noTc > 0;
       if (!v.running && !v.cranking && !v.spec.electric && !this.done) v.startEngine();
       if (v.nosOn) v.input.nos = v.input.throttle > 0.9;       // (nitrous fitted: armed, like yours)
-      this.level(dt); v.step(dt); v.tcHold = false;
+      this.level(dt); if (flat) v.input.airAssist = false; v.step(dt); v.input.airAssist = aid; v.tcHold = false;
     }
     // in the air: a good driver swings the nose with the gas and the brakes, and comes down level with the ground it lands on
     level(dt) {
@@ -9276,10 +9281,9 @@
     trouble(dt, racing) {
       const v = this.v, T = this.T, me = this.me, lv = this.lv, uni = this.o.uni, spd = Math.hypot(v.vx, v.vz), up = 1 - 2 * (v.qx * v.qx + v.qz * v.qz);
       this.hitT -= dt; this.hitV = 0; this.clk += dt;
-      // (one reset every 30 s, the same as anybody. On its roof is free, and so is being stranded:
-      // thrown miles off the course, or past where your walls are and no way back found in 8 s. Till then it has to drive, or back,
-      // its way out)
-      const may = this.clk - this.resetAt >= RESET_S || this.fly > 0.3, far = Math.abs(me.sd) - T.W / 2 - (T.kind === 'rally' ? 13 : T.kind === 'offroad' ? 15 : uni ? 7 : 9);
+      // (one reset every 30 s and not one more: on its roof or miles off the course, it waits for it like for anything else. Till then it has to
+      // drive, or back, its way out - or lie there. Only God's run for the line, at the very end, doesn't wait)
+      const may = this.clk - this.resetAt >= RESET_S || this.fly > 0.3;
       // (a hard landing counts as an impact too, but it isn't hitting anything: that has no place)
       if (v.events.impact > 0.8 && v.events.impactX !== null) {
         this.hitV = v.events.impact; this.bang = Math.max(this.bang || 0, this.hitV);          // (bang: for auto-spectate, which sets it back)
@@ -9310,8 +9314,8 @@
       }
       this.turnT = fx * me.tx + fz * me.tz < -0.3 ? this.turnT + dt : 0;
       this.offT = Math.abs(me.sd) > T.W / 2 + (uni ? 3.5 : 9) ? this.offT + dt : 0;
-      if (up < 0.5 && this.overT > (spd < 2 ? 0.8 : 1.6)) return this.back('over');
-      if (this.offT > 0.8 && (may || far > 30 || (far > 0 && this.offT > 8))) return this.back('off');
+      if (up < 0.5 && this.overT > (spd < 2 ? 0.8 : 1.6) && may) return this.back('over');
+      if (this.offT > 0.8 && may) return this.back('off');
       if (this.turnT > (spd < 3 ? 2.5 : 4) && may) return this.back('turned');
       if (this.stuckT > 1.8 && !(this.fly > 0.3) && this.t - this.revT > (may ? 8 : 3) && !uni && !v.spec.noReverse) { this.revT = this.t; this.reverse(1.6); return null; }
       if (this.stuckT > 4 && may) return this.back('stuck');
@@ -10302,10 +10306,10 @@
       add(body, bx(0.34, 0.3, 0.03, 0.006), M.grid, 0, 0.55, -0.315, -0.18, 0, 0); add(body, bx(0.26, 0.13, 0.03, 0.006), M.grid, 0, 0.29, -0.31, 0.12, 0, 0);
       // (the pipes: back under the engine into the silencer in the belly, two short outlets each side of the tyre)
       ex.push(put(bx(0.24, 0.1, 0.28, 0.04), 0, 0.185, 0.18)); for (const sx of [1]) for (const y of [0.165, 0.215]) { const a = V3(sx * 0.11, y, 0.26), b = V3(sx * 0.155, y + 0.012, 0.4); ex.push(rodG(a, b, 0.026, 18)); blk.push(rodG(mix(a, b, 0.9), mix(a, b, 1.004), 0.0205, 16)); tips.push(toRoot(b.clone())); }
-      // (the shock: from the swingarm's cross-piece up to a tube across the seat's rails, its spring round it, its bottle beside it)
-      { const lo = V3(0, 0.41, 0.31), hi = V3(0, 0.728, 0.23), up = hi.clone().sub(lo).normalize(), e1 = V3(1, 0, 0), e2 = up.clone().cross(e1), on = (t) => mix(lo, hi, t), coil = [], N = 6 * 12;
+      // (the shock: from the swingarm's cross-piece up to a tube across the seat's rails, its spring round it, its bottle close beside it, held by two clamps to its body)
+      { const lo = V3(0, 0.41, 0.31), hi = V3(0, 0.728, 0.23), up = hi.clone().sub(lo).normalize(), e1 = V3(1, 0, 0), e2 = up.clone().cross(e1), on = (t) => mix(lo, hi, t), by = (t) => on(t).add(V3(0.064, 0, 0)), coil = [], N = 6 * 12;
         for (let k = 0; k <= N; k++) { const a = k / 12 * Math.PI * 2; coil.push(on(0.24 + 0.46 * k / N).addScaledVector(e1, Math.cos(a) * 0.036).addScaledVector(e2, Math.sin(a) * 0.036)); }
-        stl.push(rodG(V3(-0.112, 0.728, 0.23), V3(0.112, 0.728, 0.23), 0.013, 12), rodG(on(0), on(0.3), 0.012, 12), wire(coil, 0.0065, 6, 220)); gld.push(rodG(on(0.22), on(0.93), 0.021, 18), rodG(V3(0.062, 0.53, 0.3), V3(0.062, 0.65, 0.27), 0.019, 16)); blk.push(rodG(on(0.7), on(0.76), 0.043, 20), rodG(on(0.2), on(0.245), 0.043, 20), rodG(on(0.9), on(1.01), 0.024, 14), rodG(V3(0, 0.665, 0.247), V3(0.062, 0.64, 0.272), 0.009, 8), put(bx(0.06, 0.07, 0.05, 0.012), 0, 0.41, 0.312, 0.25)); }
+        stl.push(rodG(V3(-0.112, 0.728, 0.23), V3(0.112, 0.728, 0.23), 0.013, 12), rodG(on(0), on(0.3), 0.012, 12), wire(coil, 0.0065, 6, 220)); gld.push(rodG(on(0.22), on(0.93), 0.021, 18), rodG(by(0.4), by(0.86), 0.018, 18)); blk.push(rodG(by(0.375), by(0.41), 0.0195, 18), rodG(by(0.85), by(0.885), 0.0195, 18), rodG(on(0.785), on(0.825), 0.0265, 18), rodG(by(0.785), by(0.825), 0.0225, 18), rodG(on(0.805), by(0.805), 0.011, 10), rodG(on(0.93), by(0.88), 0.006, 8), rodG(on(0.7), on(0.76), 0.043, 20), rodG(on(0.2), on(0.245), 0.043, 20), rodG(on(0.9), on(1.01), 0.024, 14), put(bx(0.06, 0.07, 0.05, 0.012), 0, 0.41, 0.312, 0.25)); }
     } else {
       pivot = V3(0, 0.36, 0.27);
       // the big four: the block leaned forward, its finned head, the crankcase and sump
@@ -10327,7 +10331,20 @@
     }
     for (const [l, m] of [[eng, M.black], [alu, M.alu], [blk, M.gloss], [stl, M.steel], [gun, DRAG ? M.black : M.steel], [blu, M.blue], [gld, M.gold], [ex, M.ti]]) if (l.length) add(body, mergeG(l), m, 0, 0, 0);
     // (the pegs and the levers by them)
-    const pegY = DRAG ? 0.42 : 0.43, pegZ = DRAG ? 0.52 : 0.31; add(body, mergeG([-1, 1].flatMap((sx) => [rodG(V3(sx * 0.13, pegY, pegZ), V3(sx * 0.25, pegY, pegZ), 0.011, 10), rodG(V3(sx * 0.13, DRAG ? 0.38 : 0.52, pegZ - (DRAG ? 0.24 : 0.02)), V3(sx * 0.15, pegY, pegZ), 0.012, 8), rodG(V3(sx * 0.19, pegY - 0.01, pegZ - 0.14), V3(sx * 0.16, pegY, pegZ), 0.006, 8)])), M.alu, 0, 0, 0);
+    const pegY = DRAG ? 0.42 : 0.43, pegZ = DRAG ? 0.52 : 0.31;
+    if (DRAG) add(body, mergeG([-1, 1].flatMap((sx) => [rodG(V3(sx * 0.13, pegY, pegZ), V3(sx * 0.25, pegY, pegZ), 0.011, 10), rodG(V3(sx * 0.13, 0.38, pegZ - 0.24), V3(sx * 0.15, pegY, pegZ), 0.012, 8), rodG(V3(sx * 0.19, pegY - 0.01, pegZ - 0.14), V3(sx * 0.16, pegY, pegZ), 0.006, 8)])), M.alu, 0, 0, 0);
+    else {
+      // (each on a plate bolted to the foot of the frame's spar, with the heel's guard on it; the lever turns on the peg's bolt, its toe piece out at the end)
+      const pl = [], bk = []; for (const sx of [-1, 1]) {
+        const o = new THREE.Shape(); [[0.15, 0.478], [0.186, 0.38], [0.232, 0.366], [0.325, 0.41], [0.35, 0.45], [0.372, 0.515], [0.345, 0.532], [0.31, 0.462], [0.235, 0.452], [0.178, 0.492]].forEach(([z, y], k) => (k ? o.lineTo(-z, y) : o.moveTo(-z, y)));
+        const h = new THREE.Path(); [[0.205, 0.44], [0.27, 0.438], [0.245, 0.4], [0.212, 0.402]].forEach(([z, y], k) => (k ? h.lineTo(-z, y) : h.moveTo(-z, y))); o.holes.push(h);
+        const g = new THREE.ExtrudeGeometry(o, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.0015, bevelSegments: 1 }); g.rotateY(Math.PI / 2); g.translate(sx * 0.174 - 0.003, 0, 0); pl.push(g);
+        for (const [z, y] of [[0.175, 0.452], [0.225, 0.388]]) bk.push(rodG(V3(sx * 0.14, y, z), V3(sx * 0.181, y, z), 0.008, 10));
+        pl.push(rodG(V3(sx * 0.17, pegY, pegZ), V3(sx * 0.262, pegY, pegZ), 0.011, 12)); bk.push(rodG(V3(sx * 0.168, pegY, pegZ), V3(sx * 0.19, pegY, pegZ), 0.015, 14), rodG(V3(sx * 0.258, pegY, pegZ), V3(sx * 0.265, pegY, pegZ), 0.0125, 12));
+        pl.push(rodG(V3(sx * 0.186, pegY - 0.004, pegZ), V3(sx * 0.194, pegY - 0.012, pegZ - 0.15), 0.006, 8)); bk.push(rodG(V3(sx * 0.19, pegY - 0.012, pegZ - 0.15), V3(sx * 0.238, pegY - 0.012, pegZ - 0.15), 0.008, 10));
+      }
+      add(body, mergeG(pl), M.alu, 0, 0, 0); add(body, mergeG(bk), M.gloss, 0, 0, 0);
+    }
 
     // ---------------------------------------------------------------- the bodywork
     let dash, tailZ, screenS;
@@ -10431,7 +10448,12 @@
       b.push(put(bx(0.2, 0.07, 0.07, 0.015), 0, ay * 0.2, az * 0.2), put(bx(0.05, 0.08, 0.1, 0.01), 0.075 + 0.0, ay + 0.02 + 0.09, az - 0.05)); add(swing, mergeG(b), M.black, 0, 0, 0); add(swing, mergeG(a), M.alu, 0, 0, 0); add(swing, mergeG(c), DRAG ? M.black : M.steel, 0, 0, 0);
       const p = [], r0 = 0.036, r1 = 0.097, sl = Math.asin((r1 - r0) / swLen); for (let k = 0; k <= 8; k++) { const t = Math.PI / 2 + sl + (Math.PI - 2 * sl) * k / 8; p.push(V3(0, Math.sin(t) * r0, Math.cos(t) * r0)); } for (let k = 0; k <= 14; k++) { const t = -Math.PI / 2 - sl + (Math.PI + 2 * sl) * k / 14; p.push(V3(0, Math.sin(t) * r1, swLen + Math.cos(t) * r1)); }
       const ch = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, true, 'catmullrom', 0.1), 90, 0.0065, 6, true); add(swing, mergeG([put(ch, -0.085, 0, 0, -swAng), put(cylX(0.034, 0.034, 0.01, 18), -0.085, 0, 0)]), DRAG ? M.steel : M.gold, 0, 0, 0);
-      if (!DRAG) { const hg = new THREE.TorusGeometry(RR + 0.012, 0.012, 6, 20, 1.3).rotateY(Math.PI / 2); hg.scale(6.4, 1, 1); add(swing, hg, M.blackD, 0, ay, az, -1.25, 0, 0); } }
+      // (the back tyre's guard: a blade over the top of its front, from just above the swingarm back to the top, on a stay from each arm. Room under it for knobs)
+      if (!DRAG) { const N = 22, J = 8, pos = [], idx = [], a0 = 0.34, a1 = 1.62, rg = RR + 0.036, P2 = (a, q) => { const e = Math.min(1, (a - a0) / 0.2, (a1 - a) / 0.3), r = rg - 0.05 * Math.pow(Math.abs(q), 2.4); return V3(q * WR / 2 * (0.72 + 0.28 * Math.sqrt(Math.max(0, e))), ay + Math.sin(a) * r, az - Math.cos(a) * r); };
+        for (let i = 0; i <= N; i++) for (let j = 0; j <= J; j++) pos.push(...P2(a0 + (a1 - a0) * i / N, j / J * 2 - 1).toArray());
+        for (let i = 0; i < N; i++) for (let j = 0; j < J; j++) { const a = i * (J + 1) + j, b1 = a + 1, c1 = a + J + 1; idx.push(a, b1, c1, b1, c1 + 1, c1); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); add(swing, g, M.blackD, 0, 0, 0);
+        add(swing, mergeG([-1, 1].flatMap((sx) => [0.5, 0.85].map((a, k) => rodG(V3(sx * arm, ay * (0.42 + 0.2 * k) + 0.03, az * (0.42 + 0.2 * k)), P2(a, sx * 0.97), 0.006, 8)))), M.black, 0, 0, 0); } }
 
     // ---------------------------------------------------------------- the rider, lying along the tank
     const rider = new THREE.Group(); body.add(rider); rider.userData.person = true;
@@ -11115,7 +11137,9 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       this.comp.attack.value = 0.004; this.comp.release.value = 0.15;
       this.master = this.ctx.createGain();
       this.master.gain.value = 1;
-      this.node.connect(this.comp).connect(this.master).connect(this.ctx.destination);
+      // (everything the vehicles make goes through eng: hush() shuts it off, and the start lights' beeps still sound)
+      this.eng = this.ctx.createGain(); this.eng.gain.value = this.hushed ? 0 : 1;
+      this.node.connect(this.comp).connect(this.eng).connect(this.master).connect(this.ctx.destination);
       this.ready = true;
     }
     // online play: another car's engine - its own synth, placed in 3D (a panner: it sits where the car is, fading with
@@ -11158,6 +11182,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       if (L.positionX) { L.positionX.value = x; L.positionY.value = y; L.positionZ.value = z; L.forwardX.value = fx; L.forwardY.value = fy; L.forwardZ.value = fz; L.upX.value = ux; L.upY.value = uy; L.upZ.value = uz; }
       else { L.setPosition(x, y, z); L.setOrientation(fx, fy, fz, ux, uy, uz); }
     }
+    // paused: not a sound out of any of them
+    hush(on) { if (!this.ready || this.hushed === on) return; this.hushed = on; this.eng.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, on ? 0.05 : 0.1); }
     resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); }
     suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }
     update(p) { if (this.ready) this.send({ t: 'p', p }); }
@@ -22342,9 +22368,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, rbox(0.22, 0.2, 0.7, 0.04), M.black, 0, 0.42, -0.05);
       tubeAB(body, V3(0, 0.52, 0.0), V3(0, 0.62, 0.04), 0.012, M.chrome); add(body, new THREE.SphereGeometry(0.022, 12, 8), M.black, 0, 0.63, 0.045);
       muscleIn(g, M.redIn, { sz: 0.02, cy: 0.33, ct: 0.855, c0: -0.53, c1: 0.71, rz: 0.79, dz: -0.459, dy: 0.785, mz: -0.17, py: 0.955, p0: 1.1, p1: 1.62 });
-      SW = steering(V3(-0.4, 0.92, -0.38), 0.45, 0.2);
-      tubeAB(body, V3(-0.4, 0.92, -0.39), V3(-0.4, 0.83, -0.6), 0.03, M.black, 10);
-      driver = person({ hip: V3(-0.42, 0.44, 0.06), lean: 0.32, hands: [V3(-0.58, 0.93, -0.36), V3(-0.22, 0.93, -0.36)],
+      // (low and far enough back that the rim's clear of the windshield)
+      SW = steering(V3(-0.4, 0.855, -0.19), 0.45, 0.19);
+      tubeAB(body, V3(-0.4, 0.855, -0.2), V3(-0.4, 0.79, -0.56), 0.03, M.black, 10);
+      driver = person({ hip: V3(-0.42, 0.44, 0.06), lean: 0.32, hands: [V3(-0.57, 0.865, -0.17), V3(-0.23, 0.865, -0.17)],
         knee: { dx: 0.08, y: 0.62, z: -0.45 }, foot: { dx: 0.1, y: 0.32, z: -0.85 }, helmet: false });
       // (seated low enough that his hair clears the roof lining; the eyes where they were)
       driver.userData.eye = eyeOf(V3(-0.42, 0.48, 0.06), 0.32); addM(driver, beltsG(V3(-0.42, 0.44, 0.06), 0.32), M.black);
@@ -24112,16 +24139,17 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     // carcass built smaller by their depth, so their tops are the tyre's real rolling radius and they sit on the rubber
     // instead of floating round it. Gravel: small tight blocks four and three across, staggered, shoulder blocks turned
     // down the shoulder; mud: big staggered knobs with wide voids and lugs running down each sidewall
-    function blockTread(R, W, rimR, kind) {
+    function blockTread(R, W, rimR, kind, left) {
       const mud = kind === 'mud', at = kind === 'at', rcT = kind === 'rc', depth = mud ? 0.02 : at ? 0.017 : rcT ? 0.0075 : 0.012, rc = R - depth, h = W / 2, list = [];
       const box = (w, ht, l, x, r, ang, tilt) => { const b = new THREE.BoxGeometry(w, ht, l); if (tilt) b.rotateZ(tilt); b.translate(x, r, 0); b.rotateX(ang); list.push(b); };
       const pitch = mud ? 0.062 : at ? 0.052 : rcT ? 0.021 : 0.042, N = Math.round(2 * Math.PI * R / pitch), bl = pitch * (mud ? 0.55 : at ? 0.62 : rcT ? 0.6 : 0.6);
       for (let k = 0; k < N; k++) {
         const a = k * 2 * Math.PI / N, odd = k & 1;
         if (rcT) {
-          // (an RC monster-truck tyre: big chevron blocks two a row, staggered and angled, and lugs down each sidewall)
+          // (an RC monster-truck tyre: big chevron blocks two a row, staggered and angled, and lugs down each sidewall. A left one's
+          // drawn turned round, so its chevrons are laid the other way: they all point forwards over the top)
           for (const sx of [-1, 1]) {
-            const b = new THREE.BoxGeometry(W * 0.4, depth + 0.002, bl); b.rotateY(sx * (odd ? 0.45 : 0.3)); b.translate(sx * W * (odd ? 0.27 : 0.21), rc + depth / 2 - 0.001, 0); b.rotateX(a); list.push(b);
+            const b = new THREE.BoxGeometry(W * 0.4, depth + 0.002, bl); b.rotateY((left ? 1 : -1) * sx * (odd ? 0.45 : 0.3)); b.translate(sx * W * (odd ? 0.27 : 0.21), rc + depth / 2 - 0.001, 0); b.rotateX(a); list.push(b);
             const lg = (k + (sx > 0 ? 1 : 0)) & 1; box(0.005, 0.012 + 0.006 * lg, bl * 0.8, sx * (h - 0.0015), rc - 0.004 - 0.003 * lg, a);
           }
         } else if (at) {
@@ -24443,7 +24471,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const st = wheelStyle.tread === 'gravel' || wheelStyle.tread === 'at' || wheelStyle.tread === 'rc' ? blockTread(R, W, rimR, wheelStyle.tread) : { carc: carcass(R, W, rimR), tr: tread(R, W, wheelStyle.tread) };
       // (the package tyres: every car's mud knobbies - the RC truck's are its belted slicks, a smooth round-shouldered
       // carcass with the two thin grooves round the crown its speed-run slicks have)
-      geo[front] = { R, W, rimR, carc: st.carc, tr: st.tr, pk: CAR === 'rc' ? rcSlick(R, W, rimR) : blockTread(R + 0.006, W * 1.04, rimR, 'mud') };
+      geo[front] = { R, W, rimR, carc: st.carc, tr: st.tr, trL: wheelStyle.tread === 'rc' ? blockTread(R, W, rimR, 'rc', true).tr : st.tr, pk: CAR === 'rc' ? rcSlick(R, W, rimR) : blockTread(R + 0.006, W * 1.04, rimR, 'mud') };
     }
     const wheels = [];
     for (let i = 0; i < 4; i++) {
@@ -24455,7 +24483,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const spin = new THREE.Group(); flip.add(spin);
       // (the landspeeder has none: its four corners are the repulsors' pads, invisible)
       if (P.noWheels) { wheels.push({ corner, flip, spin, left, front: frontW, side, stock: [], pkg: [] }); continue; }
-      const stock = [add(spin, G.carc, M.rubber, 0, 0, 0)].concat(G.tr ? [add(spin, G.tr, M.rubber, 0, 0, 0)] : []);
+      const stock = [add(spin, G.carc, M.rubber, 0, 0, 0)].concat(G.tr ? [add(spin, left ? G.trL : G.tr, M.rubber, 0, 0, 0)] : []);
       const pkg = [add(spin, G.pk.carc, M.rubber, 0, 0, 0), add(spin, G.pk.tr, M.rubber, 0, 0, 0)]; for (const m of pkg) m.visible = false;
       rim(spin, G.R, G.W, G.rimR, CAR === 'diesel' && !frontW ? 'dualR' : wheelStyle.rim);
       // (the valve stem: on whatever of the wheel's face stands furthest out near its lip - a spoke, the barrel's edge)
@@ -27828,9 +27856,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 
   // one wheel, its outer face at +x. R, W: the tyre; rear: the slick on its beadlock; round: a bike's (it leans)
   const cache = new Map();
-  // sand: 'p' paddles, 's' ribs - their tips on R, the carcass that much smaller
-  function wheelGeos(THREE, R0, W, rear, round, road, sand) {
-    const key = [R0.toFixed(3), W.toFixed(3), rear, round, !!road, sand || ''].join(), R = sand === 'p' ? R0 * 0.925 : sand ? R0 * 0.965 : R0;
+  // sand: 'p' paddles, 's' ribs - their tips on R, the carcass that much smaller. turned: for a wheel that's the other side's turned round (its
+  // paddles laid the other way: they pointed backwards on every left one)
+  function wheelGeos(THREE, R0, W, rear, round, road, sand, turned) {
+    const key = [R0.toFixed(3), W.toFixed(3), rear, round, !!road, sand || '', sand === 'p' && !!turned].join(), R = sand === 'p' ? R0 * 0.925 : sand ? R0 * 0.965 : R0;
     if (cache.has(key)) return cache.get(key);
     const h = W / 2, rr = R * (road ? 0.69 : rear ? 0.55 : 0.7), S = R - rr, rh = h * (rear || road ? 0.86 : 0.8);
     const X = (geo, x, y, z) => geo.translate(x, y, z), cyl = (r0, r1, w, n, open) => new THREE.CylinderGeometry(r0, r1, w, n, 1, !!open).rotateZ(-Math.PI / 2);
@@ -27872,11 +27901,11 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     if (sand) {
       const L = [lathe], up = R0 - R; lathe.deleteAttribute('uv'); lathe.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(lathe.attributes.position.count * 2), 2));
       if (sand === 'p') {          // each paddle: a rubber blade right across the tread, cupped (its ends lead) on a thick root
-        const N = Math.max(12, Math.min(20, Math.round(TAU * R0 / (0.3 * R0 + 0.04))));
+        const fw = turned ? -1 : 1, N = Math.max(12, Math.min(20, Math.round(TAU * R0 / (0.3 * R0 + 0.04))));
         for (let k = 0; k < N; k++) for (const s of [-1, 0, 1]) {
           const w = s ? h * 0.62 : h * 0.72, b = new THREE.BoxGeometry(w, up + R * 0.03, R0 * 0.034), p = b.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setZ(i, p.getZ(i) * 2); b.computeVertexNormals();
-          const drop = round && s ? R0 * 0.06 : s ? R0 * 0.012 : 0; if (s) { b.rotateZ(-s * (round ? 0.5 : 0.09)); b.rotateY(s * 0.3); }
-          b.translate(s * h * (round ? 0.5 : 0.6), (R0 + R * 0.97) / 2 - drop, s ? -R0 * 0.03 : 0); b.rotateX(k * TAU / N); L.push(b);
+          const drop = round && s ? R0 * 0.06 : s ? R0 * 0.012 : 0; if (s) { b.rotateZ(-s * (round ? 0.5 : 0.09)); b.rotateY(fw * s * 0.3); }
+          b.translate(s * h * (round ? 0.5 : 0.6), (R0 + R * 0.97) / 2 - drop, s ? -fw * R0 * 0.03 : 0); b.rotateX(k * TAU / N); L.push(b);
         }
       } else for (const f of round ? [0] : [-0.5, 0, 0.5]) {          // the ribs: three (a bike's: one) running round it
         const w = h * (f ? 0.13 : 0.2), g = new THREE.CylinderGeometry(R0, R0, w, 56, 1, true).rotateZ(-Math.PI / 2).translate(f * h, 0, 0); L.push(g);
@@ -27902,10 +27931,13 @@ registerProcessor('hellcat-synth', HellcatProcessor);
   function fit(THREE, model, opts) {
     const V = (opts && opts.VEH) || root.HCVehicle, own = model.setTires, round = !!(opts && opts.round);
     if (!V.DRAG_BASE || !model.wheels || !own) return model;
-    const kit = [];
+    // (its own rubber: with one lot of it between them all, the first vehicle's dirt was on everybody's, and nobody else's showed)
+    const kit = [], mine = {}, mat = (n) => mine[n] || (mine[n] = mats(THREE)[n].clone());
+    // (is it one that's turned round? by which way its axle points; a mirrored one isn't)
+    const turnedRound = (o) => { model.root.updateWorldMatrix(true, false); o.updateWorldMatrix(true, false); const M = model.root.matrixWorld.clone().invert().multiply(o.matrixWorld); return (M.elements[0] < 0) !== (M.determinant() < 0); };
     model.setTires = function (front, rear) {
       const f = V.DRAG_BASE(front), r = V.DRAG_BASE(rear);
-      own.call(model, f || front, r || rear);
+      own.call(model, f || front, r || rear); let fresh = false;
       for (const w of model.wheels) {
         const name = w.front ? front : rear, on = !!V.DRAG_BASE(name), road = on && !!V.TIRES[name].roadOf, sand = on && V.TIRES[name].sandOf ? (/~P$/.test(name) ? 'p' : 's') : '', q0 = road ? 't' : sand || 'g', fat = sand ? sand === 'p' : !w.front;
         for (const holder of [w.spin, w.tag]) {
@@ -27921,14 +27953,16 @@ registerProcessor('hellcat-synth', HellcatProcessor);
             const m = k.m;
             const R = T && T.radius ? T.radius / holder.scale.x : opts && opts.radius ? opts.radius(w.front) : m.R, W0 = m.W;
             const W = road ? W0 : sand ? W0 * (sand === 'p' ? 1.08 : 0.88) : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
-            const G = wheelGeos(THREE, R, W, fat, round, road, sand), M = mats(THREE), g = new THREE.Group();
-            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], M[road && q !== 'dark' ? q + 'T' : sand && q === 'tyre' ? 'tyreS' : q]); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
+            const G = wheelGeos(THREE, R, W, fat, round, road, sand, sand === 'p' && turnedRound(holder)), g = new THREE.Group();
+            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], mat(road && q !== 'dark' ? q + 'T' : sand && q === 'tyre' ? 'tyreS' : q)); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
             g.position.x = w.front ? 0 : round ? 0 : -(W - W0) * 0.25;      // (most of the extra width goes inboard)
-            holder.add(g); k[q0] = g;
+            holder.add(g); k[q0] = g; fresh = true;
           }
           k.stock.visible = !on; for (const q of ['g', 't', 'p', 's']) if (k[q]) k[q].visible = on && q === q0;
         }
+        w.dirtR = 0;       // (dirt.js: how big it is now)
       }
+      if (fresh && model.dirt && root.HCDirt) root.HCDirt.dress(THREE, model, model.dirt.spec);
     };
     return model;
   }
@@ -30702,34 +30736,53 @@ void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); vSee = 0.0; if (uFl.z > 
 
 </script>
 <script>/* src/dirt.js */
-/* Hellcat Drive - dirty cars. What the wheels throw up sticks: mud and dust from the sills and the wheels up, most on the tail, in
-   patches first and then all over, the color of whatever ground it came off. Each vehicle has its own (model.dirt), laid over all its
+/* Hellcat Drive - dirty cars. What the wheels throw up sticks where they'd throw it: fans of streaks back and up from behind each one, onto the
+   doors and the corners of the tail, a film along the sills and up the back, next to none on the hood, the roof or the nose; the color of
+   whatever ground it came off. Each vehicle has its own (model.dirt), laid over all its
    materials but the seats' and the lights that glow: under the dirt nothing shines. The tyres, in it all the time, get it first, and all
    the way round. Water washes it off, a new race starts clean. */
 (function (root) {
   'use strict';
   const on = { value: 1 }, NOT = /leather|seat|vinyl|jacket|fabric|cloth|alcantara|carpet|belt|harness|dash|gauge|screen|mirror|skin|hair|^[a-z]+In$|headliner|steerw|flame|smoke/i, CLEAR = /glass|lens|lamp|^head|visor|led|drl/i;
-  const PARS = `uniform vec4 uDirt; uniform float uDirtOn, uDirtK; uniform float uDirtT; varying vec3 vDtP; varying vec3 vDtR; varying float vDtW;
+  const PARS = `uniform vec4 uDirt; uniform float uDirtOn, uDirtK; uniform float uDirtT; varying vec3 vDtP; varying vec3 vDtR; varying float vDtW; varying vec3 vDtC; uniform vec4 uDirtS[4]; uniform float uDirtF;
 float dtH(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(dtH(i), dtH(i + vec3(1, 0, 0)), f.x), mix(dtH(i + vec3(0, 1, 0)), dtH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(dtH(i + vec3(0, 0, 1)), dtH(i + vec3(1, 0, 1)), f.x), mix(dtH(i + vec3(0, 1, 1)), dtH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+// what the wheels have thrown at the bodywork there. c: where on the vehicle, nm: how far that faces up and back, m: how much of it there is, 0 to 1.
+// Each wheel (uDirtS: where it sits, its radius) flings it back and up off the foot of the tyre, in streaks that spread as they go, thinning out into spots;
+// more of it, further and higher, the dirtier it gets. A lip of it round the arch. Everything's in wheel radii: an RC truck's is as good as a monster truck's
+vec2 dtSpray(vec3 c, vec2 nm, float m){
+  float best = 0.0, lip = 0.0, any = 0.0; vec3 q = vec3(0.0); float R = 0.35;
+  for (int k = 0; k < 4; k++) { vec4 W = uDirtS[k]; if (W.w < 0.02) continue; any = 1.0; vec3 d = (c - W.xyz) / W.w; float side = 1.0 - smoothstep(1.0, 2.1, abs(d.x)); if (side <= 0.0) continue;
+    vec2 p = vec2(d.z - 0.45, d.y + 0.85); float l = length(p), el = p.y / (max(p.x, 0.0) + 0.12), far = mix(8.5, 5.4, clamp(el * 0.8, 0.0, 1.0)) * (0.5 + 0.5 * m);
+    float f = side * smoothstep(0.0, 0.5, p.x) * (1.0 - smoothstep(0.85, 1.8, el)) * (1.0 - smoothstep(0.05, 1.0, l / far)); if (f > best) { best = f; q = vec3(atan(p.y, p.x + 0.12), l, float(k) * 5.3 + 2.0); R = W.w; }
+    lip = max(lip, side * (1.0 - smoothstep(1.12, 1.5, length(d.yz))) * (d.z > -0.3 ? 1.0 : 0.45)); }
+  if (any < 0.5) return vec2(0.0, 0.0);
+  float open = (1.0 - 0.9 * smoothstep(0.45, 0.85, nm.x)) * (1.0 - 0.85 * smoothstep(0.35, 0.8, -nm.y)), out1 = 0.0; best *= open;
+  // (long thin streaks along the way it flew, some reaching a lot further than others, and drops of it off the ends)
+  if (best > 0.01) { float s1 = dtN(vec3(q.x * 9.0, q.y * 0.22, q.z)), s2 = dtN(vec3(q.x * 30.0, q.y * 0.4, q.z + 9.0)), s3 = dtN(vec3(q.x * 80.0, q.y * 0.9, q.z + 4.0)), s = 0.34 * s1 + 0.4 * s2 + 0.26 * s3 + 0.1 * (dtN(c / R * 14.0) - 0.5);
+    float dots = smoothstep(0.68, 0.76, dtN(vec3(q.x * 74.0, q.y * 8.0, q.z + 1.0))) * smoothstep(0.03, 0.25, best);
+    out1 = max(smoothstep(0.0, 0.24, s - 0.8 + best * (0.36 + 0.5 * m)), 0.7 * dots * smoothstep(0.1, 0.6, m)); }
+  // (the film: along the sills, and the tail, where it all swirls round and settles; the nose only right down low)
+  float g = dtN(c / R * 2.3) * 0.6 + dtN(c / R * 8.0) * 0.4, back = smoothstep(0.3, 0.8, nm.y), up = 1.0 - smoothstep(0.0, mix(0.55, 1.9, back) * (0.6 + 0.4 * m), (c.y - uDirtF) / 0.4 + (g - 0.5) * 0.7);
+  return vec2(max(out1, lip * open * smoothstep(0.25, 0.75, g + 0.45 * m - 0.1) * 0.7), up * (0.45 + 0.55 * g) * mix(1.0, 0.75, back)); }
 `;
   function lay(THREE, m, D, k) {
     m.userData.dirt = D; const was = m.onBeforeCompile, P = THREE.Material.prototype, own = was !== P.onBeforeCompile, key = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null, K = { value: k };
     m.onBeforeCompile = function (s, r) {
       if (own) was.call(this, s, r);
-      s.uniforms.uDirt = D.u; s.uniforms.uDirtM = D.m; s.uniforms.uDirtB = D.b; s.uniforms.uDirtOn = on; s.uniforms.uDirtK = K; s.uniforms.uDirtW = D.w; s.uniforms.uDirtA = D.a; s.uniforms.uDirtT = D.t;
+      s.uniforms.uDirt = D.u; s.uniforms.uDirtM = D.m; s.uniforms.uDirtB = D.b; s.uniforms.uDirtOn = on; s.uniforms.uDirtK = K; s.uniforms.uDirtW = D.w; s.uniforms.uDirtA = D.a; s.uniforms.uDirtS = D.s; s.uniforms.uDirtF = D.f; s.uniforms.uDirtT = D.t;
       // (vDtP: where on the part, for the pattern: it goes round with a wheel. vDtR: how high up the vehicle, 0 to 1, and which way it faces, up and back)
       // (vDtW: on a wheel, by how far out on it: the rim .5, the tread 1. A part's on a wheel if it's hung on its middle: height says nothing on
       // something going round - the bottom third of it was always the dirty one. Measured round its own axle (uDirtA), whichever way that's steered
       // or tipped: measured square to the vehicle, the outside of a wide tyre on full lock was off the wheel, and its dirt went out along a line.
       // And the pattern stays put on it: it isn't moved along by the suspension's going up and down)
-      s.vertexShader = 'uniform mat4 uDirtM; uniform vec2 uDirtB; uniform vec4 uDirtW[4]; uniform vec3 uDirtA[4]; varying vec3 vDtP; varying vec3 vDtR; varying float vDtW; uniform float uDirtT;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      s.vertexShader = 'uniform mat4 uDirtM; uniform vec2 uDirtB; uniform vec4 uDirtW[4]; uniform vec3 uDirtA[4]; varying vec3 vDtP; varying vec3 vDtR; varying float vDtW; varying vec3 vDtC; uniform float uDirtT;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   { mat4 dm = uDirtM * modelMatrix; vec3 dn = objectNormal;
   #ifdef USE_INSTANCING
     dm = dm * instanceMatrix;
   #endif
-    vec3 dq = (dm * vec4(transformed, 1.0)).xyz; float ds = length(dm[0].xyz); vDtP = transformed * ds + dm[3].xyz * vec3(0.37, 0.0, 0.37); dn = normalize(mat3(dm) * dn); vDtR = vec3((dq.y - uDirtB.x) / uDirtB.y, dn.y, dn.z);
+    vec3 dq = (dm * vec4(transformed, 1.0)).xyz; vDtC = dq; float ds = length(dm[0].xyz); vDtP = transformed * ds + dm[3].xyz * vec3(0.37, 0.0, 0.37); dn = normalize(mat3(dm) * dn); vDtR = vec3((dq.y - uDirtB.x) / uDirtB.y, dn.y, dn.z);
     vDtW = 0.0; if (uDirtT > 0.002) for (int k = 0; k < 4; k++) if (uDirtW[k].w > 0.0 && distance(dm[3].xyz, uDirtW[k].xyz) < 0.8 * uDirtW[k].w) {
       float r = length(cross(dq - uDirtW[k].xyz, uDirtA[k])) / uDirtW[k].w; if (r < 1.012) vDtW = max(vDtW, 0.45 + 0.55 * smoothstep(0.55, 0.9, r));
       vDtP = transformed * ds + float(k) * 3.7;
@@ -30739,11 +30792,12 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     } }`);
       s.fragmentShader = PARS + s.fragmentShader.replace('#include <lights_physical_fragment>', `float dtA = 0.0;
   if (max(uDirt.w, uDirtT) * uDirtOn > 0.002) {
-    float n = dtN(vDtP * 3.3) * 0.5 + dtN(vDtP * 11.0 + 7.0) * 0.3 + dtN(vDtP * 37.0) * 0.2, low = 1.0 - smoothstep(0.08, 0.62, vDtR.x);
-    float a = uDirt.w * uDirtK * (0.26 + 0.78 * low + 0.2 * max(vDtR.z, 0.0) + 0.05 * max(vDtR.y, 0.0));
-    float tw = smoothstep(0.02, 0.3, vDtW);
-    // (splashes and patches, with the paint showing between them and a little through them)
-    dtA = max(0.74 * smoothstep(0.0, 0.36, a - 0.13 - 0.95 * (n - 0.12)), 0.22 * smoothstep(0.05, 0.8, a) * (0.7 + 0.6 * n));
+    float n = dtN(vDtP * 3.3) * 0.5 + dtN(vDtP * 11.0 + 7.0) * 0.3 + dtN(vDtP * 37.0) * 0.2, m = clamp(uDirt.w * 1.33, 0.0, 1.0), tw = smoothstep(0.02, 0.3, vDtW);
+    if (m > 0.003 && tw < 1.0) {
+      if (uDirtS[0].w + uDirtS[1].w + uDirtS[2].w + uDirtS[3].w > 0.02) { vec2 g = dtSpray(vDtC, vDtR.yz, m); dtA = uDirtK * max(0.86 * g.x * smoothstep(0.0, 0.22, m), 0.6 * g.y * smoothstep(0.0, 0.8, m)); }
+      // (nothing with wheels to throw it - tracks, repulsors: from the bottom up, in patches)
+      else { float low = 1.0 - smoothstep(0.08, 0.62, vDtR.x), a = uDirt.w * uDirtK * (0.2 + 0.84 * low + 0.2 * max(vDtR.z, 0.0)); dtA = max(0.74 * smoothstep(0.0, 0.36, a - 0.13 - 0.95 * (n - 0.12)), 0.22 * smoothstep(0.05, 0.8, a) * (0.7 + 0.6 * n)); }
+    }
     // (a tyre: a film of dust on black rubber, thicker in blotches, never a coat of it - that looked like a doughnut)
     dtA = mix(dtA, uDirtT * (0.45 + 0.55 * vDtW) * clamp(0.08 + 0.62 * (n - 0.12), 0.08, 0.46), tw);
     diffuseColor.rgb = mix(diffuseColor.rgb, uDirt.rgb * (0.62 + 0.76 * n) * (1.0 - 0.25 * tw), dtA); roughnessFactor = mix(roughnessFactor, 0.97, dtA); metalnessFactor *= 1.0 - dtA;
@@ -30762,7 +30816,7 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   function dress(THREE, model, s) {
     // (a motorcycle's all wheels and low down: a little less of it, but it reaches further up)
     const all = s.bike ? 0.95 : 1, D = model.dirt || (model.dirt = { u: { value: new THREE.Vector4(0.27, 0.19, 0.11, 0) }, m: { value: new THREE.Matrix4() }, b: { value: new THREE.Vector2(-(s.cgHeight || 0.5) - (s.cgDrop || 0), Math.max(0.3, (s.cgHeight || 0.5) + (s.bodyTop || 0.8)) * (s.bike ? 1.7 : 1)) },
-      w: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, a: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0, 0)) }, t: { value: 0 }, fast: s.bike ? 1.6 : 1 }), names = new Map(), M = model.materials || {};
+      w: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, a: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0, 0)) }, f: { value: (s.bodyBottom === undefined ? -0.7 * (s.cgHeight || 0.5) : s.bodyBottom) - (s.cgDrop || 0) }, s: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }, t: { value: 0 }, fast: s.bike ? 1.6 : 1, spec: s }), names = new Map(), M = model.materials || {};
     for (const n in M) if (M[n] && M[n].isMaterial) names.set(M[n], n);
     model.root.traverse((o) => { if (!o.isMesh || (o.userData.batch && o.userData.batch.shade)) return; for (const m of [].concat(o.material)) {
       if (!m || !m.isMeshStandardMaterial || m.userData.dirt || m.userData.hcLite) continue; const n = names.get(m) || m.name || '';
@@ -30788,7 +30842,9 @@ float dtN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   const clean = (D) => { D.u.value.w = 0; D.t.value = 0; };
   const follow = (model) => { const D = model.dirt; if (!D || Math.max(D.u.value.w, D.t.value) < 0.002) return; D.m.value.copy(model.root.matrixWorld).invert();
     for (let i = 0; i < 4; i++) { const w = model.wheels && model.wheels[i]; if (!w || !w.corner) continue; if (!w.dirtR) w.dirtR = radius(w);
-      w.spin.updateWorldMatrix(true, false); const e = w.spin.matrixWorld.elements, q = D.w.value[i], a = D.a.value[i]; a.set(e[12], e[13], e[14]).applyMatrix4(D.m.value); q.set(a.x, a.y, a.z, w.dirtR); a.set(e[0], e[1], e[2]).transformDirection(D.m.value); } };
+      w.spin.updateWorldMatrix(true, false); const e = w.spin.matrixWorld.elements, q = D.w.value[i], a = D.a.value[i]; a.set(e[12], e[13], e[14]).applyMatrix4(D.m.value); q.set(a.x, a.y, a.z, w.dirtR); a.set(e[0], e[1], e[2]).transformDirection(D.m.value);
+      // (where it sits, once and for all: what's stuck to the doors doesn't move when the wheels go up and down)
+      if (!D.s.value[i].w && w.dirtR > 0.02) D.s.value[i].set(q.x, D.b.value.x + w.dirtR, q.z, w.dirtR); } };
   // (a wheel's own radius, as drawn: its furthest point from the axle. One with nothing in it - the other side of a motorcycle's - none)
   function radius(w) { let R = 0; w.corner.updateWorldMatrix(true, true); const T = w.corner.position.constructor, v = new T(), c = new T(), x = new T(); w.spin.getWorldPosition(c); w.spin.matrixWorld.extractBasis(x, new T(), new T()); x.normalize();
     w.spin.traverse((o) => { if (!o.isMesh || !o.geometry.attributes.position) return; const p = o.geometry.attributes.position, one = o.isInstancedMesh ? new (o.matrixWorld.constructor)() : null; for (let k = 0; k < (one ? o.count : 1); k++) { const N = one ? (o.getMatrixAt(k, one), one.premultiply(o.matrixWorld)) : o.matrixWorld; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(N).sub(c); const a = v.dot(x), q = v.lengthSq() - a * a; if (q > R) R = q; } } }); return Math.sqrt(R) || 1e-4; }
@@ -33896,6 +33952,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   }
   const ENG_SND = engSndFor(S.car, CARDEF);
   function audioUpdate() {
+    audio.hush(!!G.paused);
     if (!audio.ready || audio.ctx.state === 'suspended') return;
     let squeal = veh.squeal || 0, spin = 0, pitch = 0.5;
     for (const w of veh.wheels) {
@@ -35097,8 +35154,9 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   // (what "Surprise me" picks from: any car, bike, kart or mower there is, but nothing insane - the giants, the tracked, the
   // tiny, the jets and the machines built for one straight line. Those you can still pick for them yourself)
   const INSANE = ['unicycle', 'sandcrawler', 'tank', 'coach', 'busderby', 'firetruck', 'puller', 'dragster', 'bluebird', 'silverbullet', 'potty', 'rc', 'golf'];
-  // (the drag bikes only on a strip)
-  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => !INSANE.includes(k) && ((k !== 'dragbike' && k !== 'nitrobike') || map === 'drag') && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
+  // (the drag bikes only on a strip. With Crazy cars on, S.crazy: all of it, anywhere - but the unicycle, which has races of its own, and
+  // whatever won't fit a lane of the strip)
+  const cpuPool = (map) => ['hellcat', 'demon', 'dragpak', ...MORE_IDS].filter((k) => (S.crazy ? k !== 'unicycle' : !INSANE.includes(k) && ((k !== 'dragbike' && k !== 'nitrobike') || map === 'drag')) && !((map === 'drag' || map === 'dirtdrag') && (defOf(k, '').spec.bodyHalfW || 1) > 2.2));
   // n of them for a race on that map: no two alike till there are none left, and none of those in not if there's any other way
   function cpuDeal(map, n, not) {
     const all = cpuPool(map), out = []; let bag = all.filter((q) => !(not || []).includes(q));
@@ -35300,7 +35358,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       if (held) { R.going = false; d.grid(dt, cpuLeft()); continue; }
       if (!R.going) { R.wait -= dt; if (R.wait > 0) { d.grid(dt, 0); continue; } R.going = true; d.go(); }
       if (R.lvl === 'god') d.hunt(dt, R.fin || R.out ? null : cpuPrey(R));
-      { const left = d.resetLeft(), why = d.race(dt, R.others); if (why) { LOG.add('cpu', R.n + ' (' + R.prof.c + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); if (R === CPU.eye) freeReset(R.n, why, left); } }
+      { const left = d.resetLeft(), why = d.race(dt, R.others); if (why) { LOG.add('cpu', R.n + ' (' + R.prof.c + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); } }
       for (let k = R.k + 1; k < L.length; k++) { const q = L[k], b = q.box; if (b && (b.jx || b.jz)) { q.v.pushAt(-b.jx, -b.jz, b.cx, b.cz); q.v.events.impact = 0; b.jx = b.jz = 0; } }
       cpuBox(R);
       if (!R.fin && !R.out && ORACE.on && d.dist >= end) {
@@ -35329,7 +35387,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     if (!A.going) { A.wait -= dt; if (A.wait > 0) { d.grid(dt, 0); return; } A.going = true; d.go(); }
     if (ORACE.fin && !d.done) { d.done = true; d.parkN = CPU.list.filter((q) => q.fin).length; }
     if (A.lvl === 'god') d.hunt(dt, ORACE.fin || ORACE.out ? null : cpuPrey(A));
-    { const left = d.resetLeft(), why = d.race(dt, A.others); if (why) { LOG.add('cpu', 'CPU 1 (' + S.car + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); if (!CPU.eye) freeReset(A.n, why, left); } }
+    { const left = d.resetLeft(), why = d.race(dt, A.others); if (why) { LOG.add('cpu', 'CPU 1 (' + S.car + ') put back: ' + why + (left > 0 ? ' (free, ' + Math.ceil(left) + ' s early)' : '')); } }
     if (SEAT) veh.input.nos = tune.nos > 0 && veh.input.throttle > 0.9;
   }
   function cpuStrip(R, dt) {
@@ -35376,8 +35434,6 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
   function cpuOrder() {
     return CPU.list.map((R) => ({ id: String(R.num), n: R.n, c: carLabel(R.prof.c, R.prof.o), fin: R.fin, out: R.out, dist: R.d.dist })).concat({ id: CPU.auto && !CPU.auto.you ? '0' : 'me', n: CPU.auto ? CPU.auto.n : 'You', c: carLabel(S.car, optOf()), fin: ORACE.fin, out: ORACE.out, dist: ORACE.dist, me: true }).sort(CUP.order);
   }
-  // (the one you're watching put back before its 30 s were up: why it was let)
-  function freeReset(n, why, left) { if (left > 0 && (why === 'over' || why === 'off')) hud.toast(n + (why === 'over' ? ' rolled over' : ' was stranded off the course') + ' · free reset', 2.5); }
   function cpuTable() {
     const L = cpuOrder(), end = CRS_T.L * raceLaps();
     return `<div class="rrLaps cars" style="max-height:${champLive() ? 24 : 34}vh;overflow:auto">${L.map((e, k) => `<div class="${e.me ? 'best' : ''}"><span>${k + 1}. ${esc(e.n)}</span><span class="car">${esc(e.c)}</span><span>${e.out ? 'Out on lap ' + Math.min(raceLaps(), Math.max(1, Math.floor(e.dist / CRS_T.L + 0.02) + 1)) : e.fin ? (k ? '+' + (e.fin - L[0].fin).toFixed(2) + ' s' : lapFmt(e.fin)) : elimOn() ? 'Still in it' : dist(end - e.dist) + ' to go'}</span></div>`).join('')}</div>`;
@@ -36189,6 +36245,8 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
         add(row(many ? 'Everyone\'s level' : 'Level', one ? CPU_TXT[Q[0].l] : 'A mix: set each one below, or pick a level for all of them', seg(many ? LV.concat([['mix', 'Mixed']]) : LV, one ? Q[0].l : 'mix', (v) => { P.cpus.forEach((e, k) => { e.l = v === 'mix' ? LV[LV.length - 1 - k % LV.length][0] : v; }); })));
         if (P.map !== 'uni' && !many) add(row('It drives', Q[0].c === 'same' ? 'Your car with your tune, so it comes down to the driving' : 'As it comes, on its own tyres', dice(pick(CARS, Q[0].c, (v) => setCar(P.cpus[0], v)))));
         if (P.map !== 'uni' && many) add(row('Everyone\'s car', 'Randomize gives each one a different car. Or set them below', dice(pick([['', Q.every((e) => e.c === Q[0].c) ? 'All the same' : 'A mix'], ...CARS], Q.every((e) => e.c === Q[0].c) ? Q[0].c : '', (v) => { if (v) P.cpus.forEach((e) => setCar(e, v)); }))));
+        // (cars dealt at random already: dealt again, from the new lot)
+        if (P.map !== 'uni') add(row('Crazy cars', 'What a random car can be, in every kind of race. On: anything at all, the Sandcrawler, the tank, the buses, the fire truck, the dragsters and the RC truck too', seg([[false, 'Off'], [true, 'On']], !!S.crazy, (v) => { S.crazy = v; if (S.cpuRnd) randomize(); })));
         const w = el('<div class="btns"></div>'), more = (n) => { for (let k = 0; k < n && P.cpus.length < CPU_MAX; k++) P.cpus.push(another(P.cpus[P.cpus.length - 1])); renderMenu(); };
         for (const [t, f, on] of [['+ Add a CPU', () => more(1), Q.length < CPU_MAX], ['+ Add 5', () => more(5), Q.length < CPU_MAX], ['Just one', () => { P.cpus.length = 1; P.watch = false; renderMenu(); }, many], ['All back to stock', () => { for (const e of P.cpus) { bare(e); delete e.p; } renderMenu(); }, many && Q.some((e) => entSet(e))]]) if (on) { const b = el(`<button class="btn small">${t}</button>`); b.addEventListener('click', f); w.appendChild(b); }
         add(row('More of them', /drag/.test(P.map) && Q.length > (P.watch ? 2 : 1) ? 'The strip only has two lanes, so the rest sit this one out' : Q.length >= 16 ? 'That\'s a lot of cars to draw: if it gets slow, take some out' : 'Each new one has the same level and car as the last, with nothing changed on it', w));
@@ -36287,17 +36345,20 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     const q = S.champSet = CUP.setupNorm(S.champSet), any = 'Surprise me';
     const pick = (opts, v, f) => { const x = el('<select class="txt"></select>'); for (const [k, t] of opts) { const o = document.createElement('option'); o.value = k; o.textContent = t; o.selected = String(k) === String(v); x.appendChild(o); } x.addEventListener('change', () => { f(x.value); saveS(); renderMenu(); }); return x; };
     add(el('<div class="sect">The championship</div>'));
-    add(row('Races', '', slider(CUP.LEAST, CUP.MOST, 1, q.races.length, (v) => String(v), (v) => { while (q.races.length > v) q.races.pop(); while (q.races.length < v) q.races.push(CUP.raceNorm()); saveS(); clearTimeout(champT); champT = setTimeout(() => { if (G.menu && curTab === 'Play') renderMenu(); }, 350); })));
     add(row('Points', CUP.POINTS[q.pts][1], seg(Object.entries(CUP.POINTS).map(([k, t]) => [k, t[0]]), q.pts, (v) => { q.pts = v; })));
     { const w = el('<div class="btns"></div>'), b = el('<button class="btn small">Randomize everything</button>'), c = el('<button class="btn small ghost">All races to Surprise me</button>'); b.addEventListener('click', () => { S.champSet = CUP.setupRandom(); randomize(); saveS(); renderMenu(); }); c.addEventListener('click', () => { q.races = q.races.map(() => CUP.raceNorm()); saveS(); renderMenu(); }); w.appendChild(b); if (q.races.some((r) => JSON.stringify(r) !== JSON.stringify(CUP.raceNorm()))) w.appendChild(c);
       add(row('Leave it to chance', 'How many races, where and which cars', w)); }
+    const many = (n) => { while (q.races.length > n) q.races.pop(); while (q.races.length < n) q.races.push(CUP.raceNorm()); saveS(); renderMenu(); };
+    add(row('How many races', 'Between ' + CUP.LEAST + ' and ' + CUP.MOST, seg(Array.from({ length: CUP.MOST - CUP.LEAST + 1 }, (_, i) => [CUP.LEAST + i, String(CUP.LEAST + i)]), q.races.length, (v) => many(+v))));
     q.races.forEach((r, k) => {
       const w = el('<div class="btns wrap"></div>');
       w.appendChild(pick([['', any], ...Object.entries(CUP.COURSES).map(([c, t]) => [c, t[0]])], r.c, (v) => { r.c = v; }));
       w.appendChild(pick([[0, 'Any laps'], ...CUP.LAPS.map((n) => [n, n + (n > 1 ? ' laps' : ' lap')])], r.laps, (v) => { r.laps = +v; }));
       if (!r.c || CUP.isMade(r.c)) { w.appendChild(pick([['', 'Any length'], ['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], r.len, (v) => { r.len = v; })); w.appendChild(pick([['', 'Any corners'], ['flowing', 'Flowing'], ['mixed', 'Mixed'], ['technical', 'Technical']], r.twist, (v) => { r.twist = v; })); }
+      if (q.races.length > CUP.LEAST) { const b = el('<button class="btn small ghost" title="Take this race out">✕</button>'); b.addEventListener('click', () => { q.races.splice(k, 1); saveS(); renderMenu(); }); w.appendChild(b); }
       add(row('Race ' + (k + 1), '', w));
     });
+    if (q.races.length < CUP.MOST) { const b = el('<button class="btn small">+ Add a race</button>'); b.addEventListener('click', () => many(q.races.length + 1)); add(row('', '', b)); }
   }
   let champT = 0;
   // the one you're in the middle of: the table, and the races

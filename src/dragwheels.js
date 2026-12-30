@@ -45,9 +45,10 @@
 
   // one wheel, its outer face at +x. R, W: the tyre; rear: the slick on its beadlock; round: a bike's (it leans)
   const cache = new Map();
-  // sand: 'p' paddles, 's' ribs - their tips on R, the carcass that much smaller
-  function wheelGeos(THREE, R0, W, rear, round, road, sand) {
-    const key = [R0.toFixed(3), W.toFixed(3), rear, round, !!road, sand || ''].join(), R = sand === 'p' ? R0 * 0.925 : sand ? R0 * 0.965 : R0;
+  // sand: 'p' paddles, 's' ribs - their tips on R, the carcass that much smaller. turned: for a wheel that's the other side's turned round (its
+  // paddles laid the other way: they pointed backwards on every left one)
+  function wheelGeos(THREE, R0, W, rear, round, road, sand, turned) {
+    const key = [R0.toFixed(3), W.toFixed(3), rear, round, !!road, sand || '', sand === 'p' && !!turned].join(), R = sand === 'p' ? R0 * 0.925 : sand ? R0 * 0.965 : R0;
     if (cache.has(key)) return cache.get(key);
     const h = W / 2, rr = R * (road ? 0.69 : rear ? 0.55 : 0.7), S = R - rr, rh = h * (rear || road ? 0.86 : 0.8);
     const X = (geo, x, y, z) => geo.translate(x, y, z), cyl = (r0, r1, w, n, open) => new THREE.CylinderGeometry(r0, r1, w, n, 1, !!open).rotateZ(-Math.PI / 2);
@@ -89,11 +90,11 @@
     if (sand) {
       const L = [lathe], up = R0 - R; lathe.deleteAttribute('uv'); lathe.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(lathe.attributes.position.count * 2), 2));
       if (sand === 'p') {          // each paddle: a rubber blade right across the tread, cupped (its ends lead) on a thick root
-        const N = Math.max(12, Math.min(20, Math.round(TAU * R0 / (0.3 * R0 + 0.04))));
+        const fw = turned ? -1 : 1, N = Math.max(12, Math.min(20, Math.round(TAU * R0 / (0.3 * R0 + 0.04))));
         for (let k = 0; k < N; k++) for (const s of [-1, 0, 1]) {
           const w = s ? h * 0.62 : h * 0.72, b = new THREE.BoxGeometry(w, up + R * 0.03, R0 * 0.034), p = b.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setZ(i, p.getZ(i) * 2); b.computeVertexNormals();
-          const drop = round && s ? R0 * 0.06 : s ? R0 * 0.012 : 0; if (s) { b.rotateZ(-s * (round ? 0.5 : 0.09)); b.rotateY(s * 0.3); }
-          b.translate(s * h * (round ? 0.5 : 0.6), (R0 + R * 0.97) / 2 - drop, s ? -R0 * 0.03 : 0); b.rotateX(k * TAU / N); L.push(b);
+          const drop = round && s ? R0 * 0.06 : s ? R0 * 0.012 : 0; if (s) { b.rotateZ(-s * (round ? 0.5 : 0.09)); b.rotateY(fw * s * 0.3); }
+          b.translate(s * h * (round ? 0.5 : 0.6), (R0 + R * 0.97) / 2 - drop, s ? -fw * R0 * 0.03 : 0); b.rotateX(k * TAU / N); L.push(b);
         }
       } else for (const f of round ? [0] : [-0.5, 0, 0.5]) {          // the ribs: three (a bike's: one) running round it
         const w = h * (f ? 0.13 : 0.2), g = new THREE.CylinderGeometry(R0, R0, w, 56, 1, true).rotateZ(-Math.PI / 2).translate(f * h, 0, 0); L.push(g);
@@ -119,10 +120,13 @@
   function fit(THREE, model, opts) {
     const V = (opts && opts.VEH) || root.HCVehicle, own = model.setTires, round = !!(opts && opts.round);
     if (!V.DRAG_BASE || !model.wheels || !own) return model;
-    const kit = [];
+    // (its own rubber: with one lot of it between them all, the first vehicle's dirt was on everybody's, and nobody else's showed)
+    const kit = [], mine = {}, mat = (n) => mine[n] || (mine[n] = mats(THREE)[n].clone());
+    // (is it one that's turned round? by which way its axle points; a mirrored one isn't)
+    const turnedRound = (o) => { model.root.updateWorldMatrix(true, false); o.updateWorldMatrix(true, false); const M = model.root.matrixWorld.clone().invert().multiply(o.matrixWorld); return (M.elements[0] < 0) !== (M.determinant() < 0); };
     model.setTires = function (front, rear) {
       const f = V.DRAG_BASE(front), r = V.DRAG_BASE(rear);
-      own.call(model, f || front, r || rear);
+      own.call(model, f || front, r || rear); let fresh = false;
       for (const w of model.wheels) {
         const name = w.front ? front : rear, on = !!V.DRAG_BASE(name), road = on && !!V.TIRES[name].roadOf, sand = on && V.TIRES[name].sandOf ? (/~P$/.test(name) ? 'p' : 's') : '', q0 = road ? 't' : sand || 'g', fat = sand ? sand === 'p' : !w.front;
         for (const holder of [w.spin, w.tag]) {
@@ -138,14 +142,16 @@
             const m = k.m;
             const R = T && T.radius ? T.radius / holder.scale.x : opts && opts.radius ? opts.radius(w.front) : m.R, W0 = m.W;
             const W = road ? W0 : sand ? W0 * (sand === 'p' ? 1.08 : 0.88) : w.front ? Math.max(Math.min(W0, 0.42 * R), 0.62 * W0) : Math.max(W0, Math.min(W0 + 0.26 * R, 0.95 * R));
-            const G = wheelGeos(THREE, R, W, fat, round, road, sand), M = mats(THREE), g = new THREE.Group();
-            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], M[road && q !== 'dark' ? q + 'T' : sand && q === 'tyre' ? 'tyreS' : q]); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
+            const G = wheelGeos(THREE, R, W, fat, round, road, sand, sand === 'p' && turnedRound(holder)), g = new THREE.Group();
+            for (const q of ['tyre', 'polish', 'dark']) { const o = new THREE.Mesh(G[q], mat(road && q !== 'dark' ? q + 'T' : sand && q === 'tyre' ? 'tyreS' : q)); o.castShadow = q !== 'dark'; o.receiveShadow = true; g.add(o); }
             g.position.x = w.front ? 0 : round ? 0 : -(W - W0) * 0.25;      // (most of the extra width goes inboard)
-            holder.add(g); k[q0] = g;
+            holder.add(g); k[q0] = g; fresh = true;
           }
           k.stock.visible = !on; for (const q of ['g', 't', 'p', 's']) if (k[q]) k[q].visible = on && q === q0;
         }
+        w.dirtR = 0;       // (dirt.js: how big it is now)
       }
+      if (fresh && model.dirt && root.HCDirt) root.HCDirt.dress(THREE, model, model.dirt.spec);
     };
     return model;
   }

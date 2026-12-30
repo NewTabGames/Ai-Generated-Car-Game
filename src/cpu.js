@@ -520,11 +520,14 @@
     // (bogged down, it holds the traction control off: from next to nothing on a loose slope the module sees wheelspin and
     // leaves the engine with nothing, foot flat to the floor. And an engine that's died it starts again)
     step(dt) {
-      if (this.hands) return; const v = this.v;
+      // (on its roof, waiting for its reset: off the gas - and the brake, which is the gas in reverse. And no help from the air
+      // assist, which takes rocking on a roof for a jump, and revs to bring the nose up)
+      const flat = this.overT > 0.8 && 1 - 2 * (this.v.qx * this.v.qx + this.v.qz * this.v.qz) < 0.35, v = this.v, aid = v.input.airAssist; if (flat) this.thr = v.input.throttle = v.input.brake = 0;
+      if (this.hands) return;
       this.noTc = this.slowT > 0.5 && !this.done ? 1.5 : (this.noTc || 0) - dt; v.tcHold = this.noTc > 0;
       if (!v.running && !v.cranking && !v.spec.electric && !this.done) v.startEngine();
       if (v.nosOn) v.input.nos = v.input.throttle > 0.9;       // (nitrous fitted: armed, like yours)
-      this.level(dt); v.step(dt); v.tcHold = false;
+      this.level(dt); if (flat) v.input.airAssist = false; v.step(dt); v.input.airAssist = aid; v.tcHold = false;
     }
     // in the air: a good driver swings the nose with the gas and the brakes, and comes down level with the ground it lands on
     level(dt) {
@@ -1015,10 +1018,9 @@
     trouble(dt, racing) {
       const v = this.v, T = this.T, me = this.me, lv = this.lv, uni = this.o.uni, spd = Math.hypot(v.vx, v.vz), up = 1 - 2 * (v.qx * v.qx + v.qz * v.qz);
       this.hitT -= dt; this.hitV = 0; this.clk += dt;
-      // (one reset every 30 s, the same as anybody. On its roof is free, and so is being stranded:
-      // thrown miles off the course, or past where your walls are and no way back found in 8 s. Till then it has to drive, or back,
-      // its way out)
-      const may = this.clk - this.resetAt >= RESET_S || this.fly > 0.3, far = Math.abs(me.sd) - T.W / 2 - (T.kind === 'rally' ? 13 : T.kind === 'offroad' ? 15 : uni ? 7 : 9);
+      // (one reset every 30 s and not one more: on its roof or miles off the course, it waits for it like for anything else. Till then it has to
+      // drive, or back, its way out - or lie there. Only God's run for the line, at the very end, doesn't wait)
+      const may = this.clk - this.resetAt >= RESET_S || this.fly > 0.3;
       // (a hard landing counts as an impact too, but it isn't hitting anything: that has no place)
       if (v.events.impact > 0.8 && v.events.impactX !== null) {
         this.hitV = v.events.impact; this.bang = Math.max(this.bang || 0, this.hitV);          // (bang: for auto-spectate, which sets it back)
@@ -1049,8 +1051,8 @@
       }
       this.turnT = fx * me.tx + fz * me.tz < -0.3 ? this.turnT + dt : 0;
       this.offT = Math.abs(me.sd) > T.W / 2 + (uni ? 3.5 : 9) ? this.offT + dt : 0;
-      if (up < 0.5 && this.overT > (spd < 2 ? 0.8 : 1.6)) return this.back('over');
-      if (this.offT > 0.8 && (may || far > 30 || (far > 0 && this.offT > 8))) return this.back('off');
+      if (up < 0.5 && this.overT > (spd < 2 ? 0.8 : 1.6) && may) return this.back('over');
+      if (this.offT > 0.8 && may) return this.back('off');
       if (this.turnT > (spd < 3 ? 2.5 : 4) && may) return this.back('turned');
       if (this.stuckT > 1.8 && !(this.fly > 0.3) && this.t - this.revT > (may ? 8 : 3) && !uni && !v.spec.noReverse) { this.revT = this.t; this.reverse(1.6); return null; }
       if (this.stuckT > 4 && may) return this.back('stuck');

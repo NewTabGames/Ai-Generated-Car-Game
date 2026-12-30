@@ -17,4 +17,11 @@ for (const id of ['sixseven', 'chevelle', 'gtr']) {
   }
   L.sort((a, b) => a - b); ok(L[L.length * 0.9 | 0] < 8 && L[L.length - 1] < 15, `${id}: stopped dead in the mud ${L.length} times, 25 m further on in ${L[L.length >> 1].toFixed(1)} s, ${L[L.length - 1].toFixed(1)} at worst`);
 }
+// (a shifter kart on its knobbies: round the bog without swinging round and sitting there)
+for (const seed of [11, 4242]) {
+  W.setOffroad({ biome: 'mud', len: 'short', twist: 'mixed', width: 'normal', jumps: 'some', whoops: 'some', laps: 1, seed }); W.setMap('offroad'); let rs = seed;
+  const T = W.track, def = V.CARS.kart.make('kz'), v = new V.Vehicle({ C: W.C, ground: W.ground, collidersNear: W.collidersNear }, JSON.parse(JSON.stringify(def.spec))), P = V.OFFROAD_PKG('kart', def.cls, null); v.setTransmission('auto'); v.setTires(P.front, P.rear); v.applySpec(); v.tcMode = 1;
+  const d = new C.Driver(W, v, { level: 'hard', T, biome: 'mud', Vehicle: V.Vehicle, aLat: def.kbLat, total: 1e9, rnd: () => (rs = rs * 16807 % 2147483647) / 2147483647 }), g = C.pointAt(T, 0, {}); d.place(g.x, g.z, g.tx, g.tz); v.selectDrive(); d.go(); let t = 0, slow = 0;
+  for (; t < 300 && d.dist < T.L; t += dt) { d.race(dt, []); if (Math.hypot(v.vx, v.vz) < 3) slow += dt; } ok(t < 225 && slow < 10, `kart, course ${seed}: round the bog in ${t.toFixed(0)} s, next to standing still for ${slow.toFixed(0)} of them`);
+}
 console.log(bad ? bad + ' failed' : 'mud: all good'); process.exit(bad ? 1 : 0);

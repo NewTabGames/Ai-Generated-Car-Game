@@ -89,10 +89,10 @@
       add(body, bx(0.34, 0.3, 0.03, 0.006), M.grid, 0, 0.55, -0.315, -0.18, 0, 0); add(body, bx(0.26, 0.13, 0.03, 0.006), M.grid, 0, 0.29, -0.31, 0.12, 0, 0);
       // (the pipes: back under the engine into the silencer in the belly, two short outlets each side of the tyre)
       ex.push(put(bx(0.24, 0.1, 0.28, 0.04), 0, 0.185, 0.18)); for (const sx of [1]) for (const y of [0.165, 0.215]) { const a = V3(sx * 0.11, y, 0.26), b = V3(sx * 0.155, y + 0.012, 0.4); ex.push(rodG(a, b, 0.026, 18)); blk.push(rodG(mix(a, b, 0.9), mix(a, b, 1.004), 0.0205, 16)); tips.push(toRoot(b.clone())); }
-      // (the shock: from the swingarm's cross-piece up to a tube across the seat's rails, its spring round it, its bottle beside it)
-      { const lo = V3(0, 0.41, 0.31), hi = V3(0, 0.728, 0.23), up = hi.clone().sub(lo).normalize(), e1 = V3(1, 0, 0), e2 = up.clone().cross(e1), on = (t) => mix(lo, hi, t), coil = [], N = 6 * 12;
+      // (the shock: from the swingarm's cross-piece up to a tube across the seat's rails, its spring round it, its bottle close beside it, held by two clamps to its body)
+      { const lo = V3(0, 0.41, 0.31), hi = V3(0, 0.728, 0.23), up = hi.clone().sub(lo).normalize(), e1 = V3(1, 0, 0), e2 = up.clone().cross(e1), on = (t) => mix(lo, hi, t), by = (t) => on(t).add(V3(0.064, 0, 0)), coil = [], N = 6 * 12;
         for (let k = 0; k <= N; k++) { const a = k / 12 * Math.PI * 2; coil.push(on(0.24 + 0.46 * k / N).addScaledVector(e1, Math.cos(a) * 0.036).addScaledVector(e2, Math.sin(a) * 0.036)); }
-        stl.push(rodG(V3(-0.112, 0.728, 0.23), V3(0.112, 0.728, 0.23), 0.013, 12), rodG(on(0), on(0.3), 0.012, 12), wire(coil, 0.0065, 6, 220)); gld.push(rodG(on(0.22), on(0.93), 0.021, 18), rodG(V3(0.062, 0.53, 0.3), V3(0.062, 0.65, 0.27), 0.019, 16)); blk.push(rodG(on(0.7), on(0.76), 0.043, 20), rodG(on(0.2), on(0.245), 0.043, 20), rodG(on(0.9), on(1.01), 0.024, 14), rodG(V3(0, 0.665, 0.247), V3(0.062, 0.64, 0.272), 0.009, 8), put(bx(0.06, 0.07, 0.05, 0.012), 0, 0.41, 0.312, 0.25)); }
+        stl.push(rodG(V3(-0.112, 0.728, 0.23), V3(0.112, 0.728, 0.23), 0.013, 12), rodG(on(0), on(0.3), 0.012, 12), wire(coil, 0.0065, 6, 220)); gld.push(rodG(on(0.22), on(0.93), 0.021, 18), rodG(by(0.4), by(0.86), 0.018, 18)); blk.push(rodG(by(0.375), by(0.41), 0.0195, 18), rodG(by(0.85), by(0.885), 0.0195, 18), rodG(on(0.785), on(0.825), 0.0265, 18), rodG(by(0.785), by(0.825), 0.0225, 18), rodG(on(0.805), by(0.805), 0.011, 10), rodG(on(0.93), by(0.88), 0.006, 8), rodG(on(0.7), on(0.76), 0.043, 20), rodG(on(0.2), on(0.245), 0.043, 20), rodG(on(0.9), on(1.01), 0.024, 14), put(bx(0.06, 0.07, 0.05, 0.012), 0, 0.41, 0.312, 0.25)); }
     } else {
       pivot = V3(0, 0.36, 0.27);
       // the big four: the block leaned forward, its finned head, the crankcase and sump
@@ -114,7 +114,20 @@
     }
     for (const [l, m] of [[eng, M.black], [alu, M.alu], [blk, M.gloss], [stl, M.steel], [gun, DRAG ? M.black : M.steel], [blu, M.blue], [gld, M.gold], [ex, M.ti]]) if (l.length) add(body, mergeG(l), m, 0, 0, 0);
     // (the pegs and the levers by them)
-    const pegY = DRAG ? 0.42 : 0.43, pegZ = DRAG ? 0.52 : 0.31; add(body, mergeG([-1, 1].flatMap((sx) => [rodG(V3(sx * 0.13, pegY, pegZ), V3(sx * 0.25, pegY, pegZ), 0.011, 10), rodG(V3(sx * 0.13, DRAG ? 0.38 : 0.52, pegZ - (DRAG ? 0.24 : 0.02)), V3(sx * 0.15, pegY, pegZ), 0.012, 8), rodG(V3(sx * 0.19, pegY - 0.01, pegZ - 0.14), V3(sx * 0.16, pegY, pegZ), 0.006, 8)])), M.alu, 0, 0, 0);
+    const pegY = DRAG ? 0.42 : 0.43, pegZ = DRAG ? 0.52 : 0.31;
+    if (DRAG) add(body, mergeG([-1, 1].flatMap((sx) => [rodG(V3(sx * 0.13, pegY, pegZ), V3(sx * 0.25, pegY, pegZ), 0.011, 10), rodG(V3(sx * 0.13, 0.38, pegZ - 0.24), V3(sx * 0.15, pegY, pegZ), 0.012, 8), rodG(V3(sx * 0.19, pegY - 0.01, pegZ - 0.14), V3(sx * 0.16, pegY, pegZ), 0.006, 8)])), M.alu, 0, 0, 0);
+    else {
+      // (each on a plate bolted to the foot of the frame's spar, with the heel's guard on it; the lever turns on the peg's bolt, its toe piece out at the end)
+      const pl = [], bk = []; for (const sx of [-1, 1]) {
+        const o = new THREE.Shape(); [[0.15, 0.478], [0.186, 0.38], [0.232, 0.366], [0.325, 0.41], [0.35, 0.45], [0.372, 0.515], [0.345, 0.532], [0.31, 0.462], [0.235, 0.452], [0.178, 0.492]].forEach(([z, y], k) => (k ? o.lineTo(-z, y) : o.moveTo(-z, y)));
+        const h = new THREE.Path(); [[0.205, 0.44], [0.27, 0.438], [0.245, 0.4], [0.212, 0.402]].forEach(([z, y], k) => (k ? h.lineTo(-z, y) : h.moveTo(-z, y))); o.holes.push(h);
+        const g = new THREE.ExtrudeGeometry(o, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.0015, bevelSegments: 1 }); g.rotateY(Math.PI / 2); g.translate(sx * 0.174 - 0.003, 0, 0); pl.push(g);
+        for (const [z, y] of [[0.175, 0.452], [0.225, 0.388]]) bk.push(rodG(V3(sx * 0.14, y, z), V3(sx * 0.181, y, z), 0.008, 10));
+        pl.push(rodG(V3(sx * 0.17, pegY, pegZ), V3(sx * 0.262, pegY, pegZ), 0.011, 12)); bk.push(rodG(V3(sx * 0.168, pegY, pegZ), V3(sx * 0.19, pegY, pegZ), 0.015, 14), rodG(V3(sx * 0.258, pegY, pegZ), V3(sx * 0.265, pegY, pegZ), 0.0125, 12));
+        pl.push(rodG(V3(sx * 0.186, pegY - 0.004, pegZ), V3(sx * 0.194, pegY - 0.012, pegZ - 0.15), 0.006, 8)); bk.push(rodG(V3(sx * 0.19, pegY - 0.012, pegZ - 0.15), V3(sx * 0.238, pegY - 0.012, pegZ - 0.15), 0.008, 10));
+      }
+      add(body, mergeG(pl), M.alu, 0, 0, 0); add(body, mergeG(bk), M.gloss, 0, 0, 0);
+    }
 
     // ---------------------------------------------------------------- the bodywork
     let dash, tailZ, screenS;
@@ -218,7 +231,12 @@
       b.push(put(bx(0.2, 0.07, 0.07, 0.015), 0, ay * 0.2, az * 0.2), put(bx(0.05, 0.08, 0.1, 0.01), 0.075 + 0.0, ay + 0.02 + 0.09, az - 0.05)); add(swing, mergeG(b), M.black, 0, 0, 0); add(swing, mergeG(a), M.alu, 0, 0, 0); add(swing, mergeG(c), DRAG ? M.black : M.steel, 0, 0, 0);
       const p = [], r0 = 0.036, r1 = 0.097, sl = Math.asin((r1 - r0) / swLen); for (let k = 0; k <= 8; k++) { const t = Math.PI / 2 + sl + (Math.PI - 2 * sl) * k / 8; p.push(V3(0, Math.sin(t) * r0, Math.cos(t) * r0)); } for (let k = 0; k <= 14; k++) { const t = -Math.PI / 2 - sl + (Math.PI + 2 * sl) * k / 14; p.push(V3(0, Math.sin(t) * r1, swLen + Math.cos(t) * r1)); }
       const ch = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, true, 'catmullrom', 0.1), 90, 0.0065, 6, true); add(swing, mergeG([put(ch, -0.085, 0, 0, -swAng), put(cylX(0.034, 0.034, 0.01, 18), -0.085, 0, 0)]), DRAG ? M.steel : M.gold, 0, 0, 0);
-      if (!DRAG) { const hg = new THREE.TorusGeometry(RR + 0.012, 0.012, 6, 20, 1.3).rotateY(Math.PI / 2); hg.scale(6.4, 1, 1); add(swing, hg, M.blackD, 0, ay, az, -1.25, 0, 0); } }
+      // (the back tyre's guard: a blade over the top of its front, from just above the swingarm back to the top, on a stay from each arm. Room under it for knobs)
+      if (!DRAG) { const N = 22, J = 8, pos = [], idx = [], a0 = 0.34, a1 = 1.62, rg = RR + 0.036, P2 = (a, q) => { const e = Math.min(1, (a - a0) / 0.2, (a1 - a) / 0.3), r = rg - 0.05 * Math.pow(Math.abs(q), 2.4); return V3(q * WR / 2 * (0.72 + 0.28 * Math.sqrt(Math.max(0, e))), ay + Math.sin(a) * r, az - Math.cos(a) * r); };
+        for (let i = 0; i <= N; i++) for (let j = 0; j <= J; j++) pos.push(...P2(a0 + (a1 - a0) * i / N, j / J * 2 - 1).toArray());
+        for (let i = 0; i < N; i++) for (let j = 0; j < J; j++) { const a = i * (J + 1) + j, b1 = a + 1, c1 = a + J + 1; idx.push(a, b1, c1, b1, c1 + 1, c1); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); add(swing, g, M.blackD, 0, 0, 0);
+        add(swing, mergeG([-1, 1].flatMap((sx) => [0.5, 0.85].map((a, k) => rodG(V3(sx * arm, ay * (0.42 + 0.2 * k) + 0.03, az * (0.42 + 0.2 * k)), P2(a, sx * 0.97), 0.006, 8)))), M.black, 0, 0, 0); } }
 
     // ---------------------------------------------------------------- the rider, lying along the tank
     const rider = new THREE.Group(); body.add(rider); rider.userData.person = true;

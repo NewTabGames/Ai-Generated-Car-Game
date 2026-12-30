@@ -224,14 +224,16 @@
     // Karts: knobby tyres on 6 in rims (12x5.00-6 front, 13x6.50-6 rear) with a bigger rear sprocket to match. About an
     // inch more ground clearance and more than twice the bite on dirt and grass - and a lot less grip on pavement,
     // where the knobs squirm and it slides like a rental on ice
+    // (digs: in mud, as in sand, a spinning one keeps its hold sideways. A kart's clutch only bites with its back tyres turning well over walking
+    // pace: without it, every time it was slow in the mud it swung round and sat there)
     kartKnobF: { name: 'Knobby 12x5.00-6', short: 'Knobbies', width: 0.127, radius: 0.152,
-      muX: 1.05, muY: 1.0, loose: 1.35, looseKx: [1, 1.05, 1.1, 1.15, 0.85, 1], kappaPeak: 0.12, alphaPeak: 0.13, relaxX: 0.09, relaxY: 0.13,
+      muX: 1.05, muY: 1.0, loose: 1.35, looseKx: [1, 1.05, 1.1, 1.15, 1, 1], looseKy: [1, 1.05, 1.1, 1.15, 1.05, 1], digs: true, kappaPeak: 0.12, alphaPeak: 0.13, relaxX: 0.09, relaxY: 0.13,
       B: 1.8, C: 1.3, E: -0.1, heatCap: 900, cold: 0.97, coldT: 10, warmT: 30, hotT: 110, overheat: 0.003, prep: 1.02,
-      crr: [1.3, 1.2, 1.2, 1.1, 1, 1.3], massAdd: 1.5, inertiaAdd: 0.015 },
+      crr: [1.3, 1.2, 1.2, 1.1, 0.9, 1.3], massAdd: 1.5, inertiaAdd: 0.015 },
     kartKnobR: { name: 'Knobby 13x6.50-6', short: 'Knobbies', width: 0.165, radius: 0.165,
-      muX: 1.02, muY: 0.98, loose: 1.35, looseKx: [1, 1.05, 1.1, 1.15, 0.85, 1], kappaPeak: 0.12, alphaPeak: 0.13, relaxX: 0.1, relaxY: 0.14,
+      muX: 1.02, muY: 0.98, loose: 1.35, looseKx: [1, 1.05, 1.1, 1.15, 1, 1], looseKy: [1, 1.05, 1.1, 1.15, 1.05, 1], digs: true, kappaPeak: 0.12, alphaPeak: 0.13, relaxX: 0.1, relaxY: 0.14,
       B: 1.8, C: 1.3, E: -0.1, heatCap: 1100, cold: 0.97, coldT: 10, warmT: 30, hotT: 110, overheat: 0.003, prep: 1.02,
-      crr: [1.3, 1.2, 1.2, 1.1, 1, 1.3], massAdd: 2, inertiaAdd: 0.03, finalK: 0.165 / 0.14 },
+      crr: [1.3, 1.2, 1.2, 1.1, 0.9, 1.3], massAdd: 2, inertiaAdd: 0.03, finalK: 0.165 / 0.14 },
     // Racing lawn mowers (no radius: each mower's own wheel sizes). B-Prepared: lawnmower turf tyres - the rules ban slicks
     // and kart tyres - a shallow rounded tread made not to tear up a lawn, run soft (~10 psi). Modest grip anywhere, at
     // home on grass. (The narrow fronts let go before the 10 in wide rears: equal grip both ends spun it in every corner)
@@ -1495,7 +1497,7 @@
           const f = mu * Fzn * MF(rho, ty) / rho;
           Fxt = (loose ? (ty.loose || ty.muY) * (ty.looseKx ? ty.looseKx[w.surface] : 1) : ty.muX) * f * sx;
           const kY = loose ? (ty.looseY || ty.loose || ty.muY) * (ty.looseKy ? ty.looseKy[w.surface] : 1) : ty.muY;
-          if (w.surface === 6) {
+          if (w.surface === 6 || (ty.digs && w.surface === 4)) {
             // in sand a tyre spinning digs itself in and the sand banks up against its side: it keeps most of its sideways
             // hold (only a quarter of the wheelspin counts against it, and past ~2.5 x its peak slip it's just digging deeper)
             // - and sliding sideways it ploughs a furrow, the push back holding at its peak rather than falling away past it.

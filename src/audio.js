@@ -623,7 +623,9 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       this.comp.attack.value = 0.004; this.comp.release.value = 0.15;
       this.master = this.ctx.createGain();
       this.master.gain.value = 1;
-      this.node.connect(this.comp).connect(this.master).connect(this.ctx.destination);
+      // (everything the vehicles make goes through eng: hush() shuts it off, and the start lights' beeps still sound)
+      this.eng = this.ctx.createGain(); this.eng.gain.value = this.hushed ? 0 : 1;
+      this.node.connect(this.comp).connect(this.eng).connect(this.master).connect(this.ctx.destination);
       this.ready = true;
     }
     // online play: another car's engine - its own synth, placed in 3D (a panner: it sits where the car is, fading with
@@ -666,6 +668,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       if (L.positionX) { L.positionX.value = x; L.positionY.value = y; L.positionZ.value = z; L.forwardX.value = fx; L.forwardY.value = fy; L.forwardZ.value = fz; L.upX.value = ux; L.upY.value = uy; L.upZ.value = uz; }
       else { L.setPosition(x, y, z); L.setOrientation(fx, fy, fz, ux, uy, uz); }
     }
+    // paused: not a sound out of any of them
+    hush(on) { if (!this.ready || this.hushed === on) return; this.hushed = on; this.eng.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, on ? 0.05 : 0.1); }
     resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); }
     suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }
     update(p) { if (this.ready) this.send({ t: 'p', p }); }
