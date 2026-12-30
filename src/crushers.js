@@ -1337,6 +1337,17 @@
       P.hideCockpit.push(driver);
     };
 
+    // wheelie bars on the back axle, hung from each rear wheel's corner: x out from the middle, y the little wheels' height, L how far back, r their size;
+    // y0 where the lower tube starts under the axle, up the gap to the upper one, k how thick it all is
+    const wheelieKit = (o) => (corner, side, left) => {
+      const dx = side * (o.x - trackR / 2), yw = o.y - RR, L = o.L, k = o.k, at = (u, up) => V3(dx, o.y0 + (yw + 0.02 * k - o.y0) * u + up * (1 - 0.55 * u), 0.03 + (L - 0.03) * u);
+      tubeAB(corner, at(0, 0), at(1, 0), 0.019 * k, o.mat, 12); tubeAB(corner, at(0.02, o.up), at(0.93, o.up), 0.014 * k, o.mat, 10);
+      for (const u of [0.3, 0.52, 0.74]) tubeAB(corner, at(u, 0), at(u + 0.07, o.up), 0.009 * k, o.mat, 8);
+      add(corner, rbox(0.03 * k, 0.09 + o.up - Math.min(0, o.y0 + 0.05), 0.11 * k, 0.012 * k), M.black, dx, o.y0 / 2 + 0.045, 0);                       // (its bracket on the axle tube)
+      if (left) for (const u of [0.45, 0.9]) tubeAB(corner, at(u, 0), at(u, 0).add(V3(-side * 2 * o.x, 0, 0)), 0.012 * k, o.mat, 10);
+      add(corner, cylX(o.r, o.r, 0.05 * k, 24), M.rubber, dx, yw, L); add(corner, cylX(o.r * 0.56, o.r * 0.56, 0.054 * k, 16), M.alu, dx, yw, L); add(corner, cylX(0.008 * k, 0.008 * k, 0.09 * k, 8), o.mat, dx, yw, L);
+      for (const s of [-0.036, 0.036]) add(corner, rbox(0.008 * k, 0.075 * k, 0.05 * k, 0.003 * k), o.mat, dx + s * k, yw + 0.022 * k, L - 0.008 * k);
+    };
     // ---------------------------------------------------------------- Mini Dookie
     B.mini = () => {
       WF = 0.145; WR = 0.145;
@@ -1408,6 +1419,7 @@
         }
         add(body, cylZ(0.026, 0.029, 0.12, 16), M.chrome, 0.34, 0.2, 1.2); add(body, new THREE.CircleGeometry(0.021, 16), M.black, 0.34, 0.2, 1.2605, 0, 0, 0, false);
         P.tips.push(toRoot(V3(0.34, 0.2, 1.28)));
+        P.axleKit = wheelieKit({ x: 0.22, y: 0.11, L: 0.8, r: 0.04, y0: -0.105, up: 0.05, k: 0.8, mat: M.chrome });       // (the physics' wheelieBar: with a lot more power it stands up)
       }
       // inside: the orange seat, a little dash, the wheel - all in the middle
       gather(body, M.orange, (q) => { add(q, rbox(0.5, 0.12, 0.5, 0.05), M.orange, 0, 0.5, 0.15); const b = new THREE.Group(); b.position.set(0, 0.92, 0.42); b.rotation.x = 0.18; q.add(b); add(b, rbox(0.5, 0.7, 0.12, 0.05), M.orange, 0, 0, 0); add(b, rbox(0.28, 0.16, 0.09, 0.035), M.orange, 0, 0.44, 0.01);
@@ -3974,15 +3986,7 @@
       chr.push(rbox(0.09, 0.022, 0.035, 0.008).translate(0, 0.625, ZT + 0.02));
       // the wheelie bars, on the back axle and not the body (they stay where they are when it squats): a ladder of two chrome tubes a side, back
       // under the tail to a small wheel in a fork, a cross tube between the two sides (the physics' wheelieBar)
-      P.axleKit = (corner, side, left) => {
-        const dx = side * (0.3 - trackR / 2), yw = 0.17 - RR, L = 1.3, at = (u, up) => V3(dx, -0.05 + (yw + 0.02 + 0.05) * u + up * (1 - 0.55 * u), 0.03 + (L - 0.03) * u);
-        tubeAB(corner, at(0, 0), at(1, 0), 0.019, M.chrome, 12); tubeAB(corner, at(0.02, 0.11), at(0.93, 0.11), 0.014, M.chrome, 10);
-        for (const u of [0.3, 0.52, 0.74]) tubeAB(corner, at(u, 0), at(u + 0.07, 0.11), 0.009, M.chrome, 8);
-        add(corner, rbox(0.03, 0.2, 0.11, 0.012), M.black, dx, 0.02, 0);                       // (its bracket on the axle tube)
-        if (left) for (const u of [0.45, 0.9]) tubeAB(corner, at(u, 0), at(u, 0).add(V3(-side * 0.6, 0, 0)), 0.012, M.chrome, 10);
-        add(corner, cylX(0.05, 0.05, 0.05, 24), M.rubber, dx, yw, L); add(corner, cylX(0.028, 0.028, 0.054, 16), M.alu, dx, yw, L); add(corner, cylX(0.008, 0.008, 0.09, 8), M.chrome, dx, yw, L);
-        for (const s of [-0.036, 0.036]) add(corner, rbox(0.008, 0.075, 0.05, 0.003), M.chrome, dx + s, yw + 0.022, L - 0.008);
-      };
+      P.axleKit = wheelieKit({ x: 0.3, y: 0.17, L: 1.3, r: 0.05, y0: -0.05, up: 0.11, k: 1, mat: M.chrome });
       // the deck lid: its shut lines, two strap hinges at the top, the T handle at the bottom
       for (const sx of [-1, 1]) {
         sL.push(lineG(Array.from({ length: 15 }, (_, i) => down(sx * (0.4 - 0.07 * i / 14), 1.2 + i * 0.054)), 0.0035, 0.0015), lineG([0, 0.1, 0.2, 0.3, 0.4].map((x) => down(sx * x, 1.2)), 0.0035, 0.0015), lineG([0, 0.11, 0.22, 0.33].map((x) => down(sx * x, 1.956)), 0.0035, 0.0015));

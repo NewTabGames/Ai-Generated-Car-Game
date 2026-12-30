@@ -4186,6 +4186,8 @@
       launchRpm: 2200, engineTc: false,
       dragClutch: { rpm0: 1250, rpm1: 2300, kc: 0, base: [[0, 260]], muSlip: 0.15, slipRef: 150, rev: 200 },
       lsdPreload: 5, driveEff: 0.9, mass: 670,
+      // (so short, with an Unhinged tune it stood right up)
+      wheelieBar: { len: 0.8, clr: 0.11, halfW: 0.22, r: 0.04, k: 200000, damp: 9000, Fmax: 25000 },
     } },
   });
   // Turbo Scooter 3000 with the name made literal: a Suzuki Hayabusa 1,340 cc four with a turbo on ~10 psi, ~260 hp at
