@@ -3364,7 +3364,7 @@
     bodyHalfW: 0.85, bodyFront: -2.15, bodyRear: 1.35, bodyBottom: -0.3, bodyTop: 0.95,
   } };
   // Banana Car: the Big Banana Car - a fibreglass banana on a 1993 Ford F-150's frame, the truck's 5.0 L V8 (185 hp) and
-  // 4-speed automatic, five seats in a row. ~85 mph. And, as in the game, it floats: the sealed hull displaces its
+  // 4-speed automatic, five seats in a row. 100 mph (the real one's ~85). And, as in the game, it floats: the sealed hull displaces its
   // weight with ~0.4 m of draft and the spinning rear tyres paddle it along (the fronts steer it like rudders)
   CARS.banana = { name: 'Banana Car', short: 'Banana Car', car: '5.0 V8 · F-150', hp: 185, tq: 270, cc: true, kbLat: 7, spec: {
     name: 'Banana Car',
@@ -3379,7 +3379,7 @@
     torqueCurve: [[0, 170], [800, 210], [1500, 250], [2400, 270], [3000, 265], [3800, 256], [4200, 235], [4600, 205], [5000, 170]],
     boostMax: 0,
     autoRatios: [2.4, 1.47, 1.0, 0.67], autoRev: 2.0, autoFinal: 3.55, tcK: 0.008, tcStall: 2.1, lockupTorque: 600,
-    lsdPreload: 20, lsdRamp: 0.1, driveEff: 0.85, govSpeed: 85 / 2.23694, govGrace: 0.5,
+    lsdPreload: 20, lsdRamp: 0.1, driveEff: 0.85, govSpeed: 101.4 / 2.23694, govGrace: 0.5,
     CdA: 1.35,
     floats: { bottom: 0.32, depth: 0.95, len: 5.4, halfW: 0.58, fill: 0.72, paddle: 240, paddleMax: 900, rudder: 180 },
     bodyHalfW: 0.8, bodyFront: -2.9, bodyRear: 3.3, bodyBottom: -0.4, bodyTop: 0.6,
