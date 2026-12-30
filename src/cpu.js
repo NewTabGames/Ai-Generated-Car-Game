@@ -774,6 +774,12 @@
       const st = this.steerTo(p.x - p.tz * this.lane, p.z + p.tx * this.lane, la, dt, turn);
       if (dirty && dirty.push && !air) v.input.steer = clamp(v.input.steer - dirty.push * 0.12, -1, 1);
       if (air && !uni) this.aim(dt, me, spd, s); else if (air) v.input.steer = 0;
+      // (a land-speed car in the mud: its front wheels turn some ten degrees, which is no use there, and it only ever went round and round. Somebody
+      // at the side of the road leans on its nose, as it were: it comes round to where it's going, gently)
+      else if (!uni && !this.done && this.sf && this.sf[me.i] === 4 && (s.maxSteer || 0.5) < 0.3 && !s.bike && !s.tracks && !s.hover && spd > 0.4 && dt > 0) {
+        const fx = -2 * (v.qx * v.qz + v.qy * v.qw), fz = -(1 - 2 * (v.qx * v.qx + v.qy * v.qy)), rx = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), rz = 2 * (v.qx * v.qz - v.qy * v.qw), dx = p.x - p.tz * this.lane - v.px, dz = p.z + p.tx * this.lane - v.pz, al = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
+        v.wy += (-clamp(1.3 * al, -0.7, 0.7) - v.wy) * Math.min(1, 3 * clamp((0.3 - s.maxSteer) / 0.1, 0, 1) * clamp((spd - 0.4) / 1.5, 0, 1) * dt);
+      }
       // (up on the wheels of one side: it steers the way it's falling and lifts off, which puts it back down)
       const W4 = v.wheels, up2 = (a, b, c, d) => W4[a] && W4[c] && !W4[a].contact && !W4[b].contact && (W4[c].contact || W4[d].contact), lean = 2 * (v.qx * v.qy + v.qz * v.qw);       // (lean: + right side up)
       const tip = uni || s.hover || W4.length < 4 || s.steerAScale ? 0 : up2(0, 2, 1, 3) && lean < -0.06 ? 1 : up2(1, 3, 0, 2) && lean > 0.06 ? -1 : 0;
@@ -1058,6 +1064,10 @@
       this.turnT = fx * me.tx + fz * me.tz < -0.3 ? this.turnT + dt : 0;
       this.offT = Math.abs(me.sd) > T.W / 2 + (uni ? 3.5 : 9) ? this.offT + dt : 0;
       if (up < 0.5 && this.overT > (spd < 2 ? 0.8 : 1.6) && may) return this.back('over');
+      // (a long car with next to no steering, most of the way across the road and hardly moving: no turning it round in the width of it. It backs up,
+      // swinging its nose round, and goes at it again)
+      const cross = racing && !uni && !this.done && !v.spec.bike && !v.spec.tracks && !v.spec.noReverse && (v.spec.maxSteer || 0.5) < 0.3 && spd < 5 && this.t > 4 && fx * me.tx + fz * me.tz < 0.5;
+      this.crossT = cross ? (this.crossT || 0) + dt : 0; if (this.crossT > 0.8 && this.t - this.revT > 1.5 && up > 0.6) { this.crossT = 0; this.revT = this.t; this.reverse(2.2); return null; }
       if (this.offT > 0.8 && may) return this.back('off');
       if (this.turnT > (spd < 3 ? 2.5 : 4) && may) return this.back('turned');
       if (this.stuckT > 1.8 && !(this.fly > 0.3) && this.t - this.revT > (may ? 8 : 3) && !uni && !v.spec.noReverse) { this.revT = this.t; this.reverse(1.6); return null; }
@@ -1092,7 +1102,7 @@
       return why;
     }
     pedals(dt, vt, spd, air, uni) {
-      const v = this.v, lv = this.lv, e = vt - spd, mudN = this.sf && this.sf[this.me.i] === 4 && lv.corner > 0.55 && Math.abs(this.beta || 0) < 0.3;
+      const v = this.v, lv = this.lv, e = vt - spd, mud0 = !!this.sf && this.sf[this.me.i] === 4, mudN = mud0 && lv.corner > 0.55 && Math.abs(this.beta || 0) < 0.3;
       // (going nowhere, up a bank or in a mud hole: more gas, whoever's driving)
       this.slowT = spd < 3 && e > 1 && !air ? Math.min(3, (this.slowT || 0) + dt) : Math.max(0, (this.slowT || 0) - 2 * dt);
       this.push = (this.push || 0) - dt; const gas = this.push > 0 || (uni && lv.gas > 0.7) ? 1 : lv.gas + (1 - lv.gas) * clamp(this.slowT - 1, 0, 1);
@@ -1132,6 +1142,12 @@
       }
       // (nothing else to stop the wheels running away then: it feathers the gas - spinning them flat out in mud only swings the back round)
       if (this.noTc > 0 && !uni) { let rim = 0; for (const w of v.wheels) rim = Math.max(rim, Math.abs(w.omega * w.radius)); thr *= clamp(1 - (rim - spd - RIM) * 0.12, 0.12, 1); }
+      // (and in the mud with the back coming round: only as much wheelspin as leaves it some hold sideways. One that can't turn its front wheels far enough
+      // to catch it - a land-speed car's ten degrees - went round and round on the spot)
+      if (mud0 && !uni && !air && !v.spec.bike && !v.spec.tracks && spd > 1) {
+        const s = v.spec, rx = 1 - 2 * (v.qy * v.qy + v.qz * v.qz), rz = 2 * (v.qx * v.qz - v.qy * v.qw), side = Math.abs(v.vx * rx + v.vz * rz) / Math.max(2, spd), over = clamp((side - 0.06) / 0.2, 0, 1) * clamp((0.45 - (s.maxSteer || 0.5)) / 0.2, 0, 1);
+        if (over > 0) { let rim = 0; for (const w of v.wheels) rim = Math.max(rim, Math.abs(w.omega * w.radius)); thr *= clamp(1 - (rim - spd - RIM * (1 - 0.8 * over)) * 0.25 * over, 0.04, 1); }
+      }
       if (Math.abs(this.beta) > 0.35 && spd > 5) { thr *= 0.5; brk = Math.min(brk, 0.2); }
       // (leant over, a bike's tyres have only so much left for the brakes: on loose ground by how far over it is right now)
       if (brk > 0 && v.spec.bike && !uni) { const u = Math.max(this.useS, this.sf[this.me.i] ? 0.9 * Math.tan(Math.min(1.3, Math.abs(v.lean || 0))) * G / this.lat : 0); brk *= Math.sqrt(clamp(1 - u * u, 0.04, 1)); }
