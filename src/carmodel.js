@@ -670,60 +670,85 @@
 
     // ---------------- rear
     const rear = new THREE.Group(); rear.position.z = Z_REAR + 0.004; ext.add(rear);
-    // racetrack LED tail lamp
-    add(rear, new THREE.BoxGeometry(1.74, 0.13, 0.035), M.gloss, 0, 0.905, 0);
-    const tailLens = add(rear, new THREE.BoxGeometry(1.68, 0.1, 0.02), M.tail, 0, 0.905, 0.016, 0, 0, 0, false);
-    const rt = new THREE.Shape();
-    const rw = 0.8, rh = 0.036, rr = 0.03;
-    rt.moveTo(-rw + rr, -rh); rt.lineTo(rw - rr, -rh); rt.quadraticCurveTo(rw, -rh, rw, -rh + rr); rt.lineTo(rw, rh - rr); rt.quadraticCurveTo(rw, rh, rw - rr, rh);
-    rt.lineTo(-rw + rr, rh); rt.quadraticCurveTo(-rw, rh, -rw, rh - rr); rt.lineTo(-rw, -rh + rr); rt.quadraticCurveTo(-rw, -rh, -rw + rr, -rh);
-    const hole = new THREE.Path();
-    const iw = rw - 0.012, ih = rh - 0.012;
-    hole.moveTo(-iw, -ih); hole.lineTo(-iw, ih); hole.lineTo(iw, ih); hole.lineTo(iw, -ih); hole.lineTo(-iw, -ih);
-    rt.holes.push(hole);
-    add(rear, new THREE.ShapeGeometry(rt, 8), M.tailRing, 0, 0.905, 0.028, 0, 0, 0, false);
-    for (const sx of [-1, 1]) add(rear, new THREE.PlaneGeometry(0.16, 0.05), M.reverse, sx * 0.13, 0.905, 0.029, 0, 0, 0, false);
-    // black deck-lid spoiler
-    const spl = add(ext, new THREE.BoxGeometry(1.62, 0.035, 0.13), M.gloss, 0, 1.072, 2.5);
-    spl.rotation.x = 0.12;
-    for (const sx of [-1, 1]) add(ext, new THREE.BoxGeometry(0.03, 0.05, 0.12), M.gloss, sx * 0.8, 1.055, 2.5, 0, 0, 0, false);
-    if (dragpak) add(ext, new THREE.BoxGeometry(1.62, 0.03, 0.006), M.gloss, 0, 1.078, 2.566, 0, 0, 0, false);   // wicker bill
+    // Iconic 2015-2023 Dodge Challenger split dual racetrack LED taillights inside a deep gloss-black bezel
+    add(rear, rbox(1.76, 0.148, 0.044, 0.012), M.gloss, 0, 0.905, 0.004);
+    const tailLens = add(rear, new THREE.BoxGeometry(1.68, 0.106, 0.02), M.tail, 0, 0.905, 0.019, 0, 0, 0, false);
+    // Gloss-black center divider bridge separating left & right racetrack loops + metallic DODGE badge
+    add(rear, rbox(0.165, 0.128, 0.032, 0.006), M.gloss, 0, 0.905, 0.022);
+    {
+      const dgTex = canvasTex(THREE, 256, 48, (g, w, h) => {
+        g.clearRect(0, 0, w, h); g.fillStyle = '#d4d8de'; g.font = 'bold 28px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('D O D G E', w / 2, h / 2 + 1);
+      });
+      add(rear, new THREE.PlaneGeometry(0.145, 0.027), new THREE.MeshStandardMaterial({ map: dgTex, transparent: true, metalness: 0.75, roughness: 0.25 }), 0, 0.905, 0.039, 0, 0, 0, false);
+    }
+    for (const sx of [-1, 1]) {
+      // Dark recessed inner pocket inside each racetrack loop
+      add(rear, rbox(0.68, 0.078, 0.012, 0.016), M.black, sx * 0.455, 0.905, 0.025, 0, 0, 0, false);
+      const rt = new THREE.Shape(), rw = 0.355, rh = 0.041, rr = 0.026;
+      rt.moveTo(-rw + rr, -rh); rt.lineTo(rw - rr, -rh); rt.quadraticCurveTo(rw, -rh, rw, -rh + rr); rt.lineTo(rw, rh - rr); rt.quadraticCurveTo(rw, rh, rw - rr, rh);
+      rt.lineTo(-rw + rr, rh); rt.quadraticCurveTo(-rw, rh, -rw, rh - rr); rt.lineTo(-rw, -rh + rr); rt.quadraticCurveTo(-rw, -rh, -rw + rr, -rh);
+      const hole = new THREE.Path(), iw = rw - 0.014, ih = rh - 0.014, ir = 0.014;
+      hole.moveTo(-iw + ir, -ih); hole.lineTo(iw - ir, -ih); hole.quadraticCurveTo(iw, -ih, iw, -ih + ir); hole.lineTo(iw, ih - ir); hole.quadraticCurveTo(iw, ih, iw - ir, ih);
+      hole.lineTo(-iw + ir, ih); hole.quadraticCurveTo(-iw, ih, -iw, ih - ir); hole.lineTo(-iw, -ih + ir); hole.quadraticCurveTo(-iw, -ih, -iw + ir, -ih);
+      rt.holes.push(hole);
+      add(rear, new THREE.ShapeGeometry(rt, 12), M.tailRing, sx * 0.455, 0.905, 0.032, 0, 0, 0, false);
+      // Crisp white LED reverse bar tucked cleanly inside the inner edge of each racetrack loop
+      add(rear, rbox(0.115, 0.026, 0.008, 0.004), M.reverse, sx * 0.195, 0.905, 0.031, 0, 0, 0, false);
+    }
+    // Sculpted satin/gloss-black SRT ducktail deck-lid spoiler (swept aero kick-up profile + Drag Pak wickerbill)
+    {
+      const spSh = new THREE.Shape();
+      spSh.moveTo(0, 0); spSh.lineTo(0.15, 0.008); spSh.quadraticCurveTo(0.17, 0.024, 0.155, 0.056); spSh.lineTo(0.125, 0.064); spSh.quadraticCurveTo(0.06, 0.042, 0, 0.022); spSh.closePath();
+      const spG = new THREE.ExtrudeGeometry(spSh, { depth: 1.66, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.006, bevelSegments: 3 });
+      spG.rotateY(-Math.PI / 2); spG.translate(0.83, 1.045, 2.42);
+      add(ext, spG, M.gloss, 0, 0, 0);
+      if (dragpak) add(ext, rbox(1.66, 0.038, 0.008, 0.002), M.gloss, 0, 1.116, 2.572, -0.14, 0, 0, false);
+    }
     // badge
     const badge = canvasTex(THREE, 256, 40, (g, w, h) => {
       g.clearRect(0, 0, w, h); g.fillStyle = '#cfcfcf'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('C H A L L E N G E R', w / 2, h / 2 + 1);
     });
     add(rear, new THREE.PlaneGeometry(0.34, 0.053), new THREE.MeshStandardMaterial({ map: badge, transparent: true, metalness: 0.7, roughness: 0.3 }), 0, 0.775, 0.012, 0, 0, 0, false);
-    // plate recess + diffuser + exhaust tips
+    // plate recess + sculpted SRT diffuser + 3D hollow exhaust tips
     if (!dragpak) {
-      // licence plate in a recess, with its lamps
-      add(rear, new THREE.BoxGeometry(0.36, 0.19, 0.012), M.black, 0, 0.58, 0.0);
+      // licence plate in a deeper gloss-black recess, with its lamps
+      add(rear, rbox(0.38, 0.205, 0.024, 0.008), M.gloss, 0, 0.58, 0.004);
       const plTex = canvasTex(THREE, 256, 128, (g, w, h) => {
         g.fillStyle = '#f4f4ef'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a2a2a'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6);
         g.fillStyle = '#1b2f6b'; g.font = 'bold 18px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M O P A R', w / 2, 20);
         g.font = 'bold 62px Arial'; g.fillText(demon ? 'DEMON' : 'HLLCAT', w / 2, 76);
         g.fillStyle = '#b3121a'; g.fillRect(12, h - 20, w - 24, 5);
       });
-      add(rear, new THREE.PlaneGeometry(0.305, 0.152), new THREE.MeshStandardMaterial({ map: plTex, roughness: 0.5, metalness: 0.15 }), 0, 0.575, 0.008, 0, 0, 0, false);
-      for (const sx of [-0.1, 0.1]) add(rear, new THREE.BoxGeometry(0.03, 0.008, 0.01), M.reverse, sx, 0.668, 0.004, 0, 0, 0, false);
-      // lower valance: gloss-black, tapered, with the two exhaust outlets cut into it
-      const vs = new THREE.Shape(), vT = 0.375, vB = 0.215, vW = 0.77, vWb = 0.68, vr = 0.03;
+      add(rear, new THREE.PlaneGeometry(0.31, 0.155), new THREE.MeshStandardMaterial({ map: plTex, roughness: 0.5, metalness: 0.15 }), 0, 0.576, 0.017, 0, 0, 0, false);
+      for (const sx of [-0.1, 0.1]) add(rear, new THREE.BoxGeometry(0.032, 0.009, 0.014), M.reverse, sx, 0.672, 0.012, 0, 0, 0, false);
+      // lower valance: deeper contoured SRT diffuser with recessed exhaust pockets & 4 bold vertical strakes
+      const vs = new THREE.Shape(), vT = 0.385, vB = 0.21, vW = 0.785, vWb = 0.695, vr = 0.032;
       vs.moveTo(-vWb + vr, vB); vs.lineTo(vWb - vr, vB); vs.quadraticCurveTo(vWb, vB, vWb + 0.01, vB + vr); vs.lineTo(vW, vT - vr); vs.quadraticCurveTo(vW, vT, vW - vr, vT);
       vs.lineTo(-vW + vr, vT); vs.quadraticCurveTo(-vW, vT, -vW, vT - vr); vs.lineTo(-vWb - 0.01, vB + vr); vs.quadraticCurveTo(-vWb, vB, -vWb + vr, vB);
       for (const sx of [-1, 1]) {
-        const hp = new THREE.Path(), ex = sx * 0.62, ey = 0.29, ew = 0.085, eh = 0.058;
+        const hp = new THREE.Path(), ex = sx * 0.61, ey = 0.292, ew = 0.095, eh = 0.068;
         hp.absellipse(ex, ey, ew, eh, 0, Math.PI * 2, true);
         vs.holes.push(hp);
       }
-      const vg = new THREE.ExtrudeGeometry(vs, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 2, curveSegments: 16 });
-      vg.translate(0, 0, -0.045);
+      const vg = new THREE.ExtrudeGeometry(vs, { depth: 0.072, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.009, bevelSegments: 3, curveSegments: 20 });
+      vg.translate(0, 0, -0.058);
       add(rear, vg, M.gloss, 0, 0, 0);
+      // 4 sculpted contoured diffuser strakes solidly connecting rear valance to the under-diffuser floor
+      for (const fx of [-0.36, -0.125, 0.125, 0.36]) {
+        const fs = new THREE.Shape();
+        fs.moveTo(-0.34, 0.185); fs.lineTo(0.032, 0.205); fs.lineTo(0.038, 0.345); fs.lineTo(-0.02, 0.37); fs.lineTo(-0.34, 0.23); fs.closePath();
+        const fg = new THREE.ExtrudeGeometry(fs, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2 });
+        fg.rotateY(-Math.PI / 2); fg.translate(fx + 0.008, 0, 0);
+        add(rear, fg, M.gloss, 0, 0, 0);
+      }
       // red reflectors at the corners
       const refl = new THREE.MeshStandardMaterial({ color: 0x8c0c0c, emissive: 0x5a0606, roughness: 0.12, metalness: 0.2 });
-      for (const sx of [-1, 1]) { add(rear, new THREE.BoxGeometry(0.13, 0.022, 0.01), refl, sx * 0.66, 0.408, 0.006, 0, 0, 0, false); add(rear, rbox(0.146, 0.036, 0.01, 0.004), M.black, sx * 0.66, 0.408, 0.001, 0, 0, 0, false); }
+      for (const sx of [-1, 1]) { add(rear, new THREE.BoxGeometry(0.135, 0.024, 0.012), refl, sx * 0.66, 0.412, 0.008, 0, 0, 0, false); add(rear, rbox(0.152, 0.038, 0.012, 0.004), M.black, sx * 0.66, 0.412, 0.002, 0, 0, 0, false); }
       // the bumper's step: a painted ledge across the tail under the plate, so the panel isn't one flat sheet
-      { const ls = new THREE.Shape(); ls.moveTo(-0.004, 0.476); ls.lineTo(0.016, 0.468); ls.lineTo(0.02, 0.46); ls.lineTo(0.016, 0.45); ls.lineTo(-0.004, 0.432); ls.closePath();
-        const lg = new THREE.ExtrudeGeometry(ls, { depth: 1.62, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.003, bevelSegments: 3 }); lg.rotateY(-Math.PI / 2); lg.translate(0.81, 0, 0); add(rear, lg, M.paintPlain, 0, 0, 0, 0, 0, 0, false); }
+      { const ls = new THREE.Shape(); ls.moveTo(-0.004, 0.476); ls.lineTo(0.022, 0.468); ls.lineTo(0.026, 0.46); ls.lineTo(0.022, 0.45); ls.lineTo(-0.004, 0.432); ls.closePath();
+        const lg = new THREE.ExtrudeGeometry(ls, { depth: 1.64, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.004, bevelSegments: 3 }); lg.rotateY(-Math.PI / 2); lg.translate(0.82, 0, 0); add(rear, lg, M.paintPlain, 0, 0, 0, 0, 0, 0, false); }
       // badges: SRT (right) and the model (left) under the tail lamp
       const bdg = (txt, col, font) => canvasTex(THREE, 256, 64, (g, w, h) => {
         g.clearRect(0, 0, w, h); g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -736,7 +761,7 @@
       // race car: bumper cover trimmed to a black lip, a finned diffuser between the wheelie bars, red tow straps
       add(rear, new THREE.BoxGeometry(1.46, 0.035, 0.07), M.gloss, 0, 0.285, -0.02);
       const dfl = add(rear, new THREE.BoxGeometry(1.0, 0.012, 0.42), M.grille, 0, 0.235, -0.17); dfl.rotation.x = -0.2;
-      for (let k = -2; k <= 2; k++) add(rear, new THREE.BoxGeometry(0.012, 0.07, 0.36), M.gloss, k * 0.2, 0.24, -0.14, 0, 0, 0, false);
+      for (let k = -2; k <= 2; k++) add(rear, new THREE.BoxGeometry(0.014, 0.085, 0.38), M.gloss, k * 0.2, 0.24, -0.14, 0, 0, 0, false);
       const tow = new THREE.MeshStandardMaterial({ color: 0xc8141c, roughness: 0.75 });
       for (const sx of [-0.52, 0.52]) {
         add(rear, new THREE.BoxGeometry(0.05, 0.12, 0.008), tow, sx, 0.23, 0.03, 0.25, 0, 0, false);
@@ -744,20 +769,45 @@
       }
     }
     const tips = [];
-    if (dragpak) for (const sx of [-1, 1]) {
-      // open header collectors dumping out under the rockers, just ahead of the rear tyres
-      const dz = 0.86;
-      add(ext, new THREE.CylinderGeometry(0.045, 0.05, 0.3, 16, 1, true), M.darkChrome, sx * 0.84, 0.19, dz, 0, 0, sx * 1.25);
-      add(ext, new THREE.TorusGeometry(0.047, 0.006, 6, 20), M.darkChrome, sx * 0.98, 0.14, dz, 0, Math.PI / 2, sx * 0.3, false);
-      tips.push(Object.assign(new THREE.Vector3(sx * 1.0, 0.13 - cgH, dz + zOff), { dir: new THREE.Vector3(sx * 0.95, -0.31, 0) }));
+    // Shared pitch-black unlit soot-black hollow bore material (zero grey inner wall from any viewing angle!)
+    const exBoreTex = canvasTex(THREE, 64, 256, (bg, bw, bh) => {
+      const grd = bg.createLinearGradient(0, 0, 0, bh);
+      grd.addColorStop(0.00, '#16181c');
+      grd.addColorStop(0.15, '#060608');
+      grd.addColorStop(0.40, '#010102');
+      grd.addColorStop(1.00, '#010102');
+      bg.fillStyle = grd; bg.fillRect(0, 0, bw, bh);
+    });
+    const exBoreMat = new THREE.MeshBasicMaterial({ map: exBoreTex, side: THREE.BackSide });
+    const exThroatMat = new THREE.MeshBasicMaterial({ color: 0x010102 });
+    if (dragpak) {
+      // Open Drag Pak side-dump header collectors with thick beveled walls & pitch-black hollow bores
+      const dpPts = [[0.046, -0.22], [0.052, 0.075], [0.050, 0.084], [0.044, 0.086]];
+      const dpGeo = new THREE.LatheGeometry(dpPts.map(([r, y]) => new THREE.Vector2(r, y)), 24);
+      const dpBore = new THREE.CylinderGeometry(0.044, 0.041, 0.11, 22, 1, true);
+      for (const sx of [-1, 1]) {
+        const dz = 0.86, cg = new THREE.Group(); cg.position.set(sx * 0.90, 0.165, dz); cg.rotation.z = sx * -1.89; ext.add(cg);
+        add(cg, dpGeo, M.darkChrome, 0, 0, 0);
+        add(cg, new THREE.TorusGeometry(0.0475, 0.0045, 8, 24).rotateX(Math.PI / 2), M.chrome, 0, 0.084, 0, 0, 0, 0, false);
+        add(cg, dpBore, exBoreMat, 0, 0.032, 0, 0, 0, 0, false);
+        add(cg, new THREE.CircleGeometry(0.042, 20).rotateX(-Math.PI / 2), exThroatMat, 0, -0.02, 0, 0, 0, 0, false);
+        tips.push(Object.assign(new THREE.Vector3(sx * 1.0, 0.13 - cgH, dz + zOff), { dir: new THREE.Vector3(sx * 0.95, -0.31, 0) }));
+      }
     }
-    for (const sx of dragpak ? [] : [-1, 1]) {
-      const tip = add(rear, new THREE.CylinderGeometry(0.058, 0.058, 0.14, 24, 1, true), M.darkChrome, sx * 0.62, 0.285, -0.04, Math.PI / 2, 0, 0);
-      tip.material = M.darkChrome;
-      M.blackD = M.blackD || Object.assign(M.black.clone(), { side: THREE.DoubleSide });
-      add(rear, mergeGeos(THREE, [new THREE.CircleGeometry(0.0565, 24), new THREE.CylinderGeometry(0.0565, 0.0565, 0.022, 24, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.011)]), M.blackD, sx * 0.62, 0.285, 0, 0, 0, 0, false);      // the bore, sooty (further in, and one-sided, the bumper showed inside it)
-      add(rear, new THREE.TorusGeometry(0.058, 0.007, 6, 24), M.chrome, sx * 0.62, 0.285, 0.022, 0, 0, 0, false);
-      tips.push(new THREE.Vector3(sx * 0.62, 0.285 - cgH, Z_REAR + 0.06 + zOff));
+    if (!dragpak) {
+      // Big 4.5-inch 3D thick-walled beveled SRT Hellcat / Demon exhaust cannons with rolled chrome lips & pitch-black hollow bores
+      const tipPts = [[0.065, -0.10], [0.064, 0.066], [0.061, 0.075], [0.055, 0.077]];
+      const tipGeo = new THREE.LatheGeometry(tipPts.map(([r, y]) => new THREE.Vector2(r, y)), 32);
+      tipGeo.rotateX(Math.PI / 2);
+      const boreGeo = new THREE.CylinderGeometry(0.055, 0.052, 0.086, 28, 1, true); boreGeo.rotateX(Math.PI / 2);
+      for (const sx of [-1, 1]) {
+        const ex = new THREE.Group(); ex.position.set(sx * 0.61, 0.292, 0.002); rear.add(ex);
+        add(ex, tipGeo, demon ? M.darkChrome : M.chrome, 0, 0, 0);
+        add(ex, new THREE.TorusGeometry(0.0595, 0.0052, 10, 32), M.chrome, 0, 0, 0.075, 0, 0, 0, false);
+        add(ex, boreGeo, exBoreMat, 0, 0, 0.036, 0, 0, 0, false);
+        add(ex, new THREE.CircleGeometry(0.053, 24), exThroatMat, 0, 0, -0.006, 0, 0, 0, false);
+        tips.push(new THREE.Vector3(sx * 0.61, 0.292 - cgH, Z_REAR + 0.075 + zOff));
+      }
     }
 
     // ---------------- side details
@@ -1020,7 +1070,7 @@
         const kx = 0.79, ky = 0.5, red = bag(rear, M.harness), rod = bag(rear, M.chrome);
         rod(new THREE.CylinderGeometry(0.03, 0.03, 0.006, 24), kx, ky, 0.001, Math.PI / 2); red(new THREE.CylinderGeometry(0.02, 0.022, 0.016, 20), kx, ky, 0.01, Math.PI / 2); rod(new THREE.CylinderGeometry(0.0055, 0.0055, 0.05, 10), kx, ky, 0.036, Math.PI / 2); red(rbox(0.06, 0.016, 0.012, 0.005), kx, ky, 0.062); red.done(); rod.done();
         add(rear, new THREE.PlaneGeometry(0.075, 0.034), new THREE.MeshStandardMaterial({ roughness: 0.5, map: canvasTex(THREE, 128, 58, (g, w, h) => { g.fillStyle = '#f2f2ee'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b3121a'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#b3121a'; g.font = 'bold 24px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PUSH OFF', w / 2, h / 2 + 1, w - 18); }) }), kx, ky - 0.055, 0.004, 0, 0, 0, false); }
-      chute = new THREE.Group(); chute.position.set(0, 0.62 - cgH, Z_REAR + 0.2 + zOff); chute.visible = false; rootG.add(chute);
+      chute = new THREE.Group(); chute.position.set(0, 0.53 - cgH, Z_REAR + 0.21 + zOff); chute.visible = false; rootG.add(chute);
       const cGeo = new THREE.SphereGeometry(1.52, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
       cGeo.rotateX(Math.PI / 2);   // apex points back (+z), mouth faces the car
       const cols = [], p = cGeo.attributes.position;

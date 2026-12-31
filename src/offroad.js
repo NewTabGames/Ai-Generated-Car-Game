@@ -57,6 +57,31 @@
     // (a bent tube through points, with a joint ball at each bend)
     const tubes = (parent, pts, r, mat) => { for (let i = 1; i < pts.length; i++) tubeAB(parent, pts[i - 1], pts[i], r, mat); for (let i = 1; i < pts.length - 1; i++) add(parent, new THREE.SphereGeometry(r, 10, 8), mat, pts[i].x, pts[i].y, pts[i].z); };
     const pipe = (parent, pts, r, mat, seg) => add(parent, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 12, r, seg || 12, false), mat, 0, 0, 0);
+    // True 3D thick-walled hollow exhaust tip oriented along (pEnd - pStart) with rolled lip & unlit pitch-black bore
+    let _exBoreMat = null, _exThroatMat = null;
+    const addExhaustTip = (parent, pStart, pEnd, r, mat, flare) => {
+      if (!_exBoreMat) {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+        const g = c.getContext('2d'), grd = g.createLinearGradient(0, 0, 0, 256);
+        grd.addColorStop(0.00, '#16181c'); grd.addColorStop(0.15, '#060608'); grd.addColorStop(0.40, '#010102'); grd.addColorStop(1.00, '#010102');
+        g.fillStyle = grd; g.fillRect(0, 0, 64, 256);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        _exBoreMat = new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide });
+        _exThroatMat = new THREE.MeshBasicMaterial({ color: 0x010102 });
+      }
+      const dir = pEnd.clone().sub(pStart).normalize(), ro = r * (flare || 1.15), ri = ro * 0.86, len = r * 3.4;
+      const pts = [[r, -len * 0.35], [ro, len * 0.55], [ro * 0.96, len * 0.63], [ri, len * 0.65]];
+      const geo = new THREE.LatheGeometry(pts.map(([rr, yy]) => new THREE.Vector2(rr, yy)), 24);
+      const bore = new THREE.CylinderGeometry(ri, r * 0.84, len * 0.92, 22, 1, true);
+      const grp = new THREE.Group(); grp.position.copy(pEnd);
+      grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      parent.add(grp);
+      add(grp, geo, mat, 0, 0, 0);
+      add(grp, new THREE.TorusGeometry((ro + ri) / 2, (ro - ri) * 0.55, 8, 24).rotateX(Math.PI / 2), mat, 0, len * 0.63, 0, 0, 0, 0, false);
+      add(grp, bore, _exBoreMat, 0, len * 0.18, 0, 0, 0, 0, false);
+      add(grp, new THREE.CircleGeometry(r * 0.84, 20).rotateX(-Math.PI / 2), _exThroatMat, 0, -len * 0.24, 0, 0, 0, 0, false);
+      return pEnd.clone().addScaledVector(dir, len * 0.62);
+    };
     const cylX = (r0, r1, len, seg, open) => { const g = new THREE.CylinderGeometry(r0, r1, len, seg || 24, 1, !!open); g.rotateZ(Math.PI / 2); return g; };
     const cylZ = (r0, r1, len, seg) => { const g = new THREE.CylinderGeometry(r0, r1, len, seg || 24); g.rotateX(Math.PI / 2); return g; };
     function latheX(pts, seg) {       // profile [[radius, x], ...] spun round the X axis
@@ -442,7 +467,7 @@
         add(body, rbox(0.3, 0.1, 0.12, 0.03), M.amber, 0, 2.025, 1.54, 0, 0, 0, false);                                   // chase light
         add(body, rbox(1.6, 0.36, 0.03, 0.02), M.black, 0, 1.15, 2.825);
         for (const sx of [-1, 1]) { add(body, rbox(0.2, 0.06, 0.02, 0.01), M.tail, sx * 0.62, 1.3, 2.845, 0, 0, 0, false); }
-        for (const sx of [-1, 1]) { const a = V3(sx * 0.42, 0.79, 2.3), b = V3(sx * 0.46, 0.8, 2.88); pipe(body, [V3(sx * 0.3, 0.78, 1.2), a, b], 0.05, M.polish); tips.push(toRoot(b)); }
+        for (const sx of [-1, 1]) { const a = V3(sx * 0.42, 0.79, 2.3), b = V3(sx * 0.46, 0.8, 2.86); pipe(body, [V3(sx * 0.3, 0.78, 1.2), a, b], 0.05, M.polish); const out = addExhaustTip(body, a, b, 0.05, M.polish, 1.16); tips.push(toRoot(out)); }
       }
       // the chassis under it: rails, the front and rear hoops the suspension hangs from, a skid plate
       { const T = (a, b, r) => tubeAB(model, a, b, r || 0.04, M.chassis);
@@ -731,7 +756,7 @@
         // header merging into the stinger out the back
         const ends = [];
         for (const sx of [-1, 1]) for (const dz of [-0.09, 0.09]) { const a = V3(sx * 0.33, ey - 0.08, ez + dz), b = V3(sx * 0.2, ey - 0.2, ez + 0.28), c = V3(0, ey - 0.16, ez + 0.36); pipe(eng, [a, b, c], 0.018, M.polish); ends.push(c); }
-        const st = V3(0, ey - 0.1, 1.98); pipe(eng, [V3(0, ey - 0.16, ez + 0.34), V3(0, ey - 0.135, 1.92), st], 0.032, M.polish); tips.push(toRoot(st));
+        const st0 = V3(0, ey - 0.135, 1.90), st = V3(0, ey - 0.1, 1.97); pipe(eng, [V3(0, ey - 0.16, ez + 0.34), st0, st], 0.032, M.polish); const stOut = addExhaustTip(eng, st0, st, 0.032, M.polish, 1.32); tips.push(toRoot(stOut));
       } else {
         const ez = 1.43, ey = 0.58;
         add(eng, rbox(0.46, 0.42, 0.62, 0.05), M.alu, 0, ey, ez);
@@ -755,7 +780,9 @@
         for (const sx of [-1, 1]) {
           const tail = V3(sx * 0.2, ey - 0.12, 1.98);
           for (let k = 0; k < 4; k++) pipe(eng, [V3(sx * 0.32, ey + 0.05, ez - 0.22 + k * 0.15), V3(sx * 0.42, ey - 0.12, ez - 0.1 + k * 0.1), V3(sx * 0.3, ey - 0.16, ez + 0.36)], 0.018, M.polish);
-          pipe(eng, [V3(sx * 0.3, ey - 0.16, ez + 0.36), V3(sx * 0.24, ey - 0.14, 1.85), tail], 0.03, M.polish); tips.push(toRoot(tail));
+          const tMid = V3(sx * 0.24, ey - 0.14, 1.85);
+          pipe(eng, [V3(sx * 0.3, ey - 0.16, ez + 0.36), tMid, tail], 0.03, M.polish);
+          const tOut = addExhaustTip(eng, tMid, tail, 0.03, M.polish, 1.22); tips.push(toRoot(tOut));
         }
       }
       // tail lights on the engine cage

@@ -228,7 +228,34 @@
         const ring = (k, z, m, u) => { const S0 = new THREE.Shape(); for (let i = 0; i < 40; i++) { const an = i / 40 * Math.PI * 2, X = sq(Math.cos(an)) * w * k, Y = sq(Math.sin(an)) * h * k; i ? S0.lineTo(X, Y) : S0.moveTo(X, Y); } add(body, new THREE.ShapeGeometry(S0), m, s * q.x, q.y, q.z + z, 0, 0, 0, u); }; ring(1, 0.001, M.black, false); ring(0.88, 0.004, M.chrome, false);
         const A = V3(s * x0, y0, z0), Bq = V3(s * (q.x - w * 0.45), q.y - h * 0.45, q.z - d * 0.3), L = []; for (const k of [-1, 1]) L.push(sheetG((a, b) => { const c = A.clone().lerp(Bq, a), e = lerp(0.055, 0.03, a); c.z += (b * 2 - 1) * e; c.y += k * 0.011 * Math.cos((b * 2 - 1) * 1.57) + 0.012 * Math.sin(Math.PI * a); return c; }, 8, 6)); addM(body, L, q.arm || M.black, true); } };
     // exhaust tips, facing back: [[x, y, r], ...] ending at z (mirrored unless x is 0)
-    const tips = (L, z, m) => { const o = [], i = []; for (const [x, y, r] of L) for (const s of x ? [1, -1] : [1]) { o.push(cylZ(r, r, 0.14, 22, true).translate(s * x, y, z - 0.06), new THREE.TorusGeometry(r, r * 0.11, 8, 24).translate(s * x, y, z + 0.01)); i.push(new THREE.CircleGeometry(r * 0.96, 22).translate(s * x, y, z - 0.03)); P.tips.push(toRoot(V3(s * x, y, z + 0.02))); } const mm = m || M.steelD || (M.steelD = Object.assign(M.steel.clone(), D2)); addM(body, o, mm); addM(body, i, M.dark); };
+    // True 3D thick-walled beveled barrels with rolled lips and unlit pitch-black BackSide hollow bores (never flat/2D!)
+    let boreMatW = null, throatMatW = null;
+    const tips = (L, z, m) => {
+      if (!boreMatW) {
+        const bc = document.createElement('canvas'); bc.width = 64; bc.height = 256;
+        const bg = bc.getContext('2d'), grd = bg.createLinearGradient(0, 0, 0, 256);
+        grd.addColorStop(0.00, '#16181c'); grd.addColorStop(0.15, '#060608'); grd.addColorStop(0.40, '#010102'); grd.addColorStop(1.00, '#010102');
+        bg.fillStyle = grd; bg.fillRect(0, 0, 64, 256);
+        const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
+        boreMatW = new THREE.MeshBasicMaterial({ map: bt, side: THREE.BackSide });
+        throatMatW = new THREE.MeshBasicMaterial({ color: 0x010102 });
+      }
+      const o = [], b = [], th = [];
+      for (const [x, y, r] of L) {
+        const ri = r * 0.87, pts = [[r, -0.11], [r, 0.006], [r * 0.96, 0.013], [ri, 0.015]];
+        const gPipe = new THREE.LatheGeometry(pts.map(([rr, yy]) => new THREE.Vector2(rr, yy)), 24); gPipe.rotateX(Math.PI / 2);
+        const gBore = new THREE.CylinderGeometry(ri, ri * 0.96, 0.095, 22, 1, true); gBore.rotateX(Math.PI / 2);
+        for (const s of x ? [1, -1] : [1]) {
+          o.push(gPipe.clone().translate(s * x, y, z), new THREE.TorusGeometry((r + ri) / 2, (r - ri) * 0.55, 8, 24).translate(s * x, y, z + 0.013));
+          b.push(gBore.clone().translate(s * x, y, z - 0.034));
+          th.push(new THREE.CircleGeometry(ri * 0.96, 20).translate(s * x, y, z - 0.08));
+          P.tips.push(toRoot(V3(s * x, y, z + 0.018)));
+        }
+      }
+      addM(body, o, m || M.steel);
+      addM(body, b, boreMatW);
+      addM(body, th, throatMatW);
+    };
     // lamp projectors on the nose: [[x, y, r], ...]
     const eyes = (S, L, q) => { q = q || {}; const a = [], b = []; for (const [x, y, r] of L) for (const s of [1, -1]) { const p = S.front(x, y, q.off || 0.012); p.x *= s; a.push(new THREE.SphereGeometry(r * 0.82, 16, 8, 0, Math.PI * 2, 0, 1.1).rotateX(-Math.PI / 2).translate(p.x, p.y, p.z + r * 0.45)); b.push(new THREE.TorusGeometry(r, r * 0.14, 8, 22).translate(p.x, p.y, p.z + 0.004)); } addM(body, a, M.head); addM(body, b, q.ring || M.chrome); };
     // the tail's lower corners: a black foot behind each rear wheel, slots over it, a red marker

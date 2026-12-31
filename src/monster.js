@@ -340,21 +340,52 @@
       const bodyG = new THREE.Group(); model.add(bodyG);
       const HW = 1.74, BV = 0.1;          // half width; the rounded edges (bevel) stand 0.1 m proud of the side outline
       {
-        const g = new THREE.ExtrudeGeometry(sideShape(), { depth: 2 * HW - 0.24, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 7, curveSegments: 24, steps: 1 });
+        const g0 = new THREE.ExtrudeGeometry(sideShape(), { depth: 2 * HW - 0.24, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 7, curveSegments: 24, steps: 14 });
         // shape (x, y) = (z, y); extrusion along +z -> rotate so it runs along x
-        g.rotateY(Math.PI / 2); g.translate(-(HW - 0.12), 0, 0);
+        g0.rotateY(Math.PI / 2); g0.translate(-(HW - 0.12), 0, 0);
         // rotateY(+90): shape x -> -z. Mirror z back so the shape's x is the truck's z
-        g.scale(1, 1, -1); g.computeVertexNormals();
+        g0.scale(1, 1, -1); g0.computeVertexNormals();
         // (the mirror turned the faces inside out)
-        const idx = g.index ? g.index.array : null;
+        const idx = g0.index ? g0.index.array : null;
         if (idx) for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; }
-        else { const p = g.attributes.position, u = g.attributes.uv; for (let k = 0; k < p.count; k += 3) for (const a of [p, u]) { const sz = a.itemSize; for (let c = 0; c < sz; c++) { const t = a.array[(k + 1) * sz + c]; a.array[(k + 1) * sz + c] = a.array[(k + 2) * sz + c]; a.array[(k + 2) * sz + c] = t; } } }
-        g.computeVertexNormals();
-        sideUVs(g, BZ0, BZ1, BY0, BY1);
-        smoothNormals(g, 52);
-        const m = new THREE.Mesh(g, [M.livery, M.paint]); m.castShadow = true; m.receiveShadow = true; bodyG.add(m);
+        else { const p = g0.attributes.position, u = g0.attributes.uv; for (let k = 0; k < p.count; k += 3) for (const a of [p, u]) { const sz = a.itemSize; for (let c = 0; c < sz; c++) { const t = a.array[(k + 1) * sz + c]; a.array[(k + 1) * sz + c] = a.array[(k + 2) * sz + c]; a.array[(k + 2) * sz + c] = t; } } }
+        g0.computeVertexNormals();
+        sideUVs(g0, BZ0, BZ1, BY0, BY1);
+        smoothNormals(g0, 52);
+        // Cut open the top deck inside the cab footprint so the lower body never slices across the cockpit/steering wheel
+        const g = g0.index ? g0.toNonIndexed() : g0;
+        const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
+        const keep = [];
+        for (let t = 0; t < p.count; t += 3) {
+          const cx = (p.getX(t) + p.getX(t + 1) + p.getX(t + 2)) / 3;
+          const cy = (p.getY(t) + p.getY(t + 1) + p.getY(t + 2)) / 3;
+          const cz = (p.getZ(t) + p.getZ(t + 1) + p.getZ(t + 2)) / 3;
+          const ny = (n.getY(t) + n.getY(t + 1) + n.getY(t + 2)) / 3;
+          if (Math.abs(cx) < 1.38 && cz > -0.49 && cz < 0.96 && cy > 2.38 && ny > 0.5) continue;
+          keep.push(t);
+        }
+        const nV = keep.length * 3, np = new Float32Array(nV * 3), nn = new Float32Array(nV * 3), nu = new Float32Array(nV * 2);
+        const groups = g.groups.map((gr) => ({ start: gr.start, end: gr.start + gr.count, materialIndex: gr.materialIndex }));
+        const outGroups = []; let curMat = -1, curStart = 0;
+        keep.forEach((t, ki) => {
+          const gr = groups.find((x) => t >= x.start && t < x.end), mi = gr ? gr.materialIndex : 0;
+          if (mi !== curMat) { if (curMat >= 0) outGroups.push({ start: curStart, count: ki * 3 - curStart, materialIndex: curMat }); curMat = mi; curStart = ki * 3; }
+          for (let j = 0; j < 3; j++) {
+            const dst = (ki * 3 + j) * 3, src = (t + j) * 3;
+            np[dst] = p.array[src]; np[dst + 1] = p.array[src + 1]; np[dst + 2] = p.array[src + 2];
+            nn[dst] = n.array[src]; nn[dst + 1] = n.array[src + 1]; nn[dst + 2] = n.array[src + 2];
+            nu[(ki * 3 + j) * 2] = u.array[(t + j) * 2]; nu[(ki * 3 + j) * 2 + 1] = u.array[(t + j) * 2 + 1];
+          }
+        });
+        if (curMat >= 0) outGroups.push({ start: curStart, count: nV - curStart, materialIndex: curMat });
+        const gc = new THREE.BufferGeometry();
+        gc.setAttribute('position', new THREE.BufferAttribute(np, 3));
+        gc.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
+        gc.setAttribute('uv', new THREE.BufferAttribute(nu, 2));
+        for (const gr of outGroups) gc.addGroup(gr.start, gr.count, gr.materialIndex);
+        const m = new THREE.Mesh(gc, [M.livery, M.paint]); m.castShadow = true; m.receiveShadow = true; bodyG.add(m);
         // the inside of the shell (seen from under the truck / from the bed)
-        const inner = new THREE.Mesh(g, M.inner); inner.scale.set(0.985, 1, 0.99); bodyG.add(inner);
+        const inner = new THREE.Mesh(gc, M.inner); inner.scale.set(0.985, 1, 0.99); bodyG.add(inner);
       }
       // a (z, y) profile extruded across the truck: from x0, depth + 2 bevels thick
       function alongX(shape, opt, x0) {
@@ -426,10 +457,16 @@
           const w = add(wsG, new THREE.BoxGeometry(0.78, 0.018, 0.015), M.black, x, -0.36, -0.045, 0, 0, a, false);
           add(w, new THREE.BoxGeometry(0.74, 0.03, 0.008), M.black, 0.01, 0.005, -0.008, 0, 0, 0, false);
         }
-        // inside: dash along the windshield's foot, headliner, the floor (hides the body's top under the cab)
-        add(cabG, rbox(2.6, 0.12, 0.2, 0.03), M.black, 0, 2.66, -0.25);
+        // inside: dash along the windshield's foot, headliner, and a recessed cab tub well below the seat & steering wheel
+        add(cabG, rbox(2.6, 0.12, 0.2, 0.03), M.black, 0, 2.68, -0.34);
         add(cabG, new THREE.PlaneGeometry(2 * CHW - 0.12, 0.92), M.black, 0, 3.37, 0.44, Math.PI / 2, 0, 0, false);
-        add(bodyG, new THREE.PlaneGeometry(2 * CHW - 0.08, 1.46), M.black, 0, 2.575, 0.25, -Math.PI / 2, 0, 0, false);
+        {
+          const tub = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.9, side: THREE.DoubleSide }), FY = 2.02, X = 1.4, Z0 = -0.49, Z1 = 0.96;
+          add(bodyG, new THREE.PlaneGeometry(2 * X, Z1 - Z0), tub, 0, FY, (Z0 + Z1) / 2, -Math.PI / 2, 0, 0, false);
+          add(bodyG, new THREE.PlaneGeometry(2 * X, 0.62), tub, 0, FY + 0.31, Z0, 0, 0, 0, false);
+          add(bodyG, new THREE.PlaneGeometry(2 * X, 0.62), tub, 0, FY + 0.31, Z1, 0, 0, 0, false);
+          for (const sx of [-1, 1]) add(bodyG, new THREE.PlaneGeometry(Z1 - Z0, 0.62), tub, sx * X, FY + 0.31, (Z0 + Z1) / 2, 0, Math.PI / 2, 0, false);
+        }
       }
       // bed walls, the tailgate between the bed's rear pillars (tail lamps in them), bed rails; the blower and headers
       // stand up out of the open bed; aluminium tread plate on the floor
@@ -885,7 +922,28 @@
       const hex = (c) => '#' + c.toString(16).padStart(6, '0');
       const shade = (c, k) => `rgb(${Math.min(255, ((c >> 16) & 255) * k) | 0},${Math.min(255, ((c >> 8) & 255) * k) | 0},${Math.min(255, (c & 255) * k) | 0})`;
       M.chassis.color.setHex(0xb7bcc2);                         // (a silver chassis under this one)
-      const tbl = (t, z) => { if (z <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (z <= t[i][0]) { const a = t[i - 1], b = t[i], u = (z - a[0]) / (b[0] - a[0]); const s = u * u * (3 - 2 * u); return a[1] + (b[1] - a[1]) * (0.35 * u + 0.65 * s); } return t[t.length - 1][1]; };
+      // C1-smooth monotone cubic Hermite lookup (eliminates washboard ripples along Avenger's fastback roof & body)
+      const _spCache = new WeakMap();
+      const tbl = (t, z) => {
+        let m = _spCache.get(t);
+        if (!m) {
+          const n = t.length, d = []; m = new Array(n).fill(0);
+          for (let i = 0; i < n - 1; i++) d[i] = (t[i + 1][1] - t[i][1]) / (t[i + 1][0] - t[i][0]);
+          m[0] = d[0]; m[n - 1] = d[n - 2];
+          for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 0.5 * (d[i - 1] + d[i]);
+          for (let i = 0; i < n - 1; i++) {
+            if (Math.abs(d[i]) < 1e-8) { m[i] = 0; m[i + 1] = 0; continue; }
+            const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+            if (s > 9) { const k = 3 / Math.sqrt(s); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; }
+          }
+          _spCache.set(t, m);
+        }
+        if (z <= t[0][0]) return t[0][1];
+        const n = t.length; if (z >= t[n - 1][0]) return t[n - 1][1];
+        let i = 0; while (i < n - 2 && z > t[i + 1][0]) i++;
+        const h = t[i + 1][0] - t[i][0], u = (z - t[i][0]) / h, u2 = u * u, u3 = u2 * u;
+        return (2 * u3 - 3 * u2 + 1) * t[i][1] + (u3 - 2 * u2 + u) * h * m[i] + (-2 * u3 + 3 * u2) * t[i + 1][1] + (u3 - u2) * h * m[i + 1];
+      };
       const archY = (z) => { let y = 1.55 + Math.max(0, -2.7 - z) * 0.45 + Math.max(0, z - 2.6) * 0.6; for (const za of [zF, zR]) { const d = z - za; if (Math.abs(d) < 1.27) y = Math.max(y, 0.95 + Math.sqrt(1.27 * 1.27 - d * d)); } return y; };
       const TOP = [[-3.0, 2.14], [-2.97, 2.28], [-2.88, 2.38], [-2.6, 2.45], [-2.0, 2.51], [-1.2, 2.57], [-0.62, 2.63], [1.2, 2.65], [1.6, 2.59], [2.0, 2.5], [2.35, 2.38], [2.6, 2.22], [2.76, 2.04], [2.85, 1.84]];
       const HWT = [[-3.0, 1.2], [-2.93, 1.42], [-2.75, 1.6], [-2.4, 1.68], [-1.9, 1.7], [2.2, 1.7], [2.55, 1.64], [2.75, 1.5], [2.85, 1.26]];
@@ -1075,11 +1133,11 @@
       // the tub under the cab: a floor, walls round the opening, a firewall behind the seat and a lid over the engine
       { const tub = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.9, side: THREE.DoubleSide }), FY = 2.15, X = HOLE.x + 0.08, Z0 = HOLE.z0 - 0.04, Z1 = HOLE.z1 + 0.04, FW = 0.75;
         add(bodyG, new THREE.PlaneGeometry(2 * X, FW - Z0), tub, 0, FY, (Z0 + FW) / 2, -Math.PI / 2, 0, 0, false);
-        add(bodyG, new THREE.PlaneGeometry(2 * X, 0.55), tub, 0, FY + 0.27, Z0, 0, 0, 0, false);
-        for (const sx of [-1, 1]) add(bodyG, new THREE.PlaneGeometry(Z1 - Z0, 0.5), tub, sx * X, FY + 0.25, (Z0 + Z1) / 2, 0, Math.PI / 2, 0, false);
+        add(bodyG, new THREE.PlaneGeometry(2 * X, 0.62), tub, 0, FY + 0.31, Z0, 0, 0, 0, false);
+        for (const sx of [-1, 1]) add(bodyG, new THREE.PlaneGeometry(Z1 - Z0, 0.62), tub, sx * X, FY + 0.31, (Z0 + Z1) / 2, 0, Math.PI / 2, 0, false);
         add(bodyG, new THREE.PlaneGeometry(2 * X, 0.38), tub, 0, FY + 0.19, FW, 0, 0, 0, false);
         add(bodyG, new THREE.PlaneGeometry(2 * X, Z1 - FW), tub, 0, FY + 0.38, (FW + Z1) / 2, -Math.PI / 2, 0, 0, false);
-        add(bodyG, new THREE.PlaneGeometry(2 * X, 0.55), tub, 0, FY + 0.27, Z1, 0, 0, 0, false); }
+        add(bodyG, new THREE.PlaneGeometry(2 * X, 0.62), tub, 0, FY + 0.31, Z1, 0, 0, 0, false); }
       // the fenders: a rounded pontoon arching over each tyre, standing out from the body side
       function fender(za, sx, a0, a1) {
         const Rf = 1.34, tf = 0.14, wf = 0.21, xc = sx * 1.6, cy = 0.95, N = 40, S = 56, pos = [], idx = [];
@@ -1147,8 +1205,6 @@
           tubeAB(bodyG, V3(sx * 1.46, 2.8, -0.36), V3(sx * 1.66, 2.94, -0.38), 0.015, M.chrome);
           add(bodyG, new THREE.CylinderGeometry(0.09, 0.09, 0.03, 20).rotateX(Math.PI / 2), M.chrome, sx * 1.7, 2.98, -0.38, 0, 0, 0, false);
         }
-        // the underside's dark liner (seen from low down), the floor under the cab
-        add(bodyG, new THREE.PlaneGeometry(2.9, 1.5), M.black, 0, 2.5, 0.4, -Math.PI / 2, 0, 0, false);
       }
       // ---- detail (set on the lofted body by rays onto it)
       {
