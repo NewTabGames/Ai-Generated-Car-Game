@@ -202,8 +202,18 @@
     // side skirts, z0 to z1, o out past the sill
     const sills = (S, q) => { const y = q.y || 0.1; for (const s of [1, -1]) addM(body, [sheetG((a, b) => { const z = lerp(q.z0, q.z1, a), x = S.sideX(z, S.yB(z) + 0.03), e = Math.sin(Math.PI * clamp(a * 0.9 + 0.07, 0, 1)) ** 0.4 * (q.o || 0.03); return b < 0.5 ? V3(s * lerp(x - 0.16, x + e, b * 2), y, z) : V3(s * lerp(x + e, x - 0.005, (b - 0.5) * 2), y + (q.h || 0.05) * (b - 0.5) * 2, z); }, 30, 6)], q.mat || M.carb, true); };
     // the diffuser: a floor sweeping up to y1 at the tail, n strakes
-    const diffuser = (S, q) => { const z0 = q.z0 || zR + RR * 0.95, w = q.w || 0.62, y1 = q.y1 || 0.3, L = [], zE = (x) => S.back(x, y1 + 0.03, 0).z - 0.01; L.push(sheetG((a, b) => { const x = (b * 2 - 1) * w; return V3(x, 0.11 + (y1 - 0.11) * a ** 1.3, lerp(z0, zE(x), a)); }, 8, 14));
-      const n = q.n === undefined ? 5 : q.n; for (let k = 0; k < n; k++) { const x = n > 1 ? (k / (n - 1) * 2 - 1) * w * 0.9 : 0, z = zE(x), s = new THREE.Shape(); s.moveTo(z0, 0.09); s.lineTo(z - 0.03 + (q.out || 0), y1 - 0.12); s.lineTo(z + (q.out || 0), y1 + 0.01); s.lineTo(z0, 0.13); s.closePath(); L.push(slab(s, x - 0.006, x + 0.006, 0.002)); } addM(body, L, q.mat || M.carb, true); };
+    const diffuser = (S, q) => { const z0 = q.z0 || zR + RR * 0.95, w = q.w || 0.62, y1 = q.y1 || 0.3, L = [], zE = (x) => S.back(x, y1 + 0.03, 0).z - 0.01;
+      L.push(sheetG((a, b) => { const x = (b * 2 - 1) * w, z = lerp(z0, zE(x), a), y = q.hug ? Math.min(y1, Math.max(0.11 + (y1 - 0.11) * a ** 0.85, S.yB(z) - 0.012)) : 0.11 + (y1 - 0.11) * a ** 1.3; return V3(x, y, z); }, 8, 14));
+      const n = q.n === undefined ? 5 : q.n, xs = q.xs || Array.from({ length: n }, (_, k) => (n > 1 ? (k / (n - 1) * 2 - 1) * w * 0.9 : 0));
+      for (const x of xs) { const z = zE(x), out = q.out || 0, s = new THREE.Shape();
+        if (q.hug) {
+          s.moveTo(z0, 0.085); s.lineTo(lerp(z0, z + out, 0.62), 0.16); s.lineTo(z + out - 0.02, y1 - 0.17); s.lineTo(z + out, y1 + 0.015);
+          for (let i = 5; i >= 0; i--) { const zz = lerp(z0, z, i / 5); s.lineTo(zz, Math.min(y1 + 0.02, S.yB(zz) + 0.035)); }
+          s.closePath(); L.push(slab(s, x - 0.008, x + 0.008, 0.002));
+        } else {
+          s.moveTo(z0, 0.09); s.lineTo(z - 0.03 + out, y1 - 0.12); s.lineTo(z + out, y1 + 0.01); s.lineTo(z0, 0.13); s.closePath(); L.push(slab(s, x - 0.006, x + 0.006, 0.002));
+        }
+      } addM(body, L, q.mat || M.carb, true); };
     // an aerofoil c long, w wide (sweep: its tips back; arc: its middle up)
     const foilG = (c, th, cam, w, q) => { q = q || {}; const P0 = [], N = 12; for (const d of [1, -1]) for (let i = 0; i <= N; i++) { const u = d > 0 ? i / N : 1 - i / N, x = (1 - Math.cos(u * Math.PI)) / 2, t = 5 * th * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4); P0.push([x * c, (-cam * 4 * x * (1 - x) + d * t) * c]); }
       const n = q.arc || q.sweep || q.drop ? 26 : 2, at = (a, b) => { const x = (a * 2 - 1), [z, y] = P0[Math.round(b * (P0.length - 1))], k = 1 - (q.taper || 0) * x * x; return V3(x * w / 2, y * k + (q.arc || 0) * (1 - x * x) - (q.drop || 0) * Math.max(0, Math.abs(x) - 0.8) * 5, z * k + (q.sweep || 0) * x * x); };

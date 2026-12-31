@@ -171,8 +171,8 @@
         }
         S.line('back', [[0.35, 0.68], [0.44, 0.675]], M.rev || M.led, 0.007, 0.013);
         // Center F1/Jesko vertical LED rain/brake light above diffuser
-        add(body, rbox(0.036, 0.056, 0.022, 0.005), M.black, 0, 0.43, 2.245, 0, 0, 0, false);
-        add(body, rbox(0.020, 0.042, 0.010, 0.003), M.tail, 0, 0.43, 2.256, 0, 0, 0, false);
+        add(body, rbox(0.036, 0.056, 0.022, 0.005), M.black, 0, 0.436, 2.245, 0, 0, 0, false);
+        add(body, rbox(0.020, 0.042, 0.010, 0.003), M.tail, 0, 0.436, 2.256, 0, 0, 0, false);
       }
       {
         // Sculpted 3D hollow single round Koenigsegg Jesko titanium cannon exhaust (pure dark bore from EVERY angle!)
@@ -206,7 +206,12 @@
         add(ex, new THREE.CircleGeometry(0.084, 32), new THREE.MeshBasicMaterial({ color: 0x010102 }), 0, 0, 0.006, 0, 0, 0, false);
         P.tips.push(K.toRoot(V3(0, 0.56, zMax + 0.068)));
       }
-      diffuser(S, { w: 0.84, y1: 0.44, n: 7, out: 0.09 }); S.line('back', [[0, 0.455], [0.74, 0.455]], M.acc, 0.007, 0.008); K.heels(S); plateB(0.35, 2.31);
+      diffuser(S, { w: 0.84, y1: 0.44, z0: 1.64, xs: [-0.75, -0.49, -0.23, 0.23, 0.49, 0.75], out: 0.14, hug: 1 }); S.line('back', [[0, 0.455], [0.74, 0.455]], M.acc, 0.007, 0.008); K.heels(S);
+      {
+        const pz = S.back(0, 0.44, 0.025).z;
+        add(body, rbox(0.315, 0.148, 0.18, 0.008), M.carb, 0, 0.322, pz - 0.095, 0, 0, 0, false);
+        plateB(0.322, pz);
+      }
       // (the Jesko Attack wing: towering dual-element carbon boomerang solidly clamped at BOTH endplates & twin mid-span brackets)
       wing({ y: 1.38, z: 1.52, w: 1.84, mat: M.carb, blades: [[0.30, 0, 0, -0.10], [0.12, 0.045, 0.25, -0.12]], sweep: 0.26, ends: [0.13, 0.44, 0.16], endMat: M.carb });
       addM(body, both((s) => { const h = new THREE.Shape(); h.moveTo(0.42, 1.08); h.lineTo(1.6, 1.38); h.lineTo(1.78, 1.38); h.lineTo(1.7, 0.86); h.closePath(); return K.slab(h, s * 0.3 - 0.01, s * 0.3 + 0.01, 0.004); }), M.carb, true);
