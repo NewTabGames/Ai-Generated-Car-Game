@@ -325,10 +325,10 @@
     // the Viper ACR: Kumho Ecsta V720s - a track-day tyre with a few grooves cut in it, as near a slick as the law allows:
     // better warm than cold, and next to nothing on dirt
     viperF: { name: 'Kumho Ecsta V720 295/25ZR19', short: 'Ecsta V720', width: 0.295,
-      muX: 1.55, muY: 1.34, loose: 0.9, kappaPeak: 0.1, alphaPeak: 0.115, relaxX: 0.14, relaxY: 0.3,
+      muX: 1.78, muY: 1.54, loose: 0.9, kappaPeak: 0.1, alphaPeak: 0.115, relaxX: 0.14, relaxY: 0.3,
       B: 1.85, C: 1.43, E: -0.25, heatCap: 3600, cold: 0.93, coldT: 20, warmT: 60, hotT: 115, overheat: 0.003, prep: 1.12 },
     viperR: { name: 'Kumho Ecsta V720 355/30ZR19', short: 'Ecsta V720', width: 0.355,
-      muX: 1.62, muY: 1.38, loose: 0.9, kappaPeak: 0.11, alphaPeak: 0.115, relaxX: 0.15, relaxY: 0.3,
+      muX: 1.86, muY: 1.59, loose: 0.9, kappaPeak: 0.11, alphaPeak: 0.115, relaxX: 0.15, relaxY: 0.3,
       B: 1.85, C: 1.43, E: -0.25, heatCap: 4400, cold: 0.93, coldT: 20, warmT: 60, hotT: 115, overheat: 0.003, prep: 1.15 },
     // the Culara STX: track-day tyres on 18s, near enough slicks with a number on them; soft, on next to no weight
     culaF: { name: '255/35ZR18 track-day', short: 'Track-day 18s', width: 0.255,
@@ -3500,7 +3500,7 @@
   // half on each end; springs twice a road Viper's, carbon-ceramic brakes, 295s and 355s of Kumho's near-slick V720. The big
   // wing, the splitter, the dive planes and the diffuser push it down with ~1,900 lb at its top speed, and hold it to 177 mph.
   // 0-60 ~3.5 s, the quarter in the low 11s, ~1.2 g on a skid pad and more the faster it goes
-  CARS.viper = { name: 'Dodge Viper ACR', short: 'Viper ACR', car: '8.4 L V10', hp: 645, tq: 600, cc: true, spec: {
+  CARS.viper = { name: 'Dodge Viper ACR', short: 'Viper ACR', car: '8.4 L V10', hp: 742, tq: 690, cc: true, spec: {
     name: 'Dodge Viper ACR',
     mass: 1615, Ipitch: 2000, Iyaw: 2250, Iroll: 500, cgHeight: 0.46, wheelbase: 2.51, frontWeight: 0.495,
     trackF: 1.598, trackR: 1.549, wheelRadius: 0.348, wheelRadiusF: 0.315, wheelRadiusR: 0.348, wheelInertiaF: 1.2, wheelInertiaR: 1.8,
@@ -3510,7 +3510,7 @@
     brakeTorqueF: 4600, brakeTorqueR: 3000, handbrakeTorque: 2600,
     maxSteer: 0.56, steerRate: 5, steerRatio: 16.7,
     idleRpm: 750, limiterRpm: 6400, redlineRpm: 6300, shiftRpm: 6250, engineInertia: 0.3, fricA: 30, fricB: 24, starterTorque: 220,
-    torqueCurve: [[0, 260], [1000, 400], [1800, 480], [2500, 520], [3200, 548], [4000, 578], [5000, 600], [5600, 582], [6200, 546], [6400, 520], [6800, 430]],
+    torqueCurve: [[0, 299], [1000, 460], [1800, 552], [2500, 598], [3200, 630], [4000, 665], [5000, 690], [5600, 669], [6200, 628], [6400, 598], [6800, 495]],
     boostMax: 0, popScale: 1.1,
     autoRatios: [2.26, 1.58, 1.19, 1.0, 0.77, 0.63], autoRev: 2.9, autoFinal: 3.55, shiftTimeWOT: 0.24, shiftTimePart: 0.36, shiftCutDepth: 0.8,
     launchRpm: 3200, engineTc: true, tcRefBody: true,
