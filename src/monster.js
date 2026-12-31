@@ -1370,8 +1370,8 @@
     if (opts.body === 'avenger') { dash.position.set(0.42, 2.92, -0.4); dash.rotation.set(-0.9, -0.12, 0); } else { dash.position.set(0.32, sY + 0.37, sZ - 0.7).add(OFF); dash.rotation.set(-0.45, -0.3, 0); }
     add(dash, rbox(0.34, 0.2, 0.05, 0.02), M.black, 0, 0, -0.03);
     add(dash, new THREE.PlaneGeometry(0.31, 0.18), new THREE.MeshBasicMaterial({ map: clusterTex, toneMapped: false }), 0, 0, 0.0, 0, 0, 0, false);
-    const colG = new THREE.Group(); colG.position.set(0, sY + (opts.body === 'avenger' ? 0.42 : 0.28), sZ - (opts.body === 'avenger' ? 0.3 : 0.4)).add(OFF); colG.rotation.x = -0.6; cage.add(colG);
-    { const col = new THREE.CylinderGeometry(0.02, 0.02, 0.3, 10); col.rotateX(Math.PI / 2); add(colG, col, M.polish, 0, 0, -0.15); }
+    const colG = new THREE.Group(); colG.position.set(0, sY + (opts.body === 'avenger' ? 0.42 : 0.33), sZ - (opts.body === 'avenger' ? 0.3 : 0.34)).add(OFF); colG.rotation.x = -0.6; cage.add(colG);
+    { const col = new THREE.CylinderGeometry(0.02, 0.02, 0.38, 10); col.rotateX(Math.PI / 2); add(colG, col, M.polish, 0, 0, -0.19); }
     const steerWheel = new THREE.Group(); colG.add(steerWheel);
     add(steerWheel, new THREE.TorusGeometry(0.16, 0.018, 10, 32), M.black, 0, 0, 0);
     for (let k = 0; k < 3; k++) { const sp = add(steerWheel, new THREE.BoxGeometry(0.018, 0.15, 0.01), M.polish, 0, 0, 0.005); sp.rotation.z = k * 2.094; sp.geometry.translate(0, 0.075, 0); }
@@ -1379,20 +1379,20 @@
     // the cab's inside from the seat: dark door panels below the windows, the headliner, the A-pillars
     const inside = new THREE.Group(); cage.add(inside);
     if (FT) {
-      // (the fire truck's cab stays: you look out of its own windows - the dash across under the windshield)
-      add(inside, rbox(2.3, 0.26, 0.42, 0.05), M.black, 0, 2.1, -2.3);
+      // (the fire truck's cab stays: you look out of its own windows - the dash across under the windshield, well clear of the wheel)
+      add(inside, rbox(2.3, 0.24, 0.3, 0.05), M.black, 0, 2.08, -2.38);
     } else if (opts.body === 'avenger') {
       // (the AVENGER: its own cab seen from within, and a dash across under the windshield - behind the cab's skin)
       inside.add(BODY.cabIn);
-      add(inside, rbox(2.5, 0.28, 0.2, 0.05), M.black, 0, 2.72, -0.44);
-      add(inside, rbox(2.4, 0.22, 0.03, 0.01), M.black, 0, 2.68, -0.33, 0, 0, 0, false);
+      add(inside, rbox(2.5, 0.28, 0.2, 0.05), M.black, 0, 2.72, -0.49);
+      add(inside, rbox(2.4, 0.22, 0.03, 0.01), M.black, 0, 2.68, -0.38, 0, 0, 0, false);
     } else {
       for (const sx of [-1, 1]) {
         add(inside, new THREE.PlaneGeometry(1.5, 0.2), M.inner, sx * 1.37, 2.54, 0.25, 0, sx * Math.PI / 2, 0, false);
         tubeAB(inside, V3(sx * 1.36, 2.46, -0.48), V3(sx * 1.36, 3.36, -0.06), 0.05, M.black);
       }
       add(inside, new THREE.PlaneGeometry(2.8, 1.0), M.inner, 0, 3.42, 0.34, -Math.PI / 2, 0, 0, false);
-      add(inside, rbox(2.7, 0.14, 0.34, 0.04), M.black, 0, 2.5, -0.36);            // dash top along the windshield base
+      add(inside, rbox(2.7, 0.12, 0.24, 0.04), M.black, 0, 2.48, -0.58);            // dash top along the windshield base, clear of the wheel
     }
 
     // ---------------------------------------------------------------- wheels: 66x43.00-25 on beadlocks, planetary hubs
