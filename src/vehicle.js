@@ -3556,7 +3556,7 @@
     return id; };
   // (what each holds its engine at on the line: as much as its tyres take when it lets go. Any more and they flicked into a spin, the traction control cut it dead,
   // and off it went in two goes)
-  const WISH_LAUNCH = { vigot: 1900, centio: 2300, estopia: 2500, exelsio: 2200, arego: 1900, jesko: 1900, spider: 2100, sunny: 2100, hyero: 1900, merc: 2000, darkhorse: 2100, porsch: 2100, tricera: 1900, vision: 1900, hoover: 2900, storm: 1900, raptor: 1600, quadv8: 2300, triple: 2100 };
+  const WISH_LAUNCH = { modulo: 2200, vigot: 1900, centio: 2300, estopia: 2500, exelsio: 2200, arego: 1900, jesko: 1900, spider: 2100, sunny: 2100, hyero: 1900, merc: 2000, darkhorse: 2100, porsch: 2100, tricera: 1900, vision: 1900, hoover: 2900, storm: 1900, raptor: 1600, quadv8: 2300, triple: 2100 };
   const wish = (id, name, q) => {
     const E = q.eng, m = q.mass, wb = q.wb, fw = q.fw, RF = q.r[0], RR = q.r[1], top = q.top / 2.23694, ev = !!E.ev, eff = q.awd ? 0.87 : 0.89, aero = q.aero || 0, mf = m * fw / 2, mr = m * (1 - fw) / 2, st = q.stiff || 170, dmp = q.damp || 1, G = q.gears || [3.1, 2.2, 1.68, 1.33, 1.07, 0.88, 0.74];
     const kF = st * mf, kR = st * 1.05 * mr, tqP = E.hp * 5252 / E.rpm, lim = E.lim, revAt = (E.topRpm || (ev ? lim * 0.97 : E.rpm * 1.02)) * Math.PI / 30, P = E.hp * 745.7 * eff - 0.013 * m * 9.81 * top, CdT = Math.max(0.2, P / (0.6 * top ** 3)), wd = 0.09 * aero;
@@ -3575,6 +3575,7 @@
     if (q.awd) Object.assign(S, { awd: true, awdFront: q.awd, tcTargets: [0.13, 0.16, 0.2], lsdPreloadF: 60, centerPreload: 500 });
     CARS[id] = { name, short: q.short || name, car: q.label, hp: E.hp, tq: E.tq, cc: true, wish: q.pkg || 'carKnob', kbLat: q.kb, spec: Object.assign(S, q.spec) };
   };
+  wish('modulo', 'Ferrari 512 S Modulo', { label: '5.0 L V12 CONCEPT', mass: 900, wb: 2.34, fw: 0.45, cg: 0.34, t: [1.38, 1.50], r: [0.275, 0.300], w: [0.220, 0.280], tyre: 'cup', f: 2.39, b: 2.09, hw: 1.03, h: 0.935, top: 220, aero: 0.55, stiff: 190, gears: [2.78, 1.94, 1.46, 1.15, 0.92], eng: { hp: 550, tq: 380, r1: 5200, r2: 6800, rpm: 8500, lim: 9000 } });
   wish('vigot', 'Ferrari Vigot', { label: '6.3 L V12 HYBRID', mass: 1480, wb: 2.65, fw: 0.41, cg: 0.44, t: [1.68, 1.66], r: [0.345, 0.36], w: [0.265, 0.345], tyre: 'cup', f: 2.42, b: 2.42, hw: 1.0, h: 1.12, top: 217, aero: 1.6, eng: { hp: 950, tq: 660, r1: 5200, r2: 7000, rpm: 9000, lim: 9300 } });
   for (const [id, name, label, m, hp, tq, rpm, lim, top] of [['centio', 'Lamborghini Centio', '6.5 L V12', 1575, 770, 531, 8500, 8800, 219], ['estopia', 'Lamborghini Estopia', '6.5 L V12 HYBRID', 1890, 1001, 700, 9000, 9500, 217], ['exelsio', 'Lamborghini Exelsio', '6.5 L V12', 1400, 960, 640, 8600, 9000, 234]])
     wish(id, name, { label, mass: m, wb: 2.78, fw: 0.43, cg: 0.45, t: [1.7, 1.68], r: [0.345, 0.36], w: [0.265, 0.355], tyre: 'cup', f: 2.5, b: 2.44, hw: 1.015, h: 1.17, top, awd: 0.3, aero: id === 'estopia' ? 0.7 : 1.5, eng: { hp, tq, r1: 5500, r2: 6750, rpm, lim } });

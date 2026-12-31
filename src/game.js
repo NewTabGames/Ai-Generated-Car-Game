@@ -184,6 +184,11 @@
       trans: '6-speed sequential · RWD', tyres: '255 / 295 track-day 18s',
       snd: { nEng: 1, cyl: 8, fmul: 1.35, deep: 0.05, loud: 0.8, open: 0.95, whK: 0.118, whPure: 0, whine: 0, rpmRef: 10700, race: 0.95, rough: 0.05 } },
     // ---- the wish list: twenty-six in one go (models: wishlist.js and wishcars1-3.js; how they drive: wish() in vehicle.js)
+    modulo: { btn: 'FERRARI 512 S MODULO', sub: '1970 Pininfarina concept · 5.0 L V12, 550 hp · 900 kg · 215 mph', paint: 'Pearl White', cam: [0.95, 0.85],
+      hint: 'Ferrari 512 S Modulo: shift up (E) for DRIVE - Pininfarina\'s 1970 space-age wedge on a 512 S race chassis: 550 hp from a 5.0 L V12 screaming to 9,000 rpm and only 900 kg to move. Feather the throttle out of slow corners.',
+      info: '1970 Ferrari 512 S Modulo by Pininfarina (Paolo Martin): a single low-slung white wedge just 93.5 cm tall, crimson beltline groove, canopy greenhouse, open front wheel cutouts, covered rear haunches and 24 circular cooling holes over the V12 · 5.0 L 60° V12, 550 hp at 8,500, 380 lb-ft · 5-speed gated · RWD · 900 kg · 0-60 ~3.0 s, ~215 mph',
+      trans: '5-speed gated · RWD', tyres: '220 / 280 track-day 15s',
+      snd: { nEng: 1, cyl: 12, fmul: 1.08, deep: 0.12, loud: 0.85, open: 0.9, whK: 0.118, whPure: 0, whine: 0, rpmRef: 9000, race: 0.75, rough: 0.08 } },
     vigot: { btn: 'FERRARI VIGOT', sub: '6.3 L V12 and an electric motor, 950 hp · rear-wheel drive · 211 mph', paint: 'Viper Red', cam: [0.95, 0.85],
       hint: 'Ferrari Vigot: shift up (E) for DRIVE - it sings to 9,300 rpm and does its best work above 7,000. Everything goes to the back wheels, so feed it in out of slow corners; the faster it goes, the harder the air holds it down.',
       info: 'A mid-engined V12 hybrid · 950 hp at 9,000, 660 lb-ft · 7-speed dual-clutch · 1,480 kg · 0-60 2.7 s, 211 mph',
@@ -982,6 +987,7 @@
     if (id === 'superbike' || id === 'dragbike') return window.HCSportBike.build(THREE, Object.assign(o, { car: id, engine: def.engine || 'street', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'nitrobike' || id === 'fatbike') return window.HCTwinBike.build(THREE, Object.assign(o, { car: id, engine: def.engine, wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'bike') return BIKEM.build(THREE, Object.assign(o, { engine: def.engine || 'stock', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
+    if (id === 'modulo') return window.HCModulo.build(THREE, Object.assign(o, { wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     return id === 'puller' ? PULL.build(THREE, Object.assign(o, { engine: def.engine })) : id === 'dragster' ? DRAGM.build(THREE, Object.assign(o, { cls: def.cls }))
       : id === 'monster' || id === 'avenger' || id === 'firetruck' ? MON.build(THREE, Object.assign(o, { body: id })) : id === 'kart' ? KRT.build(THREE, Object.assign(o, { cls: def.cls }))
       : id === 'mower' ? MOW.build(THREE, Object.assign(o, { cls: def.cls, wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }))
@@ -1311,7 +1317,7 @@
   // (the kinds of vehicle, to find one without scrolling past them all)
   const CAR_CATS = [['all', 'All'], ['road', 'Road & muscle'], ['drag', 'Drag'], ['dirt', 'Offroad'], ['big', 'Big & heavy'], ['small', 'Small & silly']];
   const CAT_OF = { gtr: 'road', viper: 'road', culara: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', superbike: 'road', dragbike: 'drag', nitrobike: 'drag', fatbike: 'road', bluebird: 'road',
-    vigot: 'road', centio: 'road', estopia: 'road', exelsio: 'road', arego: 'road', jesko: 'road', spider: 'road', sunny: 'road', hyero: 'road', merc: 'road', darkhorse: 'road', beat: 'road', porsch: 'road', tricera: 'road', tpeak: 'road', vision: 'road', hoonbow: 'road', hoover: 'road', storm: 'road', osiris: 'road', quadv8: 'drag', triple: 'drag', raptor: 'dirt', nightmare: 'big',
+    modulo: 'road', vigot: 'road', centio: 'road', estopia: 'road', exelsio: 'road', arego: 'road', jesko: 'road', spider: 'road', sunny: 'road', hyero: 'road', merc: 'road', darkhorse: 'road', beat: 'road', porsch: 'road', tricera: 'road', tpeak: 'road', vision: 'road', hoonbow: 'road', hoover: 'road', storm: 'road', osiris: 'road', quadv8: 'drag', triple: 'drag', raptor: 'dirt', nightmare: 'big',
     dragster: 'drag', puller: 'drag', razor: 'drag', rally: 'dirt', trophy: 'dirt', buggy: 'dirt', ram: 'dirt', atv: 'dirt', diesel: 'dirt', landspeeder: 'dirt',
     monster: 'big', avenger: 'big', tank: 'big', coach: 'big', busderby: 'big', firetruck: 'big', sandcrawler: 'big' };
   function openMoreCars() {
