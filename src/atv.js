@@ -94,27 +94,78 @@
       for (let k = 0; k < N; k++) { idx.push(c0, (k + 1) % N, k); idx.push(c1, (secs.length - 1) * N + k, (secs.length - 1) * N + (k + 1) % N); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
     }
-    // a fender: a curved plastic sheet swept along a side-view path [[z, y], ...], from xIn to xOut across, crowned a
-    // little and rolled down at its outer edge (drop) - one sheet, drawn both sides. sx: the side (mirrors it)
-    function fender(path, xIn, xOut, drop, sx, crown) {
-      const curve = new THREE.CatmullRomCurve3(path.map(([z, y]) => V3(0, y, z)), false, 'catmullrom', 0.2);
-      const NU = 48, NV = 12, P = curve.getSpacedPoints(NU), pos = [], idx = [];
-      // (the rolled edge no deeper than the path's bends let it be: it folded over itself at the beak and the tail's corners)
-      const room = P.map((p, i) => { if (!i || i === NU) return 1; const a = P[i - 1], b = P[i + 1], u = Math.atan2(p.y - a.y, p.z - a.z), v = Math.atan2(b.y - p.y, b.z - p.z); let d = v - u; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d) < 1e-4 ? 1 : p.distanceTo(b) / Math.abs(d); });
-      const deep = P.map((_, i) => { let q = 0, k = 0; for (let j = -4; j <= 4; j++) { let m = 1; for (let l = -3; l <= 3; l++) m = Math.min(m, room[clamp(i + j + l, 0, NU)]); q += Math.min(drop, m * 0.55); k++; } return q / k; });
-      for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) {
-        const v = j / NV, x = xIn + (xOut - xIn) * v;
-        const dy = (crown || 0.012) * Math.sin(Math.PI * Math.min(1, v / 0.84)) - deep[i] * Math.pow(Math.max(0, (v - 0.84) / 0.16), 1.3);
-        // (the lip also tucks in a touch)
-        const dx = -0.012 * Math.pow(Math.max(0, (v - 0.9) / 0.1), 2);
-        // the normal of the path in the side view, so the sheet's crown stands off it
-        const t = curve.getTangentAt(Math.min(1, i / NU)), ny = t.z, nz = -t.y, nl = Math.hypot(ny, nz) || 1;
-        pos.push(sx * (x + dx), P[i].y + dy * ny / nl, P[i].z + dy * nz / nl);
+    // a fender: a thick, smooth molded-plastic 3D shell swept along a side-view path [[z, y], ...], from xIn to xOut
+    // across, smoothly crowned and rolled down along the outer lip (drop) with real wall thickness (th) and rounded edges
+    function fender(path, xIn, xOut, drop, sx, crown, th) {
+      const curve = new THREE.CatmullRomCurve3(path.map(([z, y]) => V3(0, y, z)), false, 'centripetal');
+      const NU = 52, NV = 16, T = th === undefined ? 0.018 : th;
+      const P = curve.getSpacedPoints(NU);
+      const top = [], bot = [], nrm = [];
+      for (let i = 0; i <= NU; i++) {
+        const u = i / NU;
+        // Smooth continuous outer-lip depth envelope (no jagged curvature notches)
+        const env = Math.sin(Math.PI * Math.pow(u, 0.88));
+        const dEdge = drop * (0.28 + 0.72 * Math.pow(Math.max(0, env), 0.72));
+        const tan = curve.getTangentAt(Math.min(1, u)), ny = tan.z, nz = -tan.y, nl = Math.hypot(ny, nz) || 1;
+        const row = [];
+        for (let j = 0; j <= NV; j++) {
+          const v = j / NV, x = xIn + (xOut - xIn) * v;
+          const roll = Math.max(0, (v - 0.72) / 0.28);
+          const dy = (crown || 0.02) * Math.sin(Math.PI * Math.min(1, v / 0.8)) - dEdge * (roll * roll * (2 - roll));
+          const dx = -0.016 * roll * roll;
+          row.push(V3(sx * (x + dx), P[i].y + dy * ny / nl, P[i].z + dy * nz / nl));
+        }
+        top.push(row);
       }
+      for (let i = 0; i <= NU; i++) {
+        const brow = [], nrow = [];
+        for (let j = 0; j <= NV; j++) {
+          const tu = top[Math.min(i + 1, NU)][j].clone().sub(top[Math.max(i - 1, 0)][j]);
+          const tv = top[i][Math.min(j + 1, NV)].clone().sub(top[i][Math.max(j - 1, 0)]);
+          const n = (sx > 0 ? tu.cross(tv) : tv.cross(tu)).normalize();
+          nrow.push(n);
+          brow.push(top[i][j].clone().addScaledVector(n, -T));
+        }
+        nrm.push(nrow); bot.push(brow);
+      }
+      const pos = [], idx = [];
+      const addV = (p) => { const k = pos.length / 3; pos.push(p.x, p.y, p.z); return k; };
+      const topI = top.map((r) => r.map(addV));
+      const botI = bot.map((r) => r.map(addV));
       for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
-        const a = i * (NV + 1) + j, b = a + 1, c = a + NV + 1, d = c + 1;
+        const a = topI[i][j], b = topI[i][j + 1], c = topI[i + 1][j], d = topI[i + 1][j + 1];
         if (sx > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+        const A = botI[i][j], B = botI[i][j + 1], C = botI[i + 1][j], D = botI[i + 1][j + 1];
+        if (sx > 0) idx.push(A, B, C, B, D, C); else idx.push(A, C, B, B, C, D);
       }
+      // Smooth rounded perimeter walls around all 4 edges of the molded shell
+      const addWall = (ptsT, ptsB, ptsOut, flip) => {
+        const n = ptsT.length, r0 = [], r1 = [], r2 = [];
+        for (let k = 0; k < n; k++) {
+          const mid = ptsT[k].clone().lerp(ptsB[k], 0.5).addScaledVector(ptsOut[k], T * 0.36);
+          r0.push(addV(ptsT[k])); r1.push(addV(mid)); r2.push(addV(ptsB[k]));
+        }
+        for (let k = 0; k < n - 1; k++) {
+          for (const [A, B] of [[r0, r1], [r1, r2]]) {
+            const a = A[k], b = A[k + 1], c = B[k], d = B[k + 1];
+            if (!flip) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+          }
+        }
+      };
+      const oT = [], oB = [], oD = [], iT = [], iB = [], iD = [];
+      for (let i = 0; i <= NU; i++) {
+        oT.push(top[i][NV]); oB.push(bot[i][NV]); oD.push(top[i][NV].clone().sub(top[i][NV - 1]).normalize());
+        iT.push(top[i][0]); iB.push(bot[i][0]); iD.push(top[i][0].clone().sub(top[i][1]).normalize());
+      }
+      addWall(oT, oB, oD, sx > 0);
+      addWall(iT, iB, iD, sx < 0);
+      const fT = [], fB = [], fD = [], rT = [], rB = [], rD = [];
+      for (let j = 0; j <= NV; j++) {
+        fT.push(top[0][j]); fB.push(bot[0][j]); fD.push(top[0][j].clone().sub(top[1][j]).normalize());
+        rT.push(top[NU][j]); rB.push(bot[NU][j]); rD.push(top[NU][j].clone().sub(top[NU - 1][j]).normalize());
+      }
+      addWall(fT, fB, fD, sx > 0);
+      addWall(rT, rB, rD, sx < 0);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
     }
     // a flat plate from a side-view outline [[z, y], ...], t thick, at x (its inner face)
@@ -229,69 +280,104 @@
       pipe(eng, [V3(0.22, 0.56, -0.14), V3(0.24, 0.66, -0.02), V3(0.12, 0.66, 0.1), V3(0.03, 0.6, 0.12)], 0.022, M.alu);
       add(eng, rbox(0.14, 0.1, 0.03, 0.01), M.black, 0.16, 0.48, 0.12);
     }
-    // the exhaust: out of the head, back along the right side inside the plastics, then out behind the footwell into the
-    // silver muffler - a polished canister on the right above the front of the rear tyre (inboard of it), under the
-    // rear fender's leading edge, tipped up a little toward the back, strapped to the frame
+    // the exhaust: out of the head, back along the right side inside the frame, into a rear-exit polished canister tucked
+    // cleanly under the right rear fender so the hollow tip exits past the tail into open air (never shoots into the body)
     { const hp = V3(0.04, 0.6, -0.27);
-      const mz0 = fz(Lb - 0.46), mz1 = fz(Lb - 0.06), mr = 0.052, my = 0.585, mx = 0.245 + (RACE ? 0.02 : 0), tilt = 0.1, ml = mz1 - mz0;
-      const lift = (dz) => Math.sin(tilt) * dz;           // (the canister's centre line rising toward the back)
-      pipe(body, [hp.clone().add(V3(0, 0, fz(0.32))), V3(0.11, 0.52, fz(0.14)), V3(0.14, 0.5, fz(0.42)), V3(0.15, 0.52, mz0 - 0.07), V3(mx - 0.05, my + lift(-ml / 2) - 0.012, mz0 - 0.02), V3(mx, my + lift(-ml / 2) - 0.004, mz0 + 0.03)], 0.022, M.chrome);
+      const mz0 = zRb - 0.02, mz1 = zRb + 0.42, mr = 0.048, my = 0.555, mx = 0.235, tilt = 0.05, ml = mz1 - mz0;
+      const lift = (dz) => Math.sin(tilt) * dz;
+      pipe(body, [hp.clone().add(V3(0, 0, fz(0.32))), V3(0.11, 0.52, fz(0.14)), V3(0.14, 0.5, fz(0.45)), V3(0.16, 0.51, zRb - 0.32), V3(0.2, 0.525, mz0 - 0.1), V3(mx, my + lift(-ml / 2), mz0 + 0.02)], 0.021, M.chrome);
       const mf = new THREE.Group(); mf.position.set(mx, my, (mz0 + mz1) / 2); mf.rotation.x = -tilt; body.add(mf);
       add(mf, cylZ(mr, mr, ml, 28), M.muffler, 0, 0, 0);
       add(mf, cylZ(mr + 0.004, mr + 0.004, 0.024, 28), M.alu, 0, 0, -ml / 2);
-      add(mf, cylZ(mr + 0.004, mr + 0.004, 0.03, 28), M.engine, 0, 0, ml / 2);              // (the dark end cap)
-      add(mf, cylZ(0.021, 0.021, 0.05, 14), M.chrome, 0, -0.012, ml / 2 + 0.03);           // (the tip)
-      // (two straps round it to the frame)
-      for (const dz of [-0.1, 0.1]) {
+      add(mf, cylZ(mr + 0.004, mr + 0.004, 0.032, 28), M.engine, 0, 0, ml / 2);
+      // Hollow beveled exhaust tip extending cleanly past the rear tail
+      add(mf, new THREE.CylinderGeometry(0.025, 0.025, 0.06, 20, 1, true).rotateX(Math.PI / 2), M.chrome, 0, -0.006, ml / 2 + 0.032);
+      add(mf, new THREE.TorusGeometry(0.024, 0.003, 8, 20), M.chrome, 0, -0.006, ml / 2 + 0.062, 0, 0, 0, false);
+      add(mf, new THREE.CircleGeometry(0.022, 18), new THREE.MeshBasicMaterial({ color: 0x050507 }), 0, -0.006, ml / 2 + 0.056, 0, 0, 0, false);
+      // (two straps & hanger brackets to the rear subframe)
+      for (const dz of [-0.12, 0.12]) {
         add(mf, new THREE.TorusGeometry(mr + 0.003, 0.005, 6, 28), M.frame, 0, 0, dz, 0, 0, 0);
-        tubeAB(body, V3(0.14, my + lift(dz) + 0.01, (mz0 + mz1) / 2 + dz), V3(mx - mr, my + lift(dz) + 0.01, (mz0 + mz1) / 2 + dz), 0.008, M.frame);
+        tubeAB(body, V3(0.145, my + lift(dz) + 0.06, (mz0 + mz1) / 2 + dz), V3(mx - mr * 0.65, my + lift(dz) + mr * 0.75, (mz0 + mz1) / 2 + dz), 0.008, M.frame);
       }
-      const tp = V3(mx, my + lift(ml / 2) - 0.012, mz1 + 0.06); tips.push(toRoot(tp)); }
+      const tp = V3(mx, my + lift(ml / 2) - 0.006, mz1 + 0.068); tips.push(toRoot(tp)); }
 
     // ---------------------------------------------------------------- the plastics
-    // the nose and the tank: one red shell from the pointed nose back to the seat
+    // the nose, tank and continuous sculpted central body shell (fuller, smoother molded bodywork from nose to tail)
     const nose = [
-      { z: fz(-0.43), w: 0.1, yb: 0.49, yt: 0.6, n: 3.4 }, { z: fz(-0.38), w: 0.14, yb: 0.45, yt: 0.63, n: 3.4 }, { z: fz(-0.28), w: 0.18, yb: 0.43, yt: 0.66, n: 3.4 },
-      { z: fz(-0.12), w: 0.2, yb: 0.43, yt: 0.7, n: 3.4 }, { z: fz(0.02), w: 0.19, yb: 0.47, yt: 0.73, n: 3.4 }, { z: fz(0.2), w: 0.18, yb: 0.52, yt: 0.78, n: 3 },
-      { z: fz(0.36), w: 0.19, yb: 0.54, yt: 0.82, n: 2.8 }, { z: fz(0.48), w: 0.16, yb: 0.58, yt: 0.8, n: 2.6 },
+      { z: fz(-0.44), w: 0.125, yb: 0.48, yt: 0.605, n: 3.2 }, { z: fz(-0.37), w: 0.165, yb: 0.44, yt: 0.638, n: 3.2 }, { z: fz(-0.26), w: 0.2, yb: 0.42, yt: 0.672, n: 3.2 },
+      { z: fz(-0.10), w: 0.22, yb: 0.42, yt: 0.708, n: 3.2 }, { z: fz(0.06), w: 0.215, yb: 0.455, yt: 0.742, n: 3.0 }, { z: fz(0.24), w: 0.21, yb: 0.495, yt: 0.79, n: 2.8 },
+      { z: fz(0.40), w: 0.21, yb: 0.52, yt: 0.822, n: 2.8 }, { z: fz(0.54), w: 0.185, yb: 0.56, yt: 0.78, n: 2.8 },
     ];
-    add(body, loft(nose, 36), M.paint, 0, 0, 0);
+    add(body, loft(nose, 48), M.paint, 0, 0, 0);
+    // Sculpted continuous under-seat body & tail cowling bridging tank to rear fenders (fills the skeletal midsection)
+    const midBody = [
+      { z: fz(0.44), w: 0.19, yb: 0.575, yt: 0.745, n: 3.0 },
+      { z: fz(0.68), w: 0.195, yb: 0.59, yt: 0.735, n: 3.2 },
+      { z: fz(0.95), w: 0.195, yb: 0.605, yt: 0.73, n: 3.2 },
+      { z: zRb + 0.08, w: 0.19, yb: 0.615, yt: 0.735, n: 3.2 },
+      { z: zRb + 0.30, w: 0.18, yb: 0.605, yt: 0.715, n: 3.2 },
+      { z: zRb + 0.41, w: 0.16, yb: 0.575, yt: 0.675, n: 3.2 },
+    ];
+    add(body, loft(midBody, 40), M.paint, 0, 0, 0);
+    // Molded matte-black lower tank shroud / under-body belly fairing framing the engine bay cleanly
+    const lowerMid = [
+      { z: fz(0.02), w: 0.195, yb: 0.44, yt: 0.535, n: 3.0 },
+      { z: fz(0.28), w: 0.198, yb: 0.455, yt: 0.565, n: 3.0 },
+      { z: fz(0.52), w: 0.182, yb: 0.505, yt: 0.60, n: 3.0 },
+      { z: fz(0.76), w: 0.168, yb: 0.56, yt: 0.635, n: 3.0 },
+    ];
+    add(body, loft(lowerMid, 32), M.plastic, 0, 0, 0);
     // (its vents: a black grille across the nose's top, two slots each side of it)
-    { const vg = add(body, rbox(0.22, 0.012, 0.16, 0.005), M.gloss, 0, 0.674, fz(-0.2), -0.18, 0, 0);
-      for (let k = 0; k < 4; k++) add(body, rbox(0.2, 0.006, 0.012, 0.002), M.plastic, 0, 0.684 - k * 0.0065, fz(-0.26) + k * 0.034, -0.18, 0, 0, false);
+    { const vg = add(body, rbox(0.22, 0.012, 0.16, 0.005), M.gloss, 0, 0.684, fz(-0.2), -0.18, 0, 0);
+      for (let k = 0; k < 4; k++) add(body, rbox(0.2, 0.006, 0.012, 0.002), M.plastic, 0, 0.694 - k * 0.0065, fz(-0.26) + k * 0.034, -0.18, 0, 0, false);
       void vg;
-      for (const sx of [-1, 1]) add(body, rbox(0.012, 0.05, 0.14, 0.004), M.plastic, sx * 0.17, 0.62, fz(-0.12), 0, 0, -sx * 0.3); }
+      for (const sx of [-1, 1]) add(body, rbox(0.014, 0.055, 0.15, 0.005), M.plastic, sx * 0.192, 0.625, fz(-0.12), 0, 0, -sx * 0.28); }
     // the headlamp: an angular cluster in the nose's face - a black housing, a lit lens each side of the point, the
     // amber markers on the corners
-    const hzc = fz(-0.44);
-    add(body, rbox(0.21, 0.085, 0.04, 0.02), M.gloss, 0, 0.545, hzc + 0.012);
+    const hzc = fz(-0.45);
+    add(body, rbox(0.22, 0.088, 0.045, 0.02), M.gloss, 0, 0.545, hzc + 0.012);
     for (const sx of [-1, 1]) {
-      const h = new THREE.Group(); h.position.set(sx * 0.052, 0.548, hzc - 0.008); h.rotation.set(0, -sx * 0.32, sx * 0.14); body.add(h);
-      add(h, rbox(0.1, 0.05, 0.014, 0.012), M.head, 0, 0, 0, 0, 0, 0, false);
-      add(h, new THREE.CircleGeometry(0.017, 18), M.lens, sx * 0.018, 0.0, -0.0075, 0, Math.PI, 0, false);
-      add(h, new THREE.TorusGeometry(0.018, 0.003, 6, 18), M.chrome, sx * 0.018, 0.0, -0.008, 0, 0, 0, false);
+      const h = new THREE.Group(); h.position.set(sx * 0.055, 0.548, hzc - 0.008); h.rotation.set(0, -sx * 0.3, sx * 0.12); body.add(h);
+      add(h, rbox(0.102, 0.052, 0.014, 0.012), M.head, 0, 0, 0, 0, 0, 0, false);
+      add(h, new THREE.CircleGeometry(0.018, 18), M.lens, sx * 0.018, 0.0, -0.0075, 0, Math.PI, 0, false);
+      add(h, new THREE.TorusGeometry(0.019, 0.003, 6, 18), M.chrome, sx * 0.018, 0.0, -0.008, 0, 0, 0, false);
     }
-    add(body, rbox(0.05, 0.03, 0.012, 0.008), M.gloss, 0, 0.51, hzc - 0.006);            // (the point between them)
-    // silver side panels on the tank and the black panels below them
+    add(body, rbox(0.05, 0.032, 0.014, 0.008), M.gloss, 0, 0.51, hzc - 0.006);            // (the point between them)
+    // Contoured silver tank shrouds & painted mid-side thigh fairings smoothly bridging tank, seat and rear fenders
     for (const sx of [-1, 1]) {
-      add(body, plate([[fz(0.0), 0.56], [fz(0.08), 0.72], [fz(0.3), 0.77], [fz(0.44), 0.74], [fz(0.4), 0.6], [fz(0.18), 0.55]], 0.008, sx > 0 ? 0.185 : -0.193), M.silver, 0, 0, 0);
-      add(body, plate([[fz(0.02), 0.5], [fz(0.18), 0.54], [fz(0.42), 0.58], [fz(0.48), 0.5], [fz(0.3), 0.44], [fz(0.05), 0.44]], 0.008, sx > 0 ? 0.175 : -0.183), M.plastic, 0, 0, 0);
+      const shroud = [
+        { z: fz(-0.02), xc: sx * 0.205, w: 0.026, yb: 0.555, yt: 0.675, n: 2.6 },
+        { z: fz(0.14), xc: sx * 0.212, w: 0.028, yb: 0.55, yt: 0.74, n: 2.6 },
+        { z: fz(0.32), xc: sx * 0.212, w: 0.026, yb: 0.565, yt: 0.775, n: 2.6 },
+        { z: fz(0.46), xc: sx * 0.198, w: 0.022, yb: 0.585, yt: 0.745, n: 2.6 },
+      ];
+      add(body, loft(shroud, 24), M.silver, 0, 0, 0);
+      // Sculpted side number-plate / thigh fairing under the seat leading smoothly into the rear fender
+      const sideFairing = [
+        { z: fz(0.46), xc: sx * 0.192, w: 0.024, yb: 0.58, yt: 0.73, n: 2.8 },
+        { z: fz(0.70), xc: sx * 0.198, w: 0.026, yb: 0.59, yt: 0.725, n: 2.8 },
+        { z: zRb - 0.24, xc: sx * 0.205, w: 0.028, yb: 0.615, yt: 0.725, n: 2.8 },
+        { z: zRb - 0.08, xc: sx * 0.20, w: 0.024, yb: 0.64, yt: 0.73, n: 2.8 },
+      ];
+      add(body, loft(sideFairing, 24), M.paint, 0, 0, 0);
     }
-    // the front fenders: sweeping from the beak over the wheel and back down into the footwell
-    const fx0 = 0.17, fx1 = HXF + WF / 2 + 0.04 + wide * 0.4;
-    const fPath = [[zF - 0.3, 0.43], [zF - 0.43, 0.515], [zF - 0.31, 0.6], [zF - 0.12, 0.668], [zF + 0.1, 0.672], [zF + 0.24, 0.62], [zF + 0.32, 0.5], [zF + 0.345, 0.36]];
+    // the front fenders: thick, smooth molded shells sweeping from the nose over the wheel and down into the footwell
+    const fx0 = 0.155, fx1 = HXF + WF / 2 + 0.045 + wide * 0.4;
+    const fPath = [[zF - 0.41, 0.505], [zF - 0.26, 0.635], [zF - 0.06, 0.688], [zF + 0.14, 0.672], [zF + 0.27, 0.565], [zF + 0.34, 0.365], [zF + 0.35, 0.30]];
     for (const sx of [-1, 1]) {
-      const fg = fender(fPath, fx0, fx1, 0.085, sx, 0.012);
-      add(body, fg, M.paint, 0, 0, 0); add(body, fg, M.under, 0, 0, 0, 0, 0, 0, false);
-      // (a silver flash down the fender's flank)
-      add(body, fender([[zF + 0.05, 0.665], [zF + 0.2, 0.62], [zF + 0.28, 0.54]], fx1 - 0.08, fx1 - 0.015, 0.03, sx, 0.004).translate(0, 0.006, 0), M.silver, 0, 0, 0, 0, 0, 0, false);
+      const fg = fender(fPath, fx0, fx1, 0.072, sx, 0.022, 0.018);
+      add(body, fg, M.paint, 0, 0, 0);
+      // Smooth contoured silver aero flash along the front fender's flank
+      add(body, fender([[zF + 0.03, 0.682], [zF + 0.18, 0.64], [zF + 0.27, 0.555]], fx1 - 0.085, fx1 - 0.018, 0.025, sx, 0.008, 0.006).translate(0, 0.004, 0), M.silver, 0, 0, 0, 0, 0, 0, false);
     }
-    // the rear fenders and the tail between them under the rack
-    const rx1 = HXR + WRr / 2 + 0.04 + wide * 0.4;
-    // (their leading edges stop high, over the front of the tyres - the muffler, the frame and the shock show under them)
-    const rPath = [[zRb - 0.27, 0.645], [zRb - 0.22, 0.69], [zRb - 0.1, 0.72], [zRb + 0.06, 0.73], [zRb + 0.3, 0.71], [zRb + 0.42, 0.62], [zRb + 0.45, 0.5]];
-    for (const sx of [-1, 1]) { const rg = fender(rPath, 0.16, rx1, 0.085, sx, 0.012); add(body, rg, M.paint, 0, 0, 0); add(body, rg, M.under, 0, 0, 0, 0, 0, 0, false); }
-    add(body, rbox(0.34, 0.2, 0.05, 0.02), M.plastic, 0, 0.6, zRb + 0.4);
+    // the rear fenders: thick, smooth, continuous molded shells sweeping cleanly over the rear tyres (clears rear-exit muffler)
+    const rx1 = HXR + WRr / 2 + 0.045 + wide * 0.4;
+    const rPath = [[zRb - 0.31, 0.655], [zRb - 0.20, 0.708], [zRb - 0.04, 0.738], [zRb + 0.14, 0.738], [zRb + 0.31, 0.718], [zRb + 0.41, 0.682], [zRb + 0.45, 0.642]];
+    for (const sx of [-1, 1]) {
+      const rg = fender(rPath, 0.15, rx1, 0.068, sx, 0.022, 0.018);
+      add(body, rg, M.paint, 0, 0, 0);
+    }
+    add(body, rbox(0.35, 0.2, 0.06, 0.022), M.plastic, 0, 0.595, zRb + 0.395);
     // (the tray between them, from under the seat to the tail: closed, with three ribs along it)
     { const T = [[zRb - 0.24, 0.672], [zRb - 0.1, 0.702], [zRb + 0.06, 0.712], [zRb + 0.3, 0.697], [zRb + 0.4, 0.672]]; add(body, plate([...T, ...T.slice().reverse().map(([z, y]) => [z, y - 0.014])], 0.344, -0.172), M.plastic, 0, 0, 0); for (const x of [-0.09, 0, 0.09]) add(body, plate([...T.map(([z, y]) => [z, y + 0.006]), ...T.slice().reverse().map(([z, y]) => [z, y - 0.004])], 0.012, x - 0.006), M.black, 0, 0, 0); }
     for (const sx of [-1, 1]) {

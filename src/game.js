@@ -211,7 +211,7 @@
       snd: { nEng: 1, cyl: 12, fmul: 0.9, deep: 0.3, loud: 0.95, open: 0.9, whK: 0.118, whPure: 0, whine: 0, rpmRef: 8700, race: 0.65, rough: 0.2 } },
     arego: { btn: 'KOENIGSEGG AREGO', sub: '5.0 L twin-turbo V8, 1,140 hp · 253 mph', paint: 'Pearl White', cam: [0.95, 0.85],
       hint: 'Koenigsegg Arego: shift up (E) for DRIVE - 1,140 hp through two tyres. It\'ll spin them in third if you let it - roll the power on and it just keeps pulling, past 250.',
-      info: 'A wraparound visor of a screen, short tail, round lamps · 5.0 L twin-turbo V8, 1,140 hp at 7,100, 885 lb-ft · 7-speed · 1,510 kg · 0-60 2.9 s, 0-200 14.9 s, 253 mph',
+      info: 'Agera RS spec: wraparound visor screen, carbon V-bonnet & aggressive front splitter edged in crimson, swept triple-projector LED headlamps, glass rear V8 engine showcase, twin-halo taillights, twin hollow titanium cannon exhausts and top-mounted swan-neck rear wing · 5.0 L twin-turbo V8, 1,140 hp at 7,100, 885 lb-ft · 7-speed · 1,510 kg · 0-60 2.9 s, 0-200 14.9 s, 253 mph',
       trans: '7-speed · RWD', tyres: '265 / 345 track-day tyres',
       snd: { nEng: 1, cyl: 8, fmul: 1.08, deep: 0.15, loud: 0.8, open: 0.9, whK: 0.118, whPure: 0, whine: 0, rpmRef: 7500, race: 0.55, rough: 0.1, turbo: 1, tsz: 1.05, bov: 0.7 } },
     jesko: { btn: 'KOENIGSEGG JESKO', sub: '5.1 L twin-turbo V8, 1,280 hp · nine speeds · 272 mph', paint: 'Gunmetal', cam: [0.95, 0.85],

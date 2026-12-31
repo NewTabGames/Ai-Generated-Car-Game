@@ -164,8 +164,8 @@
     M.suit = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.8 });
     M.helmet = new THREE.MeshPhysicalMaterial({ color: 0xf2f2f2, roughness: 0.25, clearcoat: 1 });
     M.visor = new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.05, metalness: 0.8 });
-    // (the windows are real openings: the glass is tinted and reflects the arena, and you see the driver through it)
-    M.glass = new THREE.MeshPhysicalMaterial({ color: 0x06090c, roughness: 0.02, metalness: 0.2, transparent: true, opacity: 0.58, envMapIntensity: 2.2, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
+    // (the windows are real openings: lightly tinted reflective safety glass so the roll cage and interior show clearly)
+    M.glass = new THREE.MeshPhysicalMaterial({ color: 0x182630, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.36, envMapIntensity: 2.4, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
     M.lens = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.22, envMapIntensity: 2.5, clearcoat: 1, depthWrite: false });
     M.amber = new THREE.MeshStandardMaterial({ color: 0x8a4a06, emissive: 0xff8a10, emissiveIntensity: 0.25, roughness: 0.25 });
     M.inner = new THREE.MeshStandardMaterial({ color: 0x0d0d0e, roughness: 0.85, side: THREE.BackSide });
@@ -319,7 +319,7 @@
         const top = [[-2.8, 1.66], [-2.82, 2.02], [-2.76, 2.26], [-2.62, 2.35], [-2.3, 2.39], [-0.5, 2.46], [1.0, 2.46], [1.02, 2.02], [2.62, 2.02], [2.66, 1.95]];
         s.moveTo(top[0][0], top[0][1]);
         for (let i = 1; i < top.length; i++) s.lineTo(top[i][0], top[i][1]);
-        for (let k = 0; k <= 80; k++) { const z = 2.66 - k * 5.46 / 80; s.lineTo(z, archY(z)); }
+        for (let k = 0; k <= 120; k++) { const z = 2.66 - k * 5.46 / 120; s.lineTo(z, archY(z)); }
         return s;
       }
       // livery UVs on the flat sides (normals along +-x): u along the length, v up; left side in the top half of the
@@ -340,7 +340,7 @@
       const bodyG = new THREE.Group(); model.add(bodyG);
       const HW = 1.74, BV = 0.1;          // half width; the rounded edges (bevel) stand 0.1 m proud of the side outline
       {
-        const g = new THREE.ExtrudeGeometry(sideShape(), { depth: 2 * HW - 0.24, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 4, curveSegments: 12, steps: 1 });
+        const g = new THREE.ExtrudeGeometry(sideShape(), { depth: 2 * HW - 0.24, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 7, curveSegments: 24, steps: 1 });
         // shape (x, y) = (z, y); extrusion along +z -> rotate so it runs along x
         g.rotateY(Math.PI / 2); g.translate(-(HW - 0.12), 0, 0);
         // rotateY(+90): shape x -> -z. Mirror z back so the shape's x is the truck's z
@@ -351,7 +351,7 @@
         else { const p = g.attributes.position, u = g.attributes.uv; for (let k = 0; k < p.count; k += 3) for (const a of [p, u]) { const sz = a.itemSize; for (let c = 0; c < sz; c++) { const t = a.array[(k + 1) * sz + c]; a.array[(k + 1) * sz + c] = a.array[(k + 2) * sz + c]; a.array[(k + 2) * sz + c] = t; } } }
         g.computeVertexNormals();
         sideUVs(g, BZ0, BZ1, BY0, BY1);
-        smoothNormals(g, 32);
+        smoothNormals(g, 52);
         const m = new THREE.Mesh(g, [M.livery, M.paint]); m.castShadow = true; m.receiveShadow = true; bodyG.add(m);
         // the inside of the shell (seen from under the truck / from the bed)
         const inner = new THREE.Mesh(g, M.inner); inner.scale.set(0.985, 1, 0.99); bodyG.add(inner);
@@ -383,17 +383,21 @@
         const win = new THREE.Path(); win.moveTo(-0.2, 2.62); win.lineTo(0.84, 2.62); win.lineTo(0.8, 3.32); win.lineTo(0.12, 3.3); win.lineTo(-0.2, 2.62);
         side.holes.push(win);
         for (const sx of [-1, 1]) {
-          const g = alongX(side, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.04, bevelSegments: 3, curveSegments: 8 }, sx < 0 ? -CHW : CHW - 0.07);
+          const g = alongX(side, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.04, bevelSegments: 6, curveSegments: 20 }, sx < 0 ? -CHW : CHW - 0.07);
           sideUVs(g, CZ0, CZ1, CY0, CY1, sx);
-          smoothNormals(g, 32);
+          smoothNormals(g, 52);
           const m = new THREE.Mesh(g, [M.cabSide, M.paint]); m.castShadow = true; m.receiveShadow = true; cabG.add(m);
+          // Real translucent tinted glass pane inside each side window opening
+          const wg = new THREE.ShapeGeometry(new THREE.Shape(win.getPoints(8)));
+          wg.rotateY(Math.PI / 2); wg.scale(1, 1, -1);
+          add(cabG, wg, M.glass, sx * (CHW - 0.035), 0, 0, 0, 0, 0, false);
         }
         // roof: a shell following the cab's top line from the windshield header back
         const roof = new THREE.Shape();
         roof.moveTo(-0.05, 3.36); roof.quadraticCurveTo(0.02, 3.48, 0.18, 3.48); roof.lineTo(0.84, 3.48); roof.quadraticCurveTo(0.96, 3.48, 0.97, 3.36);
         roof.lineTo(0.9, 3.36); roof.quadraticCurveTo(0.89, 3.43, 0.8, 3.43); roof.lineTo(0.2, 3.43); roof.quadraticCurveTo(0.07, 3.43, 0.02, 3.36); roof.lineTo(-0.05, 3.36);
-        const rg = alongX(roof, { depth: 2 * CHW - 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 8 }, -CHW);
-        smoothNormals(rg, 32);
+        const rg = alongX(roof, { depth: 2 * CHW - 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 6, curveSegments: 20 }, -CHW);
+        smoothNormals(rg, 52);
         add(cabG, rg, M.paint, 0, 0, 0);
         // back wall with the back glass (leaning forward a touch at the top), a dark liner on its inside
         const bwG = new THREE.Group(); bwG.position.set(0, 2.44, 0.955); bwG.rotation.x = -0.033; cabG.add(bwG);
@@ -482,8 +486,8 @@
         const sc = new THREE.Shape(); sc.moveTo(P[0][0], hoodY(P[0][0]) + P[0][1]);
         for (let i = 1; i < P.length; i++) sc.lineTo(P[i][0], hoodY(P[i][0]) + P[i][1]);
         sc.lineTo(P[0][0], hoodY(P[0][0]) + P[0][1]);
-        const g = alongX(sc, { depth: 1.0, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.03, bevelSegments: 3, curveSegments: 4 }, -0.56);
-        smoothNormals(g, 35);
+        const g = alongX(sc, { depth: 1.0, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.03, bevelSegments: 5, curveSegments: 10 }, -0.56);
+        smoothNormals(g, 52);
         add(bodyG, g, M.gloss, 0, 0, 0);
         add(bodyG, new THREE.PlaneGeometry(0.94, 0.1), M.mesh, 0, hoodY(-2.0) + 0.055, -2.0 - 0.034, 0, Math.PI, 0, false);
       }
@@ -526,8 +530,8 @@
         const Ri = 1.16, Ro = 1.33, cy = 0.95, lim = (zEnd) => Math.acos(clamp(Math.abs(zEnd - za) / Ro, 0, 1));
         const t0 = Math.max(0.42, za > 0 ? lim(BZ1 + BV - 0.03) : 0), t1 = Math.PI - Math.max(0.42, za < 0 ? lim(BZ0 - BV + 0.03) : 0);
         const sh = new THREE.Shape(); sh.absarc(za, cy, Ro, t0, t1, false); sh.absarc(za, cy, Ri, t1, t0, true);
-        const g = alongX(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.022, bevelSegments: 3, curveSegments: 40 }, sx < 0 ? -HW - 0.09 : HW - 0.02);
-        smoothNormals(g, 40);
+        const g = alongX(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.022, bevelSegments: 5, curveSegments: 48 }, sx < 0 ? -HW - 0.09 : HW - 0.02);
+        smoothNormals(g, 52);
         add(bodyG, g, M.flare, 0, 0, 0);
       }
       // molded bumpers, front and back
@@ -606,7 +610,7 @@
       M.chassis.color.setHex(0x18181a); M.blue.color.setHex(0xd8b21c);     // (a black frame, yellow coil springs)
       M.ftDark = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.7, metalness: 0.2, side: THREE.DoubleSide });
       M.ftIn = new THREE.MeshStandardMaterial({ color: 0x3a0a0c, roughness: 0.8, side: THREE.DoubleSide });
-      M.ftGlass = new THREE.MeshPhysicalMaterial({ color: 0x0a0e12, roughness: 0.03, metalness: 0.2, transparent: true, opacity: 0.55, envMapIntensity: 2.2, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false });
+      M.ftGlass = new THREE.MeshPhysicalMaterial({ color: 0x182630, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.36, envMapIntensity: 2.4, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
       M.ftPipe = new THREE.MeshStandardMaterial({ color: 0x9a9894, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide });
       M.ftHood = new THREE.MeshStandardMaterial({ color: 0xd6d9dc, roughness: 0.12, metalness: 1, side: THREE.DoubleSide });   // (polished stainless)
       M.ftGrey = new THREE.MeshStandardMaterial({ color: 0xa9adb2, roughness: 0.55, metalness: 0.3, side: THREE.DoubleSide });
@@ -624,7 +628,7 @@
         if (sx > 0) { const ix = g.index.array; for (let k = 0; k < ix.length; k += 3) { const t = ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = t; } }
         g.computeVertexNormals(); return g;
       }
-      const rr = (z0, y0, z1, y1, r) => { const out = [], n = 5; const arc = (cz, cy, a0) => { for (let k = 0; k <= n; k++) { const a = a0 + k / n * Math.PI / 2; out.push([cz + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
+      const rr = (z0, y0, z1, y1, r) => { const out = [], n = 10; const arc = (cz, cy, a0) => { for (let k = 0; k <= n; k++) { const a = a0 + k / n * Math.PI / 2; out.push([cz + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
         arc(z1 - r, y0 + r, -Math.PI / 2); arc(z1 - r, y1 - r, 0); arc(z0 + r, y1 - r, Math.PI / 2); arc(z0 + r, y0 + r, Math.PI); return out; };
       // the windows: the narrow one ahead of the door, the door's
       const WIN1 = rr(ZC0 + 0.08, 2.12, ZD0 - 0.06, 2.82, 0.04), WIN2 = rr(ZD0 + 0.1, 2.15, ZD1 - 0.1, 2.84, 0.05);
@@ -1052,12 +1056,21 @@
       }
       const CZ0 = -0.7, CZ1 = 1.55, CY0 = 2.45, CY1 = 3.52;
       const cabTex = canvasTex(1024, 1536, () => {});
+      const cutTex = canvasTex(1024, 1536, (g2) => { g2.fillStyle = '#fff'; g2.fillRect(0, 0, 1024, 1536); cabWindows(g2, true); });
+      const glassMask = canvasTex(1024, 1536, (g2) => {
+        g2.fillStyle = '#000'; g2.fillRect(0, 0, 1024, 1536);
+        g2.drawImage(cutTex.userData.canvas, 0, 0);
+        g2.globalCompositeOperation = 'difference'; g2.fillStyle = '#fff'; g2.fillRect(0, 0, 1024, 1536);
+        g2.globalCompositeOperation = 'source-over';
+      });
       const livMat = new THREE.MeshPhysicalMaterial({ map: livTex, metalness: 0.05, roughness: 0.4, clearcoat: 0.55, clearcoatRoughness: 0.15 });
-      const cabMat = new THREE.MeshPhysicalMaterial({ map: cabTex, metalness: 0.05, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.1 });
+      const cabMat = new THREE.MeshPhysicalMaterial({ map: cabTex, alphaMap: cutTex, alphaTest: 0.5, metalness: 0.05, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.1 });
+      const cabGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x182630, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.36, alphaMap: glassMask, envMapIntensity: 2.4, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
       M.paint.color.setHex(PAINTS[opts.paint] || 0x6fd21e);
       drawAvenger(PAINTS[opts.paint] || 0x6fd21e);
       // the main body
-      { const g = mapUV(loft(range(-3.0, 2.85, 150), (z) => ({ w: tbl(HWT, z), yb: archY(z), yt: tbl(TOP, z), nT: 3.2, nB: 9 }), 44, inHole), LW, LH, placeBody, kindBody);
+      { const g = mapUV(loft(range(-3.0, 2.85, 180), (z) => ({ w: tbl(HWT, z), yb: archY(z), yt: tbl(TOP, z), nT: 3.0, nB: 6.0 }), 68, inHole), LW, LH, placeBody, kindBody);
+        smoothNormals(g, 48);
         const m = add(bodyG, g, livMat, 0, 0, 0); m.castShadow = true; }
       // the tub under the cab: a floor, walls round the opening, a firewall behind the seat and a lid over the engine
       { const tub = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.9, side: THREE.DoubleSide }), FY = 2.15, X = HOLE.x + 0.08, Z0 = HOLE.z0 - 0.04, Z1 = HOLE.z1 + 0.04, FW = 0.75;
@@ -1069,7 +1082,7 @@
         add(bodyG, new THREE.PlaneGeometry(2 * X, 0.55), tub, 0, FY + 0.27, Z1, 0, 0, 0, false); }
       // the fenders: a rounded pontoon arching over each tyre, standing out from the body side
       function fender(za, sx, a0, a1) {
-        const Rf = 1.34, tf = 0.14, wf = 0.21, xc = sx * 1.6, cy = 0.95, N = 26, S = 40, pos = [], idx = [];
+        const Rf = 1.34, tf = 0.14, wf = 0.21, xc = sx * 1.6, cy = 0.95, N = 40, S = 56, pos = [], idx = [];
         for (let i = 0; i <= S; i++) { const th = a0 + (a1 - a0) * i / S, uz = -Math.cos(th), uy = Math.sin(th);
           for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), dx = wf * Math.sign(c) * Math.pow(Math.abs(c), 0.6), dr = tf * Math.sign(sn) * Math.pow(Math.abs(sn), 0.6);
             pos.push(xc + dx, cy + (Rf + dr) * uy, za + (Rf + dr) * uz); } }
@@ -1085,7 +1098,8 @@
         const cut = Math.PI * 2 / N;
         const kindF = (nx, ny, nz, cx, cyy, cz) => { const dr = (Math.hypot(cyy - cy, cz - za) - Rf) / tf, dx = (cx - xc) / wf, a = Math.atan2(Math.sign(dr) * Math.pow(Math.min(1, Math.abs(dr)), 1 / 0.6), Math.sign(dx) * Math.pow(Math.min(1, Math.abs(dx)), 1 / 0.6)), v = Math.abs(a) > Math.PI / 2 ? Math.PI - Math.abs(a) : Math.abs(a); if (Math.max(Math.abs(dr), Math.abs(dx)) < 0.72) return 'D';   // (inside the section: the caps closing its tips)
           return a < 0 && v > 3 * cut ? 'D' : v > 3 * cut ? 'T' : dx < 0 ? 'L' : 'R'; };
-        add(bodyG, mapUV(g, LW, LH, placeBody, kindF), livMat, 0, 0, 0);
+        const fg = mapUV(g, LW, LH, placeBody, kindF); smoothNormals(fg, 52);
+        add(bodyG, fg, livMat, 0, 0, 0);
       }
       for (const sx of [-1, 1]) { fender(zF, sx, 0.2, Math.PI - 0.34); fender(zR, sx, 0.34, Math.PI - 0.16); }
       // the cab: a bubble coupe top, fastback down onto the deck
@@ -1097,10 +1111,14 @@
         const placeCab = (k, x, y, z) => { const u = (z - CZ0) / (CZ1 - CZ0) * 1024, v = (CY1 - y) / (CY1 - CY0) * 400, fx = (x + 1.6) / 3.2 * 1024, fv = (CY1 - y) / (CY1 - CY0) * 350;
           return k === 'L' ? [u, v] : k === 'R' ? [1024 - u, 400 + v] : k === 'F' ? [fx, 800 + fv] : k === 'B' ? [fx, 1150 + fv] : [1012, 1522]; };
         const kindCab = (nx, ny, nz) => (Math.abs(nx) >= 0.45 ? (nx < 0 ? 'L' : 'R') : nz <= -0.3 ? 'F' : nz >= 0.3 ? 'B' : 'P');
-        const g = mapUV(loft(range(-0.66, 1.52, 90), (z) => ({ w: tbl(CW, z), yb: 2.4, yt: tbl(CT, z), nT: 3.0, nB: 9 }), 56), 1024, 1536, placeCab, kindCab);
+        const g = mapUV(loft(range(-0.66, 1.52, 110), (z) => ({ w: tbl(CW, z), yb: 2.4, yt: tbl(CT, z), nT: 2.8, nB: 5.5 }), 80), 1024, 1536, placeCab, kindCab);
+        smoothNormals(g, 52);
         add(cabG, g, cabMat, 0, 0, 0);
-        const cutTex = canvasTex(1024, 1536, (g2) => { g2.fillStyle = '#fff'; g2.fillRect(0, 0, 1024, 1536); cabWindows(g2, true); });
-        cabIn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.9, side: THREE.BackSide, alphaMap: cutTex, alphaTest: 0.5 }));
+        // Real dark interior headliner/pillars visible through the open glass panes, plus real translucent glass shell
+        const inMat = new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.9, side: THREE.BackSide, alphaMap: cutTex, alphaTest: 0.5 });
+        add(cabG, g, inMat, 0, 0, 0, 0, 0, 0, false);
+        const glMesh = add(cabG, g, cabGlassMat, 0, 0, 0, 0, 0, 0, false); glMesh.renderOrder = 2;
+        cabIn = new THREE.Mesh(g, inMat);
       }
       // the nose: an oval chrome grille with vertical bars, round headlamps in chrome bezels on the fenders' fronts, a red
       // tube bumper; the tail: round red lamps on the rear fenders, a chrome bar
@@ -1538,7 +1556,7 @@
     // cockpit view: hide the driver and the cab shell around your head (the cockpit has its own pillars and dash)
     function setInteriorVisible(v, cockpit) {
       driver.visible = !cockpit; inside.visible = !!cockpit; hoops.visible = !cockpit; cabG.visible = !cockpit || FT;
-      if (FT) BODY.eyeGlass.opacity = cockpit ? 0.12 : 0.55;
+      if (FT) BODY.eyeGlass.opacity = cockpit ? 0.12 : 0.36;
     }
     // the jet fire truck's afterburner: a shimmer running dry, a long flame out of the tailpipe lit (the tune's bigger
     // engine a bigger flame)

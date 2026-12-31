@@ -132,14 +132,115 @@
       S.seam('side', [[-0.86, 0.76], [-0.9, 0.5], [-0.78, 0.24], [0.1, 0.22], [0.24, 0.5], [0.22, 0.82]]); S.seam('top', [[0, -1.92], [0.5, -1.85], [0.66, -1.5], [0.62, -1.05]]);
       cabin({ u: -0.68, y: -0.04, dash: 0.77, len: 1.15 }); spots(0.68, 0.55, -1.95); return S; };
     B.arego = () => {
-      mats({ seat: 0xb8bcc2, acc: 0xb01018 }); wheels({ wf: 0.265, wr: 0.345, r: 0.275, rr: 0.29, n: 11, w: 0.012, w1: 0.014, c: 0x141518, ring: 0xf0f0ee, ringW: 0.965, dish: 0.04 });
+      mats({ seat: 0xc2c6cc, acc: 0xc81420, caliper: 0xd01820 });
+      wheels({ wf: 0.265, wr: 0.345, r: 0.275, rr: 0.29, n: 5, twin: 0.11, w: 0.015, w1: 0.011, c: 0x1b1d22, metal: 0.65, ring: 0xd01820, ringW: 0.968, dish: 0.045 });
       const S = visor({ skin: { nose: -0.88, sl: [[[-1, 0.2, 0], [-0.74, 0.245, 0], [0.92, 0.33, 0], [2, 0.36, 0]], [[-1, 0.23, 0], [-0.74, 0.275, 0], [-0.6, 0.285, 0.05], [0.9, 0.36, 0.1], [0.95, 0.36, 0], [2, 0.42, 0]], [[-1, 0.28, 0], [-0.74, 0.3, 0], [-0.6, 0.35, 0.05], [0.2, 0.55, 0.085], [0.9, 0.725, 0.1], [0.95, 0.735, 0], [2, 0.7, 0]], [[-1, 0.31, 0], [-0.74, 0.32, 0], [-0.6, 0.375, -0.005], [0.2, 0.58, -0.006], [0.9, 0.755, 0], [2, 0.73, 0]]],
         dl: [[[-2.14, 0.5, 0], [-1.7, 0.62, 0], [-1.1, 0.68, 0], [2, 0.66, 0]], [[-2.14, 0.42, 0], [-1.7, 0.5, -0.02], [-1.2, 0.56, -0.02], [-1.05, 0.58, 0], [2, 0.5, 0]], [[-2.14, 0.12, 0], [-1.7, 0.26, 0.016], [-1.2, 0.36, 0.014], [-1.05, 0.38, 0], [2, 0.3, 0]]], pan: [{ v: 'side', k: 1, z: [-0.74, 0.94], m: 5 }] } });
-      S.line('side', [[-0.76, 0.27], [-0.6, 0.372], [0.2, 0.578], [0.9, 0.75]], M.acc, 0.007, 0.006); S.line('side', [[-0.76, 0.27], [0.93, 0.345]], M.acc, 0.007, 0.006); S.vent('side', [[0.34, 0.38], [0.86, 0.4], [0.88, 0.68], [0.56, 0.6]], { off: 0.008 }); S.line('side', [[0.34, 0.38], [0.56, 0.6]], M.carb, 0.014, 0.01); sills(S, { z0: -0.94, z1: 0.94, o: 0.05 }); S.vent('top', crv([[0.6, 1.35], [0.8, 1.3], [0.84, 1.75], [0.7, 1.72]], 24), {}); S.patch('top', [[-0.2, 0.0], [0.2, 0.0], [0.26, 0.3], [-0.26, 0.3]], M.tint, 0.007, { mid: true });
-      S.patch('back', [[0, 0.46], [0.74, 0.46], [0.8, 0.6], [0, 0.64]], M.dark, 0.005); for (const x of [0.52, 0.68]) S.patch('back', crv([[x - 0.06, 0.72], [x, 0.66], [x + 0.06, 0.72], [x, 0.78]], 20), M.tail, 0.01); tips([[0.09, 0.5, 0.06]], 2.23); diffuser(S, { w: 0.8, y1: 0.44, n: 5 }); K.heels(S); plateB(0.62, 2.215);
-      wing({ y: 1.12, z: 1.72, w: 1.72, mat: M.paint, blades: [[0.24, 0, 0, -0.1]], sweep: 0.2, drop: 0.05, taper: 0.3, stands: [0.2, 1.7, 1.86, 1.78, 0.9], standMat: M.carb }); addM(body, both((s) => mvG(rbox(0.035, 0.004, 0.25, 0.001), s * 0.12, 1.137, 1.85, -0.1, 0, 0)), M.acc);
+      // (sculpted Koenigsegg Agera RS flanks: deep carbon side intake with horizontal aero blade, crimson aero pinstripes & carbon sills)
+      S.line('side', [[-0.76, 0.27], [-0.6, 0.372], [0.2, 0.578], [0.9, 0.75]], M.acc, 0.008, 0.007);
+      S.line('side', [[-0.76, 0.27], [0.93, 0.345]], M.acc, 0.008, 0.007);
+      S.vent('side', [[0.34, 0.38], [0.86, 0.4], [0.88, 0.68], [0.56, 0.6]], { off: 0.008, edge: M.carb, r: 0.014 });
+      S.line('side', [[0.44, 0.51], [0.86, 0.54]], M.carb, 0.014, 0.012);
+      S.patch('side', [[-0.94, 0.125], [0.94, 0.125], [0.94, 0.24], [0.5, 0.20], [-0.92, 0.18]], M.carb, 0.006);
+      S.line('side', [[-0.92, 0.185], [0.5, 0.205], [0.92, 0.245]], M.acc, 0.007, 0.008);
+      sills(S, { z0: -0.94, z1: 0.94, o: 0.06, h: 0.032 });
+      // (sleek single Agera RS carbon front corner dive winglets with crimson edge trim)
+      addM(body, both((s) => mvG(foilG(0.15, 0.075, 0.05, 0.19), s * 0.93, 0.28, -1.94, -0.18, 0, 0)), M.carb, true);
+      addM(body, both((s) => mvG(K.tube([V3(-s * 0.07, 0.002, 0.0), V3(s * 0.09, 0.002, 0.015), V3(s * 0.098, 0.002, 0.075), V3(s * 0.09, 0.002, 0.14), V3(-s * 0.07, 0.002, 0.15)], 0.005, 6), s * 0.93, 0.28, -1.94, -0.18, 0, 0)), M.acc);
+      // (top deck: framed glass sunroof, framed rear V8 glass showcase window with twin crimson plenum rails & framed rear haunch air ducts)
+      S.patch('top', [[-0.22, -0.02], [0.22, -0.02], [0.27, 0.34], [-0.27, 0.34]], M.tint, 0.007, { mid: true });
+      S.line('top', [[0.22, -0.02], [0.27, 0.34]], M.carb, 0.010, 0.008);
+      {
+        const eg = [[-0.28, 0.72], [0.28, 0.72], [0.22, 1.56], [-0.22, 1.56]];
+        S.patch('top', eg, M.tint, 0.007, { mid: true });
+        S.line('top', [[0.28, 0.72], [0.22, 1.56]], M.carb, 0.012, 0.009);
+        S.line('top', [[0.10, 0.80], [0.09, 1.48]], M.acc, 0.014, 0.004);
+      }
+      S.vent('top', crv([[0.6, 1.35], [0.8, 1.3], [0.84, 1.75], [0.7, 1.72]], 24), { off: 0.007, edge: M.carb, r: 0.012 });
+      // (rear fascia: honeycomb carbon grille, sculpted recessed Agera RS twin-halo LED taillights, hollow beveled titanium central exhaust & body-hugging 6-fin diffuser)
+      S.patch('back', [[0, 0.46], [0.75, 0.46], [0.82, 0.62], [0, 0.66]], M.hex, 0.005);
+      {
+        const tlPts = [[0.36, 0.63], [0.38, 0.79], [0.78, 0.79], [0.82, 0.67], [0.75, 0.61]];
+        S.patch('back', tlPts, M.bowl, 0.007);
+        S.line('back', tlPts.concat([tlPts[0]]), M.black, 0.007, 0.009);
+        // Iconic Agera twin glowing LED halo rings + horizontal white LED reverse blade + outer corner accent
+        for (const [cx, cy, r] of [[0.51, 0.72, 0.048], [0.68, 0.72, 0.048]]) {
+          const p = S.back(cx, cy, 0.013);
+          addM(body, both((s) => new THREE.TorusGeometry(r, 0.009, 8, 24).translate(s * p.x, p.y, p.z)), M.tail);
+          addM(body, both((s) => new THREE.CircleGeometry(r * 0.62, 18).translate(s * p.x, p.y, p.z - 0.003)), M.dark);
+          addM(body, both((s) => new THREE.CircleGeometry(r * 0.24, 14).translate(s * p.x, p.y, p.z + 0.001)), M.tail);
+        }
+        S.line('back', [[0.42, 0.655], [0.58, 0.655]], M.rev || M.led, 0.007, 0.013);
+        S.line('back', [[0.62, 0.655], [0.76, 0.655]], M.tail, 0.007, 0.013);
+        // Center red F1/Agera brake light above license plate
+        const f1z = S.back(0, 0.44, 0.025).z;
+        add(body, rbox(0.042, 0.044, 0.024, 0.005), M.black, 0, 0.432, f1z - 0.002, 0, 0, 0, false);
+        add(body, rbox(0.026, 0.030, 0.010, 0.003), M.tail, 0, 0.432, f1z + 0.009, 0, 0, 0, false);
+      }
+      {
+        // Twin round 3D hollow Koenigsegg Arego titanium cannon exhausts (pure pitch-black hollow bore strictly clear of S.back!)
+        const zMax = Math.max(S.back(0, 0.48, 0.008).z, S.back(0, 0.56, 0.008).z, S.back(0, 0.64, 0.008).z, S.back(0.16, 0.56, 0.008).z);
+        const bc = document.createElement('canvas'); bc.width = 64; bc.height = 256;
+        const bg = bc.getContext('2d');
+        const grd = bg.createLinearGradient(0, 0, 0, 256);
+        grd.addColorStop(0.00, '#16181c');
+        grd.addColorStop(0.15, '#060608');
+        grd.addColorStop(0.40, '#010102');
+        grd.addColorStop(1.00, '#010102');
+        bg.fillStyle = grd; bg.fillRect(0, 0, 64, 256);
+        const boreTex = new THREE.CanvasTexture(bc); boreTex.colorSpace = THREE.SRGBColorSpace;
+        const boreMat = new THREE.MeshBasicMaterial({ map: boreTex, side: THREE.BackSide });
+        const throatMat = new THREE.MeshBasicMaterial({ color: 0x010102 });
+        const pipePts = [[0.068, -0.025], [0.067, 0.072], [0.065, 0.079], [0.060, 0.081]];
+        const pipeGeo = new THREE.LatheGeometry(pipePts.map(([r, y]) => new THREE.Vector2(r, y)), 32);
+        pipeGeo.rotateX(Math.PI / 2);
+        const boreGeo = new THREE.CylinderGeometry(0.060, 0.058, 0.076, 32, 1, true); boreGeo.rotateX(Math.PI / 2);
+        for (const sx of [-1, 1]) {
+          const ex = new THREE.Group(); ex.position.set(sx * 0.088, 0.558, zMax); body.add(ex);
+          add(ex, new THREE.TorusGeometry(0.075, 0.009, 8, 28), M.carb, 0, 0, 0.004, 0, 0, 0, false);
+          for (let b = 0; b < 6; b++) {
+            const ba = (b / 6) * Math.PI * 2 + Math.PI / 6;
+            add(ex, K.cylZ(0.0038, 0.0038, 0.009, 6), M.alu, Math.cos(ba) * 0.076, Math.sin(ba) * 0.076, 0.010, 0, 0, 0, false);
+          }
+          add(ex, pipeGeo, M.alu, 0, 0, 0);
+          add(ex, new THREE.TorusGeometry(0.064, 0.004, 10, 28), M.chrome, 0, 0, 0.079, 0, 0, 0, false);
+          add(ex, boreGeo, boreMat, 0, 0, 0.043, 0, 0, 0, false);
+          add(ex, new THREE.CircleGeometry(0.059, 28), throatMat, 0, 0, 0.006, 0, 0, 0, false);
+          P.tips.push(K.toRoot(V3(sx * 0.088, 0.558, zMax + 0.066)));
+        }
+      }
+      diffuser(S, { w: 0.84, y1: 0.44, z0: 1.64, xs: [-0.74, -0.49, -0.23, 0.23, 0.49, 0.74], out: 0.14, hug: 1 });
+      S.line('back', [[0, 0.465], [0.74, 0.465]], M.acc, 0.007, 0.011);
+      K.heels(S);
+      {
+        const pz = S.back(0, 0.44, 0.025).z;
+        add(body, rbox(0.315, 0.148, 0.18, 0.008), M.carb, 0, 0.322, pz - 0.095, 0, 0, 0, false);
+        plateB(0.322, pz);
+      }
+      // (aggressive Agera One:1 / RS top-mounted swan-neck rear wing with bold carbon endplates & crimson aero trim)
+      wing({ y: 1.24, z: 1.68, w: 1.84, mat: M.paint, blades: [[0.30, 0, 0, -0.11]], sweep: 0.22, drop: 0.02, taper: 0.16, ends: [0.10, 0.38, 0.14], endMat: M.carb, stands: [0.28, 1.54, 1.78, 1.76, 0.88, 1], standMat: M.carb, sw: 0.11 });
+      addM(body, both((s) => mvG(rbox(0.038, 0.004, 0.25, 0.001), s * 0.13, 1.267, 1.84, -0.11, 0, 0)), M.acc);
+      addM(body, both((s) => rodG(V3(s * 0.92, 1.288, 1.90), V3(s * 0.92, 1.342, 2.25), 0.006, 6)), M.acc);
       mirrors({ x: 0.97, y: 0.88, z: -0.7, w: 0.1, h: 0.045, x0: 0.78, y0: 0.8, z0: -0.74, mat: M.carb });
-      { const F = K.nose(S, { ma: ['PPPPPPP', 'PPPPPkP', 'PPLLPPP', 'PPPPPkP'], mb: ['PPPP', 'PPPP', 'PPPC'], a: [[['t', 0], [0, 0.67, -1.34], [0, 0.605, -1.72], [0, 0.53, -1.98], [0, 0.43, -2.16], [0, 0.33, -2.21], [0, 0.24, -2.2], [0, 0.14, -2.23]], [['t', 0.2], [0.2, 0.67, -1.34], [0.18, 0.605, -1.72], [0.17, 0.53, -1.98], [0.16, 0.43, -2.15], [0.17, 0.33, -2.2], [0.17, 0.24, -2.19], [0.17, 0.14, -2.22]], [['t', 0.46], [0.46, 0.675, -1.34], [0.43, 0.62, -1.72], [0.41, 0.535, -1.95], [0.4, 0.43, -2.09], [0.41, 0.32, -2.14], [0.42, 0.22, -2.13], [0.42, 0.14, -2.17]], [['t', 0.72], [0.76, 0.79, -1.34], [0.74, 0.73, -1.7], [0.7, 0.62, -1.87], [0.66, 0.49, -1.99], [0.66, 0.34, -2.04], [0.67, 0.22, -2.03], [0.67, 0.14, -2.07]], [['h'], [0.97, 0.74, -1.34], [0.95, 0.68, -1.71], [0.91, 0.6, -1.79], [0.88, 0.5, -1.85], [0.87, 0.36, -1.89], [0.88, 0.22, -1.88], [0.88, 0.14, -1.92]]], b: [[['s', 0.5], [0.98, 0.5, -1.34], [0.955, 0.46, -1.72], [0.92, 0.4, -1.82]], [['s', 0.26], [0.98, 0.26, -1.34], [0.955, 0.24, -1.74], [0.92, 0.23, -1.83]], [['s', 0.14], [0.97, 0.14, -1.34], [0.945, 0.14, -1.74], [0.92, 0.14, -1.85]]] }); F.line('a', [[0.12, 3.1], [1.35, 0.75]], M.acc, 0.009, 0.004); F.patch('a', [[0, 1.2], [0.5, 1.12], [0.45, 1.4], [0, 1.5]], M.dark, 0.006); F.eyes('a', [[2.55, 2.75, 0.026], [2.4, 3.35, 0.022]]); F.line('a', [[2.92, 2.1], [2.94, 3], [2.8, 3.95]], M.led, 0.006, 0.007); F.patch('a', [[3.15, 0.75], [3.8, 0.75], [3.6, 1.35], [3.15, 1.45]], M.dark, 0.006); F.lip({ o: 0.08, y: 0.09, t: 0.035, v: 0.04 }); }
+      { const F = K.nose(S, { ma: ['PPPPPPP', 'PPPPPkP', 'PPPPPPP', 'PPPPPkP'], mb: ['PPPP', 'PPPP', 'PPPC'], a: [[['t', 0], [0, 0.67, -1.34], [0, 0.605, -1.72], [0, 0.53, -1.98], [0, 0.43, -2.16], [0, 0.33, -2.21], [0, 0.24, -2.2], [0, 0.14, -2.23]], [['t', 0.2], [0.2, 0.67, -1.34], [0.18, 0.605, -1.72], [0.17, 0.53, -1.98], [0.16, 0.43, -2.15], [0.17, 0.33, -2.2], [0.17, 0.24, -2.19], [0.17, 0.14, -2.22]], [['t', 0.46], [0.46, 0.675, -1.34], [0.43, 0.62, -1.72], [0.41, 0.535, -1.95], [0.4, 0.43, -2.09], [0.41, 0.32, -2.14], [0.42, 0.22, -2.13], [0.42, 0.14, -2.17]], [['t', 0.72], [0.76, 0.79, -1.34], [0.74, 0.73, -1.7], [0.7, 0.62, -1.87], [0.66, 0.49, -1.99], [0.66, 0.34, -2.04], [0.67, 0.22, -2.03], [0.67, 0.14, -2.07]], [['h'], [0.97, 0.74, -1.34], [0.95, 0.68, -1.71], [0.91, 0.6, -1.79], [0.88, 0.5, -1.85], [0.87, 0.36, -1.89], [0.88, 0.22, -1.88], [0.88, 0.14, -1.92]]], b: [[['s', 0.5], [0.98, 0.5, -1.34], [0.955, 0.46, -1.72], [0.92, 0.4, -1.82]], [['s', 0.26], [0.98, 0.26, -1.34], [0.955, 0.24, -1.74], [0.92, 0.23, -1.83]], [['s', 0.14], [0.97, 0.14, -1.34], [0.945, 0.14, -1.74], [0.92, 0.14, -1.85]]] });
+        // Iconic Agera RS sculpted carbon V-stripe down the bonnet framed in crisp crimson pinstripes + framed carbon front hood vent
+        F.patch('a', [[0, 0.45], [1.45, 0.45], [0.22, 3.25], [0, 3.25]], M.carb, 0.004);
+        F.line('a', [[1.45, 0.45], [0.22, 3.25], [0, 3.25]], M.acc, 0.009, 0.007);
+        F.patch('a', [[0, 1.05], [0.65, 1.00], [0.55, 1.48], [0, 1.54]], M.dark, 0.007);
+        F.line('a', [[0, 1.05], [0.65, 1.00], [0.55, 1.48], [0, 1.54]], M.carb, 0.007, 0.008);
+        // Sculpted teardrop Agera RS smoked headlamp pods with triple LED projectors + curved outer Agera LED DRL sweep
+        const hlPts = [[2.15, 2.25], [2.85, 2.02], [2.98, 2.95], [2.82, 3.85], [2.25, 3.72], [2.10, 2.95]];
+        F.patch('a', hlPts, M.bowl, 0.007); F.line('a', hlPts.concat([hlPts[0]]), M.black, 0.006, 0.008);
+        F.eyes('a', [[2.48, 2.52, 0.028], [2.46, 2.98, 0.026], [2.40, 3.44, 0.022]]);
+        F.line('a', [[2.80, 2.12], [2.92, 2.95], [2.78, 3.78], [2.30, 3.66]], M.led, 0.009, 0.012);
+        // Framed carbon front fender extractor louvers
+        const evPts = [[3.12, 0.68], [3.82, 0.68], [3.62, 1.38], [3.12, 1.48]];
+        F.patch('a', evPts, M.dark, 0.007); F.line('a', evPts.concat([evPts[0]]), M.carb, 0.006, 0.008);
+        F.line('a', [[3.16, 0.94], [3.74, 0.92]], M.carb, 0.006, 0.009);
+        F.line('a', [[3.14, 1.18], [3.66, 1.16]], M.carb, 0.006, 0.009);
+        // Aggressive curved carbon front splitter with crisp crimson outer edge & crimson front support strakes
+        F.lip({ o: 0.19, y: 0.085, t: 0.028, v: 0.05, up: 0.04, edge: M.acc, edgeR: 0.008 });
+        addM(body, both((s) => rbox(0.03, 0.012, 0.17, 0.003).translate(s * 0.30, 0.122, -2.26)), M.acc); }
       S.done();
     };
     B.jesko = () => {

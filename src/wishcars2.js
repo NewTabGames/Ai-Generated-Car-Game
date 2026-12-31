@@ -237,7 +237,17 @@
       S.patch('back', [[0.74, 0.88], [0.93, 0.88], [0.93, 1.3], [0.74, 1.3]], M.black, 0.006); S.line('back', [[0.77, 0.92], [0.77, 1.26], [0.9, 1.26], [0.9, 0.92], [0.77, 0.92]], M.tail, 0.02, 0.014); S.patch('back', [[0.8, 1.04], [0.87, 1.04], [0.87, 1.13], [0.8, 1.13]], M.rev, 0.012); S.seam('back', [[0.7, 0.8], [0.7, 1.36]]); S.patch('back', [[-0.5, 1.08], [0.5, 1.08], [0.5, 1.2], [-0.5, 1.2]], M.black, 0.006, { mid: true }); addM(body, [rbox(0.2, 0.05, 0.02, 0.008).translate(0, 1.0, S.back(0, 1.0).z + 0.004)], M.black); plateB(0.68, 3.17); tips([[0.6, 0.54, 0.07]], 2.98, M.black);
       // (the box, its rails and floor)
       { const bz0 = 1.52, bz1 = 2.92, w = 0.8, yr = 1.41, yf = 0.9; addM(body, both((s) => rbox(0.13, 0.03, bz1 - bz0 + 0.12, 0.012).translate(s * 0.865, yr - 0.005, (bz0 + bz1) / 2)).concat([rbox(1.86, 0.03, 0.08, 0.012).translate(0, yr - 0.005, bz1 + 0.04), rbox(1.86, 0.03, 0.06, 0.012).translate(0, yr - 0.005, bz0 - 0.03)]), M.black, true); }
-      addM(body, both((s) => [rbox(0.19, 0.19, 0.1, 0.04).translate(s * 1.17, 1.545, -0.7)]).flat(), M.paint, true); addM(body, both((s) => [rbox(0.15, 0.055, 0.07, 0.02).translate(s * 1.02, 1.445, -0.68), rbox(0.195, 0.06, 0.104, 0.02).translate(s * 1.17, 1.46, -0.698)]).flat(), M.black, true); addM(body, both((s) => rbox(0.165, 0.16, 0.006, 0.02).translate(s * 1.17, 1.55, -0.647)), M.chrome); addM(body, both((s) => rbox(0.06, 0.012, 0.012, 0.004).translate(s * 1.23, 1.53, -0.752)), M.amb);
+      {
+        const mx = S.outX(-0.70, 1.445), armIn = mx - 0.015, armOut = 1.15;
+        addM(body, both((s) => [rbox(0.19, 0.19, 0.1, 0.04).translate(s * 1.17, 1.545, -0.7)]).flat(), M.paint, true);
+        addM(body, both((s) => [
+          rbox(0.955 - armIn, 0.115, 0.14, 0.018).translate(s * ((armIn + 0.955) / 2), 1.40, -0.70),
+          rbox(armOut - armIn, 0.055, 0.07, 0.02).translate(s * ((armIn + armOut) / 2), 1.445, -0.68),
+          rbox(0.195, 0.06, 0.104, 0.02).translate(s * 1.17, 1.46, -0.698)
+        ]).flat(), M.black, true);
+        addM(body, both((s) => rbox(0.165, 0.16, 0.006, 0.02).translate(s * 1.17, 1.55, -0.647)), M.chrome);
+        addM(body, both((s) => rbox(0.06, 0.012, 0.012, 0.004).translate(s * 1.23, 1.53, -0.752)), M.amb);
+      }
       for (const z of [0.02, 0.94]) { const p = S.at.side(z, 1.2, 0.016); addM(body, both((s) => rbox(0.022, 0.034, 0.2, 0.01).translate(s * p.x, p.y, p.z)), M.paint); addM(body, both((s) => rbox(0.01, 0.05, 0.12, 0.004).translate(s * (p.x - 0.012), p.y - 0.01, p.z - 0.02)), M.dark); }
       S.seam('side', [[-0.86, 1.35], [-0.88, 0.95], [-0.8, 0.64], [0.24, 0.64], [0.26, 1.35]]); S.seam('side', [[0.26, 0.64], [0.98, 0.64], [1.16, 0.98], [1.18, 1.35]]); S.line('side', [[1.47, 0.6], [1.47, 1.38]], M.dark, 0.008, 0.001);
       addM(body, [rodG(V3(-0.75, RR, zR), V3(0.75, RR, zR), 0.05, 14), new THREE.SphereGeometry(0.15, 16, 12).translate(0, RR, zR), rodG(V3(-0.75, RF, zF), V3(0.75, RF, zF), 0.03, 12)].concat(both((s) => rbox(0.08, 0.14, 5.2, 0.02).translate(s * 0.42, 0.62, 0.1))), M.black, true); for (const s of [1, -1]) for (const z of [zF, zR]) coilover(body, V3(s * 0.62, 0.42, z + 0.06), V3(s * 0.56, 0.95, z + 0.12), 0.055, 0.01, 6, M.alu);

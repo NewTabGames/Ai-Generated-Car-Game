@@ -6749,7 +6749,7 @@
   wish('vigot', 'Ferrari Vigot', { label: '6.3 L V12 HYBRID', mass: 1480, wb: 2.65, fw: 0.41, cg: 0.44, t: [1.68, 1.66], r: [0.345, 0.36], w: [0.265, 0.345], tyre: 'cup', f: 2.42, b: 2.42, hw: 1.0, h: 1.12, top: 217, aero: 1.6, eng: { hp: 950, tq: 660, r1: 5200, r2: 7000, rpm: 9000, lim: 9300 } });
   for (const [id, name, label, m, hp, tq, rpm, lim, top] of [['centio', 'Lamborghini Centio', '6.5 L V12', 1575, 770, 531, 8500, 8800, 219], ['estopia', 'Lamborghini Estopia', '6.5 L V12 HYBRID', 1890, 1001, 700, 9000, 9500, 217], ['exelsio', 'Lamborghini Exelsio', '6.5 L V12', 1400, 960, 640, 8600, 9000, 234]])
     wish(id, name, { label, mass: m, wb: 2.78, fw: 0.43, cg: 0.45, t: [1.7, 1.68], r: [0.345, 0.36], w: [0.265, 0.355], tyre: 'cup', f: 2.5, b: 2.44, hw: 1.015, h: 1.17, top, awd: 0.3, aero: id === 'estopia' ? 0.7 : 1.5, eng: { hp, tq, r1: 5500, r2: 6750, rpm, lim } });
-  wish('arego', 'Koenigsegg Arego', { label: '5.0 L TWIN-TURBO V8', mass: 1510, wb: 2.68, fw: 0.44, cg: 0.44, t: [1.7, 1.65], r: [0.34, 0.36], w: [0.265, 0.345], tyre: 'cup', f: 2.2, b: 2.24, hw: 1.0, h: 1.14, top: 260, aero: 0.9, eng: { hp: 1140, tq: 885, r1: 2900, r2: 6100, rpm: 7100, lim: 7500, turbo: 1, psi: 21 } });
+  wish('arego', 'Koenigsegg Arego', { label: '5.0 L TWIN-TURBO V8', mass: 1510, wb: 2.68, fw: 0.44, cg: 0.44, t: [1.7, 1.65], r: [0.34, 0.36], w: [0.265, 0.345], tyre: 'cup', f: 2.2, b: 2.24, hw: 1.0, h: 1.14, top: 260, aero: 0.9, eng: { hp: 1140, tq: 885, r1: 2900, r2: 6100, rpm: 7100, lim: 7500, turbo: 1, psi: 21 }, spec: { flameSize: 1.75 } });
   wish('jesko', 'Koenigsegg Jesko', { label: '5.1 L TWIN-TURBO V8', mass: 1520, wb: 2.7, fw: 0.45, cg: 0.45, t: [1.72, 1.68], r: [0.345, 0.365], w: [0.265, 0.345], tyre: 'cup', f: 2.38, b: 2.28, hw: 1.015, h: 1.2, top: 280, aero: 2.4, gears: [3.0, 2.3, 1.85, 1.53, 1.29, 1.1, 0.95, 0.83, 0.73], eng: { hp: 1280, tq: 960, r1: 3200, r2: 6000, rpm: 7800, lim: 8500, turbo: 1, psi: 25 }, spec: { flameSize: 2.05 } });
   wish('spider', 'McLaren Spider', { label: '3.8 L TWIN-TURBO V8', mass: 1400, wb: 2.67, fw: 0.42, cg: 0.42, t: [1.66, 1.6], r: [0.33, 0.348], w: [0.245, 0.315], tyre: 'cup', f: 2.36, b: 2.24, hw: 0.985, h: 1.19, top: 201, aero: 0.8, eng: { hp: 592, tq: 457, r1: 3400, r2: 6500, rpm: 7500, lim: 8500, turbo: 1, psi: 19 } });
   wish('sunny', 'McLaren Sunny', { label: '4.0 L TWIN-TURBO V8', mass: 1330, wb: 2.67, fw: 0.42, cg: 0.42, t: [1.67, 1.62], r: [0.33, 0.348], w: [0.245, 0.315], tyre: 'cup', f: 2.44, b: 2.34, hw: 0.985, h: 1.2, top: 208, aero: 3.2, stiff: 210, eng: { hp: 789, tq: 590, r1: 3500, r2: 6700, rpm: 7250, lim: 8250, turbo: 1, psi: 22 } });
@@ -15807,8 +15807,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     M.suit = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.8 });
     M.helmet = new THREE.MeshPhysicalMaterial({ color: 0xf2f2f2, roughness: 0.25, clearcoat: 1 });
     M.visor = new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.05, metalness: 0.8 });
-    // (the windows are real openings: the glass is tinted and reflects the arena, and you see the driver through it)
-    M.glass = new THREE.MeshPhysicalMaterial({ color: 0x06090c, roughness: 0.02, metalness: 0.2, transparent: true, opacity: 0.58, envMapIntensity: 2.2, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
+    // (the windows are real openings: lightly tinted reflective safety glass so the roll cage and interior show clearly)
+    M.glass = new THREE.MeshPhysicalMaterial({ color: 0x182630, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.36, envMapIntensity: 2.4, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
     M.lens = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.22, envMapIntensity: 2.5, clearcoat: 1, depthWrite: false });
     M.amber = new THREE.MeshStandardMaterial({ color: 0x8a4a06, emissive: 0xff8a10, emissiveIntensity: 0.25, roughness: 0.25 });
     M.inner = new THREE.MeshStandardMaterial({ color: 0x0d0d0e, roughness: 0.85, side: THREE.BackSide });
@@ -15962,7 +15962,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const top = [[-2.8, 1.66], [-2.82, 2.02], [-2.76, 2.26], [-2.62, 2.35], [-2.3, 2.39], [-0.5, 2.46], [1.0, 2.46], [1.02, 2.02], [2.62, 2.02], [2.66, 1.95]];
         s.moveTo(top[0][0], top[0][1]);
         for (let i = 1; i < top.length; i++) s.lineTo(top[i][0], top[i][1]);
-        for (let k = 0; k <= 80; k++) { const z = 2.66 - k * 5.46 / 80; s.lineTo(z, archY(z)); }
+        for (let k = 0; k <= 120; k++) { const z = 2.66 - k * 5.46 / 120; s.lineTo(z, archY(z)); }
         return s;
       }
       // livery UVs on the flat sides (normals along +-x): u along the length, v up; left side in the top half of the
@@ -15983,7 +15983,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const bodyG = new THREE.Group(); model.add(bodyG);
       const HW = 1.74, BV = 0.1;          // half width; the rounded edges (bevel) stand 0.1 m proud of the side outline
       {
-        const g = new THREE.ExtrudeGeometry(sideShape(), { depth: 2 * HW - 0.24, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 4, curveSegments: 12, steps: 1 });
+        const g = new THREE.ExtrudeGeometry(sideShape(), { depth: 2 * HW - 0.24, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 7, curveSegments: 24, steps: 1 });
         // shape (x, y) = (z, y); extrusion along +z -> rotate so it runs along x
         g.rotateY(Math.PI / 2); g.translate(-(HW - 0.12), 0, 0);
         // rotateY(+90): shape x -> -z. Mirror z back so the shape's x is the truck's z
@@ -15994,7 +15994,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         else { const p = g.attributes.position, u = g.attributes.uv; for (let k = 0; k < p.count; k += 3) for (const a of [p, u]) { const sz = a.itemSize; for (let c = 0; c < sz; c++) { const t = a.array[(k + 1) * sz + c]; a.array[(k + 1) * sz + c] = a.array[(k + 2) * sz + c]; a.array[(k + 2) * sz + c] = t; } } }
         g.computeVertexNormals();
         sideUVs(g, BZ0, BZ1, BY0, BY1);
-        smoothNormals(g, 32);
+        smoothNormals(g, 52);
         const m = new THREE.Mesh(g, [M.livery, M.paint]); m.castShadow = true; m.receiveShadow = true; bodyG.add(m);
         // the inside of the shell (seen from under the truck / from the bed)
         const inner = new THREE.Mesh(g, M.inner); inner.scale.set(0.985, 1, 0.99); bodyG.add(inner);
@@ -16026,17 +16026,21 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const win = new THREE.Path(); win.moveTo(-0.2, 2.62); win.lineTo(0.84, 2.62); win.lineTo(0.8, 3.32); win.lineTo(0.12, 3.3); win.lineTo(-0.2, 2.62);
         side.holes.push(win);
         for (const sx of [-1, 1]) {
-          const g = alongX(side, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.04, bevelSegments: 3, curveSegments: 8 }, sx < 0 ? -CHW : CHW - 0.07);
+          const g = alongX(side, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.04, bevelSegments: 6, curveSegments: 20 }, sx < 0 ? -CHW : CHW - 0.07);
           sideUVs(g, CZ0, CZ1, CY0, CY1, sx);
-          smoothNormals(g, 32);
+          smoothNormals(g, 52);
           const m = new THREE.Mesh(g, [M.cabSide, M.paint]); m.castShadow = true; m.receiveShadow = true; cabG.add(m);
+          // Real translucent tinted glass pane inside each side window opening
+          const wg = new THREE.ShapeGeometry(new THREE.Shape(win.getPoints(8)));
+          wg.rotateY(Math.PI / 2); wg.scale(1, 1, -1);
+          add(cabG, wg, M.glass, sx * (CHW - 0.035), 0, 0, 0, 0, 0, false);
         }
         // roof: a shell following the cab's top line from the windshield header back
         const roof = new THREE.Shape();
         roof.moveTo(-0.05, 3.36); roof.quadraticCurveTo(0.02, 3.48, 0.18, 3.48); roof.lineTo(0.84, 3.48); roof.quadraticCurveTo(0.96, 3.48, 0.97, 3.36);
         roof.lineTo(0.9, 3.36); roof.quadraticCurveTo(0.89, 3.43, 0.8, 3.43); roof.lineTo(0.2, 3.43); roof.quadraticCurveTo(0.07, 3.43, 0.02, 3.36); roof.lineTo(-0.05, 3.36);
-        const rg = alongX(roof, { depth: 2 * CHW - 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 8 }, -CHW);
-        smoothNormals(rg, 32);
+        const rg = alongX(roof, { depth: 2 * CHW - 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 6, curveSegments: 20 }, -CHW);
+        smoothNormals(rg, 52);
         add(cabG, rg, M.paint, 0, 0, 0);
         // back wall with the back glass (leaning forward a touch at the top), a dark liner on its inside
         const bwG = new THREE.Group(); bwG.position.set(0, 2.44, 0.955); bwG.rotation.x = -0.033; cabG.add(bwG);
@@ -16125,8 +16129,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const sc = new THREE.Shape(); sc.moveTo(P[0][0], hoodY(P[0][0]) + P[0][1]);
         for (let i = 1; i < P.length; i++) sc.lineTo(P[i][0], hoodY(P[i][0]) + P[i][1]);
         sc.lineTo(P[0][0], hoodY(P[0][0]) + P[0][1]);
-        const g = alongX(sc, { depth: 1.0, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.03, bevelSegments: 3, curveSegments: 4 }, -0.56);
-        smoothNormals(g, 35);
+        const g = alongX(sc, { depth: 1.0, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.03, bevelSegments: 5, curveSegments: 10 }, -0.56);
+        smoothNormals(g, 52);
         add(bodyG, g, M.gloss, 0, 0, 0);
         add(bodyG, new THREE.PlaneGeometry(0.94, 0.1), M.mesh, 0, hoodY(-2.0) + 0.055, -2.0 - 0.034, 0, Math.PI, 0, false);
       }
@@ -16169,8 +16173,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const Ri = 1.16, Ro = 1.33, cy = 0.95, lim = (zEnd) => Math.acos(clamp(Math.abs(zEnd - za) / Ro, 0, 1));
         const t0 = Math.max(0.42, za > 0 ? lim(BZ1 + BV - 0.03) : 0), t1 = Math.PI - Math.max(0.42, za < 0 ? lim(BZ0 - BV + 0.03) : 0);
         const sh = new THREE.Shape(); sh.absarc(za, cy, Ro, t0, t1, false); sh.absarc(za, cy, Ri, t1, t0, true);
-        const g = alongX(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.022, bevelSegments: 3, curveSegments: 40 }, sx < 0 ? -HW - 0.09 : HW - 0.02);
-        smoothNormals(g, 40);
+        const g = alongX(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.022, bevelSegments: 5, curveSegments: 48 }, sx < 0 ? -HW - 0.09 : HW - 0.02);
+        smoothNormals(g, 52);
         add(bodyG, g, M.flare, 0, 0, 0);
       }
       // molded bumpers, front and back
@@ -16249,7 +16253,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       M.chassis.color.setHex(0x18181a); M.blue.color.setHex(0xd8b21c);     // (a black frame, yellow coil springs)
       M.ftDark = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.7, metalness: 0.2, side: THREE.DoubleSide });
       M.ftIn = new THREE.MeshStandardMaterial({ color: 0x3a0a0c, roughness: 0.8, side: THREE.DoubleSide });
-      M.ftGlass = new THREE.MeshPhysicalMaterial({ color: 0x0a0e12, roughness: 0.03, metalness: 0.2, transparent: true, opacity: 0.55, envMapIntensity: 2.2, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false });
+      M.ftGlass = new THREE.MeshPhysicalMaterial({ color: 0x182630, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.36, envMapIntensity: 2.4, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
       M.ftPipe = new THREE.MeshStandardMaterial({ color: 0x9a9894, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide });
       M.ftHood = new THREE.MeshStandardMaterial({ color: 0xd6d9dc, roughness: 0.12, metalness: 1, side: THREE.DoubleSide });   // (polished stainless)
       M.ftGrey = new THREE.MeshStandardMaterial({ color: 0xa9adb2, roughness: 0.55, metalness: 0.3, side: THREE.DoubleSide });
@@ -16267,7 +16271,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         if (sx > 0) { const ix = g.index.array; for (let k = 0; k < ix.length; k += 3) { const t = ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = t; } }
         g.computeVertexNormals(); return g;
       }
-      const rr = (z0, y0, z1, y1, r) => { const out = [], n = 5; const arc = (cz, cy, a0) => { for (let k = 0; k <= n; k++) { const a = a0 + k / n * Math.PI / 2; out.push([cz + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
+      const rr = (z0, y0, z1, y1, r) => { const out = [], n = 10; const arc = (cz, cy, a0) => { for (let k = 0; k <= n; k++) { const a = a0 + k / n * Math.PI / 2; out.push([cz + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
         arc(z1 - r, y0 + r, -Math.PI / 2); arc(z1 - r, y1 - r, 0); arc(z0 + r, y1 - r, Math.PI / 2); arc(z0 + r, y0 + r, Math.PI); return out; };
       // the windows: the narrow one ahead of the door, the door's
       const WIN1 = rr(ZC0 + 0.08, 2.12, ZD0 - 0.06, 2.82, 0.04), WIN2 = rr(ZD0 + 0.1, 2.15, ZD1 - 0.1, 2.84, 0.05);
@@ -16695,12 +16699,21 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       }
       const CZ0 = -0.7, CZ1 = 1.55, CY0 = 2.45, CY1 = 3.52;
       const cabTex = canvasTex(1024, 1536, () => {});
+      const cutTex = canvasTex(1024, 1536, (g2) => { g2.fillStyle = '#fff'; g2.fillRect(0, 0, 1024, 1536); cabWindows(g2, true); });
+      const glassMask = canvasTex(1024, 1536, (g2) => {
+        g2.fillStyle = '#000'; g2.fillRect(0, 0, 1024, 1536);
+        g2.drawImage(cutTex.userData.canvas, 0, 0);
+        g2.globalCompositeOperation = 'difference'; g2.fillStyle = '#fff'; g2.fillRect(0, 0, 1024, 1536);
+        g2.globalCompositeOperation = 'source-over';
+      });
       const livMat = new THREE.MeshPhysicalMaterial({ map: livTex, metalness: 0.05, roughness: 0.4, clearcoat: 0.55, clearcoatRoughness: 0.15 });
-      const cabMat = new THREE.MeshPhysicalMaterial({ map: cabTex, metalness: 0.05, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.1 });
+      const cabMat = new THREE.MeshPhysicalMaterial({ map: cabTex, alphaMap: cutTex, alphaTest: 0.5, metalness: 0.05, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.1 });
+      const cabGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x182630, roughness: 0.03, metalness: 0.15, transparent: true, opacity: 0.36, alphaMap: glassMask, envMapIntensity: 2.4, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
       M.paint.color.setHex(PAINTS[opts.paint] || 0x6fd21e);
       drawAvenger(PAINTS[opts.paint] || 0x6fd21e);
       // the main body
-      { const g = mapUV(loft(range(-3.0, 2.85, 150), (z) => ({ w: tbl(HWT, z), yb: archY(z), yt: tbl(TOP, z), nT: 3.2, nB: 9 }), 44, inHole), LW, LH, placeBody, kindBody);
+      { const g = mapUV(loft(range(-3.0, 2.85, 180), (z) => ({ w: tbl(HWT, z), yb: archY(z), yt: tbl(TOP, z), nT: 3.0, nB: 6.0 }), 68, inHole), LW, LH, placeBody, kindBody);
+        smoothNormals(g, 48);
         const m = add(bodyG, g, livMat, 0, 0, 0); m.castShadow = true; }
       // the tub under the cab: a floor, walls round the opening, a firewall behind the seat and a lid over the engine
       { const tub = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.9, side: THREE.DoubleSide }), FY = 2.15, X = HOLE.x + 0.08, Z0 = HOLE.z0 - 0.04, Z1 = HOLE.z1 + 0.04, FW = 0.75;
@@ -16712,7 +16725,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         add(bodyG, new THREE.PlaneGeometry(2 * X, 0.55), tub, 0, FY + 0.27, Z1, 0, 0, 0, false); }
       // the fenders: a rounded pontoon arching over each tyre, standing out from the body side
       function fender(za, sx, a0, a1) {
-        const Rf = 1.34, tf = 0.14, wf = 0.21, xc = sx * 1.6, cy = 0.95, N = 26, S = 40, pos = [], idx = [];
+        const Rf = 1.34, tf = 0.14, wf = 0.21, xc = sx * 1.6, cy = 0.95, N = 40, S = 56, pos = [], idx = [];
         for (let i = 0; i <= S; i++) { const th = a0 + (a1 - a0) * i / S, uz = -Math.cos(th), uy = Math.sin(th);
           for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), dx = wf * Math.sign(c) * Math.pow(Math.abs(c), 0.6), dr = tf * Math.sign(sn) * Math.pow(Math.abs(sn), 0.6);
             pos.push(xc + dx, cy + (Rf + dr) * uy, za + (Rf + dr) * uz); } }
@@ -16728,7 +16741,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const cut = Math.PI * 2 / N;
         const kindF = (nx, ny, nz, cx, cyy, cz) => { const dr = (Math.hypot(cyy - cy, cz - za) - Rf) / tf, dx = (cx - xc) / wf, a = Math.atan2(Math.sign(dr) * Math.pow(Math.min(1, Math.abs(dr)), 1 / 0.6), Math.sign(dx) * Math.pow(Math.min(1, Math.abs(dx)), 1 / 0.6)), v = Math.abs(a) > Math.PI / 2 ? Math.PI - Math.abs(a) : Math.abs(a); if (Math.max(Math.abs(dr), Math.abs(dx)) < 0.72) return 'D';   // (inside the section: the caps closing its tips)
           return a < 0 && v > 3 * cut ? 'D' : v > 3 * cut ? 'T' : dx < 0 ? 'L' : 'R'; };
-        add(bodyG, mapUV(g, LW, LH, placeBody, kindF), livMat, 0, 0, 0);
+        const fg = mapUV(g, LW, LH, placeBody, kindF); smoothNormals(fg, 52);
+        add(bodyG, fg, livMat, 0, 0, 0);
       }
       for (const sx of [-1, 1]) { fender(zF, sx, 0.2, Math.PI - 0.34); fender(zR, sx, 0.34, Math.PI - 0.16); }
       // the cab: a bubble coupe top, fastback down onto the deck
@@ -16740,10 +16754,14 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const placeCab = (k, x, y, z) => { const u = (z - CZ0) / (CZ1 - CZ0) * 1024, v = (CY1 - y) / (CY1 - CY0) * 400, fx = (x + 1.6) / 3.2 * 1024, fv = (CY1 - y) / (CY1 - CY0) * 350;
           return k === 'L' ? [u, v] : k === 'R' ? [1024 - u, 400 + v] : k === 'F' ? [fx, 800 + fv] : k === 'B' ? [fx, 1150 + fv] : [1012, 1522]; };
         const kindCab = (nx, ny, nz) => (Math.abs(nx) >= 0.45 ? (nx < 0 ? 'L' : 'R') : nz <= -0.3 ? 'F' : nz >= 0.3 ? 'B' : 'P');
-        const g = mapUV(loft(range(-0.66, 1.52, 90), (z) => ({ w: tbl(CW, z), yb: 2.4, yt: tbl(CT, z), nT: 3.0, nB: 9 }), 56), 1024, 1536, placeCab, kindCab);
+        const g = mapUV(loft(range(-0.66, 1.52, 110), (z) => ({ w: tbl(CW, z), yb: 2.4, yt: tbl(CT, z), nT: 2.8, nB: 5.5 }), 80), 1024, 1536, placeCab, kindCab);
+        smoothNormals(g, 52);
         add(cabG, g, cabMat, 0, 0, 0);
-        const cutTex = canvasTex(1024, 1536, (g2) => { g2.fillStyle = '#fff'; g2.fillRect(0, 0, 1024, 1536); cabWindows(g2, true); });
-        cabIn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.9, side: THREE.BackSide, alphaMap: cutTex, alphaTest: 0.5 }));
+        // Real dark interior headliner/pillars visible through the open glass panes, plus real translucent glass shell
+        const inMat = new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.9, side: THREE.BackSide, alphaMap: cutTex, alphaTest: 0.5 });
+        add(cabG, g, inMat, 0, 0, 0, 0, 0, 0, false);
+        const glMesh = add(cabG, g, cabGlassMat, 0, 0, 0, 0, 0, 0, false); glMesh.renderOrder = 2;
+        cabIn = new THREE.Mesh(g, inMat);
       }
       // the nose: an oval chrome grille with vertical bars, round headlamps in chrome bezels on the fenders' fronts, a red
       // tube bumper; the tail: round red lamps on the rear fenders, a chrome bar
@@ -17181,7 +17199,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     // cockpit view: hide the driver and the cab shell around your head (the cockpit has its own pillars and dash)
     function setInteriorVisible(v, cockpit) {
       driver.visible = !cockpit; inside.visible = !!cockpit; hoops.visible = !cockpit; cabG.visible = !cockpit || FT;
-      if (FT) BODY.eyeGlass.opacity = cockpit ? 0.12 : 0.55;
+      if (FT) BODY.eyeGlass.opacity = cockpit ? 0.12 : 0.36;
     }
     // the jet fire truck's afterburner: a shimmer running dry, a long flame out of the tailpipe lit (the tune's bigger
     // engine a bigger flame)
@@ -18761,14 +18779,115 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       S.seam('side', [[-0.86, 0.76], [-0.9, 0.5], [-0.78, 0.24], [0.1, 0.22], [0.24, 0.5], [0.22, 0.82]]); S.seam('top', [[0, -1.92], [0.5, -1.85], [0.66, -1.5], [0.62, -1.05]]);
       cabin({ u: -0.68, y: -0.04, dash: 0.77, len: 1.15 }); spots(0.68, 0.55, -1.95); return S; };
     B.arego = () => {
-      mats({ seat: 0xb8bcc2, acc: 0xb01018 }); wheels({ wf: 0.265, wr: 0.345, r: 0.275, rr: 0.29, n: 11, w: 0.012, w1: 0.014, c: 0x141518, ring: 0xf0f0ee, ringW: 0.965, dish: 0.04 });
+      mats({ seat: 0xc2c6cc, acc: 0xc81420, caliper: 0xd01820 });
+      wheels({ wf: 0.265, wr: 0.345, r: 0.275, rr: 0.29, n: 5, twin: 0.11, w: 0.015, w1: 0.011, c: 0x1b1d22, metal: 0.65, ring: 0xd01820, ringW: 0.968, dish: 0.045 });
       const S = visor({ skin: { nose: -0.88, sl: [[[-1, 0.2, 0], [-0.74, 0.245, 0], [0.92, 0.33, 0], [2, 0.36, 0]], [[-1, 0.23, 0], [-0.74, 0.275, 0], [-0.6, 0.285, 0.05], [0.9, 0.36, 0.1], [0.95, 0.36, 0], [2, 0.42, 0]], [[-1, 0.28, 0], [-0.74, 0.3, 0], [-0.6, 0.35, 0.05], [0.2, 0.55, 0.085], [0.9, 0.725, 0.1], [0.95, 0.735, 0], [2, 0.7, 0]], [[-1, 0.31, 0], [-0.74, 0.32, 0], [-0.6, 0.375, -0.005], [0.2, 0.58, -0.006], [0.9, 0.755, 0], [2, 0.73, 0]]],
         dl: [[[-2.14, 0.5, 0], [-1.7, 0.62, 0], [-1.1, 0.68, 0], [2, 0.66, 0]], [[-2.14, 0.42, 0], [-1.7, 0.5, -0.02], [-1.2, 0.56, -0.02], [-1.05, 0.58, 0], [2, 0.5, 0]], [[-2.14, 0.12, 0], [-1.7, 0.26, 0.016], [-1.2, 0.36, 0.014], [-1.05, 0.38, 0], [2, 0.3, 0]]], pan: [{ v: 'side', k: 1, z: [-0.74, 0.94], m: 5 }] } });
-      S.line('side', [[-0.76, 0.27], [-0.6, 0.372], [0.2, 0.578], [0.9, 0.75]], M.acc, 0.007, 0.006); S.line('side', [[-0.76, 0.27], [0.93, 0.345]], M.acc, 0.007, 0.006); S.vent('side', [[0.34, 0.38], [0.86, 0.4], [0.88, 0.68], [0.56, 0.6]], { off: 0.008 }); S.line('side', [[0.34, 0.38], [0.56, 0.6]], M.carb, 0.014, 0.01); sills(S, { z0: -0.94, z1: 0.94, o: 0.05 }); S.vent('top', crv([[0.6, 1.35], [0.8, 1.3], [0.84, 1.75], [0.7, 1.72]], 24), {}); S.patch('top', [[-0.2, 0.0], [0.2, 0.0], [0.26, 0.3], [-0.26, 0.3]], M.tint, 0.007, { mid: true });
-      S.patch('back', [[0, 0.46], [0.74, 0.46], [0.8, 0.6], [0, 0.64]], M.dark, 0.005); for (const x of [0.52, 0.68]) S.patch('back', crv([[x - 0.06, 0.72], [x, 0.66], [x + 0.06, 0.72], [x, 0.78]], 20), M.tail, 0.01); tips([[0.09, 0.5, 0.06]], 2.23); diffuser(S, { w: 0.8, y1: 0.44, n: 5 }); K.heels(S); plateB(0.62, 2.215);
-      wing({ y: 1.12, z: 1.72, w: 1.72, mat: M.paint, blades: [[0.24, 0, 0, -0.1]], sweep: 0.2, drop: 0.05, taper: 0.3, stands: [0.2, 1.7, 1.86, 1.78, 0.9], standMat: M.carb }); addM(body, both((s) => mvG(rbox(0.035, 0.004, 0.25, 0.001), s * 0.12, 1.137, 1.85, -0.1, 0, 0)), M.acc);
+      // (sculpted Koenigsegg Agera RS flanks: deep carbon side intake with horizontal aero blade, crimson aero pinstripes & carbon sills)
+      S.line('side', [[-0.76, 0.27], [-0.6, 0.372], [0.2, 0.578], [0.9, 0.75]], M.acc, 0.008, 0.007);
+      S.line('side', [[-0.76, 0.27], [0.93, 0.345]], M.acc, 0.008, 0.007);
+      S.vent('side', [[0.34, 0.38], [0.86, 0.4], [0.88, 0.68], [0.56, 0.6]], { off: 0.008, edge: M.carb, r: 0.014 });
+      S.line('side', [[0.44, 0.51], [0.86, 0.54]], M.carb, 0.014, 0.012);
+      S.patch('side', [[-0.94, 0.125], [0.94, 0.125], [0.94, 0.24], [0.5, 0.20], [-0.92, 0.18]], M.carb, 0.006);
+      S.line('side', [[-0.92, 0.185], [0.5, 0.205], [0.92, 0.245]], M.acc, 0.007, 0.008);
+      sills(S, { z0: -0.94, z1: 0.94, o: 0.06, h: 0.032 });
+      // (sleek single Agera RS carbon front corner dive winglets with crimson edge trim)
+      addM(body, both((s) => mvG(foilG(0.15, 0.075, 0.05, 0.19), s * 0.93, 0.28, -1.94, -0.18, 0, 0)), M.carb, true);
+      addM(body, both((s) => mvG(K.tube([V3(-s * 0.07, 0.002, 0.0), V3(s * 0.09, 0.002, 0.015), V3(s * 0.098, 0.002, 0.075), V3(s * 0.09, 0.002, 0.14), V3(-s * 0.07, 0.002, 0.15)], 0.005, 6), s * 0.93, 0.28, -1.94, -0.18, 0, 0)), M.acc);
+      // (top deck: framed glass sunroof, framed rear V8 glass showcase window with twin crimson plenum rails & framed rear haunch air ducts)
+      S.patch('top', [[-0.22, -0.02], [0.22, -0.02], [0.27, 0.34], [-0.27, 0.34]], M.tint, 0.007, { mid: true });
+      S.line('top', [[0.22, -0.02], [0.27, 0.34]], M.carb, 0.010, 0.008);
+      {
+        const eg = [[-0.28, 0.72], [0.28, 0.72], [0.22, 1.56], [-0.22, 1.56]];
+        S.patch('top', eg, M.tint, 0.007, { mid: true });
+        S.line('top', [[0.28, 0.72], [0.22, 1.56]], M.carb, 0.012, 0.009);
+        S.line('top', [[0.10, 0.80], [0.09, 1.48]], M.acc, 0.014, 0.004);
+      }
+      S.vent('top', crv([[0.6, 1.35], [0.8, 1.3], [0.84, 1.75], [0.7, 1.72]], 24), { off: 0.007, edge: M.carb, r: 0.012 });
+      // (rear fascia: honeycomb carbon grille, sculpted recessed Agera RS twin-halo LED taillights, hollow beveled titanium central exhaust & body-hugging 6-fin diffuser)
+      S.patch('back', [[0, 0.46], [0.75, 0.46], [0.82, 0.62], [0, 0.66]], M.hex, 0.005);
+      {
+        const tlPts = [[0.36, 0.63], [0.38, 0.79], [0.78, 0.79], [0.82, 0.67], [0.75, 0.61]];
+        S.patch('back', tlPts, M.bowl, 0.007);
+        S.line('back', tlPts.concat([tlPts[0]]), M.black, 0.007, 0.009);
+        // Iconic Agera twin glowing LED halo rings + horizontal white LED reverse blade + outer corner accent
+        for (const [cx, cy, r] of [[0.51, 0.72, 0.048], [0.68, 0.72, 0.048]]) {
+          const p = S.back(cx, cy, 0.013);
+          addM(body, both((s) => new THREE.TorusGeometry(r, 0.009, 8, 24).translate(s * p.x, p.y, p.z)), M.tail);
+          addM(body, both((s) => new THREE.CircleGeometry(r * 0.62, 18).translate(s * p.x, p.y, p.z - 0.003)), M.dark);
+          addM(body, both((s) => new THREE.CircleGeometry(r * 0.24, 14).translate(s * p.x, p.y, p.z + 0.001)), M.tail);
+        }
+        S.line('back', [[0.42, 0.655], [0.58, 0.655]], M.rev || M.led, 0.007, 0.013);
+        S.line('back', [[0.62, 0.655], [0.76, 0.655]], M.tail, 0.007, 0.013);
+        // Center red F1/Agera brake light above license plate
+        const f1z = S.back(0, 0.44, 0.025).z;
+        add(body, rbox(0.042, 0.044, 0.024, 0.005), M.black, 0, 0.432, f1z - 0.002, 0, 0, 0, false);
+        add(body, rbox(0.026, 0.030, 0.010, 0.003), M.tail, 0, 0.432, f1z + 0.009, 0, 0, 0, false);
+      }
+      {
+        // Twin round 3D hollow Koenigsegg Arego titanium cannon exhausts (pure pitch-black hollow bore strictly clear of S.back!)
+        const zMax = Math.max(S.back(0, 0.48, 0.008).z, S.back(0, 0.56, 0.008).z, S.back(0, 0.64, 0.008).z, S.back(0.16, 0.56, 0.008).z);
+        const bc = document.createElement('canvas'); bc.width = 64; bc.height = 256;
+        const bg = bc.getContext('2d');
+        const grd = bg.createLinearGradient(0, 0, 0, 256);
+        grd.addColorStop(0.00, '#16181c');
+        grd.addColorStop(0.15, '#060608');
+        grd.addColorStop(0.40, '#010102');
+        grd.addColorStop(1.00, '#010102');
+        bg.fillStyle = grd; bg.fillRect(0, 0, 64, 256);
+        const boreTex = new THREE.CanvasTexture(bc); boreTex.colorSpace = THREE.SRGBColorSpace;
+        const boreMat = new THREE.MeshBasicMaterial({ map: boreTex, side: THREE.BackSide });
+        const throatMat = new THREE.MeshBasicMaterial({ color: 0x010102 });
+        const pipePts = [[0.068, -0.025], [0.067, 0.072], [0.065, 0.079], [0.060, 0.081]];
+        const pipeGeo = new THREE.LatheGeometry(pipePts.map(([r, y]) => new THREE.Vector2(r, y)), 32);
+        pipeGeo.rotateX(Math.PI / 2);
+        const boreGeo = new THREE.CylinderGeometry(0.060, 0.058, 0.076, 32, 1, true); boreGeo.rotateX(Math.PI / 2);
+        for (const sx of [-1, 1]) {
+          const ex = new THREE.Group(); ex.position.set(sx * 0.088, 0.558, zMax); body.add(ex);
+          add(ex, new THREE.TorusGeometry(0.075, 0.009, 8, 28), M.carb, 0, 0, 0.004, 0, 0, 0, false);
+          for (let b = 0; b < 6; b++) {
+            const ba = (b / 6) * Math.PI * 2 + Math.PI / 6;
+            add(ex, K.cylZ(0.0038, 0.0038, 0.009, 6), M.alu, Math.cos(ba) * 0.076, Math.sin(ba) * 0.076, 0.010, 0, 0, 0, false);
+          }
+          add(ex, pipeGeo, M.alu, 0, 0, 0);
+          add(ex, new THREE.TorusGeometry(0.064, 0.004, 10, 28), M.chrome, 0, 0, 0.079, 0, 0, 0, false);
+          add(ex, boreGeo, boreMat, 0, 0, 0.043, 0, 0, 0, false);
+          add(ex, new THREE.CircleGeometry(0.059, 28), throatMat, 0, 0, 0.006, 0, 0, 0, false);
+          P.tips.push(K.toRoot(V3(sx * 0.088, 0.558, zMax + 0.066)));
+        }
+      }
+      diffuser(S, { w: 0.84, y1: 0.44, z0: 1.64, xs: [-0.74, -0.49, -0.23, 0.23, 0.49, 0.74], out: 0.14, hug: 1 });
+      S.line('back', [[0, 0.465], [0.74, 0.465]], M.acc, 0.007, 0.011);
+      K.heels(S);
+      {
+        const pz = S.back(0, 0.44, 0.025).z;
+        add(body, rbox(0.315, 0.148, 0.18, 0.008), M.carb, 0, 0.322, pz - 0.095, 0, 0, 0, false);
+        plateB(0.322, pz);
+      }
+      // (aggressive Agera One:1 / RS top-mounted swan-neck rear wing with bold carbon endplates & crimson aero trim)
+      wing({ y: 1.24, z: 1.68, w: 1.84, mat: M.paint, blades: [[0.30, 0, 0, -0.11]], sweep: 0.22, drop: 0.02, taper: 0.16, ends: [0.10, 0.38, 0.14], endMat: M.carb, stands: [0.28, 1.54, 1.78, 1.76, 0.88, 1], standMat: M.carb, sw: 0.11 });
+      addM(body, both((s) => mvG(rbox(0.038, 0.004, 0.25, 0.001), s * 0.13, 1.267, 1.84, -0.11, 0, 0)), M.acc);
+      addM(body, both((s) => rodG(V3(s * 0.92, 1.288, 1.90), V3(s * 0.92, 1.342, 2.25), 0.006, 6)), M.acc);
       mirrors({ x: 0.97, y: 0.88, z: -0.7, w: 0.1, h: 0.045, x0: 0.78, y0: 0.8, z0: -0.74, mat: M.carb });
-      { const F = K.nose(S, { ma: ['PPPPPPP', 'PPPPPkP', 'PPLLPPP', 'PPPPPkP'], mb: ['PPPP', 'PPPP', 'PPPC'], a: [[['t', 0], [0, 0.67, -1.34], [0, 0.605, -1.72], [0, 0.53, -1.98], [0, 0.43, -2.16], [0, 0.33, -2.21], [0, 0.24, -2.2], [0, 0.14, -2.23]], [['t', 0.2], [0.2, 0.67, -1.34], [0.18, 0.605, -1.72], [0.17, 0.53, -1.98], [0.16, 0.43, -2.15], [0.17, 0.33, -2.2], [0.17, 0.24, -2.19], [0.17, 0.14, -2.22]], [['t', 0.46], [0.46, 0.675, -1.34], [0.43, 0.62, -1.72], [0.41, 0.535, -1.95], [0.4, 0.43, -2.09], [0.41, 0.32, -2.14], [0.42, 0.22, -2.13], [0.42, 0.14, -2.17]], [['t', 0.72], [0.76, 0.79, -1.34], [0.74, 0.73, -1.7], [0.7, 0.62, -1.87], [0.66, 0.49, -1.99], [0.66, 0.34, -2.04], [0.67, 0.22, -2.03], [0.67, 0.14, -2.07]], [['h'], [0.97, 0.74, -1.34], [0.95, 0.68, -1.71], [0.91, 0.6, -1.79], [0.88, 0.5, -1.85], [0.87, 0.36, -1.89], [0.88, 0.22, -1.88], [0.88, 0.14, -1.92]]], b: [[['s', 0.5], [0.98, 0.5, -1.34], [0.955, 0.46, -1.72], [0.92, 0.4, -1.82]], [['s', 0.26], [0.98, 0.26, -1.34], [0.955, 0.24, -1.74], [0.92, 0.23, -1.83]], [['s', 0.14], [0.97, 0.14, -1.34], [0.945, 0.14, -1.74], [0.92, 0.14, -1.85]]] }); F.line('a', [[0.12, 3.1], [1.35, 0.75]], M.acc, 0.009, 0.004); F.patch('a', [[0, 1.2], [0.5, 1.12], [0.45, 1.4], [0, 1.5]], M.dark, 0.006); F.eyes('a', [[2.55, 2.75, 0.026], [2.4, 3.35, 0.022]]); F.line('a', [[2.92, 2.1], [2.94, 3], [2.8, 3.95]], M.led, 0.006, 0.007); F.patch('a', [[3.15, 0.75], [3.8, 0.75], [3.6, 1.35], [3.15, 1.45]], M.dark, 0.006); F.lip({ o: 0.08, y: 0.09, t: 0.035, v: 0.04 }); }
+      { const F = K.nose(S, { ma: ['PPPPPPP', 'PPPPPkP', 'PPPPPPP', 'PPPPPkP'], mb: ['PPPP', 'PPPP', 'PPPC'], a: [[['t', 0], [0, 0.67, -1.34], [0, 0.605, -1.72], [0, 0.53, -1.98], [0, 0.43, -2.16], [0, 0.33, -2.21], [0, 0.24, -2.2], [0, 0.14, -2.23]], [['t', 0.2], [0.2, 0.67, -1.34], [0.18, 0.605, -1.72], [0.17, 0.53, -1.98], [0.16, 0.43, -2.15], [0.17, 0.33, -2.2], [0.17, 0.24, -2.19], [0.17, 0.14, -2.22]], [['t', 0.46], [0.46, 0.675, -1.34], [0.43, 0.62, -1.72], [0.41, 0.535, -1.95], [0.4, 0.43, -2.09], [0.41, 0.32, -2.14], [0.42, 0.22, -2.13], [0.42, 0.14, -2.17]], [['t', 0.72], [0.76, 0.79, -1.34], [0.74, 0.73, -1.7], [0.7, 0.62, -1.87], [0.66, 0.49, -1.99], [0.66, 0.34, -2.04], [0.67, 0.22, -2.03], [0.67, 0.14, -2.07]], [['h'], [0.97, 0.74, -1.34], [0.95, 0.68, -1.71], [0.91, 0.6, -1.79], [0.88, 0.5, -1.85], [0.87, 0.36, -1.89], [0.88, 0.22, -1.88], [0.88, 0.14, -1.92]]], b: [[['s', 0.5], [0.98, 0.5, -1.34], [0.955, 0.46, -1.72], [0.92, 0.4, -1.82]], [['s', 0.26], [0.98, 0.26, -1.34], [0.955, 0.24, -1.74], [0.92, 0.23, -1.83]], [['s', 0.14], [0.97, 0.14, -1.34], [0.945, 0.14, -1.74], [0.92, 0.14, -1.85]]] });
+        // Iconic Agera RS sculpted carbon V-stripe down the bonnet framed in crisp crimson pinstripes + framed carbon front hood vent
+        F.patch('a', [[0, 0.45], [1.45, 0.45], [0.22, 3.25], [0, 3.25]], M.carb, 0.004);
+        F.line('a', [[1.45, 0.45], [0.22, 3.25], [0, 3.25]], M.acc, 0.009, 0.007);
+        F.patch('a', [[0, 1.05], [0.65, 1.00], [0.55, 1.48], [0, 1.54]], M.dark, 0.007);
+        F.line('a', [[0, 1.05], [0.65, 1.00], [0.55, 1.48], [0, 1.54]], M.carb, 0.007, 0.008);
+        // Sculpted teardrop Agera RS smoked headlamp pods with triple LED projectors + curved outer Agera LED DRL sweep
+        const hlPts = [[2.15, 2.25], [2.85, 2.02], [2.98, 2.95], [2.82, 3.85], [2.25, 3.72], [2.10, 2.95]];
+        F.patch('a', hlPts, M.bowl, 0.007); F.line('a', hlPts.concat([hlPts[0]]), M.black, 0.006, 0.008);
+        F.eyes('a', [[2.48, 2.52, 0.028], [2.46, 2.98, 0.026], [2.40, 3.44, 0.022]]);
+        F.line('a', [[2.80, 2.12], [2.92, 2.95], [2.78, 3.78], [2.30, 3.66]], M.led, 0.009, 0.012);
+        // Framed carbon front fender extractor louvers
+        const evPts = [[3.12, 0.68], [3.82, 0.68], [3.62, 1.38], [3.12, 1.48]];
+        F.patch('a', evPts, M.dark, 0.007); F.line('a', evPts.concat([evPts[0]]), M.carb, 0.006, 0.008);
+        F.line('a', [[3.16, 0.94], [3.74, 0.92]], M.carb, 0.006, 0.009);
+        F.line('a', [[3.14, 1.18], [3.66, 1.16]], M.carb, 0.006, 0.009);
+        // Aggressive curved carbon front splitter with crisp crimson outer edge & crimson front support strakes
+        F.lip({ o: 0.19, y: 0.085, t: 0.028, v: 0.05, up: 0.04, edge: M.acc, edgeR: 0.008 });
+        addM(body, both((s) => rbox(0.03, 0.012, 0.17, 0.003).translate(s * 0.30, 0.122, -2.26)), M.acc); }
       S.done();
     };
     B.jesko = () => {
@@ -19194,7 +19313,17 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       S.patch('back', [[0.74, 0.88], [0.93, 0.88], [0.93, 1.3], [0.74, 1.3]], M.black, 0.006); S.line('back', [[0.77, 0.92], [0.77, 1.26], [0.9, 1.26], [0.9, 0.92], [0.77, 0.92]], M.tail, 0.02, 0.014); S.patch('back', [[0.8, 1.04], [0.87, 1.04], [0.87, 1.13], [0.8, 1.13]], M.rev, 0.012); S.seam('back', [[0.7, 0.8], [0.7, 1.36]]); S.patch('back', [[-0.5, 1.08], [0.5, 1.08], [0.5, 1.2], [-0.5, 1.2]], M.black, 0.006, { mid: true }); addM(body, [rbox(0.2, 0.05, 0.02, 0.008).translate(0, 1.0, S.back(0, 1.0).z + 0.004)], M.black); plateB(0.68, 3.17); tips([[0.6, 0.54, 0.07]], 2.98, M.black);
       // (the box, its rails and floor)
       { const bz0 = 1.52, bz1 = 2.92, w = 0.8, yr = 1.41, yf = 0.9; addM(body, both((s) => rbox(0.13, 0.03, bz1 - bz0 + 0.12, 0.012).translate(s * 0.865, yr - 0.005, (bz0 + bz1) / 2)).concat([rbox(1.86, 0.03, 0.08, 0.012).translate(0, yr - 0.005, bz1 + 0.04), rbox(1.86, 0.03, 0.06, 0.012).translate(0, yr - 0.005, bz0 - 0.03)]), M.black, true); }
-      addM(body, both((s) => [rbox(0.19, 0.19, 0.1, 0.04).translate(s * 1.17, 1.545, -0.7)]).flat(), M.paint, true); addM(body, both((s) => [rbox(0.15, 0.055, 0.07, 0.02).translate(s * 1.02, 1.445, -0.68), rbox(0.195, 0.06, 0.104, 0.02).translate(s * 1.17, 1.46, -0.698)]).flat(), M.black, true); addM(body, both((s) => rbox(0.165, 0.16, 0.006, 0.02).translate(s * 1.17, 1.55, -0.647)), M.chrome); addM(body, both((s) => rbox(0.06, 0.012, 0.012, 0.004).translate(s * 1.23, 1.53, -0.752)), M.amb);
+      {
+        const mx = S.outX(-0.70, 1.445), armIn = mx - 0.015, armOut = 1.15;
+        addM(body, both((s) => [rbox(0.19, 0.19, 0.1, 0.04).translate(s * 1.17, 1.545, -0.7)]).flat(), M.paint, true);
+        addM(body, both((s) => [
+          rbox(0.955 - armIn, 0.115, 0.14, 0.018).translate(s * ((armIn + 0.955) / 2), 1.40, -0.70),
+          rbox(armOut - armIn, 0.055, 0.07, 0.02).translate(s * ((armIn + armOut) / 2), 1.445, -0.68),
+          rbox(0.195, 0.06, 0.104, 0.02).translate(s * 1.17, 1.46, -0.698)
+        ]).flat(), M.black, true);
+        addM(body, both((s) => rbox(0.165, 0.16, 0.006, 0.02).translate(s * 1.17, 1.55, -0.647)), M.chrome);
+        addM(body, both((s) => rbox(0.06, 0.012, 0.012, 0.004).translate(s * 1.23, 1.53, -0.752)), M.amb);
+      }
       for (const z of [0.02, 0.94]) { const p = S.at.side(z, 1.2, 0.016); addM(body, both((s) => rbox(0.022, 0.034, 0.2, 0.01).translate(s * p.x, p.y, p.z)), M.paint); addM(body, both((s) => rbox(0.01, 0.05, 0.12, 0.004).translate(s * (p.x - 0.012), p.y - 0.01, p.z - 0.02)), M.dark); }
       S.seam('side', [[-0.86, 1.35], [-0.88, 0.95], [-0.8, 0.64], [0.24, 0.64], [0.26, 1.35]]); S.seam('side', [[0.26, 0.64], [0.98, 0.64], [1.16, 0.98], [1.18, 1.35]]); S.line('side', [[1.47, 0.6], [1.47, 1.38]], M.dark, 0.008, 0.001);
       addM(body, [rodG(V3(-0.75, RR, zR), V3(0.75, RR, zR), 0.05, 14), new THREE.SphereGeometry(0.15, 16, 12).translate(0, RR, zR), rodG(V3(-0.75, RF, zF), V3(0.75, RF, zF), 0.03, 12)].concat(both((s) => rbox(0.08, 0.14, 5.2, 0.02).translate(s * 0.42, 0.62, 0.1))), M.black, true); for (const s of [1, -1]) for (const z of [zF, zR]) coilover(body, V3(s * 0.62, 0.42, z + 0.06), V3(s * 0.56, 0.95, z + 0.12), 0.055, 0.01, 6, M.alu);
@@ -21199,8 +21328,9 @@ registerProcessor('hellcat-synth', HellcatProcessor);
           }
         }
       }
-      // end caps: a fan from the middle of each end section
+      // end caps: a fan from the middle of each end section (cars can replace the front cap with a sculpted mesh via noFrontCap)
       for (const [r, f] of [[0, -1], [secs.length - 1, 1]]) {
+        if (r === 0 && o.noFrontCap) continue;
         const s = secs[r], ci = pos.length / 3; pos.push(0, (s.P[0][1] + s.P[nP - 1][1]) / 2, s.z);
         const B = buckets[o.capMat || 0] || (buckets[o.capMat || 0] = []);
         for (const sd of [1, -1]) for (let i = 0; i < nP - 1; i++) {
@@ -21855,17 +21985,22 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     B.banana = () => {
       WF = 0.235; WR = 0.235;
       wheelStyle = { rim: 'steel5', rimR: 0.19, tread: 'truck' };
-      M.stem = new THREE.MeshStandardMaterial({ color: 0x4a3018, roughness: 0.8, flatShading: true });
-      const cp = [[-3.4, 0.74, 0.03], [-3.2, 0.78, 0.17], [-2.8, 0.84, 0.33], [-2.2, 0.9, 0.44], [-1.4, 0.95, 0.5], [-0.4, 0.99, 0.52], [0.6, 1.04, 0.51],
+      M.stem = new THREE.MeshStandardMaterial({ color: 0x3b2612, roughness: 0.85 });
+      const cp = [[-3.41, 0.742, 0.026], [-3.32, 0.758, 0.09], [-3.16, 0.785, 0.195], [-2.8, 0.84, 0.33], [-2.2, 0.9, 0.44], [-1.4, 0.95, 0.5], [-0.4, 0.99, 0.52], [0.6, 1.04, 0.51],
         [1.5, 1.12, 0.47], [2.2, 1.26, 0.4], [2.75, 1.45, 0.3], [3.1, 1.66, 0.2], [3.35, 1.86, 0.12], [3.45, 1.95, 0.08]];
       const curve = new THREE.CatmullRomCurve3(cp.map(([z, y, r]) => V3(r, y, z)));
       const secs = [];
-      for (let i = 0; i <= 40; i++) { const p = curve.getPoint(i / 40); secs.push({ z: p.z, w: p.x * 1.05, yb: p.y - p.x * 0.95, yt: p.y + p.x * 0.95, n: 2 }); }
-      const peel = add(body, loft(secs, { seg: 10, flat: true }), M.paint, 0, 0, 0).geometry;
+      for (let i = 0; i <= 56; i++) { const p = curve.getPoint(i / 56); secs.push({ z: p.z, w: p.x * 1.05, yb: p.y - p.x * 0.95, yt: p.y + p.x * 0.95, n: 2.3 }); }
+      const peel = add(body, loft(secs, { seg: 28 }), M.paint, 0, 0, 0).geometry;
       const topAt = (z) => { let best = secs[0]; for (const s of secs) if (Math.abs(s.z - z) < Math.abs(best.z - z)) best = s; return best.yt; };
-      // the tips: dark at the front, the stem at the back
-      add(body, new THREE.SphereGeometry(0.06, 8, 6), M.stem, 0, 0.74, -3.42);
-      const st = add(body, new THREE.CylinderGeometry(0.06, 0.075, 0.26, 6), M.stem, 0, 2.02, 3.52, 0.9, 0, 0);
+      // the tips: realistic tapered dark-brown banana blossom nub at the front (no chunky ball!), and the woody stem at the back
+      {
+        const tipPts = [[0.0, -0.052], [0.011, -0.058], [0.017, -0.056], [0.020, -0.044], [0.026, -0.022], [0.032, 0.0]];
+        const tipGeo = new THREE.LatheGeometry(tipPts.map(([r, z]) => new THREE.Vector2(r, z)), 16);
+        tipGeo.rotateX(Math.PI / 2);
+        add(body, tipGeo, M.stem, 0, 0.742, -3.402, -0.14, 0, 0);
+      }
+      const st = add(body, new THREE.CylinderGeometry(0.058, 0.075, 0.26, 8), M.stem, 0, 2.02, 3.52, 0.9, 0, 0);
       void st;
       // five seats sunk in a row: dark wells, seat backs and headrests
       const seatZ = [-1.05, -0.3, 0.45, 1.2, 1.95];
@@ -21914,10 +22049,20 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       tubeAB(body, V3(-0.95, 0.5, -3.1), V3(-1.02, 0.5, -2.92), 0.04, M.black); tubeAB(body, V3(0.95, 0.5, -3.1), V3(1.02, 0.5, -2.92), 0.04, M.black);
       for (const sx of [-1, 1]) {
         tubeAB(body, V3(sx * 0.42, 0.46, -2.8), V3(sx * 0.5, 0.5, -3.1), 0.035, M.black);
-        add(body, cylZ(0.07, 0.055, 0.09, 18), M.black, sx * 0.7, 0.62, -3.13); add(body, cylZ(0.058, 0.058, 0.02, 18), M.head, sx * 0.7, 0.62, -3.18);
-        add(body, new THREE.TorusGeometry(0.064, 0.009, 8, 28), M.chrome, sx * 0.7, 0.62, -3.186); add(body, cylZ(0.034, 0.028, 0.05, 14), M.black, sx * 0.88, 0.572, -3.1); add(body, cylZ(0.028, 0.03, 0.016, 14), M.amber, sx * 0.88, 0.572, -3.132);
+        // Solidly mounted front headlights on bumper pedestals + clamps
+        add(body, rbox(0.052, 0.024, 0.065, 0.008), M.black, sx * 0.7, 0.542, -3.105);
+        tubeAB(body, V3(sx * 0.7, 0.505, -3.10), V3(sx * 0.7, 0.585, -3.125), 0.014, M.black, 10);
+        add(body, cylZ(0.07, 0.055, 0.09, 22), M.black, sx * 0.7, 0.618, -3.13); add(body, cylZ(0.058, 0.058, 0.02, 22), M.head, sx * 0.7, 0.618, -3.18);
+        add(body, new THREE.TorusGeometry(0.064, 0.009, 8, 28), M.chrome, sx * 0.7, 0.618, -3.186);
+        // Solidly mounted front amber turn signals on bumper stalks
+        add(body, rbox(0.032, 0.018, 0.044, 0.006), M.black, sx * 0.88, 0.538, -3.10);
+        tubeAB(body, V3(sx * 0.88, 0.505, -3.10), V3(sx * 0.88, 0.568, -3.10), 0.01, M.black, 8);
+        add(body, cylZ(0.034, 0.028, 0.05, 16), M.black, sx * 0.88, 0.576, -3.1); add(body, cylZ(0.028, 0.03, 0.016, 16), M.amber, sx * 0.88, 0.576, -3.132);
         for (const [z, r] of [[zF, RF], [zR, RR]]) add(body, arcGeo(z, r, r + 0.05, r + 0.08, 0.35, Math.PI - 0.35, 0.3), M.black, sx * ((z < 0 ? trackF : trackR) / 2) - 0.15, 0, 0);
-        const tl = add(body, rbox(0.12, 0.08, 0.03, 0.01), M.tail, sx * 0.38, 0.62, 2.76); tl.castShadow = false;
+        // Solidly bracketed rear taillight housings on the rear bumper tube (never floating!)
+        add(body, rbox(0.045, 0.065, 0.04, 0.008), M.black, sx * 0.38, 0.59, 2.725);
+        add(body, rbox(0.145, 0.095, 0.045, 0.012), M.black, sx * 0.38, 0.635, 2.74);
+        const tl = add(body, rbox(0.12, 0.072, 0.016, 0.006), M.tail, sx * 0.38, 0.635, 2.762); tl.castShadow = false;
       }
       // detail: the rest of the truck under it. Crossmembers between the rails; the rear bar on brackets off their ends with
       // the plate and a receiver hitch; leaf springs on the axles; stays from the peel to the fenders, mud flaps hung off
@@ -22151,44 +22296,77 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 
       const ZN = -2.25, ZT = 2.44, ZW = -0.64, ZRF = -0.02, ZRR = 0.98, ZR = 1.62;   // nose, tail, windscreen base, roof front / rear, rear-window base
       const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-      const flare = (z) => { let f = 0; for (const [zc, k] of [[zF, 0.055], [zR, 0.072]]) { const d = Math.abs(z - zc); if (d < 0.7) f = Math.max(f, k * Math.pow(1 - (d / 0.7) ** 2, 0.8)); } return f; };
-      const Wb0 = tbl([[ZN, 0.8], [-2.21, 0.845], [-2.1, 0.885], [-1.9, 0.91], [-1.6, 0.925], [0, 0.925], [1.5, 0.935], [2.1, 0.93], [2.3, 0.915], [2.4, 0.89], [ZT, 0.85]]);
+      // C1-smooth monotone cubic Hermite lookup (eliminates polygonal kinks & corrugated vertical bands along fenders/hood)
+      const stbl = (T) => {
+        const n = T.length, m = new Array(n).fill(0), d = [];
+        for (let i = 0; i < n - 1; i++) d[i] = (T[i + 1][1] - T[i][1]) / (T[i + 1][0] - T[i][0]);
+        m[0] = d[0]; m[n - 1] = d[n - 2];
+        for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 0.5 * (d[i - 1] + d[i]);
+        for (let i = 0; i < n - 1; i++) {
+          if (Math.abs(d[i]) < 1e-8) { m[i] = 0; m[i + 1] = 0; continue; }
+          const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+          if (s > 9) { const k = 3 / Math.sqrt(s); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; }
+        }
+        return (x) => {
+          if (x <= T[0][0]) return T[0][1];
+          if (x >= T[n - 1][0]) return T[n - 1][1];
+          let i = 0; while (i < n - 2 && x > T[i + 1][0]) i++;
+          const h = T[i + 1][0] - T[i][0], t = (x - T[i][0]) / h, t2 = t * t, t3 = t2 * t;
+          return (2 * t3 - 3 * t2 + 1) * T[i][1] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * T[i + 1][1] + (t3 - t2) * h * m[i + 1];
+        };
+      };
+      const flare = (z) => { let f = 0; for (const [zc, k] of [[zF, 0.052], [zR, 0.068]]) { const d = Math.abs(z - zc); if (d < 0.72) f = Math.max(f, k * Math.pow(1 - (d / 0.72) ** 2, 1.35)); } return f; };
+      const Wb0 = stbl([[ZN, 0.795], [-2.18, 0.855], [-2.02, 0.895], [-1.75, 0.918], [-1.2, 0.925], [0, 0.925], [1.4, 0.935], [2.05, 0.928], [2.3, 0.905], [ZT, 0.85]]);
       const Wz = (z) => Wb0(z) + flare(z);
-      const yBz = archY(tbl([[ZN, 0.16], [-2.16, 0.13], [2.15, 0.13], [2.3, 0.2], [ZT, 0.24]]), [zF, zR], RF, 0.385);
-      const yCr = tbl([[ZN, 0.48], [-2.0, 0.58], [-1.0, 0.64], [0.5, 0.67], [1.4, 0.72], [ZT, 0.68]]);
-      const ySh = tbl([[ZN, 0.6], [-2.18, 0.68], [-2.0, 0.755], [-1.6, 0.835], [-1.2, 0.87], [-0.8, 0.88], [0.3, 0.895], [1.2, 0.94], [1.7, 0.975], [2.25, 0.97], [ZT, 0.92]]);
-      const yBe = tbl([[ZN, 0.64], [-2.18, 0.72], [-2.0, 0.795], [-1.6, 0.88], [-1.2, 0.915], [ZW, 0.94], [0.3, 0.95], [1.2, 0.975], [ZR, 1.01], [2.25, 1.01], [ZT, 0.96]]);
-      const yTz = tbl([[ZN, 0.695], [-2.18, 0.745], [-2.0, 0.795], [-1.6, 0.865], [-1.2, 0.915], [ZW, 0.965], [-0.35, 1.135], [ZRF, 1.28], [0.3, 1.336], [0.65, 1.332], [ZRR, 1.282], [1.3, 1.186], [ZR, 1.075], [1.8, 1.05], [2.36, 1.045], [ZT, 0.985]]);
-      const Wtz = tbl([[ZN, 0.34], [-1.5, 0.38], [ZW, 0.47], [ZRF, 0.585], [0.5, 0.625], [ZRR, 0.61], [ZR, 0.575], [ZT, 0.5]]);
-      const Wbz = (z) => Wz(z) - flare(z) * 0.8 - (z < ZW ? 0.1 : 0.088);
-      // (seen from above the nose and the tail are bowed, the corners well back; and the nose leans back from the bumper up
-      // over the grille, the boot lid sits in from the bumper under it)
+      const yB0 = stbl([[ZN, 0.145], [-2.14, 0.132], [2.15, 0.132], [2.3, 0.195], [ZT, 0.24]]);
+      const yBz = archY(yB0, [zF, zR], RF, 0.385);
+      const yCr = stbl([[ZN, 0.48], [-2.0, 0.58], [-1.0, 0.64], [0.5, 0.67], [1.4, 0.72], [ZT, 0.68]]);
+      const ySh = stbl([[ZN, 0.59], [-2.16, 0.675], [-1.96, 0.755], [-1.58, 0.832], [-1.18, 0.868], [-0.78, 0.882], [0.3, 0.895], [1.2, 0.94], [1.7, 0.975], [2.25, 0.97], [ZT, 0.92]]);
+      const yBe = stbl([[ZN, 0.63], [-2.16, 0.715], [-1.96, 0.795], [-1.58, 0.876], [-1.18, 0.912], [ZW, 0.94], [0.3, 0.95], [1.2, 0.975], [ZR, 1.01], [2.25, 1.01], [ZT, 0.96]]);
+      const yTz = stbl([[ZN, 0.68], [-2.15, 0.735], [-1.95, 0.792], [-1.55, 0.862], [-1.15, 0.915], [ZW, 0.965], [-0.35, 1.135], [ZRF, 1.28], [0.3, 1.336], [0.65, 1.332], [ZRR, 1.282], [1.3, 1.186], [ZR, 1.075], [1.8, 1.05], [2.36, 1.045], [ZT, 0.985]]);
+      const Wtz = stbl([[ZN, 0.36], [-1.5, 0.4], [ZW, 0.47], [ZRF, 0.585], [0.5, 0.625], [ZRR, 0.61], [ZR, 0.575], [ZT, 0.5]]);
+      const Wbz = (z) => Wz(z) - flare(z) * 0.78 - (z < ZW ? 0.1 : 0.088);
+      // Smooth sculpted 2024 R35 nose bow + sculpted horizontal bumper beam contour
       const warp = (p) => {
         const ax = Math.abs(p.x);
-        if (p.z < -1.5) p.z += sm(-1.5, ZN, p.z) * (0.2 * Math.pow(ax / 0.82, 2.6) + 0.1 * sm(0.44, 0.76, p.y) + 0.02 * sm(0.3, 0.14, p.y));
-        else if (p.z > 1.9) p.z -= sm(1.9, ZT, p.z) * (0.1 * Math.pow(ax / 0.85, 2.2) + 0.045 * sm(0.62, 0.67, p.y) * (1 - 0.8 * sm(0.93, 1.0, p.y)));
+        if (p.z < -1.45) {
+          const nw = sm(-1.45, ZN, p.z);
+          const beam = 0.032 * Math.exp(-(((p.y - 0.505) / 0.12) ** 2)) * (1 - 0.55 * sm(0.45, 0.82, ax));
+          p.z += nw * (0.19 * Math.pow(ax / 0.82, 2.35) + 0.095 * sm(0.46, 0.76, p.y) + 0.018 * sm(0.26, 0.14, p.y) - beam);
+        } else if (p.z > 1.9) {
+          p.z -= sm(1.9, ZT, p.z) * (0.1 * Math.pow(ax / 0.85, 2.2) + 0.045 * sm(0.62, 0.67, p.y) * (1 - 0.8 * sm(0.93, 1.0, p.y)));
+        }
         return p;
       };
-      // the section at z, right half, 23 points: underbody 0-3, skirt 4-6, the side up to the crease 7-12, shoulder
-      // 13-15, 16 the belt (the fender peak over the hood), 17-20 the glass (the hood beyond its shut line), 21-22 roof /
-      // hood centre
+      // Smooth section decoupled from wheel-arch jumps on the upper fender/hood so fenders shade cleanly without vertical ribbing
       const section = (z) => {
-        const W = Wz(z), yb = yBz(z), ysh = ySh(z), ybe = Math.max(yBe(z), ysh + 0.01), yt = yTz(z), wt = Wtz(z), wb = Wbz(z);
-        const ycr = Math.max(yCr(z), yb + 0.05), ysk = Math.max(yb + 0.03, Math.min(yb + 0.1, ycr - 0.03));
-        const hood = clamp((z + 2.2) / 0.4, 0, 1) * clamp((ZW - z) / 0.2, 0, 1), dip = z < ZW ? 0.02 * hood : 0, tuck = 0.03 + 0.022 * sm(-0.95, -0.6, z) * sm(1.15, 0.8, z);
-        const P = [[0, yb], [W * 0.55, yb], [W - 0.07, yb], [W - 0.035, yb + 0.012], [W - 0.014, yb + Math.min(0.04, (ysk - yb) * 0.4)], [W - 0.01, ysk], [W - tuck, ysk + 0.008]];
-        for (let k = 1; k <= 4; k++) { const t = k / 5; P.push([W - tuck * (1 - t) ** 1.4 + 0.012 * Math.sin(Math.PI * t), ysk + 0.008 + (ycr - ysk - 0.008) * t]); }
+        const W = Wz(z), yb = yBz(z), ybRef = yB0(z), ysh = ySh(z), ybe = Math.max(yBe(z), ysh + 0.01), yt = yTz(z), wt = Wtz(z), wb = Wbz(z);
+        const ycr = Math.max(yCr(z), ybRef + 0.08), yskRef = ybRef + 0.09, ysk = Math.max(yb + 0.02, Math.min(yb + 0.09, ycr - 0.025));
+        const hood = sm(-2.22, -1.85, z) * sm(ZW, ZW - 0.22, z), dip = z < ZW ? 0.016 * hood : 0, tuck = 0.028 + 0.02 * sm(-0.95, -0.6, z) * sm(1.15, 0.8, z);
+        const P = [[0, yb], [W * 0.55, yb], [W - 0.07, yb], [W - 0.035, yb + 0.012], [W - 0.014, yb + Math.min(0.036, (ysk - yb) * 0.4)], [W - 0.01, ysk], [W - tuck, ysk + 0.008]];
+        for (let k = 1; k <= 4; k++) {
+          const t = k / 5, yIdeal = yskRef + 0.008 + (ycr - yskRef - 0.008) * t;
+          const yk = Math.max(ysk + 0.008 + (ycr - ysk - 0.008) * t * 0.35, yIdeal);
+          const tk = clamp((yk - yskRef) / Math.max(0.05, ycr - yskRef), 0, 1);
+          P.push([W - tuck * (1 - tk) ** 1.45 + 0.012 * Math.sin(Math.PI * tk), Math.min(ycr - 0.004, yk)]);
+        }
         P.push([W, ycr], [W + 0.003, ycr + 0.008], [W - 0.006, ycr + (ysh - ycr) * 0.55], [W - 0.022, ysh], [W - 0.05, ysh + 0.014]);
         P.push([wb, ybe]);
         for (let k = 1; k <= 4; k++) { const t = k / 4; P.push([wb + (wt - wb) * Math.pow(t, 0.9), ybe + (yt - 0.02 - ybe) * (1 - Math.pow(1 - t, 1.6)) - dip * Math.sin(Math.PI * Math.min(1, t * 1.4))]); }
-        P.push([wt * 0.55, yt - 0.004 + 0.012 * hood], [0, yt + 0.012 * hood]);
+        P.push([wt * 0.55, yt - 0.004 + 0.01 * hood], [0, yt + 0.01 * hood]);
         return P;
       };
       const arch = (z) => Math.abs(z - zF) < 0.4 || Math.abs(z - zR) < 0.4;
-      const ST = stationsOf(ZN, ZT, 0.05, [-2.24, -2.225, -2.21, -2.19, -2.17, -2.12, ZW, ZRF, ZRR, ZR, 1.08, 1.22, 1.32, 2.36, 2.41, 2.425, ...[zF, zR].flatMap((z) => Array.from({ length: 13 }, (_, k) => +(z + 0.385 * Math.cos(k * Math.PI / 12)).toFixed(4)))]);
+      const keepBrk = new Set([ZN, ZW, ZRF, ZRR, ZR, 1.08, 1.22, 1.32, ZT]);
+      const rawST = stationsOf(ZN, ZT, 0.036, [-2.22, -2.19, -2.15, -2.1, ZW, ZRF, ZRR, ZR, 1.08, 1.22, 1.32, 2.36, 2.41, ...[zF, zR].flatMap((z) => Array.from({ length: 17 }, (_, k) => +(z + 0.385 * Math.cos(k * Math.PI / 16)).toFixed(4)))]);
+      const ST = [];
+      for (const z of rawST) {
+        if (!ST.length || keepBrk.has(z) || z - ST[ST.length - 1] >= 0.014) ST.push(z);
+      }
       const g = carBody({
         stations: ST,
         section,
+        noFrontCap: true,
         mat: (b, z) => {
           if (b <= 3) return 2;                                                           // underbody
           if (b <= 5) return !arch(z) ? 3 : 0;                                            // the black sills and the lip's edge
@@ -22204,6 +22382,44 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         for (let i = 0; i < p.count; i++) { warp(q.fromBufferAttribute(p, i)); p.setZ(i, q.z); uv[i * 2] = q.z * 6.25; uv[i * 2 + 1] = (Math.abs(q.x) + q.y) * 6.25; }
         g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals(); }
       add(body, g, [M.paint, M.tint, M.black, M.gloss], 0, 0, 0);
+      // Smooth subdivided 3D front nose fascia (replaces the flat 1-vertex triangle fan so zero dark polygonal creases ever appear!)
+      {
+        const s0 = section(ZN), nP = s0.length;
+        const perimX = (y) => {
+          let xMax = 0;
+          for (let i = 0; i < nP - 1; i++) {
+            const [x0, y0] = s0[i], [x1, y1] = s0[i + 1];
+            if ((y >= y0 - 1e-6 && y <= y1 + 1e-6) || (y >= y1 - 1e-6 && y <= y0 + 1e-6)) {
+              const t = Math.abs(y1 - y0) < 1e-6 ? 1 : clamp((y - y0) / (y1 - y0), 0, 1);
+              const x = Math.abs(y1 - y0) < 1e-6 ? Math.max(x0, x1) : x0 + (x1 - x0) * t;
+              if (x > xMax) xMax = x;
+            }
+          }
+          return xMax;
+        };
+        const yMin = s0[0][1], yMax = s0[nP - 1][1];
+        const NA = 36, NB = 20, pos = [], idx = [];
+        for (let j = 0; j <= NB; j++) {
+          const v = j / NB, y = yMin + (yMax - yMin) * v;
+          const xW = v > 0.995 ? 0 : perimX(y);
+          for (let i = 0; i <= NA; i++) {
+            const u = (i / NA) * 2 - 1, x = u * xW;
+            const p = warp(V3(x, y, ZN));
+            // Subtle smooth convex nose crown across the center (zero sharp creases!)
+            const edge = Math.min(1, Math.min(1 - Math.abs(u), Math.min(v, 1 - v) * 3.5));
+            p.z -= 0.012 * Math.sin(Math.PI * 0.5 * edge);
+            pos.push(p.x, p.y, p.z);
+          }
+        }
+        for (let j = 0; j < NB; j++) for (let i = 0; i < NA; i++) {
+          const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1;
+          idx.push(a, c, b, b, c, d);
+        }
+        const nf = new THREE.BufferGeometry();
+        nf.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        nf.setIndex(idx); nf.computeVertexNormals();
+        add(body, nf, M.paint, 0, 0, 0);
+      }
       // a point on the skin at (z, t: position round the section) on side sx, and the outward normal there. On the mesh,
       // not the ideal surface: straight between the stations, as the body's panels are (laid on the ideal curve, the
       // headlamps sank under the facets between stations and the paint and carbon showed through them in patches)
@@ -22241,7 +22457,14 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(idx); q.computeVertexNormals();
         return add(body, q, mat, 0, 0, 0, 0, 0, 0, false);
       };
-      const nose = (x, y, o) => { const p = warp(V3(x, y, ZN)); p.z -= o || 0.004; return p; }, tailAt = (x, y, o) => { const p = warp(V3(x, y, ZT)); p.z += o || 0.004; return p; };
+      const nose = (x, y, o) => {
+        const p = warp(V3(x, y, ZN));
+        const yMin = yB0(ZN), yMax = yTz(ZN), v = clamp((y - yMin) / Math.max(0.05, yMax - yMin), 0, 1);
+        const u = clamp(Math.abs(x) / Math.max(0.1, Wz(ZN)), 0, 1);
+        const edge = Math.min(1, Math.min(1 - u, Math.min(v, 1 - v) * 3.5));
+        p.z -= 0.012 * Math.sin(Math.PI * 0.5 * edge) + (o || 0.004);
+        return p;
+      }, tailAt = (x, y, o) => { const p = warp(V3(x, y, ZT)); p.z += o || 0.004; return p; };
       const loop = (pts, r, mat) => add(body, mergeGeos(pts.map((p, i) => { const q = pts[(i + 1) % pts.length], n = 8, c = []; for (let k = 0; k <= n; k++) c.push(nose(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n, 0.006)); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c), 16, r, 8, false); })), mat, 0, 0, 0, 0, 0, 0, false);
       const ds = (m, o) => Object.assign(m.clone(), { side: THREE.DoubleSide }, o || {});
       M.glossD = ds(M.gloss, onTop); M.meshD = ds(M.mesh, onTop); M.ventD = ds(M.vent);
@@ -22253,21 +22476,45 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 25 }, (_, k) => { const a = 0.03 + (Math.PI - 0.06) * k / 24, u = z + 0.385 * Math.cos(a); return V3(sx * (Wz(u) - 0.016), RF + 0.3696 * Math.sin(a) + 0.004, u); })), 60, 0.0085, 8, false), M.paint, 0, 0, 0);
       }
       for (const sx of [-1, 1]) {
-        // the headlamps: tall at the nose beside the grille, their top edge up the fender's peak, drawn back to a point; a dark
-        // chrome housing, three projectors in a row and the bright strip along the inner edge and the bottom
-        const z0 = -2.235, z1 = -1.6, s = (z) => clamp((z - z0) / (z1 - z0), 0, 1), lo = (z) => 13.35 + 2.65 * Math.pow(s(z), 1.15), hi = (z) => 17.75 - 1.6 * Math.pow(s(z), 0.8);
+        // 2024 R35 GT-R swept-back headlamps: smoked dark-chrome pod framed cleanly, 3 aligned projectors in bright chrome
+        // bezels, and the single iconic R35 LED lightning-bolt DRL tracing the upper brow & inner hook
+        const z0 = -2.23, z1 = -1.66, s = (z) => clamp((z - z0) / (z1 - z0), 0, 1);
+        const lo = (z) => 13.7 + 2.35 * Math.pow(s(z), 1.15), hi = (z) => 17.55 - 1.5 * Math.pow(s(z), 0.85);
         patch(sx, z0, z1, lo, hi, 0.005, M.lampIn, 24, 10);
-        const at = (z, t, o) => surf(z, t, sx).addScaledVector(surfN(z, t, sx), o), top = [], bot = [];
-        for (let i = 0; i <= 18; i++) { const z = z0 + 0.012 + (z1 - z0 - 0.09) * i / 18; top.push(at(z, hi(z) - 0.22, 0.012)); if (i < 13) bot.push(at(z, lo(z) + 0.2, 0.012)); }
-        for (const q of [top, bot]) add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q), 44, 0.0065, 6, false), M.drl, 0, 0, 0, 0, 0, 0, false);
-        for (const [z, t, r] of [[-2.16, 15.35, 0.034], [-2.06, 15.75, 0.03], [-1.96, 16.0, 0.025]]) {
-          const h = { p: surf(z, t, sx), n: surfN(z, t, sx).lerp(V3(0, 0.05, -1), 0.45).normalize() };
-          onSurf(body, new THREE.TorusGeometry(r, 0.006, 8, 24), M.chrome, h, 0.016); onSurf(body, new THREE.CircleGeometry(r * 0.94, 22), M.head, h, 0.017).castShadow = false;
+        const at = (z, t, o) => surf(z, t, sx).addScaledVector(surfN(z, t, sx), o);
+        // Clean dark-chrome outer headlamp frame outlining the smoked pod
+        const framePts = [];
+        for (let i = 0; i <= 14; i++) { const z = z0 + (z1 - z0) * i / 14; framePts.push(at(z, hi(z), 0.007)); }
+        for (let i = 14; i >= 0; i--) { const z = z0 + (z1 - z0) * i / 14; framePts.push(at(z, lo(z), 0.007)); }
+        framePts.push(framePts[0].clone());
+        add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(framePts, false, 'centripetal'), 56, 0.0055, 6, false), M.dchrome, 0, 0, 0, 0, 0, 0, false);
+        // Iconic R35 lightning-bolt LED DRL: sweeping back along upper brow, hooking cleanly down around the inner nose corner
+        const drlPts = [
+          at(z0 + 0.02, lo(z0 + 0.02) + 0.65, 0.011),
+          at(z0 + 0.04, lo(z0 + 0.04) + 1.55, 0.011),
+          at(z0 + 0.08, hi(z0 + 0.08) - 0.35, 0.011),
+          at(z0 + 0.22, hi(z0 + 0.22) - 0.26, 0.011),
+          at(z0 + 0.38, hi(z0 + 0.38) - 0.24, 0.011),
+          at(z1 - 0.07, hi(z1 - 0.07) - 0.22, 0.011),
+        ];
+        add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(drlPts, false, 'centripetal'), 44, 0.0075, 6, false), M.drl, 0, 0, 0, 0, 0, 0, false);
+        // 3 crisp circular LED projectors inside chrome shrouds
+        for (const [z, t, r] of [[-2.14, 15.1, 0.032], [-2.03, 15.55, 0.029], [-1.92, 15.9, 0.025]]) {
+          const h = { p: surf(z, t, sx), n: surfN(z, t, sx).lerp(V3(0, 0.08, -1), 0.5).normalize() };
+          onSurf(body, new THREE.TorusGeometry(r, 0.006, 8, 24), M.chrome, h, 0.013);
+          onSurf(body, new THREE.CircleGeometry(r * 0.9, 22), M.head, h, 0.014).castShadow = false;
         }
-        // the amber marker behind them, the slim lamps low on the corners in their black surrounds
-        patch(sx, -1.9, -1.72, () => 13.1, (z) => 13.75 - 1.2 * (z + 1.9), 0.004, M.amber, 6, 2);
-        patch(sx, -2.21, -1.98, (z) => 9.3 + 0.8 * (z + 2.21), (z) => 11.3 - 1.4 * (z + 2.21), 0.004, M.vent, 10, 4);
-        for (const k of [0.22]) add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 8 }, (_, i) => at(-2.2 + 0.19 * i / 7, 9.4 + 1.8 * k, 0.008))), 14, 0.0045, 6, false), M.drl, 0, 0, 0, 0, 0, 0, false);
+        // Flush amber front fender side marker
+        patch(sx, -1.88, -1.72, () => 13.15, (z) => 13.72 - 1.1 * (z + 1.88), 0.004, M.amber, 6, 2);
+        // 2024 R35 horizontal hexagonal multi-LED fog/DRL cheek pods inset into sculpted lower outer bumper pockets
+        const fp = [[sx * 0.62, 0.355], [sx * 0.785, 0.355], [sx * 0.80, 0.402], [sx * 0.635, 0.408]];
+        sheet((a, b) => nose(sx * (0.625 + 0.165 * a + 0.012 * b), 0.355 + 0.052 * b, 0.005), 10, 4, M.glossD);
+        loop(fp, 0.0065, M.black);
+        for (let k = 0; k < 5; k++) {
+          const px = sx * (0.648 + k * 0.03), py = 0.381 + (k % 2 ? 0.004 : -0.004);
+          const p = nose(px, py, 0.011);
+          add(body, new THREE.CylinderGeometry(0.009, 0.009, 0.006, 6).rotateX(Math.PI / 2), M.drl, p.x, p.y, p.z, 0, sx * -0.28, 0, false);
+        }
         // the two ducts in the hood, narrow at the front; the slot behind each front wheel with the blade standing in it
         sheet((a, b) => at(-1.36 + 0.3 * a, 18.95 + (b - 0.5) * (0.12 + 0.95 * a), 0.004), 10, 4, M.ventD);
         add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map((b) => at(-1.055, 18.95 + (b - 0.5) * 1.1, 0.006))), 12, 0.007, 6, false), M.paint, 0, 0, 0);
@@ -22280,16 +22527,41 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         add(mr, new THREE.CircleGeometry(1, 24).scale(0.08, 0.055, 1), M.black, 0, 0, 0.034, 0, 0, 0, false); add(mr, new THREE.PlaneGeometry(0.115, 0.074), M.chrome, 0, 0, 0.0865, 0, 0, 0, false);
       }
       spots(0.62, 0.68, -2.14);
-      // the nose: a slim grille high up in a dark frame, a painted bar under it, the wide lower intake with an upright black
-      // blade at each end, and a black lip along the bottom
-      { const up = [[-0.43, 0.655], [0.43, 0.655], [0.375, 0.575], [-0.375, 0.575]], lw = [[-0.47, 0.455], [0.47, 0.455], [0.52, 0.215], [-0.52, 0.215]];
-        for (const [q, uk] of [[up, 0.86], [lw, 0.86]]) { sheet((a, b) => nose((q[3][0] + (q[2][0] - q[3][0]) * a) * (1 - b) + (q[0][0] + (q[1][0] - q[0][0]) * a) * b, q[3][1] + (q[0][1] - q[3][1]) * b, 0.004), 30, 6, M.meshD, uk); loop(q, 0.0095, M.gloss); }
-        loop([[-0.43, 0.662], [0.43, 0.662], [0.43, 0.6601], [-0.43, 0.6601]], 0.006, M.dchrome);
-        for (const sx of [-1, 1]) sheet((a, b) => nose(sx * (0.505 + 0.075 * a + 0.045 * (1 - b)), 0.175 + 0.29 * b, 0.006 + 0.03 * Math.sin(Math.PI * a)), 6, 8, M.glossD); }
-      sheet((a, b) => { const x = (a * 2 - 1) * 0.86, p = warp(V3(x, 0.15, ZN + 0.02 * Math.abs(a * 2 - 1))); p.y = 0.15 - 0.012 * b; p.z += 0.03 - 0.085 * b; return p; }, 40, 2, M.glossD);
-      sheet((a, b) => { const p = warp(V3((a * 2 - 1) * 0.86, 0.15, ZN + 0.02 * Math.abs(a * 2 - 1))); p.y = 0.138 - 0.03 * b; p.z -= 0.055 - 0.02 * b; return p; }, 40, 2, M.glossD);
-      sheet((a, b) => { const x = (a * 2 - 1) * 0.8; return nose(x, 0.14 + 0.05 * b, 0.005); }, 40, 2, M.glossD);
-      for (const sx of [-1, 1]) add(body, rbox(0.012, 0.05, 0.22, 0.005), M.gloss, sx * 0.9, 0.165, -1.86, 0.1, sx * 0.08, 0);
+      // 2024 Nissan GT-R R35 nose: slim horizontal honeycomb upper grille with GT-R badge, smooth painted center bumper beam,
+      // wide rectangular lower honeycomb intake with twin gloss-black vertical side dividers & sculpted wrap-around front splitter
+      {
+        const up = [[-0.43, 0.642], [0.43, 0.642], [0.395, 0.562], [-0.395, 0.562]];
+        const lw = [[-0.49, 0.445], [0.49, 0.445], [0.51, 0.205], [-0.51, 0.205]];
+        for (const [q, uk] of [[up, 0.72], [lw, 0.72]]) {
+          sheet((a, b) => nose((q[3][0] + (q[2][0] - q[3][0]) * a) * (1 - b) + (q[0][0] + (q[1][0] - q[0][0]) * a) * b, q[3][1] + (q[0][1] - q[3][1]) * b, 0.005), 32, 8, M.meshD, uk);
+          loop(q, 0.011, M.gloss);
+        }
+        loop([[-0.43, 0.65], [0.43, 0.65], [0.43, 0.648], [-0.43, 0.648]], 0.0055, M.dchrome);
+        // Iconic centered GT-R upper grille emblem
+        {
+          const bTex = canvasTex(128, 128, (bg, bw, bh) => {
+            bg.fillStyle = '#14161a'; bg.fillRect(0, 0, bw, bh);
+            bg.strokeStyle = '#d4d8de'; bg.lineWidth = 8; bg.strokeRect(6, 6, bw - 12, bh - 12);
+            bg.fillStyle = '#e8ecf0'; bg.font = '900 44px Arial'; bg.textAlign = 'center'; bg.textBaseline = 'middle';
+            bg.fillText('GT', bw / 2, bh * 0.34);
+            bg.fillStyle = '#d81620'; bg.font = '900 56px Arial'; bg.fillText('R', bw / 2, bh * 0.72);
+          });
+          const bp = nose(0, 0.602, 0.014);
+          add(body, rbox(0.056, 0.056, 0.012, 0.004), M.chrome, bp.x, bp.y, bp.z + 0.004, 0, 0, 0, false);
+          add(body, new THREE.PlaneGeometry(0.05, 0.05), new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.25, metalness: 0.4 }), bp.x, bp.y, bp.z - 0.003, 0, Math.PI, 0, false);
+        }
+        // Clean twin vertical gloss-black divider pillars inside the lower intake (2024 R35 signature)
+        for (const sx of [-1, 1]) {
+          const pBot = nose(sx * 0.36, 0.205, 0.012), pTop = nose(sx * 0.36, 0.442, 0.012);
+          add(body, rodG(pBot, pTop, 0.013, 8), M.gloss, 0, 0, 0, 0, 0, 0, false);
+          sheet((a, b) => nose(sx * (0.485 + 0.045 * a + 0.025 * (1 - b)), 0.195 + 0.25 * b, 0.006 + 0.02 * Math.sin(Math.PI * a)), 6, 8, M.glossD);
+        }
+      }
+      // Sculpted wrap-around gloss/carbon lower chin splitter + corner aero kick-ups
+      sheet((a, b) => { const x = (a * 2 - 1) * 0.855, p = warp(V3(x, 0.15, ZN + 0.015 * Math.abs(a * 2 - 1))); p.y = 0.152 - 0.014 * b; p.z += 0.02 - 0.095 * b; return p; }, 44, 3, M.glossD);
+      sheet((a, b) => { const x = (a * 2 - 1) * 0.855, p = warp(V3(x, 0.15, ZN + 0.015 * Math.abs(a * 2 - 1))); p.y = 0.138 - 0.028 * b; p.z -= 0.075 - 0.022 * b; return p; }, 44, 2, M.glossD);
+      sheet((a, b) => { const x = (a * 2 - 1) * 0.82; return nose(x, 0.145 + 0.055 * b, 0.006); }, 44, 2, M.glossD);
+      for (const sx of [-1, 1]) add(body, rbox(0.016, 0.065, 0.26, 0.006), M.gloss, sx * 0.885, 0.172, -1.87, 0.08, sx * 0.08, 0);
       // the tail: the four round lamps, the big pair outside, a lit ring in each; the plate; the black valance with its fins,
       // a slim reflector each side, quad tips
       for (const sx of [-1, 1]) for (const [x, r] of [[0.395, 0.066], [0.625, 0.083]]) {
@@ -24730,21 +25002,60 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const cam = (x, y, z, yaw, fov, asp) => { const c = new THREE.PerspectiveCamera(fov, asp, 0.2, 700); c.position.set(x, y, z); c.rotation.set(-0.04, Math.PI + yaw, 0); body.add(c); return c; };
         const live = (parent, w, h, rt, x, y, z, rx, ry) => add(parent, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: rt.texture }), x, y, z, rx || 0, ry || 0, 0, false);
         const target = (w, h) => { const rt = new THREE.WebGLRenderTarget(w, h); rt.texture.repeat.x = -1; rt.texture.offset.x = 1; return rt; };
+        const sq = (v) => Math.sign(v) * Math.abs(v) ** 0.72;
         for (const sx of [-1, 1]) {
-          const w = 0.25, hh = 0.15, g = new THREE.Group(); g.position.set(sx * 0.93, 1.33, -0.62); g.rotation.y = -sx * 0.3; body.add(g);
-          const cap = new THREE.SphereGeometry(1, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2); cap.rotateX(-Math.PI / 2); cap.scale(w / 2 + 0.018, hh / 2 + 0.018, 0.1);
-          add(g, cap, M.paint, 0, 0, 0); add(g, new THREE.CylinderGeometry(1, 1, 0.03, 36).rotateX(Math.PI / 2).scale(w / 2 + 0.018, hh / 2 + 0.018, 1), M.gloss, 0, 0, 0.012);
-          const oval = new THREE.CircleGeometry(1, 40); oval.scale(w / 2, hh / 2, 1);
-          const rt = target(384, 230), glass = add(g, oval, new THREE.MeshBasicMaterial({ map: rt.texture }), 0, 0, 0.029, 0, 0, 0, false), c = cam(sx * 1.0, 1.33, -0.5, sx * 0.17, 21, w / hh);
-          const cover = add(g, oval.clone(), M.chrome, 0, 0, 0.031, 0, 0, 0, false); P.mirCover.push(cover);          // (from outside: plain mirror glass)
-          for (const [y, z] of [[1.075, -0.56], [1.1, -0.42]]) { const f = hb(V3(-sx, 0, 0), y, z); if (f) { sat.push(rodG(f.p, V3(sx * 0.9, 1.285, -0.63 + (z + 0.56) * 0.3), 0.011, 10), hitG(cylZ(0.024, 0.027, 0.014, 16), f, 0.003)); } }
+          const w = 0.2, hh = 0.104, g = new THREE.Group(); g.position.set(sx * 0.9, 1.255, -0.62); g.rotation.y = -sx * 0.22; body.add(g);
+          // Sculpted aerodynamic supercar mirror shell (superellipse profile, tapered forward)
+          const cap = new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2); cap.rotateX(-Math.PI / 2);
+          const cp = cap.attributes.position;
+          for (let i = 0; i < cp.count; i++) {
+            const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
+            cp.setXYZ(i, sq(x) * (w / 2 + 0.014), sq(y) * (hh / 2 + 0.014), z * 0.105 * (1 - 0.22 * sx * x));
+          }
+          cap.computeVertexNormals();
+          add(g, cap, M.paint, 0, 0, 0);
+          // Gloss-black contoured bezel rim + superellipse mirror glass with exact [0..1] UVs
+          const rimSh = new THREE.Shape(), glSh = new THREE.Shape();
+          for (let i = 0; i < 40; i++) {
+            const an = (i / 40) * Math.PI * 2, cx = sq(Math.cos(an)), cy = sq(Math.sin(an));
+            const rx = cx * (w / 2 + 0.014), ry = cy * (hh / 2 + 0.014), gx = cx * (w / 2), gy = cy * (hh / 2);
+            i ? (rimSh.lineTo(rx, ry), glSh.lineTo(gx, gy)) : (rimSh.moveTo(rx, ry), glSh.moveTo(gx, gy));
+          }
+          add(g, new THREE.ExtrudeGeometry(rimSh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 }), M.gloss, 0, 0, 0);
+          const glGeo = new THREE.ShapeGeometry(glSh, 16);
+          const guv = glGeo.attributes.uv, gp = glGeo.attributes.position;
+          for (let i = 0; i < gp.count; i++) guv.setXY(i, gp.getX(i) / w + 0.5, gp.getY(i) / hh + 0.5);
+          const rt = target(384, 200), glass = add(g, glGeo, new THREE.MeshBasicMaterial({ map: rt.texture }), 0, 0, 0.0145, 0, 0, 0, false), c = cam(sx * 0.98, 1.255, -0.52, sx * 0.17, 22, w / hh);
+          const cover = add(g, glGeo.clone(), M.chrome, 0, 0, 0.016, 0, 0, 0, false); P.mirCover.push(cover);
+          // Subtle thin LED turn-signal blade on outer housing face
+          add(g, rbox(0.065, 0.008, 0.01, 0.003), M.drl, sx * (w * 0.28), 0, -0.072, 0, -sx * 0.35, 0, false);
+          // Single clean aerodynamic stalk anchored strictly to the FRONT-BOTTOM of the mirror shell (never pierces glass!)
+          const f = hb(V3(-sx, 0, 0), 1.075, -0.59);
+          if (f) {
+            const p0 = f.p.clone().add(V3(-sx * 0.006, 0, 0)), p1 = V3(sx * 0.885, 1.215, -0.67);
+            const mid = p0.clone().lerp(p1, 0.5).add(V3(sx * 0.035, -0.012, -0.024));
+            const armCurve = new THREE.CatmullRomCurve3([p0, mid, p1]);
+            const armFront = new THREE.CatmullRomCurve3([p0.clone().add(V3(0, 0, -0.018)), mid.clone().add(V3(0, 0, -0.016)), p1.clone().add(V3(0, 0, -0.012))]);
+            glo.push(
+              hitG(rbox(0.08, 0.034, 0.018, 0.008), f, 0.002),
+              new THREE.TubeGeometry(armCurve, 16, 0.012, 10, false),
+              new THREE.TubeGeometry(armFront, 16, 0.0095, 10, false)
+            );
+          }
           // (its screen at that end of the dash)
           const x = sx < 0 ? -0.5 : 0.33, sg = new THREE.Group(); sg.position.set(x, 1.0, -0.5); sg.rotation.set(-0.1, sx < 0 ? 0.25 : -0.65, 0); body.add(sg);
           add(sg, rbox(0.182, 0.115, 0.018, 0.007), M.gloss, 0, 0, -0.011, 0, 0, 0, false); add(sg, new THREE.PlaneGeometry(0.166, 0.0996), glass.material, 0, 0, 0.0005, 0, 0, 0, false); add(sg, rbox(0.03, 0.11, 0.02, 0.006), M.cab, 0, -0.1, -0.02);
           P.mirrors.push({ mesh: glass, cam: c, rt });
         }
-        const w = 0.33, h = 0.085, rt = target(640, 165), g = new THREE.Group(); g.position.set(-0.05, 1.415, -0.42); g.rotation.set(0.24, -0.34, 0); body.add(g);
-        add(g, rbox(w + 0.024, h + 0.024, 0.024, 0.01), M.gloss, 0, 0, -0.0135, 0, 0, 0, false); add(g, rbox(0.03, 0.06, 0.03, 0.006), M.cab, 0, 0.075, -0.02);
+        // Frameless-style center rearview mirror cleanly bonded to the top canopy windshield glass (no floating stub!)
+        const w = 0.29, h = 0.072, rt = target(640, 160), g = new THREE.Group(); g.position.set(-0.04, 1.465, -0.44); g.rotation.set(0.06, -0.18, 0); body.add(g);
+        add(g, rbox(w + 0.018, h + 0.018, 0.018, 0.008), M.gloss, 0, 0, -0.01, 0, 0, 0, false);
+        const mr = hitAt(canopyG, V3(0, -1, 0), -0.04, -0.50), topY = mr ? mr.p.y - 0.006 : 1.605;
+        glo.push(
+          rbox(0.056, 0.016, 0.068, 0.006).translate(-0.04, topY, -0.50),
+          rodG(V3(-0.04, 1.475, -0.455), V3(-0.04, topY - 0.004, -0.50), 0.0085, 10),
+          new THREE.SphereGeometry(0.013, 12, 8).translate(-0.04, 1.475, -0.455)
+        );
         P.mirrors.push({ mesh: live(g, w, h, rt, 0, 0, 0.0005), cam: cam(0, 1.42, 2.1, 0, 17, w / h), rt });
       }
       // ---- inside the canopy: a carbon tub, two black buckets, the dash, the wheel on the left
@@ -30193,27 +30504,78 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       for (let k = 0; k < N; k++) { idx.push(c0, (k + 1) % N, k); idx.push(c1, (secs.length - 1) * N + k, (secs.length - 1) * N + (k + 1) % N); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
     }
-    // a fender: a curved plastic sheet swept along a side-view path [[z, y], ...], from xIn to xOut across, crowned a
-    // little and rolled down at its outer edge (drop) - one sheet, drawn both sides. sx: the side (mirrors it)
-    function fender(path, xIn, xOut, drop, sx, crown) {
-      const curve = new THREE.CatmullRomCurve3(path.map(([z, y]) => V3(0, y, z)), false, 'catmullrom', 0.2);
-      const NU = 48, NV = 12, P = curve.getSpacedPoints(NU), pos = [], idx = [];
-      // (the rolled edge no deeper than the path's bends let it be: it folded over itself at the beak and the tail's corners)
-      const room = P.map((p, i) => { if (!i || i === NU) return 1; const a = P[i - 1], b = P[i + 1], u = Math.atan2(p.y - a.y, p.z - a.z), v = Math.atan2(b.y - p.y, b.z - p.z); let d = v - u; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d) < 1e-4 ? 1 : p.distanceTo(b) / Math.abs(d); });
-      const deep = P.map((_, i) => { let q = 0, k = 0; for (let j = -4; j <= 4; j++) { let m = 1; for (let l = -3; l <= 3; l++) m = Math.min(m, room[clamp(i + j + l, 0, NU)]); q += Math.min(drop, m * 0.55); k++; } return q / k; });
-      for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) {
-        const v = j / NV, x = xIn + (xOut - xIn) * v;
-        const dy = (crown || 0.012) * Math.sin(Math.PI * Math.min(1, v / 0.84)) - deep[i] * Math.pow(Math.max(0, (v - 0.84) / 0.16), 1.3);
-        // (the lip also tucks in a touch)
-        const dx = -0.012 * Math.pow(Math.max(0, (v - 0.9) / 0.1), 2);
-        // the normal of the path in the side view, so the sheet's crown stands off it
-        const t = curve.getTangentAt(Math.min(1, i / NU)), ny = t.z, nz = -t.y, nl = Math.hypot(ny, nz) || 1;
-        pos.push(sx * (x + dx), P[i].y + dy * ny / nl, P[i].z + dy * nz / nl);
+    // a fender: a thick, smooth molded-plastic 3D shell swept along a side-view path [[z, y], ...], from xIn to xOut
+    // across, smoothly crowned and rolled down along the outer lip (drop) with real wall thickness (th) and rounded edges
+    function fender(path, xIn, xOut, drop, sx, crown, th) {
+      const curve = new THREE.CatmullRomCurve3(path.map(([z, y]) => V3(0, y, z)), false, 'centripetal');
+      const NU = 52, NV = 16, T = th === undefined ? 0.018 : th;
+      const P = curve.getSpacedPoints(NU);
+      const top = [], bot = [], nrm = [];
+      for (let i = 0; i <= NU; i++) {
+        const u = i / NU;
+        // Smooth continuous outer-lip depth envelope (no jagged curvature notches)
+        const env = Math.sin(Math.PI * Math.pow(u, 0.88));
+        const dEdge = drop * (0.28 + 0.72 * Math.pow(Math.max(0, env), 0.72));
+        const tan = curve.getTangentAt(Math.min(1, u)), ny = tan.z, nz = -tan.y, nl = Math.hypot(ny, nz) || 1;
+        const row = [];
+        for (let j = 0; j <= NV; j++) {
+          const v = j / NV, x = xIn + (xOut - xIn) * v;
+          const roll = Math.max(0, (v - 0.72) / 0.28);
+          const dy = (crown || 0.02) * Math.sin(Math.PI * Math.min(1, v / 0.8)) - dEdge * (roll * roll * (2 - roll));
+          const dx = -0.016 * roll * roll;
+          row.push(V3(sx * (x + dx), P[i].y + dy * ny / nl, P[i].z + dy * nz / nl));
+        }
+        top.push(row);
       }
+      for (let i = 0; i <= NU; i++) {
+        const brow = [], nrow = [];
+        for (let j = 0; j <= NV; j++) {
+          const tu = top[Math.min(i + 1, NU)][j].clone().sub(top[Math.max(i - 1, 0)][j]);
+          const tv = top[i][Math.min(j + 1, NV)].clone().sub(top[i][Math.max(j - 1, 0)]);
+          const n = (sx > 0 ? tu.cross(tv) : tv.cross(tu)).normalize();
+          nrow.push(n);
+          brow.push(top[i][j].clone().addScaledVector(n, -T));
+        }
+        nrm.push(nrow); bot.push(brow);
+      }
+      const pos = [], idx = [];
+      const addV = (p) => { const k = pos.length / 3; pos.push(p.x, p.y, p.z); return k; };
+      const topI = top.map((r) => r.map(addV));
+      const botI = bot.map((r) => r.map(addV));
       for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
-        const a = i * (NV + 1) + j, b = a + 1, c = a + NV + 1, d = c + 1;
+        const a = topI[i][j], b = topI[i][j + 1], c = topI[i + 1][j], d = topI[i + 1][j + 1];
         if (sx > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+        const A = botI[i][j], B = botI[i][j + 1], C = botI[i + 1][j], D = botI[i + 1][j + 1];
+        if (sx > 0) idx.push(A, B, C, B, D, C); else idx.push(A, C, B, B, C, D);
       }
+      // Smooth rounded perimeter walls around all 4 edges of the molded shell
+      const addWall = (ptsT, ptsB, ptsOut, flip) => {
+        const n = ptsT.length, r0 = [], r1 = [], r2 = [];
+        for (let k = 0; k < n; k++) {
+          const mid = ptsT[k].clone().lerp(ptsB[k], 0.5).addScaledVector(ptsOut[k], T * 0.36);
+          r0.push(addV(ptsT[k])); r1.push(addV(mid)); r2.push(addV(ptsB[k]));
+        }
+        for (let k = 0; k < n - 1; k++) {
+          for (const [A, B] of [[r0, r1], [r1, r2]]) {
+            const a = A[k], b = A[k + 1], c = B[k], d = B[k + 1];
+            if (!flip) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+          }
+        }
+      };
+      const oT = [], oB = [], oD = [], iT = [], iB = [], iD = [];
+      for (let i = 0; i <= NU; i++) {
+        oT.push(top[i][NV]); oB.push(bot[i][NV]); oD.push(top[i][NV].clone().sub(top[i][NV - 1]).normalize());
+        iT.push(top[i][0]); iB.push(bot[i][0]); iD.push(top[i][0].clone().sub(top[i][1]).normalize());
+      }
+      addWall(oT, oB, oD, sx > 0);
+      addWall(iT, iB, iD, sx < 0);
+      const fT = [], fB = [], fD = [], rT = [], rB = [], rD = [];
+      for (let j = 0; j <= NV; j++) {
+        fT.push(top[0][j]); fB.push(bot[0][j]); fD.push(top[0][j].clone().sub(top[1][j]).normalize());
+        rT.push(top[NU][j]); rB.push(bot[NU][j]); rD.push(top[NU][j].clone().sub(top[NU - 1][j]).normalize());
+      }
+      addWall(fT, fB, fD, sx > 0);
+      addWall(rT, rB, rD, sx < 0);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
     }
     // a flat plate from a side-view outline [[z, y], ...], t thick, at x (its inner face)
@@ -30328,69 +30690,104 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       pipe(eng, [V3(0.22, 0.56, -0.14), V3(0.24, 0.66, -0.02), V3(0.12, 0.66, 0.1), V3(0.03, 0.6, 0.12)], 0.022, M.alu);
       add(eng, rbox(0.14, 0.1, 0.03, 0.01), M.black, 0.16, 0.48, 0.12);
     }
-    // the exhaust: out of the head, back along the right side inside the plastics, then out behind the footwell into the
-    // silver muffler - a polished canister on the right above the front of the rear tyre (inboard of it), under the
-    // rear fender's leading edge, tipped up a little toward the back, strapped to the frame
+    // the exhaust: out of the head, back along the right side inside the frame, into a rear-exit polished canister tucked
+    // cleanly under the right rear fender so the hollow tip exits past the tail into open air (never shoots into the body)
     { const hp = V3(0.04, 0.6, -0.27);
-      const mz0 = fz(Lb - 0.46), mz1 = fz(Lb - 0.06), mr = 0.052, my = 0.585, mx = 0.245 + (RACE ? 0.02 : 0), tilt = 0.1, ml = mz1 - mz0;
-      const lift = (dz) => Math.sin(tilt) * dz;           // (the canister's centre line rising toward the back)
-      pipe(body, [hp.clone().add(V3(0, 0, fz(0.32))), V3(0.11, 0.52, fz(0.14)), V3(0.14, 0.5, fz(0.42)), V3(0.15, 0.52, mz0 - 0.07), V3(mx - 0.05, my + lift(-ml / 2) - 0.012, mz0 - 0.02), V3(mx, my + lift(-ml / 2) - 0.004, mz0 + 0.03)], 0.022, M.chrome);
+      const mz0 = zRb - 0.02, mz1 = zRb + 0.42, mr = 0.048, my = 0.555, mx = 0.235, tilt = 0.05, ml = mz1 - mz0;
+      const lift = (dz) => Math.sin(tilt) * dz;
+      pipe(body, [hp.clone().add(V3(0, 0, fz(0.32))), V3(0.11, 0.52, fz(0.14)), V3(0.14, 0.5, fz(0.45)), V3(0.16, 0.51, zRb - 0.32), V3(0.2, 0.525, mz0 - 0.1), V3(mx, my + lift(-ml / 2), mz0 + 0.02)], 0.021, M.chrome);
       const mf = new THREE.Group(); mf.position.set(mx, my, (mz0 + mz1) / 2); mf.rotation.x = -tilt; body.add(mf);
       add(mf, cylZ(mr, mr, ml, 28), M.muffler, 0, 0, 0);
       add(mf, cylZ(mr + 0.004, mr + 0.004, 0.024, 28), M.alu, 0, 0, -ml / 2);
-      add(mf, cylZ(mr + 0.004, mr + 0.004, 0.03, 28), M.engine, 0, 0, ml / 2);              // (the dark end cap)
-      add(mf, cylZ(0.021, 0.021, 0.05, 14), M.chrome, 0, -0.012, ml / 2 + 0.03);           // (the tip)
-      // (two straps round it to the frame)
-      for (const dz of [-0.1, 0.1]) {
+      add(mf, cylZ(mr + 0.004, mr + 0.004, 0.032, 28), M.engine, 0, 0, ml / 2);
+      // Hollow beveled exhaust tip extending cleanly past the rear tail
+      add(mf, new THREE.CylinderGeometry(0.025, 0.025, 0.06, 20, 1, true).rotateX(Math.PI / 2), M.chrome, 0, -0.006, ml / 2 + 0.032);
+      add(mf, new THREE.TorusGeometry(0.024, 0.003, 8, 20), M.chrome, 0, -0.006, ml / 2 + 0.062, 0, 0, 0, false);
+      add(mf, new THREE.CircleGeometry(0.022, 18), new THREE.MeshBasicMaterial({ color: 0x050507 }), 0, -0.006, ml / 2 + 0.056, 0, 0, 0, false);
+      // (two straps & hanger brackets to the rear subframe)
+      for (const dz of [-0.12, 0.12]) {
         add(mf, new THREE.TorusGeometry(mr + 0.003, 0.005, 6, 28), M.frame, 0, 0, dz, 0, 0, 0);
-        tubeAB(body, V3(0.14, my + lift(dz) + 0.01, (mz0 + mz1) / 2 + dz), V3(mx - mr, my + lift(dz) + 0.01, (mz0 + mz1) / 2 + dz), 0.008, M.frame);
+        tubeAB(body, V3(0.145, my + lift(dz) + 0.06, (mz0 + mz1) / 2 + dz), V3(mx - mr * 0.65, my + lift(dz) + mr * 0.75, (mz0 + mz1) / 2 + dz), 0.008, M.frame);
       }
-      const tp = V3(mx, my + lift(ml / 2) - 0.012, mz1 + 0.06); tips.push(toRoot(tp)); }
+      const tp = V3(mx, my + lift(ml / 2) - 0.006, mz1 + 0.068); tips.push(toRoot(tp)); }
 
     // ---------------------------------------------------------------- the plastics
-    // the nose and the tank: one red shell from the pointed nose back to the seat
+    // the nose, tank and continuous sculpted central body shell (fuller, smoother molded bodywork from nose to tail)
     const nose = [
-      { z: fz(-0.43), w: 0.1, yb: 0.49, yt: 0.6, n: 3.4 }, { z: fz(-0.38), w: 0.14, yb: 0.45, yt: 0.63, n: 3.4 }, { z: fz(-0.28), w: 0.18, yb: 0.43, yt: 0.66, n: 3.4 },
-      { z: fz(-0.12), w: 0.2, yb: 0.43, yt: 0.7, n: 3.4 }, { z: fz(0.02), w: 0.19, yb: 0.47, yt: 0.73, n: 3.4 }, { z: fz(0.2), w: 0.18, yb: 0.52, yt: 0.78, n: 3 },
-      { z: fz(0.36), w: 0.19, yb: 0.54, yt: 0.82, n: 2.8 }, { z: fz(0.48), w: 0.16, yb: 0.58, yt: 0.8, n: 2.6 },
+      { z: fz(-0.44), w: 0.125, yb: 0.48, yt: 0.605, n: 3.2 }, { z: fz(-0.37), w: 0.165, yb: 0.44, yt: 0.638, n: 3.2 }, { z: fz(-0.26), w: 0.2, yb: 0.42, yt: 0.672, n: 3.2 },
+      { z: fz(-0.10), w: 0.22, yb: 0.42, yt: 0.708, n: 3.2 }, { z: fz(0.06), w: 0.215, yb: 0.455, yt: 0.742, n: 3.0 }, { z: fz(0.24), w: 0.21, yb: 0.495, yt: 0.79, n: 2.8 },
+      { z: fz(0.40), w: 0.21, yb: 0.52, yt: 0.822, n: 2.8 }, { z: fz(0.54), w: 0.185, yb: 0.56, yt: 0.78, n: 2.8 },
     ];
-    add(body, loft(nose, 36), M.paint, 0, 0, 0);
+    add(body, loft(nose, 48), M.paint, 0, 0, 0);
+    // Sculpted continuous under-seat body & tail cowling bridging tank to rear fenders (fills the skeletal midsection)
+    const midBody = [
+      { z: fz(0.44), w: 0.19, yb: 0.575, yt: 0.745, n: 3.0 },
+      { z: fz(0.68), w: 0.195, yb: 0.59, yt: 0.735, n: 3.2 },
+      { z: fz(0.95), w: 0.195, yb: 0.605, yt: 0.73, n: 3.2 },
+      { z: zRb + 0.08, w: 0.19, yb: 0.615, yt: 0.735, n: 3.2 },
+      { z: zRb + 0.30, w: 0.18, yb: 0.605, yt: 0.715, n: 3.2 },
+      { z: zRb + 0.41, w: 0.16, yb: 0.575, yt: 0.675, n: 3.2 },
+    ];
+    add(body, loft(midBody, 40), M.paint, 0, 0, 0);
+    // Molded matte-black lower tank shroud / under-body belly fairing framing the engine bay cleanly
+    const lowerMid = [
+      { z: fz(0.02), w: 0.195, yb: 0.44, yt: 0.535, n: 3.0 },
+      { z: fz(0.28), w: 0.198, yb: 0.455, yt: 0.565, n: 3.0 },
+      { z: fz(0.52), w: 0.182, yb: 0.505, yt: 0.60, n: 3.0 },
+      { z: fz(0.76), w: 0.168, yb: 0.56, yt: 0.635, n: 3.0 },
+    ];
+    add(body, loft(lowerMid, 32), M.plastic, 0, 0, 0);
     // (its vents: a black grille across the nose's top, two slots each side of it)
-    { const vg = add(body, rbox(0.22, 0.012, 0.16, 0.005), M.gloss, 0, 0.674, fz(-0.2), -0.18, 0, 0);
-      for (let k = 0; k < 4; k++) add(body, rbox(0.2, 0.006, 0.012, 0.002), M.plastic, 0, 0.684 - k * 0.0065, fz(-0.26) + k * 0.034, -0.18, 0, 0, false);
+    { const vg = add(body, rbox(0.22, 0.012, 0.16, 0.005), M.gloss, 0, 0.684, fz(-0.2), -0.18, 0, 0);
+      for (let k = 0; k < 4; k++) add(body, rbox(0.2, 0.006, 0.012, 0.002), M.plastic, 0, 0.694 - k * 0.0065, fz(-0.26) + k * 0.034, -0.18, 0, 0, false);
       void vg;
-      for (const sx of [-1, 1]) add(body, rbox(0.012, 0.05, 0.14, 0.004), M.plastic, sx * 0.17, 0.62, fz(-0.12), 0, 0, -sx * 0.3); }
+      for (const sx of [-1, 1]) add(body, rbox(0.014, 0.055, 0.15, 0.005), M.plastic, sx * 0.192, 0.625, fz(-0.12), 0, 0, -sx * 0.28); }
     // the headlamp: an angular cluster in the nose's face - a black housing, a lit lens each side of the point, the
     // amber markers on the corners
-    const hzc = fz(-0.44);
-    add(body, rbox(0.21, 0.085, 0.04, 0.02), M.gloss, 0, 0.545, hzc + 0.012);
+    const hzc = fz(-0.45);
+    add(body, rbox(0.22, 0.088, 0.045, 0.02), M.gloss, 0, 0.545, hzc + 0.012);
     for (const sx of [-1, 1]) {
-      const h = new THREE.Group(); h.position.set(sx * 0.052, 0.548, hzc - 0.008); h.rotation.set(0, -sx * 0.32, sx * 0.14); body.add(h);
-      add(h, rbox(0.1, 0.05, 0.014, 0.012), M.head, 0, 0, 0, 0, 0, 0, false);
-      add(h, new THREE.CircleGeometry(0.017, 18), M.lens, sx * 0.018, 0.0, -0.0075, 0, Math.PI, 0, false);
-      add(h, new THREE.TorusGeometry(0.018, 0.003, 6, 18), M.chrome, sx * 0.018, 0.0, -0.008, 0, 0, 0, false);
+      const h = new THREE.Group(); h.position.set(sx * 0.055, 0.548, hzc - 0.008); h.rotation.set(0, -sx * 0.3, sx * 0.12); body.add(h);
+      add(h, rbox(0.102, 0.052, 0.014, 0.012), M.head, 0, 0, 0, 0, 0, 0, false);
+      add(h, new THREE.CircleGeometry(0.018, 18), M.lens, sx * 0.018, 0.0, -0.0075, 0, Math.PI, 0, false);
+      add(h, new THREE.TorusGeometry(0.019, 0.003, 6, 18), M.chrome, sx * 0.018, 0.0, -0.008, 0, 0, 0, false);
     }
-    add(body, rbox(0.05, 0.03, 0.012, 0.008), M.gloss, 0, 0.51, hzc - 0.006);            // (the point between them)
-    // silver side panels on the tank and the black panels below them
+    add(body, rbox(0.05, 0.032, 0.014, 0.008), M.gloss, 0, 0.51, hzc - 0.006);            // (the point between them)
+    // Contoured silver tank shrouds & painted mid-side thigh fairings smoothly bridging tank, seat and rear fenders
     for (const sx of [-1, 1]) {
-      add(body, plate([[fz(0.0), 0.56], [fz(0.08), 0.72], [fz(0.3), 0.77], [fz(0.44), 0.74], [fz(0.4), 0.6], [fz(0.18), 0.55]], 0.008, sx > 0 ? 0.185 : -0.193), M.silver, 0, 0, 0);
-      add(body, plate([[fz(0.02), 0.5], [fz(0.18), 0.54], [fz(0.42), 0.58], [fz(0.48), 0.5], [fz(0.3), 0.44], [fz(0.05), 0.44]], 0.008, sx > 0 ? 0.175 : -0.183), M.plastic, 0, 0, 0);
+      const shroud = [
+        { z: fz(-0.02), xc: sx * 0.205, w: 0.026, yb: 0.555, yt: 0.675, n: 2.6 },
+        { z: fz(0.14), xc: sx * 0.212, w: 0.028, yb: 0.55, yt: 0.74, n: 2.6 },
+        { z: fz(0.32), xc: sx * 0.212, w: 0.026, yb: 0.565, yt: 0.775, n: 2.6 },
+        { z: fz(0.46), xc: sx * 0.198, w: 0.022, yb: 0.585, yt: 0.745, n: 2.6 },
+      ];
+      add(body, loft(shroud, 24), M.silver, 0, 0, 0);
+      // Sculpted side number-plate / thigh fairing under the seat leading smoothly into the rear fender
+      const sideFairing = [
+        { z: fz(0.46), xc: sx * 0.192, w: 0.024, yb: 0.58, yt: 0.73, n: 2.8 },
+        { z: fz(0.70), xc: sx * 0.198, w: 0.026, yb: 0.59, yt: 0.725, n: 2.8 },
+        { z: zRb - 0.24, xc: sx * 0.205, w: 0.028, yb: 0.615, yt: 0.725, n: 2.8 },
+        { z: zRb - 0.08, xc: sx * 0.20, w: 0.024, yb: 0.64, yt: 0.73, n: 2.8 },
+      ];
+      add(body, loft(sideFairing, 24), M.paint, 0, 0, 0);
     }
-    // the front fenders: sweeping from the beak over the wheel and back down into the footwell
-    const fx0 = 0.17, fx1 = HXF + WF / 2 + 0.04 + wide * 0.4;
-    const fPath = [[zF - 0.3, 0.43], [zF - 0.43, 0.515], [zF - 0.31, 0.6], [zF - 0.12, 0.668], [zF + 0.1, 0.672], [zF + 0.24, 0.62], [zF + 0.32, 0.5], [zF + 0.345, 0.36]];
+    // the front fenders: thick, smooth molded shells sweeping from the nose over the wheel and down into the footwell
+    const fx0 = 0.155, fx1 = HXF + WF / 2 + 0.045 + wide * 0.4;
+    const fPath = [[zF - 0.41, 0.505], [zF - 0.26, 0.635], [zF - 0.06, 0.688], [zF + 0.14, 0.672], [zF + 0.27, 0.565], [zF + 0.34, 0.365], [zF + 0.35, 0.30]];
     for (const sx of [-1, 1]) {
-      const fg = fender(fPath, fx0, fx1, 0.085, sx, 0.012);
-      add(body, fg, M.paint, 0, 0, 0); add(body, fg, M.under, 0, 0, 0, 0, 0, 0, false);
-      // (a silver flash down the fender's flank)
-      add(body, fender([[zF + 0.05, 0.665], [zF + 0.2, 0.62], [zF + 0.28, 0.54]], fx1 - 0.08, fx1 - 0.015, 0.03, sx, 0.004).translate(0, 0.006, 0), M.silver, 0, 0, 0, 0, 0, 0, false);
+      const fg = fender(fPath, fx0, fx1, 0.072, sx, 0.022, 0.018);
+      add(body, fg, M.paint, 0, 0, 0);
+      // Smooth contoured silver aero flash along the front fender's flank
+      add(body, fender([[zF + 0.03, 0.682], [zF + 0.18, 0.64], [zF + 0.27, 0.555]], fx1 - 0.085, fx1 - 0.018, 0.025, sx, 0.008, 0.006).translate(0, 0.004, 0), M.silver, 0, 0, 0, 0, 0, 0, false);
     }
-    // the rear fenders and the tail between them under the rack
-    const rx1 = HXR + WRr / 2 + 0.04 + wide * 0.4;
-    // (their leading edges stop high, over the front of the tyres - the muffler, the frame and the shock show under them)
-    const rPath = [[zRb - 0.27, 0.645], [zRb - 0.22, 0.69], [zRb - 0.1, 0.72], [zRb + 0.06, 0.73], [zRb + 0.3, 0.71], [zRb + 0.42, 0.62], [zRb + 0.45, 0.5]];
-    for (const sx of [-1, 1]) { const rg = fender(rPath, 0.16, rx1, 0.085, sx, 0.012); add(body, rg, M.paint, 0, 0, 0); add(body, rg, M.under, 0, 0, 0, 0, 0, 0, false); }
-    add(body, rbox(0.34, 0.2, 0.05, 0.02), M.plastic, 0, 0.6, zRb + 0.4);
+    // the rear fenders: thick, smooth, continuous molded shells sweeping cleanly over the rear tyres (clears rear-exit muffler)
+    const rx1 = HXR + WRr / 2 + 0.045 + wide * 0.4;
+    const rPath = [[zRb - 0.31, 0.655], [zRb - 0.20, 0.708], [zRb - 0.04, 0.738], [zRb + 0.14, 0.738], [zRb + 0.31, 0.718], [zRb + 0.41, 0.682], [zRb + 0.45, 0.642]];
+    for (const sx of [-1, 1]) {
+      const rg = fender(rPath, 0.15, rx1, 0.068, sx, 0.022, 0.018);
+      add(body, rg, M.paint, 0, 0, 0);
+    }
+    add(body, rbox(0.35, 0.2, 0.06, 0.022), M.plastic, 0, 0.595, zRb + 0.395);
     // (the tray between them, from under the seat to the tail: closed, with three ribs along it)
     { const T = [[zRb - 0.24, 0.672], [zRb - 0.1, 0.702], [zRb + 0.06, 0.712], [zRb + 0.3, 0.697], [zRb + 0.4, 0.672]]; add(body, plate([...T, ...T.slice().reverse().map(([z, y]) => [z, y - 0.014])], 0.344, -0.172), M.plastic, 0, 0, 0); for (const x of [-0.09, 0, 0.09]) add(body, plate([...T.map(([z, y]) => [z, y + 0.006]), ...T.slice().reverse().map(([z, y]) => [z, y - 0.004])], 0.012, x - 0.006), M.black, 0, 0, 0); }
     for (const sx of [-1, 1]) {
@@ -35304,7 +35701,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       snd: { nEng: 1, cyl: 12, fmul: 0.9, deep: 0.3, loud: 0.95, open: 0.9, whK: 0.118, whPure: 0, whine: 0, rpmRef: 8700, race: 0.65, rough: 0.2 } },
     arego: { btn: 'KOENIGSEGG AREGO', sub: '5.0 L twin-turbo V8, 1,140 hp · 253 mph', paint: 'Pearl White', cam: [0.95, 0.85],
       hint: 'Koenigsegg Arego: shift up (E) for DRIVE - 1,140 hp through two tyres. It\'ll spin them in third if you let it - roll the power on and it just keeps pulling, past 250.',
-      info: 'A wraparound visor of a screen, short tail, round lamps · 5.0 L twin-turbo V8, 1,140 hp at 7,100, 885 lb-ft · 7-speed · 1,510 kg · 0-60 2.9 s, 0-200 14.9 s, 253 mph',
+      info: 'Agera RS spec: wraparound visor screen, carbon V-bonnet & aggressive front splitter edged in crimson, swept triple-projector LED headlamps, glass rear V8 engine showcase, twin-halo taillights, twin hollow titanium cannon exhausts and top-mounted swan-neck rear wing · 5.0 L twin-turbo V8, 1,140 hp at 7,100, 885 lb-ft · 7-speed · 1,510 kg · 0-60 2.9 s, 0-200 14.9 s, 253 mph',
       trans: '7-speed · RWD', tyres: '265 / 345 track-day tyres',
       snd: { nEng: 1, cyl: 8, fmul: 1.08, deep: 0.15, loud: 0.8, open: 0.9, whK: 0.118, whPure: 0, whine: 0, rpmRef: 7500, race: 0.55, rough: 0.1, turbo: 1, tsz: 1.05, bov: 0.7 } },
     jesko: { btn: 'KOENIGSEGG JESKO', sub: '5.1 L twin-turbo V8, 1,280 hp · nine speeds · 272 mph', paint: 'Gunmetal', cam: [0.95, 0.85],
