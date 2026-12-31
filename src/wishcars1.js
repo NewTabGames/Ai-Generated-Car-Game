@@ -152,9 +152,11 @@
       addM(body, [0, 1, 2, 3, 4].map((k) => K.thick((a, b) => { const x = (a * 2 - 1) * 0.22, z = 1.08 + k * 0.16 + b * 0.09; return V3(x, S.top(z, x) + 0.014 + 0.022 * b, z); }, 4, 2, 0.007)), M.carb, true);
       S.vent('side', [[0.44, 0.4], [0.7, 0.73], [0.92, 0.8], [0.8, 0.6], [0.74, 0.42], [0.6, 0.36]], { off: 0.007 }); S.line('side', [[0.44, 0.4], [0.7, 0.74], [0.93, 0.82]], M.acc, 0.009, 0.005); S.line('side', [[-0.9, 0.525], [0.3, 0.695], [0.7, 0.785]], M.paintO, 0.007, -0.003); S.patch('side', [[-0.96, 0.125], [0.95, 0.125], [0.95, 0.33], [0.6, 0.25], [-0.94, 0.18]], M.carb, 0.007); S.line('side', [[-0.93, 0.185], [0.6, 0.255], [0.93, 0.33]], M.acc, 0.008, 0.008); S.line('side', [[-0.94, 0.42], [-0.86, 0.44]], M.tail, 0.012, 0.004); S.vent('side', [[-0.94, 0.6], [-0.86, 0.6], [-0.88, 0.3], [-0.96, 0.34]], {});
       S.patch('top', [[-0.22, -0.02], [0.22, -0.02], [0.28, 0.4], [-0.28, 0.4]], M.tint, 0.007, { mid: true }); sills(S, { z0: -0.92, z1: 0.92, o: 0.065, h: 0.032 });
-      // (dual stacked carbon front dive canards on each fender cheek)
-      addM(body, both((s) => mvG(foilG(0.17, 0.085, 0.055, 0.2), s * 0.93, 0.38, -1.96, -0.22, 0, 0)), M.carb, true);
-      addM(body, both((s) => mvG(foilG(0.15, 0.075, 0.048, 0.2), s * 0.94, 0.26, -2.01, -0.18, 0, 0)), M.carb, true);
+      // (dual stacked carbon front dive canards with curved Acid Green outer contour edges)
+      for (const [c, cx, cy, cz, rx] of [[0.17, 0.93, 0.38, -1.96, -0.22], [0.15, 0.94, 0.26, -2.01, -0.18]]) {
+        addM(body, both((s) => mvG(foilG(c, c * 0.5, 0.05, 0.2), s * cx, cy, cz, rx, 0, 0)), M.carb, true);
+        addM(body, both((s) => mvG(K.tube([V3(-s * 0.08, 0.002, 0.0), V3(s * 0.095, 0.002, 0.015), V3(s * 0.102, 0.002, c * 0.52), V3(s * 0.095, 0.002, c * 0.95), V3(-s * 0.08, 0.002, c)], 0.0055, 6), s * cx, cy, cz, rx, 0, 0)), M.acc);
+      }
       // (rear fascia: honeycomb carbon mesh, recessed smoked multi-blade Jesko LED taillights, center rain light & sculpted 3D oval titanium exhaust with twin internal chrome pipes)
       S.patch('back', [[0, 0.46], [0.74, 0.46], [0.82, 0.62], [0, 0.7]], M.hex, 0.005);
       {
@@ -173,56 +175,54 @@
         add(body, rbox(0.020, 0.042, 0.010, 0.003), M.tail, 0, 0.43, 2.256, 0, 0, 0, false);
       }
       {
-        // Sculpted 3D hollow single round Koenigsegg Jesko titanium cannon exhaust (strictly outside S.back so bumper NEVER blocks the bore!)
-        const ep = S.back(0, 0.56, 0.007);
-        const ex = new THREE.Group(); ex.position.set(0, 0.56, ep.z); body.add(ex);
+        // Sculpted 3D hollow single round Koenigsegg Jesko titanium cannon exhaust (pure dark bore from EVERY angle!)
+        const zMax = Math.max(S.back(0, 0.46, 0.008).z, S.back(0, 0.56, 0.008).z, S.back(0, 0.66, 0.008).z, S.back(0.095, 0.56, 0.008).z);
+        const ex = new THREE.Group(); ex.position.set(0, 0.56, zMax); body.add(ex);
         // Carbon mounting collar + 6 machined titanium flange bolts
         add(ex, new THREE.TorusGeometry(0.104, 0.010, 8, 32), M.carb, 0, 0, 0.004, 0, 0, 0, false);
         for (let b = 0; b < 6; b++) {
           const ba = (b / 6) * Math.PI * 2 + Math.PI / 6;
           add(ex, K.cylZ(0.0045, 0.0045, 0.010, 6), M.alu, Math.cos(ba) * 0.105, Math.sin(ba) * 0.105, 0.011, 0, 0, 0, false);
         }
-        // Smooth beveled hollow titanium pipe barrel rolling seamlessly over the lip
-        const pipePts = [[0.095, -0.005], [0.094, 0.072], [0.092, 0.079], [0.089, 0.082], [0.085, 0.080], [0.084, 0.074]];
+        // Smooth beveled outer brushed-titanium pipe barrel (no inward-facing M.alu flap!)
+        const pipePts = [[0.095, -0.025], [0.094, 0.072], [0.091, 0.080], [0.085, 0.082]];
         const pipeGeo = new THREE.LatheGeometry(pipePts.map(([r, y]) => new THREE.Vector2(r, y)), 36);
         pipeGeo.rotateX(Math.PI / 2);
         add(ex, pipeGeo, M.alu, 0, 0, 0);
         add(ex, new THREE.TorusGeometry(0.090, 0.0045, 10, 32), M.chrome, 0, 0, 0.080, 0, 0, 0, false);
-        // Deep genuinely hollow inner bore wall (BackSide unlit axial steel->heat-tint->soot->pitch-black gradient + micro-perforations)
+        // Deep pure dark soot-black inner bore wall (BackSide unlit so ZERO grey wall shows even at sharp left/right angles!)
         const bc = document.createElement('canvas'); bc.width = 64; bc.height = 256;
         const bg = bc.getContext('2d');
         const grd = bg.createLinearGradient(0, 0, 0, 256);
-        grd.addColorStop(0.00, '#5a6068');
-        grd.addColorStop(0.18, '#2d2b30');
-        grd.addColorStop(0.45, '#121316');
-        grd.addColorStop(0.75, '#050507');
-        grd.addColorStop(1.00, '#020203');
+        grd.addColorStop(0.00, '#16181c');
+        grd.addColorStop(0.15, '#060608');
+        grd.addColorStop(0.40, '#010102');
+        grd.addColorStop(1.00, '#010102');
         bg.fillStyle = grd; bg.fillRect(0, 0, 64, 256);
-        // Subtle perforated muffler-liner pattern near the mouth fading into darkness
-        bg.fillStyle = 'rgba(0,0,0,0.45)';
-        for (let py = 18; py < 140; py += 12) for (let px = (py % 24 === 18 ? 4 : 10); px < 64; px += 12) { bg.beginPath(); bg.arc(px, py, 2.2, 0, Math.PI * 2); bg.fill(); }
         const boreTex = new THREE.CanvasTexture(bc); boreTex.colorSpace = THREE.SRGBColorSpace;
-        const boreGeo = new THREE.CylinderGeometry(0.084, 0.080, 0.074, 32, 1, true); boreGeo.rotateX(Math.PI / 2);
-        add(ex, boreGeo, new THREE.MeshBasicMaterial({ map: boreTex, side: THREE.BackSide }), 0, 0, 0.043, 0, 0, 0, false);
-        // Pure pitch-black unlit throat strictly in front of S.back (zero bumper block, zero grey washout!)
-        add(ex, new THREE.CircleGeometry(0.081, 28), new THREE.MeshBasicMaterial({ color: 0x020203 }), 0, 0, 0.007, 0, 0, 0, false);
-        P.tips.push(K.toRoot(V3(0, 0.56, ep.z + 0.088)));
+        const boreGeo = new THREE.CylinderGeometry(0.085, 0.083, 0.076, 36, 1, true); boreGeo.rotateX(Math.PI / 2);
+        add(ex, boreGeo, new THREE.MeshBasicMaterial({ map: boreTex, side: THREE.BackSide }), 0, 0, 0.044, 0, 0, 0, false);
+        // Pure pitch-black unlit throat strictly in front of S.back
+        add(ex, new THREE.CircleGeometry(0.084, 32), new THREE.MeshBasicMaterial({ color: 0x010102 }), 0, 0, 0.006, 0, 0, 0, false);
+        P.tips.push(K.toRoot(V3(0, 0.56, zMax + 0.068)));
       }
       diffuser(S, { w: 0.84, y1: 0.44, n: 7, out: 0.09 }); S.line('back', [[0, 0.455], [0.74, 0.455]], M.acc, 0.007, 0.008); K.heels(S); plateB(0.35, 2.31);
-      // (the Jesko Attack wing: towering dual-element carbon boomerang hung on twin roof-to-wing swan-neck fins with Acid Green aero edges)
-      wing({ y: 1.38, z: 1.52, w: 1.84, mat: M.carb, blades: [[0.30, 0, 0, -0.10], [0.11, 0.055, 0.26, -0.28]], sweep: 0.26, ends: [0.06, 0.36, 0.16], endMat: M.carb });
+      // (the Jesko Attack wing: towering dual-element carbon boomerang solidly clamped at BOTH endplates & twin mid-span brackets)
+      wing({ y: 1.38, z: 1.52, w: 1.84, mat: M.carb, blades: [[0.30, 0, 0, -0.10], [0.12, 0.045, 0.25, -0.12]], sweep: 0.26, ends: [0.13, 0.44, 0.16], endMat: M.carb });
       addM(body, both((s) => { const h = new THREE.Shape(); h.moveTo(0.42, 1.08); h.lineTo(1.6, 1.38); h.lineTo(1.78, 1.38); h.lineTo(1.7, 0.86); h.closePath(); return K.slab(h, s * 0.3 - 0.01, s * 0.3 + 0.01, 0.004); }), M.carb, true);
+      addM(body, both((s) => { const f = new THREE.Shape(); f.moveTo(1.70, 1.38); f.lineTo(1.88, 1.39); f.lineTo(1.88, 1.46); f.lineTo(1.74, 1.45); f.closePath(); return K.slab(f, s * 0.3 - 0.008, s * 0.3 + 0.008, 0.002); }), M.carb, true);
       addM(body, both((s) => rodG(V3(s * 0.3, 1.09, 0.44), V3(s * 0.3, 1.375, 1.56), 0.008, 6)), M.acc);
-      addM(body, both((s) => rodG(V3(s * 0.02, 1.44, 1.78), V3(s * 0.90, 1.44, 2.02), 0.006, 6)), M.acc);
+      addM(body, both((s) => rodG(V3(s * 0.92, 1.446, 1.78), V3(s * 0.92, 1.512, 2.19), 0.006, 6)), M.acc);
       mirrors({ x: 0.98, y: 0.93, z: -0.7, w: 0.09, h: 0.055, x0: 0.8, y0: 0.8, z0: -0.75, mat: M.carb });
       { const F = K.nose(S, { ma: ['PPPPPkC', 'PPPPPkC', 'PPPPPkC', 'PPPPPPC'], mb: ['PPPP', 'PPPP', 'PPPC'], a: [[['t', 0], [0, 0.67, -1.35], [0, 0.615, -1.73], [0, 0.53, -2.03], [0, 0.42, -2.23], [0, 0.34, -2.27], [0, 0.24, -2.12], [0, 0.14, -2.14]], [['t', 0.22], [0.24, 0.67, -1.35], [0.23, 0.615, -1.73], [0.22, 0.53, -2.03], [0.21, 0.42, -2.22], [0.22, 0.335, -2.25], [0.22, 0.24, -2.1], [0.22, 0.14, -2.12]], [['t', 0.48], [0.5, 0.69, -1.35], [0.47, 0.635, -1.73], [0.46, 0.54, -1.99], [0.45, 0.42, -2.14], [0.46, 0.31, -2.17], [0.46, 0.22, -2.05], [0.46, 0.14, -2.07]], [['t', 0.74], [0.78, 0.8, -1.35], [0.75, 0.74, -1.71], [0.73, 0.62, -1.9], [0.71, 0.47, -2.02], [0.71, 0.3, -2.05], [0.72, 0.2, -2.03], [0.72, 0.14, -2.05]], [['h'], [0.98, 0.75, -1.35], [0.96, 0.69, -1.72], [0.93, 0.6, -1.81], [0.91, 0.47, -1.88], [0.9, 0.3, -1.91], [0.91, 0.2, -1.91], [0.91, 0.14, -1.93]]], b: [[['s', 0.48], [0.99, 0.48, -1.35], [0.965, 0.42, -1.74], [0.935, 0.35, -1.83]], [['s', 0.26], [0.99, 0.26, -1.35], [0.965, 0.23, -1.75], [0.94, 0.21, -1.85]], [['s', 0.14], [0.98, 0.14, -1.35], [0.955, 0.14, -1.76], [0.94, 0.14, -1.86]]] });
         F.patch('a', [[0, 0.95], [0, 1.45], [0.8, 1.35], [1.7, 0.85], [1.55, 0.7], [0.8, 0.95]], M.dark, 0.006); F.line('a', [[0, 1.47], [0.8, 1.37], [1.7, 0.86]], M.acc, 0.011, 0.006); F.patch('a', [[3.05, 0.85], [3.6, 0.7], [3.3, 1.5], [3.05, 1.75]], M.dark, 0.006);
-        // Sculpted dark headlamp housings with twin circular LED projectors + sharp Koenigsegg boomerang DRL blade
-        const hlPts = [[3.02, 2.42], [3.34, 2.36], [3.30, 3.56], [2.98, 3.64]];
-        F.patch('a', hlPts, M.bowl, 0.006); F.line('a', hlPts.concat([hlPts[0]]), M.black, 0.005, 0.007);
-        F.eyes('a', [[3.14, 2.74, 0.024], [3.16, 3.24, 0.020]]);
-        F.line('a', [[3.06, 2.48], [3.28, 2.44], [3.24, 3.52], [3.04, 3.58]], M.led, 0.008, 0.011);
-        F.patch('b', [[1.75, 2.6], [1.75, 3.7], [2.1, 3.6], [2.1, 2.7]], M.dark, 0.006); F.lip({ o: 0.21, y: 0.085, t: 0.026, v: 0.03, up: 0.04 }); addM(body, both((s) => rbox(0.03, 0.012, 0.18, 0.003).translate(s * 0.3, 0.125, -2.28)), M.acc); }
+        // Bold swept Koenigsegg Jesko dark carbon headlamp housings with triple LED projectors + sweeping boomerang DRL blades
+        const hlPts = [[2.78, 2.22], [3.38, 2.10], [3.46, 3.05], [3.26, 3.74], [2.72, 3.68], [2.66, 2.95]];
+        F.patch('a', hlPts, M.bowl, 0.007); F.line('a', hlPts.concat([hlPts[0]]), M.black, 0.006, 0.008);
+        F.eyes('a', [[3.02, 2.52, 0.025], [3.08, 2.96, 0.027], [3.04, 3.40, 0.022]]);
+        F.line('a', [[2.76, 2.34], [2.73, 3.58], [3.22, 3.66], [3.38, 3.22]], M.led, 0.009, 0.012);
+        F.line('a', [[2.84, 2.24], [3.32, 2.16]], M.led, 0.007, 0.012);
+        F.patch('b', [[1.75, 2.6], [1.75, 3.7], [2.1, 3.6], [2.1, 2.7]], M.dark, 0.006); F.lip({ o: 0.21, y: 0.085, t: 0.026, v: 0.03, up: 0.04, edge: M.acc, edgeR: 0.008 }); addM(body, both((s) => rbox(0.03, 0.012, 0.18, 0.003).translate(s * 0.3, 0.125, -2.28)), M.acc); }
       S.done();
     };
     // ---------------------------------------------------------------- McLaren Spider, McLaren Sunny

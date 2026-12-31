@@ -1032,7 +1032,7 @@
   const skids = new FX.Skids(THREE, scene, 9000);
   const SOIL = [null, DESERT ? [0.3, 0.27, 0.22] : [0.25, 0.245, 0.235], [0.2, 0.19, 0.09], [0.27, 0.19, 0.11], null, null, [0.44, 0.32, 0.18]];   // rut colors: gravel, grass (torn turf), dirt, sand
   // (a backfire's size goes with the engine's: a kart spits, a big V8 throws a yard of fire)
-  function flameSize(s) { let T = 0; for (const [, t] of s.torqueCurve || []) T = Math.max(T, t); return clamp(Math.cbrt(T / 650), 0.4, 1.5); }
+  function flameSize(s) { if (s.flameSize) return s.flameSize; let T = 0; for (const [, t] of s.torqueCurve || []) T = Math.max(T, t); return clamp(Math.cbrt(T / 650), 0.4, 1.5); }
   const flames = new FX.Flames(THREE, car.root, car.exhaustTips, { light: true, size: flameSize(sp) });
   const audio = new AUD.CarAudio();
   const input = new INP.Input();
