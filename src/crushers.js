@@ -7318,7 +7318,7 @@
     // cockpit view: the driver goes (the camera sits in their head) and the glass clears, as it does from inside
     function setInteriorVisible(v, cockpit) {
       driver.visible = !cockpit; if (P.mirCover) for (const m of P.mirCover) m.visible = !cockpit;
-      M.tint.opacity = cockpit ? 0.14 : CAR === 'cyber' || CAR === 'sixseven' ? 0.9 : CAR === 'prius' ? 0.7 : CAR === 'ram' ? 0.84 : CAR === 'diesel' ? 0.72 : 0.62; M.glass.opacity = cockpit ? 0.1 : CAR === 'ram' || CAR === 'diesel' || CAR === 'viper' ? 0.55 : 0.32;
+      M.tint.opacity = cockpit ? 0.14 : CAR === 'cyber' || CAR === 'sixseven' ? 0.9 : CAR === 'prius' ? 0.7 : CAR === 'ram' ? 0.84 : CAR === 'diesel' ? 0.72 : 0.62; M.glass.opacity = cockpit ? (CAR === 'tricera' ? 0.24 : 0.1) : CAR === 'ram' || CAR === 'diesel' || CAR === 'viper' ? 0.55 : 0.32;
       // (the Razors Edge's black glass is black only from outside: from the seat you see out through it)
       if (M.smoke && M.smoke.transparent !== !!cockpit) {
         M.smoke.transparent = !!cockpit; M.smoke.opacity = cockpit ? 0.28 : 1; M.smoke.depthWrite = !cockpit; M.smoke.needsUpdate = true;

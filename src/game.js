@@ -318,7 +318,7 @@
       hint: 'Nightmare: shift up (E) for DRIVE - eight tons, eleven yards long, and 60 in a second and a half. It keeps pulling to nearly 300. It does not corner like it accelerates: brake early, swing wide, and take tight corners slowly.',
       info: 'A stretched sleeper-cab truck · a 24-cylinder with four blowers, 20,000 hp at 4,000, 29,000 lb-ft · 6-speed · twin rear axles on duals · 8,200 kg · 0-60 1.5 s, ¼ mile 6.8 s, 292 mph',
       trans: '6-speed automatic · twin rear axles', tyres: 'Truck tyres in front, soft show-truck duals behind',
-      snd: { nEng: 2, cyl: 12, fmul: 0.62, deep: 0.9, loud: 0.95, open: 1, whK: 0.2, whPure: 0, whine: 1.6, rpmRef: 4000, race: 0, rough: 0.4 } },
+      snd: { nEng: 2, cyl: 12, fmul: 0.48, deep: 1.45, loud: 1.4, open: 1, whK: 0.28, whPure: 0, whine: 2.6, rpmRef: 4000, race: 1, rough: 0.88 } },
     mini: { btn: 'MINI DOOKIE', sub: '15 kW electric city pod · 55 mph', paint: 'Bronze Yellow', cam: [0.8, 1.0],
       hint: 'Mini Dookie: shift up (E) for DRIVE - an electric one-seat city pod: 20 hp, one gear, 55 mph and in no hurry getting there. Silent at a standstill; lift off and it regenerates.',
       info: 'The game\'s Pamingo Mini (the Fiat Pongo concept) · 15 kW / 60 Nm electric motor, a single 9:1 reduction · 145/70R15 eco tyres · 670 kg · ~55 mph',

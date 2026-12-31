@@ -6776,7 +6776,7 @@
   wish('triple', 'Triple Threat', { label: 'BLOWN 6.6 L V8', mass: 720, wb: 2.95, fw: 0.36, cg: 0.34, damp: 2, t: [0.02, 1.5], r: [0.33, 0.4], w: [0.26, 0.42], tyre: 'street', tyreR: 'cup', gripF: [1.2, 0.95, 0.92], gripR: [1.75, 1.6, 0.93], f: 1.9, b: 1.88, hw: 0.96, h: 1.25, foot: [[0.3, -1.9, -0.45], [0.55, -0.45, 0.9], [0.96, 0.9, 1.88]], top: 165, stiff: 150, kb: 4.5, pkg: 'ccKnob', gears: [2.48, 1.48, 1.0], eng: { hp: 720, tq: 640, r1: 3600, r2: 4600, rpm: 6200, lim: 6800 }, spec: { arbF: 0, tcTargets: [0.08, 0.09, 0.1], lsdPreload: 40, lsdRamp: 0.15, mudLock: 1500, wheelieBar: { len: 0.75, clr: 0.075, halfW: 0.25, r: 0.04, k: 120000, damp: 7000, Fmax: 9000 } } });
   // (its mud-terrains: a semi's, not a pickup's - on those it dug in sideways and went over)
   TIRES.semiMud = Object.assign({}, TIRES.truckMud, { short: 'Mud-terrains', width: 0.56, muX: 1.0, muY: 0.72, looseY: 1.2, heatCap: 20000, inertiaAdd: 2 });
-  wish('nightmare', 'Nightmare', { label: 'BLOWN 24-CYLINDER', mass: 8200, wb: 6.6, fw: 0.42, cg: 1.05, t: [2.0, 1.86], r: [0.52, 0.52], w: [0.3, 0.56], tyre: 'truck', tyreR: 'show', f: 4.6, b: 4.8, hw: 1.2, h: 2.75, top: 302, stiff: 105, kb: 3.6, il: 6.0, iw: 2.2, pkg: 'semiMud', gears: [4.1, 2.8, 1.95, 1.4, 1.0, 0.76], eng: { hp: 20000, tq: 29000, r1: 2200, r2: 2800, rpm: 4000, lim: 4400 }, spec: { wheelInertiaF: 11, wheelInertiaR: 40, maxSteer: 0.6, steerRate: 2.4, steerRatio: 20, wheelieCtl: 6, wheelieBar: { len: 2.25, clr: 0.14, halfW: 0.5, r: 0.1, k: 1600000, damp: 120000, Fmax: 200000 }, noESC: false, fzMax: 260000, bodyK: 1500000, bodyC: 90000, brakeTorqueF: 14000, brakeTorqueR: 26000, engineInertia: 3.0, fricA: 90, fricB: 70, starterTorque: 1200, bodyPts: ccPts(1.05, 0.42, 6.6, [...ccBox(1.05, 0.5, 2.5, -0.1, 2.1), ...ccBox(0.8, 0.4, 1.8, -4.4, -0.2), ...ccBox(1.0, 0.6, 1.1, 2.3, 4.7)]) } });
+  wish('nightmare', 'Nightmare', { label: 'BLOWN 24-CYLINDER', mass: 8200, wb: 6.6, fw: 0.42, cg: 1.05, t: [2.0, 1.86], r: [0.52, 0.52], w: [0.3, 0.56], tyre: 'truck', tyreR: 'show', f: 4.6, b: 4.8, hw: 1.2, h: 2.75, top: 302, stiff: 105, kb: 3.6, il: 6.0, iw: 2.2, pkg: 'semiMud', gears: [4.1, 2.8, 1.95, 1.4, 1.0, 0.76], eng: { hp: 20000, tq: 29000, r1: 2200, r2: 2800, rpm: 4000, lim: 4400 }, spec: { boostMax: 55, popScale: 3.5, wheelInertiaF: 11, wheelInertiaR: 40, maxSteer: 0.6, steerRate: 2.4, steerRatio: 20, wheelieCtl: 6, wheelieBar: { len: 2.25, clr: 0.14, halfW: 0.5, r: 0.1, k: 1600000, damp: 120000, Fmax: 200000 }, noESC: false, fzMax: 260000, bodyK: 1500000, bodyC: 90000, brakeTorqueF: 14000, brakeTorqueR: 26000, engineInertia: 3.0, fricA: 90, fricB: 70, starterTorque: 1200, bodyPts: ccPts(1.05, 0.42, 6.6, [...ccBox(1.05, 0.5, 2.5, -0.1, 2.1), ...ccBox(0.8, 0.4, 1.8, -4.4, -0.2), ...ccBox(1.0, 0.6, 1.1, 2.3, 4.7)]) } });
 /*WISH*/
   // Mini Dookie: the game's Pamingo Mini (the Fiat Pongo concept) - a one-seat electric city pod, a 15 kW / 60 Nm motor
   // through a single 9:1 reduction, skinny eco tyres. 670 kg; ~55 mph and in no hurry getting there
@@ -19359,7 +19359,10 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         yC: [[-2.32, 0.31], [-2.0, 0.42], [-1.5, 0.53], [-1.0, 0.56], [-0.4, 0.52], [0, 0.5], [0.8, 0.58], [1.5, 0.6], [2.36, 0.58]],
         side: (z, y, s) => 0.05 * Math.max(0, 1 - s / 0.4) ** 2 + 0.14 * mid(z) * bell(s, 0.35, 0.3),
         cab: { H: [[-1.02, 0.66], [-0.8, 0.79], [-0.45, 0.94], [-0.1, 1.04], [0.2, 1.08], [0.5, 1.06], [1.0, 0.95], [1.5, 0.82], [2.0, 0.7], [2.3, 0.62]], b: [[-1, 0.62], [0, 0.64], [1, 0.62], [2.3, 0.56]], W: [[-1.0, 0.34], [-0.5, 0.47], [0, 0.52], [0.5, 0.48], [1.1, 0.34], [1.7, 0.22], [2.3, 0.14]], K: 1.9, bow: 0.9, crown: 0.3, k: 0.1, glass: [-1.02, 0.14], side: [-0.95, 0.46] } });
-      S.roof(0.02, 0.3); S.rail(0.3, 0.56, 0.05, 0.03); S.line('side', [[0.42, 0.62], [0.36, 0.86], [0.3, 1.0]], M.dark, 0.008, 0.006);
+      S.roof(0.02, 0.3); S.rail(-0.98, 0.32, 0.026, 0.024, M.carb); S.rail(0.3, 0.56, 0.05, 0.03); S.line('side', [[0.42, 0.62], [0.36, 0.86], [0.3, 1.0]], M.dark, 0.008, 0.006);
+      // canopy windshield header bar, tinted top sunstrip, and center-parked LMP wiper so the wraparound glass reads clearly in 1st-person
+      { const t = []; for (let i = 0; i <= 16; i++) { const x = (i / 8 - 1) * 0.44, z = S.unw(0.01, x); t.push(V3(x, S.top(z, x) - 0.004, z)); } add(body, tube(t, 0.018, 8), M.carb, 0, 0, 0);
+        const w = []; for (let i = 0; i <= 10; i++) { const z = lerp(-0.92, -0.32, i / 10); w.push(V3(0, S.top(z, 0) + 0.009, z)); } add(body, tube(w, 0.007, 6), M.black, 0, 0, 0); }
       { const s = new THREE.Shape(); s.moveTo(0.35, 1.0); s.lineTo(0.75, 1.14); s.lineTo(2.32, 1.08); s.lineTo(2.44, 0.96); s.lineTo(2.3, 0.6); s.lineTo(1.0, 0.85); s.closePath(); add(body, slab(s, -0.012, 0.012, 0.005), M.paint, 0, 0, 0); addM(body, both((k) => sheetG((a, b) => V3(k * 0.0135, lerp(1.085, 1.0, b) + 0.02 * (1 - a) - 0.02, lerp(0.9, 2.3, a)), 6, 1)), M.acc); }
       S.line('top', [[0.2, 0.6], [0.16, 1.2], [0.1, 1.9]], M.acc, 0.012, 0.005);
       // (the splitter's canards, the blades off the front fenders, the floor out past the flanks)
@@ -28688,7 +28691,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     // cockpit view: the driver goes (the camera sits in their head) and the glass clears, as it does from inside
     function setInteriorVisible(v, cockpit) {
       driver.visible = !cockpit; if (P.mirCover) for (const m of P.mirCover) m.visible = !cockpit;
-      M.tint.opacity = cockpit ? 0.14 : CAR === 'cyber' || CAR === 'sixseven' ? 0.9 : CAR === 'prius' ? 0.7 : CAR === 'ram' ? 0.84 : CAR === 'diesel' ? 0.72 : 0.62; M.glass.opacity = cockpit ? 0.1 : CAR === 'ram' || CAR === 'diesel' || CAR === 'viper' ? 0.55 : 0.32;
+      M.tint.opacity = cockpit ? 0.14 : CAR === 'cyber' || CAR === 'sixseven' ? 0.9 : CAR === 'prius' ? 0.7 : CAR === 'ram' ? 0.84 : CAR === 'diesel' ? 0.72 : 0.62; M.glass.opacity = cockpit ? (CAR === 'tricera' ? 0.24 : 0.1) : CAR === 'ram' || CAR === 'diesel' || CAR === 'viper' ? 0.55 : 0.32;
       // (the Razors Edge's black glass is black only from outside: from the seat you see out through it)
       if (M.smoke && M.smoke.transparent !== !!cockpit) {
         M.smoke.transparent = !!cockpit; M.smoke.opacity = cockpit ? 0.28 : 1; M.smoke.depthWrite = !cockpit; M.smoke.needsUpdate = true;
@@ -36353,7 +36356,7 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       hint: 'Nightmare: shift up (E) for DRIVE - eight tons, eleven yards long, and 60 in a second and a half. It keeps pulling to nearly 300. It does not corner like it accelerates: brake early, swing wide, and take tight corners slowly.',
       info: 'A stretched sleeper-cab truck · a 24-cylinder with four blowers, 20,000 hp at 4,000, 29,000 lb-ft · 6-speed · twin rear axles on duals · 8,200 kg · 0-60 1.5 s, ¼ mile 6.8 s, 292 mph',
       trans: '6-speed automatic · twin rear axles', tyres: 'Truck tyres in front, soft show-truck duals behind',
-      snd: { nEng: 2, cyl: 12, fmul: 0.62, deep: 0.9, loud: 0.95, open: 1, whK: 0.2, whPure: 0, whine: 1.6, rpmRef: 4000, race: 0, rough: 0.4 } },
+      snd: { nEng: 2, cyl: 12, fmul: 0.48, deep: 1.45, loud: 1.4, open: 1, whK: 0.28, whPure: 0, whine: 2.6, rpmRef: 4000, race: 1, rough: 0.88 } },
     mini: { btn: 'MINI DOOKIE', sub: '15 kW electric city pod · 55 mph', paint: 'Bronze Yellow', cam: [0.8, 1.0],
       hint: 'Mini Dookie: shift up (E) for DRIVE - an electric one-seat city pod: 20 hp, one gear, 55 mph and in no hurry getting there. Silent at a standstill; lift off and it regenerates.',
       info: 'The game\'s Pamingo Mini (the Fiat Pongo concept) · 15 kW / 60 Nm electric motor, a single 9:1 reduction · 145/70R15 eco tyres · 670 kg · ~55 mph',
