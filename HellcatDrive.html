@@ -6745,7 +6745,7 @@
     if (q.awd) Object.assign(S, { awd: true, awdFront: q.awd, tcTargets: [0.13, 0.16, 0.2], lsdPreloadF: 60, centerPreload: 500 });
     CARS[id] = { name, short: q.short || name, car: q.label, hp: E.hp, tq: E.tq, cc: true, wish: q.pkg || 'carKnob', kbLat: q.kb, spec: Object.assign(S, q.spec) };
   };
-  wish('modulo', 'Ferrari 512 S Modulo', { label: '5.0 L V12 CONCEPT', mass: 900, wb: 2.34, fw: 0.45, cg: 0.34, t: [1.38, 1.50], r: [0.275, 0.300], w: [0.220, 0.280], tyre: 'cup', f: 2.39, b: 2.09, hw: 1.03, h: 0.935, top: 220, aero: 0.55, stiff: 190, gears: [2.78, 1.94, 1.46, 1.15, 0.92], eng: { hp: 550, tq: 380, r1: 5200, r2: 6800, rpm: 8500, lim: 9000 } });
+  wish('modulo', 'Ferrari 512 S Modulo', { label: '5.0 L V12 CONCEPT', mass: 900, wb: 2.34, fw: 0.45, cg: 0.34, t: [1.34, 1.52], r: [0.255, 0.295], w: [0.205, 0.270], tyre: 'cup', f: 2.39, b: 2.09, hw: 1.03, h: 0.935, top: 220, aero: 0.55, stiff: 190, gears: [2.78, 1.94, 1.46, 1.15, 0.92], eng: { hp: 550, tq: 380, r1: 5200, r2: 6800, rpm: 8500, lim: 9000 } });
   wish('vigot', 'Ferrari Vigot', { label: '6.3 L V12 HYBRID', mass: 1480, wb: 2.65, fw: 0.41, cg: 0.44, t: [1.68, 1.66], r: [0.345, 0.36], w: [0.265, 0.345], tyre: 'cup', f: 2.42, b: 2.42, hw: 1.0, h: 1.12, top: 217, aero: 1.6, eng: { hp: 950, tq: 660, r1: 5200, r2: 7000, rpm: 9000, lim: 9300 } });
   for (const [id, name, label, m, hp, tq, rpm, lim, top] of [['centio', 'Lamborghini Centio', '6.5 L V12', 1575, 770, 531, 8500, 8800, 219], ['estopia', 'Lamborghini Estopia', '6.5 L V12 HYBRID', 1890, 1001, 700, 9000, 9500, 217], ['exelsio', 'Lamborghini Exelsio', '6.5 L V12', 1400, 960, 640, 8600, 9000, 234]])
     wish(id, name, { label, mass: m, wb: 2.78, fw: 0.43, cg: 0.45, t: [1.7, 1.68], r: [0.345, 0.36], w: [0.265, 0.355], tyre: 'cup', f: 2.5, b: 2.44, hw: 1.015, h: 1.17, top, awd: 0.3, aero: id === 'estopia' ? 0.7 : 1.5, eng: { hp, tq, r1: 5500, r2: 6750, rpm, lim } });
@@ -18761,17 +18761,29 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       S.done();
     };
     B.jesko = () => {
-      mats({ seat: 0x30343a, acc: 0x9fd020, caliper: 0x9fd020 }); wheels({ wf: 0.265, wr: 0.345, r: 0.28, rr: 0.295, n: 6, twin: 0.05, w: 0.016, w1: 0.012, c: 0x121316, ring: 0xf0f0ee, ringW: 0.97, dish: 0.03 });
-      const S = visor({ post: M.paint, skin: { nose: -0.88, ZN: -2.2, sl: [[[-1, 0.19, 0], [-0.4, 0.2, 0], [0.4, 0.24, 0], [0.94, 0.36, 0], [2, 0.4, 0]], [[-1, 0.24, 0], [-0.7, 0.26, 0.02], [0.3, 0.34, 0.08], [0.92, 0.44, 0.12], [0.96, 0.45, 0], [2, 0.5, 0]], [[-1, 0.46, 0], [-0.7, 0.49, 0.025], [0.3, 0.62, 0.09], [0.92, 0.77, 0.12], [0.96, 0.78, 0], [2, 0.7, 0]], [[-1, 0.52, 0], [-0.7, 0.55, 0], [0.3, 0.69, 0], [0.92, 0.825, 0], [2, 0.76, 0]]],
+      mats({ seat: 0x262a30, acc: 0x9fd020, caliper: 0x9fd020 }); wheels({ wf: 0.265, wr: 0.345, r: 0.28, rr: 0.295, n: 5, twin: 0.08, w: 0.018, w1: 0.011, c: 0xd4d8de, metal: 0.85, ring: 0x9fd020, ringW: 0.965, dish: 0.04 });
+      const S = visor({ roof: M.carb, post: M.carb, skin: { nose: -0.88, ZN: -2.2, sl: [[[-1, 0.19, 0], [-0.4, 0.2, 0], [0.4, 0.24, 0], [0.94, 0.36, 0], [2, 0.4, 0]], [[-1, 0.24, 0], [-0.7, 0.26, 0.02], [0.3, 0.34, 0.08], [0.92, 0.44, 0.12], [0.96, 0.45, 0], [2, 0.5, 0]], [[-1, 0.46, 0], [-0.7, 0.49, 0.025], [0.3, 0.62, 0.09], [0.92, 0.77, 0.12], [0.96, 0.78, 0], [2, 0.7, 0]], [[-1, 0.52, 0], [-0.7, 0.55, 0], [0.3, 0.69, 0], [0.92, 0.825, 0], [2, 0.76, 0]]],
         dl: [[[-2.2, 0.5, 0], [-1.7, 0.66, 0], [-1.1, 0.7, 0], [2, 0.66, 0]], [[-2.2, 0.42, 0], [-1.7, 0.54, -0.01], [-1.2, 0.6, 0], [2, 0.5, 0]], [[-2.2, 0.3, 0], [-1.6, 0.36, 0], [-1.3, 0.4, 0], [-1.18, 0.4, 0], [2, 0.3, 0]], [[-2.2, 0.03, 0.0], [-1.6, 0.03, 0.015], [-1.18, 0.03, 0], [2, 0.02, 0]]], W: [[-2.2, 0.34], [-2.17, 0.52], [-2.08, 0.7], [-1.92, 0.84], [-1.7, 0.94], [-1.35, 0.995], [-0.9, 0.95], [-0.4, 0.93], [0.2, 0.945], [0.8, 0.985], [1.34, 1.015], [1.75, 0.985], [2.0, 0.92], [2.13, 0.85], [2.2, 0.76]] } });
-      S.vent('side', [[0.44, 0.4], [0.7, 0.73], [0.92, 0.8], [0.8, 0.6], [0.74, 0.42], [0.6, 0.36]], { off: 0.007 }); S.line('side', [[0.44, 0.4], [0.7, 0.74], [0.93, 0.82]], M.paintO, 0.01, 0.004); S.line('side', [[-0.9, 0.525], [0.3, 0.695], [0.7, 0.785]], M.paintO, 0.007, -0.003); S.patch('side', [[-0.96, 0.125], [0.95, 0.125], [0.95, 0.33], [0.6, 0.25], [-0.94, 0.18]], M.carb, 0.007); S.line('side', [[-0.94, 0.42], [-0.86, 0.44]], M.tail, 0.012, 0.004); S.vent('side', [[-0.94, 0.6], [-0.86, 0.6], [-0.88, 0.3], [-0.96, 0.34]], {});
-      S.patch('top', [[-0.22, -0.02], [0.22, -0.02], [0.28, 0.4], [-0.28, 0.4]], M.tint, 0.007, { mid: true }); sills(S, { z0: -0.92, z1: 0.92, o: 0.05, h: 0.03 }); addM(body, both((s) => mvG(foilG(0.16, 0.08, 0.05, 0.2), s * 0.93, 0.36, -1.98, -0.2, 0, 0)), M.carb, true);
-      S.patch('back', [[0, 0.46], [0.74, 0.46], [0.82, 0.62], [0, 0.7]], M.dark, 0.005); S.line('back', [[0.4, 0.74], [0.62, 0.72], [0.8, 0.64]], M.tail, 0.016, 0.01); tips([[0, 0.56, 0.085]], 2.23); diffuser(S, { w: 0.82, y1: 0.44, n: 7, out: 0.08 }); K.heels(S); plateB(0.35, 2.31);
-      // (the wing: high over the engine, its two halves swept forward to the middle, on a pair of fins that run up from the roof)
-      wing({ y: 1.36, z: 1.5, w: 1.78, mat: M.paint, blades: [[0.3, 0, 0, -0.1]], sweep: 0.26, ends: [0.05, 0.3, 0.12], endMat: M.carb });
-      addM(body, both((s) => { const h = new THREE.Shape(); h.moveTo(0.42, 1.08); h.lineTo(1.6, 1.36); h.lineTo(1.78, 1.36); h.lineTo(1.7, 0.86); h.closePath(); return K.slab(h, s * 0.3 - 0.01, s * 0.3 + 0.01, 0.004); }), M.carb, true); addM(body, both((s) => rodG(V3(s * 0.3, 1.09, 0.44), V3(s * 0.3, 1.355, 1.56), 0.007, 6)), M.acc);
-      mirrors({ x: 0.98, y: 0.93, z: -0.7, w: 0.09, h: 0.055, x0: 0.8, y0: 0.8, z0: -0.75 });
-      { const F = K.nose(S, { ma: ['PPPPPkC', 'PPPPPkC', 'PPPPPkC', 'PPPPPPC'], mb: ['PPPP', 'PPPP', 'PPPC'], a: [[['t', 0], [0, 0.67, -1.35], [0, 0.615, -1.73], [0, 0.53, -2.03], [0, 0.42, -2.23], [0, 0.34, -2.27], [0, 0.24, -2.12], [0, 0.14, -2.14]], [['t', 0.22], [0.24, 0.67, -1.35], [0.23, 0.615, -1.73], [0.22, 0.53, -2.03], [0.21, 0.42, -2.22], [0.22, 0.335, -2.25], [0.22, 0.24, -2.1], [0.22, 0.14, -2.12]], [['t', 0.48], [0.5, 0.69, -1.35], [0.47, 0.635, -1.73], [0.46, 0.54, -1.99], [0.45, 0.42, -2.14], [0.46, 0.31, -2.17], [0.46, 0.22, -2.05], [0.46, 0.14, -2.07]], [['t', 0.74], [0.78, 0.8, -1.35], [0.75, 0.74, -1.71], [0.73, 0.62, -1.9], [0.71, 0.47, -2.02], [0.71, 0.3, -2.05], [0.72, 0.2, -2.03], [0.72, 0.14, -2.05]], [['h'], [0.98, 0.75, -1.35], [0.96, 0.69, -1.72], [0.93, 0.6, -1.81], [0.91, 0.47, -1.88], [0.9, 0.3, -1.91], [0.91, 0.2, -1.91], [0.91, 0.14, -1.93]]], b: [[['s', 0.48], [0.99, 0.48, -1.35], [0.965, 0.42, -1.74], [0.935, 0.35, -1.83]], [['s', 0.26], [0.99, 0.26, -1.35], [0.965, 0.23, -1.75], [0.94, 0.21, -1.85]], [['s', 0.14], [0.98, 0.14, -1.35], [0.955, 0.14, -1.76], [0.94, 0.14, -1.86]]] }); F.patch('a', [[0, 0.95], [0, 1.45], [0.8, 1.35], [1.7, 0.85], [1.55, 0.7], [0.8, 0.95]], M.dark, 0.006); F.line('a', [[0, 1.47], [0.8, 1.37], [1.7, 0.86]], M.acc, 0.01, 0.005); F.patch('a', [[3.05, 0.85], [3.6, 0.7], [3.3, 1.5], [3.05, 1.75]], M.dark, 0.006); F.patch('a', [[3.1, 2.55], [3.24, 2.5], [3.2, 3.4], [3.06, 3.5]], M.bowl, 0.006); F.line('a', [[3.17, 2.55], [3.13, 3.45]], M.led, 0.007, 0.01); F.patch('b', [[1.75, 2.6], [1.75, 3.7], [2.1, 3.6], [2.1, 2.7]], M.dark, 0.006); F.lip({ o: 0.16, y: 0.09, t: 0.025, v: 0.02 }); addM(body, both((s) => rbox(0.03, 0.012, 0.16, 0.003).translate(s * 0.3, 0.125, -2.25)), M.acc); }
+      // (exposed carbon center spine over roof & engine deck, dorsal carbon roof scoop + 5 engine-cover louvers)
+      S.roof(-0.26, 1.9, M.carb, 0.006, 0.44);
+      { const sc = sheetG((a, b) => { const an = b * Math.PI, z = 0.06 + a * 1.12, w = lerp(0.145, 0.022, a ** 1.15), h = lerp(0.095, 0.0, a ** 1.1); return V3(Math.cos(an) * w, S.top(z, 0) - 0.012 + Math.sin(an) ** 0.75 * (h + 0.015), z); }, 18, 12); addM(body, [sc], M.carb, true); add(body, new THREE.CircleGeometry(1, 18, 0, Math.PI).scale(0.132, 0.082, 1), M.dark, 0, S.top(0.06, 0) - 0.002, 0.064, 0, Math.PI, 0, false); }
+      addM(body, [0, 1, 2, 3, 4].map((k) => K.thick((a, b) => { const x = (a * 2 - 1) * 0.22, z = 1.08 + k * 0.16 + b * 0.09; return V3(x, S.top(z, x) + 0.014 + 0.022 * b, z); }, 4, 2, 0.007)), M.carb, true);
+      S.vent('side', [[0.44, 0.4], [0.7, 0.73], [0.92, 0.8], [0.8, 0.6], [0.74, 0.42], [0.6, 0.36]], { off: 0.007 }); S.line('side', [[0.44, 0.4], [0.7, 0.74], [0.93, 0.82]], M.acc, 0.009, 0.005); S.line('side', [[-0.9, 0.525], [0.3, 0.695], [0.7, 0.785]], M.paintO, 0.007, -0.003); S.patch('side', [[-0.96, 0.125], [0.95, 0.125], [0.95, 0.33], [0.6, 0.25], [-0.94, 0.18]], M.carb, 0.007); S.line('side', [[-0.93, 0.185], [0.6, 0.255], [0.93, 0.33]], M.acc, 0.008, 0.008); S.line('side', [[-0.94, 0.42], [-0.86, 0.44]], M.tail, 0.012, 0.004); S.vent('side', [[-0.94, 0.6], [-0.86, 0.6], [-0.88, 0.3], [-0.96, 0.34]], {});
+      S.patch('top', [[-0.22, -0.02], [0.22, -0.02], [0.28, 0.4], [-0.28, 0.4]], M.tint, 0.007, { mid: true }); sills(S, { z0: -0.92, z1: 0.92, o: 0.065, h: 0.032 });
+      // (dual stacked carbon front dive canards on each fender cheek)
+      addM(body, both((s) => mvG(foilG(0.17, 0.085, 0.055, 0.2), s * 0.93, 0.38, -1.96, -0.22, 0, 0)), M.carb, true);
+      addM(body, both((s) => mvG(foilG(0.15, 0.075, 0.048, 0.2), s * 0.94, 0.26, -2.01, -0.18, 0, 0)), M.carb, true);
+      S.patch('back', [[0, 0.46], [0.74, 0.46], [0.82, 0.62], [0, 0.7]], M.dark, 0.005); S.line('back', [[0.34, 0.76], [0.62, 0.73], [0.81, 0.64]], M.tail, 0.016, 0.01); S.line('back', [[0.42, 0.70], [0.66, 0.68], [0.80, 0.60]], M.tail, 0.009, 0.01); tips([[0, 0.56, 0.09]], 2.23, M.carb); diffuser(S, { w: 0.84, y1: 0.44, n: 7, out: 0.09 }); S.line('back', [[0, 0.455], [0.74, 0.455]], M.acc, 0.007, 0.008); K.heels(S); plateB(0.35, 2.31);
+      // (the Jesko Attack wing: towering dual-element carbon boomerang hung on twin roof-to-wing swan-neck fins with Acid Green aero edges)
+      wing({ y: 1.38, z: 1.52, w: 1.84, mat: M.carb, blades: [[0.30, 0, 0, -0.10], [0.11, 0.055, 0.26, -0.28]], sweep: 0.26, ends: [0.06, 0.36, 0.16], endMat: M.carb });
+      addM(body, both((s) => { const h = new THREE.Shape(); h.moveTo(0.42, 1.08); h.lineTo(1.6, 1.38); h.lineTo(1.78, 1.38); h.lineTo(1.7, 0.86); h.closePath(); return K.slab(h, s * 0.3 - 0.01, s * 0.3 + 0.01, 0.004); }), M.carb, true);
+      addM(body, both((s) => rodG(V3(s * 0.3, 1.09, 0.44), V3(s * 0.3, 1.375, 1.56), 0.008, 6)), M.acc);
+      addM(body, both((s) => rodG(V3(s * 0.02, 1.44, 1.78), V3(s * 0.90, 1.44, 2.02), 0.006, 6)), M.acc);
+      mirrors({ x: 0.98, y: 0.93, z: -0.7, w: 0.09, h: 0.055, x0: 0.8, y0: 0.8, z0: -0.75, mat: M.carb });
+      { const F = K.nose(S, { ma: ['PPPPPkC', 'PPPPPkC', 'PPPPPkC', 'PPPPPPC'], mb: ['PPPP', 'PPPP', 'PPPC'], a: [[['t', 0], [0, 0.67, -1.35], [0, 0.615, -1.73], [0, 0.53, -2.03], [0, 0.42, -2.23], [0, 0.34, -2.27], [0, 0.24, -2.12], [0, 0.14, -2.14]], [['t', 0.22], [0.24, 0.67, -1.35], [0.23, 0.615, -1.73], [0.22, 0.53, -2.03], [0.21, 0.42, -2.22], [0.22, 0.335, -2.25], [0.22, 0.24, -2.1], [0.22, 0.14, -2.12]], [['t', 0.48], [0.5, 0.69, -1.35], [0.47, 0.635, -1.73], [0.46, 0.54, -1.99], [0.45, 0.42, -2.14], [0.46, 0.31, -2.17], [0.46, 0.22, -2.05], [0.46, 0.14, -2.07]], [['t', 0.74], [0.78, 0.8, -1.35], [0.75, 0.74, -1.71], [0.73, 0.62, -1.9], [0.71, 0.47, -2.02], [0.71, 0.3, -2.05], [0.72, 0.2, -2.03], [0.72, 0.14, -2.05]], [['h'], [0.98, 0.75, -1.35], [0.96, 0.69, -1.72], [0.93, 0.6, -1.81], [0.91, 0.47, -1.88], [0.9, 0.3, -1.91], [0.91, 0.2, -1.91], [0.91, 0.14, -1.93]]], b: [[['s', 0.48], [0.99, 0.48, -1.35], [0.965, 0.42, -1.74], [0.935, 0.35, -1.83]], [['s', 0.26], [0.99, 0.26, -1.35], [0.965, 0.23, -1.75], [0.94, 0.21, -1.85]], [['s', 0.14], [0.98, 0.14, -1.35], [0.955, 0.14, -1.76], [0.94, 0.14, -1.86]]] });
+        // exposed carbon center bonnet stripe + Acid Green intake frame
+        F.patch('a', [[0, 0.08], [0, 0.94], [0.95, 0.90], [0.95, 0.08]], M.carb, 0.004);
+        F.patch('a', [[0, 0.95], [0, 1.45], [0.8, 1.35], [1.7, 0.85], [1.55, 0.7], [0.8, 0.95]], M.dark, 0.006); F.line('a', [[0, 1.47], [0.8, 1.37], [1.7, 0.86]], M.acc, 0.011, 0.006); F.patch('a', [[3.05, 0.85], [3.6, 0.7], [3.3, 1.5], [3.05, 1.75]], M.dark, 0.006); F.patch('a', [[3.05, 2.45], [3.30, 2.40], [3.26, 3.50], [3.02, 3.60]], M.bowl, 0.006); F.line('a', [[3.17, 2.48], [3.13, 3.52], [3.25, 3.45]], M.led, 0.009, 0.011); F.patch('b', [[1.75, 2.6], [1.75, 3.7], [2.1, 3.6], [2.1, 2.7]], M.dark, 0.006); F.lip({ o: 0.21, y: 0.085, t: 0.026, v: 0.03, up: 0.04 }); addM(body, both((s) => rbox(0.03, 0.012, 0.18, 0.003).translate(s * 0.3, 0.125, -2.28)), M.acc); }
       S.done();
     };
     // ---------------------------------------------------------------- McLaren Spider, McLaren Sunny
@@ -19304,12 +19316,12 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     wheelbase: 2.34,
     frontWeight: 0.45,
     cgHeight: 0.34,
-    trackF: 1.38,
-    trackR: 1.50,
-    wheelRadiusF: 0.275,
-    wheelRadiusR: 0.300,
-    tireWidthF: 0.220,
-    tireWidthR: 0.280,
+    trackF: 1.34,
+    trackR: 1.52,
+    wheelRadiusF: 0.255,
+    wheelRadiusR: 0.295,
+    tireWidthF: 0.205,
+    tireWidthR: 0.270,
     bodyFront: -2.28,
     bodyRear: 2.20,
     bodyHalfW: 1.03,
@@ -19941,13 +19953,13 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       [0.75, 0.512], [1.50, 0.505], [ZT, 0.505]
     ]);
 
-    // Outer rear wheel-arch haunch bulge (C1/C2 smooth full-arch dome clearing all 5 tire types + suspension travel!)
+    // Outer rear wheel-arch haunch bulge (C1/C2 smooth full-arch dome clearing all 5 tire types + full +7cm bump!)
     function rearHaunchBoost(z, sCheek) {
       const zEnv = sm(0.58, 0.96, z) * (1 - 0.42 * sm(1.66, ZT, z));
       if (zEnv <= 1e-6) return 0;
       const u = Math.sin(clamp(sCheek, 0, 1) * Math.PI);
-      const dome = 1 - Math.pow(1 - u * u, 3.2);
-      return 0.240 * zEnv * dome;
+      const dome = 1 - Math.pow(1 - u * u, 4.0);
+      return 0.255 * zEnv * dome;
     }
 
     // Unified Upper Shell evaluation (100% C1/C2 smooth across cheek and crown, zero fractional-power kinks!)
@@ -19965,8 +19977,8 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const sinS = Math.sin(s * Math.PI);
         const bulgeOut = (0.022 + 0.032 * cabEnv) * sinS;
         const x = lerp(w, xR, s) + bulgeOut * (1 - 0.3 * sm(0.6, 1.0, z));
-        // Gentle C2 clearance crown over front axle (zF = -1.06) so tire nests 100% INSIDE cutout even at ±20° steer!
-        const frontArch = 0.048 * Math.exp(-(((z + 1.06) / 0.40) ** 2)) * sinS * sinS;
+        // Smooth C2 front fender crown over front axle (zF = -1.06) clearing all 5 tire types at full ±32° steer & +7cm bump!
+        const frontArch = 0.095 * Math.exp(-(((z + 1.06) / 0.44) ** 2)) * (1 - Math.pow(1 - sinS * sinS, 2.2));
         const yBase = lerp(yBelt, yR, s) + 0.018 * cabEnv * sinS + frontArch;
         const y = yBase + rearHaunchBoost(z, s);
         return [x, y, z];
@@ -20058,12 +20070,11 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     for (let k = 1; k <= 14; k++) vGrid.push(+(0.60 + 0.40 * k / 14).toFixed(4)); // top: 0.60..1.00
 
     // Material slots: 0 = white paint, 1 = front windshield glass, 2 = dark curved side glass
+    // Both front and rear wheel arches are smoothly covered in continuous painted bodywork!
     buildSculptedSurface(
       uGrid, vGrid, evalUpper,
-      [sdfWindshieldFront, sdfWindshieldTop, sdfSideWindow, sdfFrontTireCutout],
+      [sdfWindshieldFront, sdfWindshieldTop, sdfSideWindow],
       (z, v) => {
-        // Real open front tire cutout (Photos 1 & 3!)
-        if (v < 0.56 && z > -1.45 && z < -0.78 && sdfFrontTireCutout(z, v) < 0) return -1;
         // Open 24-hole V12 rear engine bay slot (replaced by real 24-hole perforated plate!)
         if (v > 0.60 && z > 0.60 && z < 1.84) return -1;
         // Flush curved windshield (Photo 2!)
@@ -20077,7 +20088,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       0.60
     );
 
-    // Crisp black rubber trim edge tracing the curved U-shaped windshield base & side window perimeter
+    // Crisp black rubber trim edge embedded flush along the curved U-shaped windshield base
     {
       const wsBase = [];
       for (let k = -16; k <= 16; k++) {
@@ -20086,9 +20097,9 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const frac = Math.abs(u);
         const z = -1.235 + 0.32 * frac * frac;
         const p = evalUpper(z, v);
-        wsBase.push(V3(Math.sign(u || 1) * (u === 0 ? 0 : p[0]), p[1] + 0.004, p[2]));
+        wsBase.push(V3(Math.sign(u || 1) * (u === 0 ? 0 : p[0]), p[1] - 0.002, p[2]));
       }
-      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wsBase), 40, 0.007, 6, false), M.black, 0, 0, 0, 0, 0, 0, false);
+      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wsBase), 40, 0.005, 6, false), M.black, 0, 0, 0, 0, 0, 0, false);
 
       // Crisp hood shut seam lines along the exact ridge crease (v = 0.60) from nose (-2.26) to windshield corner (-0.94)
       for (const sx of [-1, 1]) {
@@ -20268,18 +20279,38 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(body, new THREE.PlaneGeometry(0.052, 0.068), M_sticker, 0.50, wy + 0.052, wz + 0.11, -0.92, 0.16, 0.08, false);
     }
 
-    // Black teardrop side mirrors mounted cleanly at the lower A-pillar corner of the side windows (Photos 2 & 3!)
+    // Sleek Pininfarina aerodynamic side mirrors anchored firmly onto the A-pillar fender shoulders (with REAL LIVE mirror glass!)
+    const mirrors = [];
     for (const sx of [-1, 1]) {
+      const mp = evalUpper(-0.78, 0.44);
       const mg = new THREE.Group();
-      mg.position.set(sx * 0.72, 0.715, -0.78);
+      mg.position.set(sx * mp[0], mp[1] - 0.005, -0.78);
       body.add(mg);
-      tubeAB(mg, V3(-sx * 0.05, -0.04, -0.02), V3(0, 0, 0), 0.010, M.black, 8, false);
-      const pod = new THREE.SphereGeometry(0.050, 18, 12);
-      pod.scale(0.84, 0.72, 1.42);
-      add(mg, pod, M.black, sx * 0.012, 0.008, 0.012);
-      const mirGlass = new THREE.CircleGeometry(0.035, 16);
-      mirGlass.scale(1.0, 0.74, 1);
-      add(mg, mirGlass, M.steel, sx * 0.012, 0.008, 0.081, 0, 0, 0, false);
+      // Tapered matte-black pedestal rising cleanly out of the painted fender shoulder
+      add(mg, new THREE.CylinderGeometry(0.011, 0.020, 0.075, 14).scale(1, 1, 1.45), M.black, sx * 0.026, 0.024, 0, 0, 0, -sx * 0.72, false);
+      // Sculpted bevelled aerodynamic mirror shell (rounded nose forward, flat bezel facing driver)
+      const hW = 0.132, hH = 0.070, hr = 0.024;
+      const hs = new THREE.Shape();
+      hs.moveTo(-hW / 2 + hr, -hH / 2); hs.lineTo(hW / 2 - hr, -hH / 2); hs.quadraticCurveTo(hW / 2, -hH / 2, hW / 2, -hH / 2 + hr);
+      hs.lineTo(hW / 2, hH / 2 - hr); hs.quadraticCurveTo(hW / 2, hH / 2, hW / 2 - hr, hH / 2); hs.lineTo(-hW / 2 + hr, hH / 2);
+      hs.quadraticCurveTo(-hW / 2, hH / 2, -hW / 2, hH / 2 - hr); hs.lineTo(-hW / 2, -hH / 2 + hr); hs.quadraticCurveTo(-hW / 2, -hH / 2, -hW / 2 + hr, -hH / 2);
+      const hg = new THREE.ExtrudeGeometry(hs, { depth: 0.044, bevelEnabled: true, bevelThickness: 0.024, bevelSize: 0.008, bevelSegments: 4, curveSegments: 6 });
+      hg.translate(0, 0, -0.044);
+      const hx = sx * 0.078, hy = 0.056, hz = 0.016;
+      const headG = new THREE.Group();
+      headG.position.set(hx, hy, hz);
+      headG.rotation.y = sx * -0.14;
+      mg.add(headG);
+      add(headG, hg, M.black, 0, 0, 0);
+      add(headG, new THREE.PlaneGeometry(hW - 0.010, hH - 0.010), M.dark, 0, 0, 0.0245, 0, 0, 0, false);
+      const smRT = new THREE.WebGLRenderTarget(256, 144);
+      smRT.texture.repeat.x = -1; smRT.texture.offset.x = 1;
+      const smMesh = add(headG, new THREE.PlaneGeometry(hW - 0.020, hH - 0.020), new THREE.MeshBasicMaterial({ map: smRT.texture }), 0, 0, 0.0255, 0, 0, 0, false);
+      const smCam = new THREE.PerspectiveCamera(22, (hW - 0.020) / (hH - 0.020), 0.2, 650);
+      smCam.position.set(sx * (mp[0] + 0.095), mp[1] + 0.055, -0.74);
+      smCam.rotation.set(-0.02, Math.PI + sx * 0.18, 0);
+      body.add(smCam);
+      mirrors.push({ mesh: smMesh, cam: smCam, rt: smRT });
     }
 
     // ================================================================
@@ -20454,17 +20485,14 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     });
     const M_aux = M.auxGauge = new THREE.MeshBasicMaterial({ map: auxTex, toneMapped: false });
 
-    // 1) Sealed Sculpted Inner Cabin Tub (floor, firewall, rear bulkhead, door sills, inner front wheel-well seals!)
+    // 1) Sealed Sculpted Inner Cabin Tub (floor, firewall, rear bulkhead, sleek lower door-sill trim!)
     add(body, new THREE.BoxGeometry(1.56, 0.025, 1.58), M_suede, 0, 0.165, -0.28, 0, 0, 0, false);
-    add(body, new THREE.BoxGeometry(1.24, 0.44, 0.03), M_suede, 0, 0.38, -1.07, 0, 0, 0, false);
+    add(body, new THREE.BoxGeometry(1.42, 0.44, 0.03), M_suede, 0, 0.38, -1.07, 0, 0, 0, false);
     add(body, new THREE.BoxGeometry(1.44, 0.48, 0.03), M_suede, 0, 0.41, 0.50, 0, 0, 0, false);
     for (const sx of [-1, 1]) {
-      // Inner front wheel-well enclosure walls + vertical rear-of-wheel firewall wings (100% hides front tires from cockpit!)
-      add(body, new THREE.BoxGeometry(0.03, 0.38, 0.40), M_suede, sx * 0.615, 0.36, -0.90, 0, 0, 0, false);
-      add(body, new THREE.BoxGeometry(0.28, 0.36, 0.03), M_suede, sx * 0.72, 0.35, -0.76, 0, 0, 0, false);
-      // Sculpted inner door-sill bolsters with subtle red accent piping (stays strictly inside exterior cheek!)
-      add(body, rbox(0.11, 0.24, 1.24, 0.03), M_suede, sx * 0.72, 0.29, -0.14, 0, 0, 0, false);
-      add(body, rbox(0.02, 0.018, 1.18, 0.006), M_redSuede, sx * 0.665, 0.405, -0.14, 0, 0, 0, false);
+      // Sleek sculpted inner lower door-sill bolsters hugging the cabin flanks with flush red accent stripe
+      add(body, rbox(0.12, 0.19, 1.34, 0.03), M_suede, sx * 0.77, 0.265, -0.14, 0, 0, 0, false);
+      add(body, rbox(0.022, 0.016, 1.28, 0.005), M_redSuede, sx * 0.725, 0.362, -0.14, 0, 0, 0, false);
     }
 
     // Drilled aluminum Ferrari racing pedals (clutch, brake, throttle) + dead pedal
@@ -20473,10 +20501,30 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       tubeAB(body, V3(px, 0.29, -1.02), V3(px, 0.44, -1.05), 0.007, M.steel, 6, false);
     }
 
-    // Center interior rearview mirror suspended cleanly from top windshield header
-    tubeAB(body, V3(0, 0.905, -0.58), V3(0, 0.855, -0.60), 0.007, M.black, 6, false);
-    add(body, rbox(0.16, 0.044, 0.024, 0.008), M.black, 0, 0.850, -0.60, 0.08, 0, 0, false);
-    add(body, new THREE.PlaneGeometry(0.146, 0.034), M.steel, 0, 0.850, -0.586, 0.08, 0, 0, false);
+    // Center interior rearview mirror suspended cleanly from top windshield header (with REAL LIVE rear view!)
+    {
+      tubeAB(body, V3(0, 0.905, -0.54), V3(0, 0.865, -0.56), 0.007, M.black, 8, false);
+      add(body, new THREE.BoxGeometry(0.038, 0.012, 0.032), M.black, 0, 0.902, -0.54, -0.35, 0, 0, false);
+      const rvm = new THREE.Group();
+      rvm.position.set(0, 0.855, -0.56);
+      rvm.rotation.set(0.08, -0.16, 0);
+      body.add(rvm);
+      const rw = 0.175, rh = 0.048, rr = 0.016, rsh = new THREE.Shape();
+      rsh.moveTo(-rw / 2 + rr, -rh / 2); rsh.lineTo(rw / 2 - rr, -rh / 2); rsh.quadraticCurveTo(rw / 2, -rh / 2, rw / 2, -rh / 2 + rr);
+      rsh.lineTo(rw / 2, rh / 2 - rr); rsh.quadraticCurveTo(rw / 2, rh / 2, rw / 2 - rr, rh / 2); rsh.lineTo(-rw / 2 + rr, rh / 2);
+      rsh.quadraticCurveTo(-rw / 2, rh / 2, -rw / 2, rh / 2 - rr); rsh.lineTo(-rw / 2, -rh / 2 + rr); rsh.quadraticCurveTo(-rw / 2, -rh / 2, -rw / 2 + rr, -rh / 2);
+      const rg = new THREE.ExtrudeGeometry(rsh, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 2, curveSegments: 6 });
+      rg.translate(0, 0, -0.016);
+      add(rvm, rg, M.black, 0, 0, 0, 0, 0, 0, false);
+      const rvRT = new THREE.WebGLRenderTarget(384, 108);
+      rvRT.texture.repeat.x = -1; rvRT.texture.offset.x = 1;
+      const rvMesh = add(rvm, new THREE.PlaneGeometry(rw - 0.014, rh - 0.010), new THREE.MeshBasicMaterial({ map: rvRT.texture }), 0, 0, 0.007, 0, 0, 0, false);
+      const rvCam = new THREE.PerspectiveCamera(14, (rw - 0.014) / (rh - 0.010), 0.3, 650);
+      rvCam.position.set(0, 0.96, 0.55);
+      rvCam.rotation.set(-0.04, Math.PI, 0);
+      body.add(rvCam);
+      mirrors.push({ mesh: rvMesh, cam: rvCam, rt: rvRT });
+    }
 
     // 2) Sculpted Center Spine Console, Exposed Ferrari Gated 5-Speed Shifter, Handbrake & Auxiliary Gauges
     add(body, rbox(0.24, 0.17, 1.34, 0.035), M_suede, 0, 0.245, -0.26, 0, 0, 0, false);
@@ -20518,19 +20566,20 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(sg, rbox(0.24, 0.135, 0.072, 0.03), M_redSuede, 0, 0.455, 0.305, -0.46, 0, 0, false);
     }
 
-    // 4) Sculpted Matte-Black Wraparound Pininfarina Dashboard + Brushed Aluminum Trim & Plaque
-    add(body, rbox(1.24, 0.15, 0.28, 0.045), M_suede, 0, 0.515, -0.92, 0, 0, 0, false);
-    add(body, rbox(1.22, 0.035, 0.24, 0.016), M.black, 0, 0.585, -0.93, 0, 0, 0, false);
+    // 4) Sculpted Matte-Black Wraparound Pininfarina Dashboard + Seamless Forward Cowl + Brushed Aluminum Trim & Plaque
+    add(body, rbox(1.42, 0.145, 0.30, 0.042), M_suede, 0, 0.510, -0.92, 0, 0, 0, false);
+    add(body, rbox(1.38, 0.028, 0.44, 0.014), M.black, 0, 0.578, -1.01, 0, 0, 0, false);
     // Brushed-aluminum horizontal accent trim + subtle red piping across passenger fascia
-    add(body, rbox(0.56, 0.024, 0.018, 0.006), M.alu, 0.30, 0.535, -0.78, 0, 0, 0, false);
-    add(body, rbox(0.56, 0.008, 0.014, 0.003), M_redSuede, 0.30, 0.518, -0.782, 0, 0, 0, false);
-    add(body, new THREE.PlaneGeometry(0.18, 0.045), M_plaque, 0.34, 0.535, -0.768, 0, 0, 0, false);
+    add(body, rbox(0.56, 0.024, 0.018, 0.006), M.alu, 0.30, 0.530, -0.77, 0, 0, 0, false);
+    add(body, rbox(0.56, 0.008, 0.014, 0.003), M_redSuede, 0.30, 0.513, -0.772, 0, 0, 0, false);
+    add(body, new THREE.PlaneGeometry(0.18, 0.045), M_plaque, 0.34, 0.530, -0.758, 0, 0, 0, false);
 
     // 5) ICONIC TWIN SPHERICAL PININFARINA CONTROL PODS (Paolo Martin's bowling-ball spheres!)
     for (let pi = 0; pi < 2; pi++) {
       const dx = pi === 0 ? -0.555 : -0.125;
       const podG = new THREE.Group();
-      podG.position.set(dx, 0.545, -0.775);
+      podG.position.set(dx, 0.535, -0.768);
+      podG.rotation.y = pi === 0 ? 0.16 : -0.16;
       body.add(podG);
       // Sculpted matte pedestal stalk
       tubeAB(podG, V3(0, -0.075, -0.03), V3(0, -0.01, 0), 0.022, M.black, 12, false);
@@ -20551,14 +20600,14 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       }
     }
 
-    // 6) Hooded Veglia Borletti Instrument Binnacle & Live 512x256 `drawCluster` Display
+    // 6) Integrated Contoured Veglia Borletti Instrument Cowl & Live 512x256 `drawCluster` Display
     const clusterCanvas = document.createElement('canvas');
     clusterCanvas.width = 512; clusterCanvas.height = 256;
     const clusterTex = new THREE.CanvasTexture(clusterCanvas);
     clusterTex.colorSpace = THREE.SRGBColorSpace;
     const M_cluster = M.clusterScreen = new THREE.MeshBasicMaterial({ map: clusterTex, toneMapped: false });
-    add(body, rbox(0.28, 0.132, 0.065, 0.018), M_suede, -0.34, 0.648, -0.88, -0.14, 0, 0, false);
-    add(body, new THREE.PlaneGeometry(0.248, 0.106), M_cluster, -0.34, 0.646, -0.844, -0.14, 0, 0, false);
+    add(body, rbox(0.30, 0.118, 0.13, 0.032), M_suede, -0.34, 0.622, -0.895, -0.12, 0, 0, false);
+    add(body, new THREE.PlaneGeometry(0.244, 0.102), M_cluster, -0.34, 0.622, -0.826, -0.12, 0, 0, false);
 
     // 7) Authentic 3-Spoke Deep-Dish Drilled Ferrari Racing Steering Wheel
     const colG = new THREE.Group();
@@ -20590,7 +20639,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       add(sw, cylZ(0.003, 0.003, 0.006, 6), M.chrome, Math.cos(ba) * 0.026, Math.sin(ba) * 0.026, 0.025, 0, 0, 0, false);
     }
     add(sw, new THREE.CircleGeometry(0.019, 18), M_badge, 0, 0, 0.026, 0, 0, 0, false);
-    tubeAB(chassis, V3(-0.34, 0.495, -0.635), V3(-0.34, 0.49, -0.87), 0.021, M.black, 12, false);
+    tubeAB(chassis, V3(-0.34, 0.484, -0.665), V3(-0.34, 0.428, -0.865), 0.018, M.black, 12, false);
 
     // No occupant figure aboard (shows off the sculpted Pininfarina interior cleanly from outside!)
     const eye = V3(-0.34, 0.775, -0.04);
@@ -20615,7 +20664,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
     function buildWheel(front, left) {
       const R = front ? RF : RR;
       const wT = front ? SPEC.tireWidthF : SPEC.tireWidthR;
-      const rimR = 0.195;
+      const rimR = front ? 0.180 : 0.195;
       const sx = left ? -1 : 1;
       const xPos = sx * (front ? trackF : trackR) * 0.5;
       const zPos = front ? zF : zR;
@@ -20654,7 +20703,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       const stock = [add(spin, tireGeo, M.tireTread, 0, 0, 0)];
 
       // Off-road knobby tire package (w.pkg, hidden initially so HCDragWheels.measure() reads exact stock size!)
-      const Rk = R + 0.005, hwk = wT * 0.47;
+      const Rk = R + 0.004, hwk = wT * 0.47;
       const kProf = [
         [rimR, -hwk * 0.88],
         [rimR + (Rk - rimR) * 0.50, -hwk * 0.99],
@@ -20671,7 +20720,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       knobCarcass.visible = false;
 
       const lugPos = [], lugNor = [];
-      const lugBase = new THREE.BoxGeometry(hwk * 0.72, 0.016, 0.050).toNonIndexed();
+      const lugBase = new THREE.BoxGeometry(hwk * 0.72, 0.014, 0.048).toNonIndexed();
       const lp = lugBase.attributes.position, ln = lugBase.attributes.normal;
       const m4 = new THREE.Matrix4(), m3 = new THREE.Matrix3(), vv = new THREE.Vector3(), vn = new THREE.Vector3();
       const N_LUGS = 18;
@@ -20679,7 +20728,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         const lxOff = -0.008 + (row === 0 ? -hwk * 0.44 : hwk * 0.44);
         for (let k = 0; k < N_LUGS; k++) {
           const a = ((k + (row ? 0.5 : 0)) / N_LUGS) * Math.PI * 2;
-          const rMid = Rk + 0.004;
+          const rMid = Rk + 0.002;
           m4.makeRotationX(a);
           m4.setPosition(lxOff, Math.cos(a) * rMid, Math.sin(a) * rMid);
           m3.getNormalMatrix(m4);
@@ -20836,7 +20885,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
 
     drawCluster({ rpm: 1200, speedMph: 0, gear: 'N', redline: SPEC.redlineRpm });
 
-    // Automated tire-vs-closed-bodywork clearance verifier (tests 0 deg and ±20 deg steering lock!)
+    // Automated tire-vs-closed-bodywork clearance verifier (tests 0 deg, ±20 deg, and full ±32 deg steering lock!)
     function checkTireClearance() {
       let pokeCount = 0;
       const invY = (z, xAbs) => {
@@ -20851,7 +20900,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
         return { v, y: evalUpper(z, v)[1] };
       };
       const tmp = new THREE.Vector3();
-      for (const steerAng of [0, 0.35, -0.35]) {
+      for (const steerAng of [0, 0.35, -0.35, 0.56, -0.56]) {
         for (const w of wheels) if (w.front) w.corner.rotation.y = steerAng;
         rootG.updateMatrixWorld(true);
         for (const w of wheels) {
@@ -20865,8 +20914,6 @@ registerProcessor('hellcat-synth', HellcatProcessor);
             const mz = tmp.z - zOff - Z_SHIFT;
             if (my < yG(mz) + 0.03) continue; // below beltline (inside wheel spat/open bottom)
             const surf = invY(mz, mx);
-            // Ignore vertices intentionally exposed inside the open front fender cutout (rear wheels are now 100% covered!)
-            if (w.front && surf.v < 0.56 && mz > -1.40 && mz < -0.78 && sdfFrontTireCutout(mz, surf.v) < 0.02) continue;
             if (my > surf.y - 0.002) pokeCount++;
           }
         }
@@ -20889,7 +20936,7 @@ registerProcessor('hellcat-synth', HellcatProcessor);
       materials: M,
       headlights: P.spots,
       tailLens: [],
-      mirrors: [],
+      mirrors,
       setPaint,
       setLights,
       setTires,
@@ -35159,8 +35206,8 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
     // ---- the wish list: twenty-six in one go (models: wishlist.js and wishcars1-3.js; how they drive: wish() in vehicle.js)
     modulo: { btn: 'FERRARI 512 S MODULO', sub: '1970 Pininfarina concept · 5.0 L V12, 550 hp · 900 kg · 215 mph', paint: 'Pearl White', cam: [0.95, 0.85],
       hint: 'Ferrari 512 S Modulo: shift up (E) for DRIVE - Pininfarina\'s 1970 space-age wedge on a 512 S race chassis: 550 hp from a 5.0 L V12 screaming to 9,000 rpm and only 900 kg to move. Feather the throttle out of slow corners.',
-      info: '1970 Ferrari 512 S Modulo by Pininfarina (Paolo Martin): a single low-slung white wedge just 93.5 cm tall, crimson beltline groove, canopy greenhouse, open front wheel cutouts, covered rear haunches and 24 circular cooling holes over the V12 · 5.0 L 60° V12, 550 hp at 8,500, 380 lb-ft · 5-speed gated · RWD · 900 kg · 0-60 ~3.0 s, ~215 mph',
-      trans: '5-speed gated · RWD', tyres: '220 / 280 track-day 15s',
+      info: '1970 Ferrari 512 S Modulo by Pininfarina (Paolo Martin): a single low-slung white wedge just 93.5 cm tall, crimson beltline groove, canopy greenhouse, covered front & rear wheel fairings and 24 circular cooling holes over the V12 · 5.0 L 60° V12, 550 hp at 8,500, 380 lb-ft · 5-speed gated · RWD · 900 kg · 0-60 ~3.0 s, ~215 mph',
+      trans: '5-speed gated · RWD', tyres: '205 / 270 track-day 15s',
       snd: { nEng: 1, cyl: 12, fmul: 1.08, deep: 0.12, loud: 0.85, open: 0.9, whK: 0.118, whPure: 0, whine: 0, rpmRef: 9000, race: 0.75, rough: 0.08 } },
     vigot: { btn: 'FERRARI VIGOT', sub: '6.3 L V12 and an electric motor, 950 hp · rear-wheel drive · 211 mph', paint: 'Viper Red', cam: [0.95, 0.85],
       hint: 'Ferrari Vigot: shift up (E) for DRIVE - it sings to 9,300 rpm and does its best work above 7,000. Everything goes to the back wheels, so feed it in out of slow corners; the faster it goes, the harder the air holds it down.',
@@ -35187,9 +35234,9 @@ void main(){ vec3 n = normalize(vN); gl_FragColor = vec4(vC.rgb * (mix(uGnd, uAm
       info: 'A wraparound visor of a screen, short tail, round lamps · 5.0 L twin-turbo V8, 1,140 hp at 7,100, 885 lb-ft · 7-speed · 1,510 kg · 0-60 2.9 s, 0-200 14.9 s, 253 mph',
       trans: '7-speed · RWD', tyres: '265 / 345 track-day tyres',
       snd: { nEng: 1, cyl: 8, fmul: 1.08, deep: 0.15, loud: 0.8, open: 0.9, whK: 0.118, whPure: 0, whine: 0, rpmRef: 7500, race: 0.55, rough: 0.1, turbo: 1, tsz: 1.05, bov: 0.7 } },
-    jesko: { btn: 'KOENIGSEGG JESKO', sub: '5.1 L twin-turbo V8, 1,280 hp · nine speeds · 272 mph', paint: 'Pearl White', cam: [0.95, 0.85],
+    jesko: { btn: 'KOENIGSEGG JESKO', sub: '5.1 L twin-turbo V8, 1,280 hp · nine speeds · 272 mph', paint: 'Gunmetal', cam: [0.95, 0.85],
       hint: 'Koenigsegg Jesko: shift up (E) for DRIVE - nine short gears and a huge wing: 0-200 in under 13 seconds, and more hold the faster it goes. Mind the wheelspin below 80.',
-      info: 'A flat-plane twin-turbo V8 · 1,280 hp at 7,800, 960 lb-ft · 9-speed · 1,520 kg · 0-60 2.9 s, 0-200 12.6 s, 272 mph',
+      info: 'Jesko Attack spec: dark gunmetal over an exposed carbon-fiber center spine, dorsal roof scoop, Acid Green aero pinstripes, stacked front dive canards, machined 5-spoke Aircore wheels and a towering dual-element carbon boomerang wing · flat-plane 5.1 L twin-turbo V8, 1,280 hp at 7,800, 960 lb-ft · 9-speed · 1,520 kg · 0-60 2.9 s, 0-200 12.6 s, 272 mph',
       trans: '9-speed · RWD', tyres: '265 / 345 track-day tyres',
       snd: { nEng: 1, cyl: 8, fmul: 1.2, deep: 0.05, loud: 0.9, open: 0.9, whK: 0.118, whPure: 0, whine: 0, rpmRef: 8500, race: 0.75, rough: 0.1, turbo: 1, tsz: 1.2, bov: 0.9 } },
     spider: { btn: 'MCLAREN SPIDER', sub: 'Open-top · 3.8 L twin-turbo V8, 592 hp · 197 mph', paint: 'Highlighter', cam: [0.95, 0.88],

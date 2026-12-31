@@ -23,12 +23,12 @@
     wheelbase: 2.34,
     frontWeight: 0.45,
     cgHeight: 0.34,
-    trackF: 1.38,
-    trackR: 1.50,
-    wheelRadiusF: 0.275,
-    wheelRadiusR: 0.300,
-    tireWidthF: 0.220,
-    tireWidthR: 0.280,
+    trackF: 1.34,
+    trackR: 1.52,
+    wheelRadiusF: 0.255,
+    wheelRadiusR: 0.295,
+    tireWidthF: 0.205,
+    tireWidthR: 0.270,
     bodyFront: -2.28,
     bodyRear: 2.20,
     bodyHalfW: 1.03,
@@ -660,13 +660,13 @@
       [0.75, 0.512], [1.50, 0.505], [ZT, 0.505]
     ]);
 
-    // Outer rear wheel-arch haunch bulge (C1/C2 smooth full-arch dome clearing all 5 tire types + suspension travel!)
+    // Outer rear wheel-arch haunch bulge (C1/C2 smooth full-arch dome clearing all 5 tire types + full +7cm bump!)
     function rearHaunchBoost(z, sCheek) {
       const zEnv = sm(0.58, 0.96, z) * (1 - 0.42 * sm(1.66, ZT, z));
       if (zEnv <= 1e-6) return 0;
       const u = Math.sin(clamp(sCheek, 0, 1) * Math.PI);
-      const dome = 1 - Math.pow(1 - u * u, 3.2);
-      return 0.240 * zEnv * dome;
+      const dome = 1 - Math.pow(1 - u * u, 4.0);
+      return 0.255 * zEnv * dome;
     }
 
     // Unified Upper Shell evaluation (100% C1/C2 smooth across cheek and crown, zero fractional-power kinks!)
@@ -684,8 +684,8 @@
         const sinS = Math.sin(s * Math.PI);
         const bulgeOut = (0.022 + 0.032 * cabEnv) * sinS;
         const x = lerp(w, xR, s) + bulgeOut * (1 - 0.3 * sm(0.6, 1.0, z));
-        // Gentle C2 clearance crown over front axle (zF = -1.06) so tire nests 100% INSIDE cutout even at ±20° steer!
-        const frontArch = 0.048 * Math.exp(-(((z + 1.06) / 0.40) ** 2)) * sinS * sinS;
+        // Smooth C2 front fender crown over front axle (zF = -1.06) clearing all 5 tire types at full ±32° steer & +7cm bump!
+        const frontArch = 0.095 * Math.exp(-(((z + 1.06) / 0.44) ** 2)) * (1 - Math.pow(1 - sinS * sinS, 2.2));
         const yBase = lerp(yBelt, yR, s) + 0.018 * cabEnv * sinS + frontArch;
         const y = yBase + rearHaunchBoost(z, s);
         return [x, y, z];
@@ -777,12 +777,11 @@
     for (let k = 1; k <= 14; k++) vGrid.push(+(0.60 + 0.40 * k / 14).toFixed(4)); // top: 0.60..1.00
 
     // Material slots: 0 = white paint, 1 = front windshield glass, 2 = dark curved side glass
+    // Both front and rear wheel arches are smoothly covered in continuous painted bodywork!
     buildSculptedSurface(
       uGrid, vGrid, evalUpper,
-      [sdfWindshieldFront, sdfWindshieldTop, sdfSideWindow, sdfFrontTireCutout],
+      [sdfWindshieldFront, sdfWindshieldTop, sdfSideWindow],
       (z, v) => {
-        // Real open front tire cutout (Photos 1 & 3!)
-        if (v < 0.56 && z > -1.45 && z < -0.78 && sdfFrontTireCutout(z, v) < 0) return -1;
         // Open 24-hole V12 rear engine bay slot (replaced by real 24-hole perforated plate!)
         if (v > 0.60 && z > 0.60 && z < 1.84) return -1;
         // Flush curved windshield (Photo 2!)
@@ -796,7 +795,7 @@
       0.60
     );
 
-    // Crisp black rubber trim edge tracing the curved U-shaped windshield base & side window perimeter
+    // Crisp black rubber trim edge embedded flush along the curved U-shaped windshield base
     {
       const wsBase = [];
       for (let k = -16; k <= 16; k++) {
@@ -805,9 +804,9 @@
         const frac = Math.abs(u);
         const z = -1.235 + 0.32 * frac * frac;
         const p = evalUpper(z, v);
-        wsBase.push(V3(Math.sign(u || 1) * (u === 0 ? 0 : p[0]), p[1] + 0.004, p[2]));
+        wsBase.push(V3(Math.sign(u || 1) * (u === 0 ? 0 : p[0]), p[1] - 0.002, p[2]));
       }
-      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wsBase), 40, 0.007, 6, false), M.black, 0, 0, 0, 0, 0, 0, false);
+      add(body, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wsBase), 40, 0.005, 6, false), M.black, 0, 0, 0, 0, 0, 0, false);
 
       // Crisp hood shut seam lines along the exact ridge crease (v = 0.60) from nose (-2.26) to windshield corner (-0.94)
       for (const sx of [-1, 1]) {
@@ -987,18 +986,38 @@
       add(body, new THREE.PlaneGeometry(0.052, 0.068), M_sticker, 0.50, wy + 0.052, wz + 0.11, -0.92, 0.16, 0.08, false);
     }
 
-    // Black teardrop side mirrors mounted cleanly at the lower A-pillar corner of the side windows (Photos 2 & 3!)
+    // Sleek Pininfarina aerodynamic side mirrors anchored firmly onto the A-pillar fender shoulders (with REAL LIVE mirror glass!)
+    const mirrors = [];
     for (const sx of [-1, 1]) {
+      const mp = evalUpper(-0.78, 0.44);
       const mg = new THREE.Group();
-      mg.position.set(sx * 0.72, 0.715, -0.78);
+      mg.position.set(sx * mp[0], mp[1] - 0.005, -0.78);
       body.add(mg);
-      tubeAB(mg, V3(-sx * 0.05, -0.04, -0.02), V3(0, 0, 0), 0.010, M.black, 8, false);
-      const pod = new THREE.SphereGeometry(0.050, 18, 12);
-      pod.scale(0.84, 0.72, 1.42);
-      add(mg, pod, M.black, sx * 0.012, 0.008, 0.012);
-      const mirGlass = new THREE.CircleGeometry(0.035, 16);
-      mirGlass.scale(1.0, 0.74, 1);
-      add(mg, mirGlass, M.steel, sx * 0.012, 0.008, 0.081, 0, 0, 0, false);
+      // Tapered matte-black pedestal rising cleanly out of the painted fender shoulder
+      add(mg, new THREE.CylinderGeometry(0.011, 0.020, 0.075, 14).scale(1, 1, 1.45), M.black, sx * 0.026, 0.024, 0, 0, 0, -sx * 0.72, false);
+      // Sculpted bevelled aerodynamic mirror shell (rounded nose forward, flat bezel facing driver)
+      const hW = 0.132, hH = 0.070, hr = 0.024;
+      const hs = new THREE.Shape();
+      hs.moveTo(-hW / 2 + hr, -hH / 2); hs.lineTo(hW / 2 - hr, -hH / 2); hs.quadraticCurveTo(hW / 2, -hH / 2, hW / 2, -hH / 2 + hr);
+      hs.lineTo(hW / 2, hH / 2 - hr); hs.quadraticCurveTo(hW / 2, hH / 2, hW / 2 - hr, hH / 2); hs.lineTo(-hW / 2 + hr, hH / 2);
+      hs.quadraticCurveTo(-hW / 2, hH / 2, -hW / 2, hH / 2 - hr); hs.lineTo(-hW / 2, -hH / 2 + hr); hs.quadraticCurveTo(-hW / 2, -hH / 2, -hW / 2 + hr, -hH / 2);
+      const hg = new THREE.ExtrudeGeometry(hs, { depth: 0.044, bevelEnabled: true, bevelThickness: 0.024, bevelSize: 0.008, bevelSegments: 4, curveSegments: 6 });
+      hg.translate(0, 0, -0.044);
+      const hx = sx * 0.078, hy = 0.056, hz = 0.016;
+      const headG = new THREE.Group();
+      headG.position.set(hx, hy, hz);
+      headG.rotation.y = sx * -0.14;
+      mg.add(headG);
+      add(headG, hg, M.black, 0, 0, 0);
+      add(headG, new THREE.PlaneGeometry(hW - 0.010, hH - 0.010), M.dark, 0, 0, 0.0245, 0, 0, 0, false);
+      const smRT = new THREE.WebGLRenderTarget(256, 144);
+      smRT.texture.repeat.x = -1; smRT.texture.offset.x = 1;
+      const smMesh = add(headG, new THREE.PlaneGeometry(hW - 0.020, hH - 0.020), new THREE.MeshBasicMaterial({ map: smRT.texture }), 0, 0, 0.0255, 0, 0, 0, false);
+      const smCam = new THREE.PerspectiveCamera(22, (hW - 0.020) / (hH - 0.020), 0.2, 650);
+      smCam.position.set(sx * (mp[0] + 0.095), mp[1] + 0.055, -0.74);
+      smCam.rotation.set(-0.02, Math.PI + sx * 0.18, 0);
+      body.add(smCam);
+      mirrors.push({ mesh: smMesh, cam: smCam, rt: smRT });
     }
 
     // ================================================================
@@ -1173,17 +1192,14 @@
     });
     const M_aux = M.auxGauge = new THREE.MeshBasicMaterial({ map: auxTex, toneMapped: false });
 
-    // 1) Sealed Sculpted Inner Cabin Tub (floor, firewall, rear bulkhead, door sills, inner front wheel-well seals!)
+    // 1) Sealed Sculpted Inner Cabin Tub (floor, firewall, rear bulkhead, sleek lower door-sill trim!)
     add(body, new THREE.BoxGeometry(1.56, 0.025, 1.58), M_suede, 0, 0.165, -0.28, 0, 0, 0, false);
-    add(body, new THREE.BoxGeometry(1.24, 0.44, 0.03), M_suede, 0, 0.38, -1.07, 0, 0, 0, false);
+    add(body, new THREE.BoxGeometry(1.42, 0.44, 0.03), M_suede, 0, 0.38, -1.07, 0, 0, 0, false);
     add(body, new THREE.BoxGeometry(1.44, 0.48, 0.03), M_suede, 0, 0.41, 0.50, 0, 0, 0, false);
     for (const sx of [-1, 1]) {
-      // Inner front wheel-well enclosure walls + vertical rear-of-wheel firewall wings (100% hides front tires from cockpit!)
-      add(body, new THREE.BoxGeometry(0.03, 0.38, 0.40), M_suede, sx * 0.615, 0.36, -0.90, 0, 0, 0, false);
-      add(body, new THREE.BoxGeometry(0.28, 0.36, 0.03), M_suede, sx * 0.72, 0.35, -0.76, 0, 0, 0, false);
-      // Sculpted inner door-sill bolsters with subtle red accent piping (stays strictly inside exterior cheek!)
-      add(body, rbox(0.11, 0.24, 1.24, 0.03), M_suede, sx * 0.72, 0.29, -0.14, 0, 0, 0, false);
-      add(body, rbox(0.02, 0.018, 1.18, 0.006), M_redSuede, sx * 0.665, 0.405, -0.14, 0, 0, 0, false);
+      // Sleek sculpted inner lower door-sill bolsters hugging the cabin flanks with flush red accent stripe
+      add(body, rbox(0.12, 0.19, 1.34, 0.03), M_suede, sx * 0.77, 0.265, -0.14, 0, 0, 0, false);
+      add(body, rbox(0.022, 0.016, 1.28, 0.005), M_redSuede, sx * 0.725, 0.362, -0.14, 0, 0, 0, false);
     }
 
     // Drilled aluminum Ferrari racing pedals (clutch, brake, throttle) + dead pedal
@@ -1192,10 +1208,30 @@
       tubeAB(body, V3(px, 0.29, -1.02), V3(px, 0.44, -1.05), 0.007, M.steel, 6, false);
     }
 
-    // Center interior rearview mirror suspended cleanly from top windshield header
-    tubeAB(body, V3(0, 0.905, -0.58), V3(0, 0.855, -0.60), 0.007, M.black, 6, false);
-    add(body, rbox(0.16, 0.044, 0.024, 0.008), M.black, 0, 0.850, -0.60, 0.08, 0, 0, false);
-    add(body, new THREE.PlaneGeometry(0.146, 0.034), M.steel, 0, 0.850, -0.586, 0.08, 0, 0, false);
+    // Center interior rearview mirror suspended cleanly from top windshield header (with REAL LIVE rear view!)
+    {
+      tubeAB(body, V3(0, 0.905, -0.54), V3(0, 0.865, -0.56), 0.007, M.black, 8, false);
+      add(body, new THREE.BoxGeometry(0.038, 0.012, 0.032), M.black, 0, 0.902, -0.54, -0.35, 0, 0, false);
+      const rvm = new THREE.Group();
+      rvm.position.set(0, 0.855, -0.56);
+      rvm.rotation.set(0.08, -0.16, 0);
+      body.add(rvm);
+      const rw = 0.175, rh = 0.048, rr = 0.016, rsh = new THREE.Shape();
+      rsh.moveTo(-rw / 2 + rr, -rh / 2); rsh.lineTo(rw / 2 - rr, -rh / 2); rsh.quadraticCurveTo(rw / 2, -rh / 2, rw / 2, -rh / 2 + rr);
+      rsh.lineTo(rw / 2, rh / 2 - rr); rsh.quadraticCurveTo(rw / 2, rh / 2, rw / 2 - rr, rh / 2); rsh.lineTo(-rw / 2 + rr, rh / 2);
+      rsh.quadraticCurveTo(-rw / 2, rh / 2, -rw / 2, rh / 2 - rr); rsh.lineTo(-rw / 2, -rh / 2 + rr); rsh.quadraticCurveTo(-rw / 2, -rh / 2, -rw / 2 + rr, -rh / 2);
+      const rg = new THREE.ExtrudeGeometry(rsh, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 2, curveSegments: 6 });
+      rg.translate(0, 0, -0.016);
+      add(rvm, rg, M.black, 0, 0, 0, 0, 0, 0, false);
+      const rvRT = new THREE.WebGLRenderTarget(384, 108);
+      rvRT.texture.repeat.x = -1; rvRT.texture.offset.x = 1;
+      const rvMesh = add(rvm, new THREE.PlaneGeometry(rw - 0.014, rh - 0.010), new THREE.MeshBasicMaterial({ map: rvRT.texture }), 0, 0, 0.007, 0, 0, 0, false);
+      const rvCam = new THREE.PerspectiveCamera(14, (rw - 0.014) / (rh - 0.010), 0.3, 650);
+      rvCam.position.set(0, 0.96, 0.55);
+      rvCam.rotation.set(-0.04, Math.PI, 0);
+      body.add(rvCam);
+      mirrors.push({ mesh: rvMesh, cam: rvCam, rt: rvRT });
+    }
 
     // 2) Sculpted Center Spine Console, Exposed Ferrari Gated 5-Speed Shifter, Handbrake & Auxiliary Gauges
     add(body, rbox(0.24, 0.17, 1.34, 0.035), M_suede, 0, 0.245, -0.26, 0, 0, 0, false);
@@ -1237,19 +1273,20 @@
       add(sg, rbox(0.24, 0.135, 0.072, 0.03), M_redSuede, 0, 0.455, 0.305, -0.46, 0, 0, false);
     }
 
-    // 4) Sculpted Matte-Black Wraparound Pininfarina Dashboard + Brushed Aluminum Trim & Plaque
-    add(body, rbox(1.24, 0.15, 0.28, 0.045), M_suede, 0, 0.515, -0.92, 0, 0, 0, false);
-    add(body, rbox(1.22, 0.035, 0.24, 0.016), M.black, 0, 0.585, -0.93, 0, 0, 0, false);
+    // 4) Sculpted Matte-Black Wraparound Pininfarina Dashboard + Seamless Forward Cowl + Brushed Aluminum Trim & Plaque
+    add(body, rbox(1.42, 0.145, 0.30, 0.042), M_suede, 0, 0.510, -0.92, 0, 0, 0, false);
+    add(body, rbox(1.38, 0.028, 0.44, 0.014), M.black, 0, 0.578, -1.01, 0, 0, 0, false);
     // Brushed-aluminum horizontal accent trim + subtle red piping across passenger fascia
-    add(body, rbox(0.56, 0.024, 0.018, 0.006), M.alu, 0.30, 0.535, -0.78, 0, 0, 0, false);
-    add(body, rbox(0.56, 0.008, 0.014, 0.003), M_redSuede, 0.30, 0.518, -0.782, 0, 0, 0, false);
-    add(body, new THREE.PlaneGeometry(0.18, 0.045), M_plaque, 0.34, 0.535, -0.768, 0, 0, 0, false);
+    add(body, rbox(0.56, 0.024, 0.018, 0.006), M.alu, 0.30, 0.530, -0.77, 0, 0, 0, false);
+    add(body, rbox(0.56, 0.008, 0.014, 0.003), M_redSuede, 0.30, 0.513, -0.772, 0, 0, 0, false);
+    add(body, new THREE.PlaneGeometry(0.18, 0.045), M_plaque, 0.34, 0.530, -0.758, 0, 0, 0, false);
 
     // 5) ICONIC TWIN SPHERICAL PININFARINA CONTROL PODS (Paolo Martin's bowling-ball spheres!)
     for (let pi = 0; pi < 2; pi++) {
       const dx = pi === 0 ? -0.555 : -0.125;
       const podG = new THREE.Group();
-      podG.position.set(dx, 0.545, -0.775);
+      podG.position.set(dx, 0.535, -0.768);
+      podG.rotation.y = pi === 0 ? 0.16 : -0.16;
       body.add(podG);
       // Sculpted matte pedestal stalk
       tubeAB(podG, V3(0, -0.075, -0.03), V3(0, -0.01, 0), 0.022, M.black, 12, false);
@@ -1270,14 +1307,14 @@
       }
     }
 
-    // 6) Hooded Veglia Borletti Instrument Binnacle & Live 512x256 `drawCluster` Display
+    // 6) Integrated Contoured Veglia Borletti Instrument Cowl & Live 512x256 `drawCluster` Display
     const clusterCanvas = document.createElement('canvas');
     clusterCanvas.width = 512; clusterCanvas.height = 256;
     const clusterTex = new THREE.CanvasTexture(clusterCanvas);
     clusterTex.colorSpace = THREE.SRGBColorSpace;
     const M_cluster = M.clusterScreen = new THREE.MeshBasicMaterial({ map: clusterTex, toneMapped: false });
-    add(body, rbox(0.28, 0.132, 0.065, 0.018), M_suede, -0.34, 0.648, -0.88, -0.14, 0, 0, false);
-    add(body, new THREE.PlaneGeometry(0.248, 0.106), M_cluster, -0.34, 0.646, -0.844, -0.14, 0, 0, false);
+    add(body, rbox(0.30, 0.118, 0.13, 0.032), M_suede, -0.34, 0.622, -0.895, -0.12, 0, 0, false);
+    add(body, new THREE.PlaneGeometry(0.244, 0.102), M_cluster, -0.34, 0.622, -0.826, -0.12, 0, 0, false);
 
     // 7) Authentic 3-Spoke Deep-Dish Drilled Ferrari Racing Steering Wheel
     const colG = new THREE.Group();
@@ -1309,7 +1346,7 @@
       add(sw, cylZ(0.003, 0.003, 0.006, 6), M.chrome, Math.cos(ba) * 0.026, Math.sin(ba) * 0.026, 0.025, 0, 0, 0, false);
     }
     add(sw, new THREE.CircleGeometry(0.019, 18), M_badge, 0, 0, 0.026, 0, 0, 0, false);
-    tubeAB(chassis, V3(-0.34, 0.495, -0.635), V3(-0.34, 0.49, -0.87), 0.021, M.black, 12, false);
+    tubeAB(chassis, V3(-0.34, 0.484, -0.665), V3(-0.34, 0.428, -0.865), 0.018, M.black, 12, false);
 
     // No occupant figure aboard (shows off the sculpted Pininfarina interior cleanly from outside!)
     const eye = V3(-0.34, 0.775, -0.04);
@@ -1334,7 +1371,7 @@
     function buildWheel(front, left) {
       const R = front ? RF : RR;
       const wT = front ? SPEC.tireWidthF : SPEC.tireWidthR;
-      const rimR = 0.195;
+      const rimR = front ? 0.180 : 0.195;
       const sx = left ? -1 : 1;
       const xPos = sx * (front ? trackF : trackR) * 0.5;
       const zPos = front ? zF : zR;
@@ -1373,7 +1410,7 @@
       const stock = [add(spin, tireGeo, M.tireTread, 0, 0, 0)];
 
       // Off-road knobby tire package (w.pkg, hidden initially so HCDragWheels.measure() reads exact stock size!)
-      const Rk = R + 0.005, hwk = wT * 0.47;
+      const Rk = R + 0.004, hwk = wT * 0.47;
       const kProf = [
         [rimR, -hwk * 0.88],
         [rimR + (Rk - rimR) * 0.50, -hwk * 0.99],
@@ -1390,7 +1427,7 @@
       knobCarcass.visible = false;
 
       const lugPos = [], lugNor = [];
-      const lugBase = new THREE.BoxGeometry(hwk * 0.72, 0.016, 0.050).toNonIndexed();
+      const lugBase = new THREE.BoxGeometry(hwk * 0.72, 0.014, 0.048).toNonIndexed();
       const lp = lugBase.attributes.position, ln = lugBase.attributes.normal;
       const m4 = new THREE.Matrix4(), m3 = new THREE.Matrix3(), vv = new THREE.Vector3(), vn = new THREE.Vector3();
       const N_LUGS = 18;
@@ -1398,7 +1435,7 @@
         const lxOff = -0.008 + (row === 0 ? -hwk * 0.44 : hwk * 0.44);
         for (let k = 0; k < N_LUGS; k++) {
           const a = ((k + (row ? 0.5 : 0)) / N_LUGS) * Math.PI * 2;
-          const rMid = Rk + 0.004;
+          const rMid = Rk + 0.002;
           m4.makeRotationX(a);
           m4.setPosition(lxOff, Math.cos(a) * rMid, Math.sin(a) * rMid);
           m3.getNormalMatrix(m4);
@@ -1555,7 +1592,7 @@
 
     drawCluster({ rpm: 1200, speedMph: 0, gear: 'N', redline: SPEC.redlineRpm });
 
-    // Automated tire-vs-closed-bodywork clearance verifier (tests 0 deg and ±20 deg steering lock!)
+    // Automated tire-vs-closed-bodywork clearance verifier (tests 0 deg, ±20 deg, and full ±32 deg steering lock!)
     function checkTireClearance() {
       let pokeCount = 0;
       const invY = (z, xAbs) => {
@@ -1570,7 +1607,7 @@
         return { v, y: evalUpper(z, v)[1] };
       };
       const tmp = new THREE.Vector3();
-      for (const steerAng of [0, 0.35, -0.35]) {
+      for (const steerAng of [0, 0.35, -0.35, 0.56, -0.56]) {
         for (const w of wheels) if (w.front) w.corner.rotation.y = steerAng;
         rootG.updateMatrixWorld(true);
         for (const w of wheels) {
@@ -1584,8 +1621,6 @@
             const mz = tmp.z - zOff - Z_SHIFT;
             if (my < yG(mz) + 0.03) continue; // below beltline (inside wheel spat/open bottom)
             const surf = invY(mz, mx);
-            // Ignore vertices intentionally exposed inside the open front fender cutout (rear wheels are now 100% covered!)
-            if (w.front && surf.v < 0.56 && mz > -1.40 && mz < -0.78 && sdfFrontTireCutout(mz, surf.v) < 0.02) continue;
             if (my > surf.y - 0.002) pokeCount++;
           }
         }
@@ -1608,7 +1643,7 @@
       materials: M,
       headlights: P.spots,
       tailLens: [],
-      mirrors: [],
+      mirrors,
       setPaint,
       setLights,
       setTires,
