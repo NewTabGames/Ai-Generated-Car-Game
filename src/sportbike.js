@@ -184,7 +184,7 @@
       const e = zR + 0.36, tl = [{ z: 0.26, w: 0.13, yb: 0.6, yt: 0.68, n: 3 }, { z: 0.34, w: 0.155, yb: 0.64, yt: 0.83, n: 2.8 }, { z: 0.44, w: 0.158, yb: 0.69, yt: 0.95, n: 2.7 }, { z: 0.6, w: 0.145, yb: 0.76, yt: 0.99, n: 2.7 }, { z: 0.85, w: 0.118, yb: 0.85, yt: 1.035, n: 2.7 }, { z: 1.08, w: 0.09, yb: 0.935, yt: 1.072, n: 2.7 }, { z: e - 0.04, w: 0.066, yb: 1.01, yt: 1.1, n: 2.8 }, { z: e, w: 0.058, yb: 1.04, yt: 1.1, n: 2.8 }]; add(body, loft(tl, 40), M.paint, 0, 0, 0); tailZ = [e, 1.07];
       for (const sx of [-1, 1]) { stripe(sx, [[0.5, 0.88], [0.7, 0.925], [0.9, 0.97], [1.08, 1.01], [e - 0.08, 1.05]], 0.0035, M.steel); } add(body, bx(0.07, 0.02, 0.01, 0.004), M.tail, 0, 1.07, e + 0.004, 0, 0, 0, false);
       add(body, rbox(0.22, 0.13, 0.03, 0.012), M.seat, 0, 0.74, 0.315, 0.35, 0, 0);
-      if (PRO) { for (const sx of [-1, 1]) add(body, rodG(V3(sx * 0.07, 0.9, 0.62), V3(sx * 0.07, 0.62, 0.5), 0.01, 8), M.black, 0, 0, 0); }
+      if (PRO) { for (const sx of [-1, 1]) { add(body, rodG(V3(sx * 0.09, 0.9, 0.62), V3(sx * 0.15, 0.38, 0.27), 0.011, 8), M.black, 0, 0, 0); add(body, rodG(V3(sx * 0.10, 0.82, 0.42), V3(sx * 0.09, 0.9, 0.62), 0.01, 8), M.black, 0, 0, 0); } }
     }
     { const g = loft(screenS, 40); add(body, g, M.screen, 0, 0, 0, 0, 0, 0, false); }
     for (const sx of [-1, 1]) { const sl = new THREE.SpotLight(0xf2f4ff, 0, 70, 0.45, 0.45, 1.4); sl.position.copy(toRoot(V3(sx * 0.05, yH, zF - 0.24))); sl.target.position.copy(toRoot(V3(sx * 0.3, 0, zF - 40))); rootG.add(sl); rootG.add(sl.target); sl.visible = false; spots.push(sl); }
