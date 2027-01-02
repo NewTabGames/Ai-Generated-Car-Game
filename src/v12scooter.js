@@ -189,23 +189,12 @@
     }
 
     // =========================================================================
-    // 1. STRETCHED BILLET SCOOTER DECK, WIDE CNC FLOORBOARDS & RED TRELLIS
+    // 1. STRETCHED BILLET SCOOTER DECK & RED TRELLIS
     // =========================================================================
     for (const sx of [-1, 1]) {
       add(body, rbox(0.056, 0.11, 1.24, 0.014), M.black, sx * 0.255, 0.23, 0.04);
       add(body, rbox(0.012, 0.072, 1.14, 0.005), M.carb, sx * 0.283, 0.23, 0.04);
       add(body, rbox(0.010, 0.018, 1.06, 0.004), M.halo, sx * 0.289, 0.23, 0.04, 0, 0, 0, false);
-      // Wide heavy-duty CNC billet cruiser floorboards + rubber traction ribs + angled toe-kick + carbon heat shield
-      for (const bz of [-0.14, 0.16]) {
-        add(body, rbox(0.095, 0.036, 0.052, 0.008), M.black, sx * 0.315, 0.205, bz);
-        rod(body, V3(sx * 0.275, 0.195, bz), V3(sx * 0.435, 0.208, bz), 0.012, M.alu, 10);
-      }
-      add(body, rbox(0.165, 0.024, 0.42, 0.009), M.alu, sx * 0.395, 0.218, 0.01);
-      add(body, rbox(0.016, 0.026, 0.38, 0.006), M.paint, sx * 0.478, 0.218, 0.01);
-      add(body, rbox(0.155, 0.022, 0.11, 0.008), M.alu, sx * 0.395, 0.240, -0.225, 0.42, 0, 0);
-      for (let g = 0; g < 7; g++) add(body, rbox(0.135, 0.010, 0.026, 0.003), M.rubber, sx * 0.395, 0.232, -0.15 + g * 0.054);
-      for (let g = 0; g < 2; g++) add(body, rbox(0.125, 0.009, 0.022, 0.003), M.rubber, sx * 0.395, 0.244 + g * 0.018, -0.215 - g * 0.038, 0.42, 0, 0);
-      add(body, rbox(0.014, 0.078, 0.36, 0.005), M.carb, sx * 0.322, 0.262, 0.01, 0, 0, sx * 0.12);
       // Neck twin gussets + trellis cage rails tucked inside the titanium headers
       rod(body, V3(sx * 0.235, 0.265, -0.52), V3(sx * 0.07, 0.60, -0.78), 0.026, M.black, 12);
       rod(body, V3(sx * 0.235, 0.195, -0.52), V3(sx * 0.07, 0.48, -0.82), 0.024, M.black, 12);

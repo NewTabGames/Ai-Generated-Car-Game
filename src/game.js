@@ -476,7 +476,7 @@
           trans: '6-speed · belt drive', tyres: 'Fat soft-compound tyres', snd: { nEng: 1, cyl: 2, vt: 60, fmul: 1.4, deep: 0.35, loud: 0.8, open: 1, whK: 0.45, whPure: 1, whine: 0.8, rpmRef: 8700, race: 0.75, rough: 0.35, surge: 1, turbo: 1, tsz: 0.9 } },
       } },
     v12scooter: { btn: 'SCUDERIA V12 SCOOTER', sub: 'A stretched billet mega-scooter packed with an exposed 6.5 L Ferrari V12 · 1,080 hp at 8,500 rpm, quad titanium cannons, 320 mm rear tyre · ~315 mph', paint: 'TorRed', tc: 1, cam: [1.02, 1.12],
-      hint: 'Scuderia V12 Mega-Scooter: shift up (E) for DRIVE - an exposed 1,080 hp 6.5 L Ferrari V12 bolted straight into a stretched scooter deck, screaming to 9,500 rpm. Wide billet floorboards, Ohlins shocks, and a 320 mm sticky rear tyre. Hold on.',
+      hint: 'Scuderia V12 Mega-Scooter: shift up (E) for DRIVE - an exposed 1,080 hp 6.5 L Ferrari V12 bolted straight into a stretched scooter deck, screaming to 9,500 rpm. Deep lean clearance, Ohlins shocks, and a 320 mm sticky rear tyre. Hold on.',
       info: 'Scuderia V12 Mega-Scooter: a stretched heavy-duty billet scooter built around an exposed 6.5 L 65-degree Ferrari V12, 1,080 hp at 8,500 and 690 lb-ft · twin pleated red K&N cone intakes on carbon plenums · 6-into-2-into-1 titanium headers into quad burnt-blue cannons · 6-speed sequential · USD forks, twin Ohlins piggyback coilovers, 160 mm front & 320 mm rear tyres · 2.1 m wheelbase, ~465 kg · 0-60 ~1.4 s, ~315 mph',
       trans: '6-speed sequential · chain drive', tyres: '160 / 320 soft-compound tyres',
       snd: { nEng: 1, cyl: 12, fmul: 1.18, deep: 0.04, loud: 1.05, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 9500, race: 0.92, rough: 0.06 } },

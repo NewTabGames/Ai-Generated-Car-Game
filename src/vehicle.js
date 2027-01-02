@@ -487,10 +487,10 @@
       B: 2.2, C: 1.45, E: -0.15, heatCap: 3600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.08 },
     // Scuderia V12 Mega-Scooter: 160 mm front (0.24 m R) & 320 mm rear (0.30 m R) sticky soft-compound tyres
     v12sF: { name: '160/55R12 soft front', short: 'Scooter sport tyres', width: 0.16, radius: 0.24,
-      muX: 1.95, muY: 2.0, loose: 1.05, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.22,
+      muX: 2.0, muY: 2.18, loose: 1.05, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.10, relaxY: 0.18,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 2600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.05 },
     v12sR: { name: '320/40R14 soft rear', short: 'Scooter sport tyres', width: 0.32, radius: 0.30,
-      muX: 2.15, muY: 2.05, loose: 1.15, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.22,
+      muX: 2.2, muY: 2.22, loose: 1.15, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.10, relaxY: 0.18,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 3600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.08 },
     // the trophy truck's: BFGoodrich Baja T/A KR3-type 39x13.5R17 desert racing tyres - a stiff 10-ply carcass, big
     // interlocking blocks: they hook on dirt and gravel nearly as well as on tarmac and shrug off rocks at 130 mph
@@ -4720,17 +4720,17 @@
   // right in the deck (830 hp at 8,500 rpm, 530 lb-ft, 9,500 rpm redline), twin pleated red K&N cone intakes on carbon
   // plenums, clean 6-into-2-into-1 titanium headers into quad burnt-blue cannons, wide CNC floorboards, USD forks, twin
   // Ohlins piggyback coilovers, and a 320 mm soft-compound rear tyre.
-  const v12sPts = ccPts(0.46, 0.47, 2.1, [[-0.46, 0.22, 0.01], [0.46, 0.22, 0.01], [-0.26, 0.56, 0], [0.26, 0.56, 0], [0, 1.05, 0.67], [0, 0.72, 0.92], [0, 1.34, -0.58], [-0.36, 1.32, -0.52], [0.36, 1.32, -0.52]]);
-  CARS.v12scooter = { name: 'Scuderia V12 Mega-Scooter', short: 'V12 Scooter', car: '6.5 L FERRARI V12', hp: 1080, tq: 690, cc: true, kbLat: 13, spec: {
+  const v12sPts = ccPts(0.46, 0.47, 2.1, [[-0.08, 0.16, 0], [0.08, 0.16, 0], [-0.20, 0.56, 0], [0.20, 0.56, 0], [0, 1.05, 0.67], [0, 0.72, 0.92], [0, 1.34, -0.58], [-0.34, 1.32, -0.52], [0.34, 1.32, -0.52]]);
+  CARS.v12scooter = { name: 'Scuderia V12 Mega-Scooter', short: 'V12 Scooter', car: '6.5 L FERRARI V12', hp: 1080, tq: 690, cc: true, kbLat: 16, spec: {
     name: 'Scuderia V12 Mega-Scooter',
-    mass: 465, Ipitch: 215, Iyaw: 225, Iroll: 44, cgHeight: 0.46, wheelbase: 2.1, frontWeight: 0.47,
+    mass: 465, Ipitch: 195, Iyaw: 165, Iroll: 34, cgHeight: 0.46, wheelbase: 2.1, frontWeight: 0.47,
     trackF: 0.02, trackR: 0.02, wheelRadius: 0.30, wheelRadiusF: 0.24, wheelRadiusR: 0.30, wheelInertiaF: 0.20, wheelInertiaR: 0.55,
     frontTire: 'v12sF', rearTire: 'v12sR', Fz0: 1450, loadSens: 0.05,
     springF: 27000, springR: 32000, dampBumpF: 1450, dampRebF: 2200, dampBumpR: 1650, dampRebR: 2450,
     arbF: 0, arbR: 0, travelUp: 0.075, travelDown: 0.055, suspS0: 0.17,
-    brakeTorqueF: 1150, brakeTorqueR: 380, handbrakeTorque: 560, noESC: true, cpuTrust: 0.72,
-    maxSteer: 0.36, steerRate: 4.5, steerRatio: 1, ackermann: 0, rearToe: 0,
-    bike: { kp: 195, kd: 40, vMin: 1.5, maxLean: 0.92, yawK: 32, alignK: 22, selfK: 1, leanAid: 1 },
+    brakeTorqueF: 1150, brakeTorqueR: 380, handbrakeTorque: 560, noESC: true, cpuTrust: 0.76,
+    maxSteer: 0.44, steerRate: 6.0, steerRatio: 1, ackermann: 0, rearToe: 0,
+    bike: { kp: 240, kd: 48, vMin: 1.2, maxLean: 1.02, yawK: 42, alignK: 28, selfK: 1, leanAid: 1 },
     idleRpm: 1100, limiterRpm: 9700, redlineRpm: 9500, shiftRpm: 9300, engineInertia: 0.085, fricA: 10, fricB: 5, starterTorque: 105,
     // (lb-ft: 690 at 7,000, 1,080 hp at 8,500, screams to 9,500)
     torqueCurve: [[0, 275], [1500, 410], [3000, 535], [5000, 630], [7000, 690], [8000, 682], [8500, 667], [9200, 615], [9500, 582], [10000, 400]],
@@ -4740,7 +4740,7 @@
     dragClutch: { rpm0: 2500, rpm1: 5200, kc: 0, base: [[0, 1500]], muSlip: 0.2, slipRef: 220, rev: 140 },
     oneWheel: true, lsdPreload: 550, lsdRamp: 0, driveEff: 0.92,
     CdA: 0.35,
-    bodyHalfW: 0.48, bodyFront: -1.24, bodyRear: 1.44, bodyBottom: -0.29, bodyTop: 0.95, bodyPts: v12sPts,
+    bodyHalfW: 0.32, bodyFront: -1.24, bodyRear: 1.44, bodyBottom: -0.29, bodyTop: 0.95, bodyPts: v12sPts,
   } };
 
   // Trophy truck, built like a Baja 1000 Trophy Truck: a chromoly tube chassis under a fiberglass pickup body, ~900 hp
