@@ -492,6 +492,10 @@
     v12sR: { name: '320/40R14 soft rear', short: 'Scooter sport tyres', width: 0.32, radius: 0.30,
       muX: 2.2, muY: 2.22, loose: 1.15, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.10, relaxY: 0.18,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 3600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.08 },
+    // Monowheel: massive 2.1 m (1.05 m R) x 620 mm wide orbital ring tyre
+    monoW: { name: '620 mm orbital monowheel tyre', short: 'Orbital ring tyre', width: 0.62, radius: 1.05,
+      muX: 1.95, muY: 2.05, loose: 1.15, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.20,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 4200, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.06 },
     // the trophy truck's: BFGoodrich Baja T/A KR3-type 39x13.5R17 desert racing tyres - a stiff 10-ply carcass, big
     // interlocking blocks: they hook on dirt and gravel nearly as well as on tarmac and shrug off rocks at 130 mph
     ttKR3: { name: '39x13.50R17 desert racing (Baja KR3-type)', short: '39 in desert', width: 0.343, radius: 0.495, sandKx: 1.2, sandKy: 1.1,
@@ -702,7 +706,7 @@
     if (car === 'mower') return { front: 'mowerBarF', rear: 'mowerBarR' };
     if (car === 'rally') return { front: 'rallyKnob', rear: cls === 'gb' ? 'rallyKnobW' : 'rallyKnob' };
     if (car === 'tank') return { front: 'trackGrouser', rear: 'trackGrouser' };
-    if (['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike', 'v12scooter'].includes(car)) return { front: 'ccKnob', rear: 'ccKnob' };
+    if (['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike', 'v12scooter', 'monowheel'].includes(car)) return { front: 'ccKnob', rear: 'ccKnob' };
     if (car === 'atv') return kind === 'knobby' ? { front: 'atvKnobF', rear: 'atvKnobR' } : { front: 'atvRib', rear: 'atvPaddle' };
     if (car === 'ram' || car === 'cyber' || car === 'diesel') return { front: 'truckMud', rear: 'truckMud' };
     if (['eggrod', 'banana', 'gtr', 'viper', 'culara', 'prius', 'sixseven', 'hotrod', 'chevelle', 'superbird', 'bluebird', 'silverbullet'].includes(car)) return { front: 'carKnob', rear: 'carKnob' };
@@ -4742,6 +4746,53 @@
     CdA: 0.35,
     bodyHalfW: 0.32, bodyFront: -1.24, bodyRear: 1.44, bodyBottom: -0.29, bodyTop: 0.95, bodyPts: v12sPts,
   } };
+
+  // Monowheel: one giant 2.1 m (R = 1.05 m, W = 0.62 m) orbital ring-wheel with a full cockpit cab (bucket seat,
+  // steering wheel, gas & brake pedals, live TFT dash) riding upright inside on 4 billet roller bogies.
+  // Three versions: Electric (weakest, 120 hp), 3.0 L Twin-Turbo Inline-6 (500 hp), and 6.2 L Supercharged V8 (700 hp).
+  const monoPts = ccPts(0.88, 0.5, 0.45, [[-0.24, 0.42, 0], [0.24, 0.42, 0], [0, 2.08, 0], [0, 1.05, -1.04], [0, 1.05, 1.04], [-0.30, 1.05, 0], [0.30, 1.05, 0]]);
+  CARS.monowheel = { name: 'Orbital Monowheel', short: 'Monowheel', car: 'ELECTRIC RIM-DRIVE', hp: 120, tq: 180, cc: true, kbLat: 13, spec: {
+    name: 'Orbital Monowheel',
+    mass: 520, Ipitch: 240, Iyaw: 175, Iroll: 85, cgHeight: 0.88, wheelbase: 0.45, frontWeight: 0.5,
+    trackF: 0.04, trackR: 0.04, wheelRadius: 1.05, wheelInertiaF: 3.2, wheelInertiaR: 3.2,
+    frontTire: 'monoW', rearTire: 'monoW', Fz0: 1500, loadSens: 0.05,
+    springF: 36000, springR: 36000, dampBumpF: 2000, dampRebF: 2800, dampBumpR: 2000, dampRebR: 2800,
+    arbF: 0, arbR: 0, travelUp: 0.08, travelDown: 0.07, suspS0: 0.14, rearToe: 0,
+    brakeTorqueF: 1400, brakeTorqueR: 1400, handbrakeTorque: 1200, noESC: true, cpuTrust: 0.72,
+    maxSteer: 0.24, steerRate: 4.5, steerRatio: 1, ackermann: 0,
+    bike: { kp: 230, kd: 46, vMin: 1.0, maxLean: 0.82, yawK: 38, alignK: 26, selfK: 1, leanAid: 1 },
+    uni: { kp: 380, kd: 48, air: 0.65 },
+    electric: true, idleRpm: 0, limiterRpm: 4500, redlineRpm: 4200, shiftRpm: 4500, engineInertia: 0.12, fricA: 3, fricB: 2, starterTorque: 0,
+    // (180 lb-ft from 0 to 3,500 rpm -> 120 hp at 3,500 rpm, ~85 mph top speed)
+    torqueCurve: [[0, 180], [1500, 180], [3500, 180], [4000, 145], [4400, 90], [4700, 0]],
+    boostMax: 0, popScale: 0, noCoastBlip: true, engineTc: true, tcCombined: true,
+    autoRatios: [1], autoRev: 1, autoFinal: 13.5,
+    dragClutch: EV_CLUTCH, awd: true, awdFront: 0.5, lsdPreload: 0, lsdPreloadF: 0, centerPreload: 0, lsdRamp: 0, driveEff: 0.94,
+    CdA: 0.78,
+    bodyHalfW: 0.34, bodyFront: -1.06, bodyRear: 1.06, bodyBottom: -0.86, bodyTop: 1.24, bodyPts: monoPts,
+  } };
+  ccEngines('monowheel', {
+    i6: { label: 'I6 500 hp', car: '3.0 L TWIN-TURBO I6', hp: 500, tq: 440, kbLat: 14, spec: {
+      mass: 590, Ipitch: 280, Iyaw: 210, Iroll: 98,
+      electric: false, idleRpm: 950, limiterRpm: 7700, redlineRpm: 7500, shiftRpm: 7300, engineInertia: 0.11, fricA: 12, fricB: 6, starterTorque: 90,
+      // (440 lb-ft at 4,500, 500 hp at 6,500..7,000, sings to 7,500)
+      torqueCurve: [[0, 150], [1500, 250], [2800, 385], [4500, 440], [5800, 428], [6500, 404], [7000, 375], [7500, 340], [8000, 240]],
+      turbo: { lag: 0.22, base: 0.52, rpm0: 2200, rpm1: 4200 }, boostMax: 18, popScale: 2.6, flameSize: 0.68, noCoastBlip: false,
+      autoRatios: [3.1, 2.25, 1.72, 1.38, 1.15, 1.0], autoRev: 3.1, autoFinal: 10.6, shiftTimeWOT: 0.055, shiftTimePart: 0.15, shiftCutDepth: 0.38,
+      launchRpm: 4200, dragClutch: { rpm0: 2000, rpm1: 4200, kc: 0, base: [[0, 950]], muSlip: 0.2, slipRef: 200, rev: 120 },
+      brakeTorqueF: 1800, brakeTorqueR: 1800, CdA: 0.64,
+    } },
+    v8: { label: 'V8 700 hp', car: '6.2 L SUPERCHARGED V8', hp: 700, tq: 650, kbLat: 15, spec: {
+      mass: 645, Ipitch: 310, Iyaw: 230, Iroll: 108,
+      electric: false, idleRpm: 800, limiterRpm: 7200, redlineRpm: 7000, shiftRpm: 6800, engineInertia: 0.16, fricA: 15, fricB: 8, starterTorque: 120,
+      // (650 lb-ft at 4,500, 700 hp at 6,200, roars to 7,000)
+      torqueCurve: [[0, 260], [1500, 420], [3000, 580], [4500, 650], [5500, 632], [6200, 593], [6800, 536], [7200, 460], [7700, 320]],
+      boostMax: 14, popScale: 3.2, flameSize: 0.85, noCoastBlip: false,
+      autoRatios: [3.15, 2.28, 1.74, 1.38, 1.15, 1.0], autoRev: 3.15, autoFinal: 8.2, shiftTimeWOT: 0.05, shiftTimePart: 0.14, shiftCutDepth: 0.36,
+      launchRpm: 3800, dragClutch: { rpm0: 1800, rpm1: 3800, kc: 0, base: [[0, 1400]], muSlip: 0.2, slipRef: 220, rev: 150 },
+      brakeTorqueF: 2100, brakeTorqueR: 2100, CdA: 0.56,
+    } },
+  }, 'ev', 'Electric');
 
   // Trophy truck, built like a Baja 1000 Trophy Truck: a chromoly tube chassis under a fiberglass pickup body, ~900 hp
   // big-block V8 behind the front axle, a 3-speed Turbo 400 automatic, 39 in desert tyres, and the whole point of it:

@@ -20,12 +20,12 @@
   // ------------------------------------------------------------------ settings
   const DEFAULTS = {
     car: 'hellcat', fuel: 'e85', tree: 'pro', rollout: true, pullerEng: 'hemi4', dragClass: 'tf', kartClass: 'tag', mowerClass: 'bp',
-    miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
+    miniEng: 'ev', scooterEng: 'ev', razorEng: 'ev', golfEng: 'std', rallyEng: 'r4', cyberEng: 'awd', tankEng: 'gov', bikeEng: 'stock', monoEng: 'ev', trophyEng: 'tt', buggyEng: 'vw', ramEng: 'hemi', atvEng: 'sport', dieselEng: 'stock', uniEng: 'pedal', sbirdEng: 'c440', rcEng: 'bl3s', coachEng: 'stock', derbyEng: 'dt466', busCow: true,
     trans: 'auto', shift: 'auto', rearTire: 'street', dpRear: 'etdrag', offroad: {}, tcMode: 0, ver: 2, abs: true, paint: 'TorRed', time: 'day', units: 'mph',
     viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, dirt: true, motionBlur: true, rays: 'medium', resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
     map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, autoSpec: false, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
-  const BIKES = ['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike', 'v12scooter'];
+  const BIKES = ['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike', 'v12scooter', 'monowheel'];
   let S;
   try { S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('hc_settings')) || {}); } catch (e) { S = Object.assign({}, DEFAULTS); }
   if (!S.rsCrab) { if (S.rsMode === 'auto') S.rsMode = 'crab'; S.rsCrab = true; }       // (the monster trucks start in crab now: once, for those still on the old default)
@@ -480,6 +480,26 @@
       info: 'Scuderia V12 Mega-Scooter: a stretched heavy-duty billet scooter built around an exposed 6.5 L 65-degree Ferrari V12, 1,080 hp at 8,500 and 690 lb-ft · twin pleated red K&N cone intakes on carbon plenums · 6-into-2-into-1 titanium headers into quad burnt-blue cannons · 6-speed sequential · USD forks, twin Ohlins piggyback coilovers, 160 mm front & 320 mm rear tyres · 2.1 m wheelbase, ~465 kg · 0-60 ~1.4 s, ~315 mph',
       trans: '6-speed sequential · chain drive', tyres: '160 / 320 soft-compound tyres',
       snd: { nEng: 1, cyl: 12, fmul: 1.18, deep: 0.04, loud: 1.05, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 9500, race: 0.92, rough: 0.06 } },
+    monowheel: { btn: 'ORBITAL MONOWHEEL', sub: 'One giant 7-foot hollow wheel with a full cockpit cab inside (seat, steering wheel & pedals) · Electric (120 hp), 500 hp Twin-Turbo I6, or 700 hp Supercharged V8', paint: 'Pearl White', tc: 1, cam: [1.35, 1.35],
+      hint: 'Orbital Monowheel (Electric): shift up (E) for DRIVE - a full cockpit riding upright inside one giant 2.1 m spinning wheel. Smooth 120 hp electric rim-drive, ~85 mph; switch to the 500 hp I6 or 700 hp V8 for serious speed.',
+      info: 'Orbital Monowheel: a 2.1 m (7 ft) hollow ring-wheel with a tubular-frame cockpit riding inside on four billet orbital roller bogies · bucket seat, working steering wheel, gas & brake pedals, live TFT dash · Electric rim-drive: 120 hp, 180 lb-ft, single-speed · 520 kg · ~85 mph',
+      trans: 'Electric · single-speed rim-drive', tyres: '620 mm orbital ring tyre',
+      snd: { nEng: 1, cyl: 8, fmul: 1, deep: 0, loud: 0, open: 0, whK: 0.14, whPure: 0, whine: 2.2, rpmRef: 4500, race: 0, rough: 0.04, ev: 1 },
+      optKey: 'monoEng', optLabel: 'Powertrain', options: [
+        ['ev', 'Electric', 'Electric rim-drive (weakest) · 120 hp / 180 lb-ft · smooth & quiet · ~85 mph'],
+        ['i6', 'I6 500 hp', '3.0 L Twin-Turbo Inline-6 · 500 hp / 440 lb-ft · 6-speed · twin titanium exhausts · ~165 mph', 'B5 Blue'],
+        ['v8', 'V8 700 hp', '6.2 L Supercharged V8 · 700 hp / 650 lb-ft · 6-speed · chrome blower & quad cannons · ~205 mph', 'TorRed'],
+      ],
+      eng: {
+        i6: { hint: 'Orbital Monowheel (I6 500 hp): shift up (E) for DRIVE - a 500 hp twin-turbo Inline-6 tucked right behind the seat inside a 7-foot wheel. Turbo spool, twin titanium pipes, ~165 mph.',
+          info: 'Orbital Monowheel I6: 3.0 L twin-turbo Inline-6 with 6 intake runners & twin 3D hollow titanium exhausts · 500 hp, 440 lb-ft, 18 psi boost · 6-speed sequential · 590 kg · ~165 mph',
+          trans: '6-speed sequential · rim-drive', tyres: '620 mm orbital ring tyre',
+          snd: { nEng: 1, cyl: 6, fmul: 1.05, deep: 0.18, loud: 0.85, open: 0.9, whK: 0.42, whPure: 1, whine: 0.75, rpmRef: 7500, race: 0.72, rough: 0.12, turbo: 1, tsz: 0.95, bov: 1 } },
+        v8: { hint: 'Orbital Monowheel (V8 700 hp): shift up (E) for DRIVE - 700 hp supercharged V8 with a chrome blower & quad exhaust cannons inside one giant wheel. ~205 mph.',
+          info: 'Orbital Monowheel V8: 6.2 L supercharged V8 with chrome blower snout, 4-into-1 headers & quad 3D hollow exhaust cannons · 700 hp, 650 lb-ft, 14 psi boost · 6-speed sequential · 645 kg · ~205 mph',
+          trans: '6-speed sequential · rim-drive', tyres: '620 mm orbital ring tyre',
+          snd: { nEng: 1, cyl: 8, fmul: 1.0, deep: 0.45, loud: 1.05, open: 1, whK: 0.28, whPure: 0.6, whine: 0.95, rpmRef: 7000, race: 0.85, rough: 0.28 } },
+      } },
     bike: { btn: 'TOURING BAGGER', sub: 'A Street Glide-type touring bike · 117 ci V-twin · batwing fairing, hard bags · leans into the turns · stock, a 190 hp race bagger and a 400 hp turbo drag bagger', paint: 'Smoke Show', tc: 1, cam: [0.95, 1.25],
       hint: 'Touring Bagger: shift up (E) for DRIVE - a 117 ci V-twin, 105 hp and 130 lb-ft through a 6-speed (it shifts for you). You ride it like a bike: steer and it leans into the turn, and a foot goes down when you stop. Lean it too far and the floorboards scrape. ~125 mph.',
       info: 'Built like a Street Glide: a 117 ci (1,923 cc) 45-degree V-twin, 105 hp at 5,020, 130 lb-ft at 3,500 · a 6-speed and a belt final drive · the batwing fairing on the forks with its short smoked screen and LED headlamp · hard saddlebags, floorboards, black pipes · 130/60B19 front, 180/55B18 rear · 368 kg wet + the rider · leans ~32 degrees before the floorboards touch · 0-60 ~4.0 s, ~125 mph',
@@ -981,7 +1001,7 @@
   const smallParts = (m) => { m.root.updateMatrixWorld(true); m.root.traverse((o) => { if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.035) o.castShadow = false; }); };
   // (nobody on them: whoever a model has sitting in it or on it - marked, userData.person - comes out, whosever car it is)
   const nobody = (m) => { const L = []; m.root.traverse((o) => { if (o.userData.person) L.push(o); }); for (const o of L) if (o.parent) o.parent.remove(o); return m; };
-  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(nobody(buildModelOf(id, def, s, paint))))); smallParts(m); m.root.userData.vehicle = true; const q = VEH.DRAG_OK(id) ? window.HCDragWheels.fit(THREE, m, { VEH, round: BIKES.includes(id) }) || m : m; return DIRT.dress(THREE, q, s); };   // (its leather, rubber, castings ... given their normal maps)
+  const buildModel = (id, def, s, paint) => { const m = window.HCHollow.dress(THREE, window.HCSoftLight.dress(THREE, NMAP.dress(nobody(buildModelOf(id, def, s, paint))))); smallParts(m); m.root.userData.vehicle = true; const q = VEH.DRAG_OK(id) && id !== 'monowheel' ? window.HCDragWheels.fit(THREE, m, { VEH, round: BIKES.includes(id) }) || m : m; return DIRT.dress(THREE, q, s); };   // (its leather, rubber, castings ... given their normal maps)
   function buildModelOf(id, def, s, paint) {
     const o = { variant: id === 'dragpak' ? 'dragpak' : id === 'demon' ? 'demon' : 'hellcat', paint, cgHeight: s.cgHeight, zOff: (s.cgToRear - s.cgToFront) / 2, cgToFront: s.cgToFront, cgToRear: s.cgToRear, trackF: s.trackF, trackR: s.trackR };
     if (id === 'tank') return TANKM.build(THREE, Object.assign(o, { wheelRadius: s.wheelRadius }));
@@ -992,6 +1012,7 @@
     if (id === 'superbike' || id === 'dragbike') return window.HCSportBike.build(THREE, Object.assign(o, { car: id, engine: def.engine || 'street', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'nitrobike' || id === 'fatbike') return window.HCTwinBike.build(THREE, Object.assign(o, { car: id, engine: def.engine, wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'v12scooter') return window.HCV12Scooter.build(THREE, Object.assign(o, { wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
+    if (id === 'monowheel') return window.HCMonowheel.build(THREE, Object.assign(o, { engine: def.engine || 'ev', wheelRadiusF: s.wheelRadiusF || s.wheelRadius }));
     if (id === 'bike') return BIKEM.build(THREE, Object.assign(o, { engine: def.engine || 'stock', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'modulo') return window.HCModulo.build(THREE, Object.assign(o, { wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     return id === 'puller' ? PULL.build(THREE, Object.assign(o, { engine: def.engine })) : id === 'dragster' ? DRAGM.build(THREE, Object.assign(o, { cls: def.cls }))
@@ -1322,7 +1343,7 @@
   }
   // (the kinds of vehicle, to find one without scrolling past them all)
   const CAR_CATS = [['all', 'All'], ['road', 'Road & muscle'], ['drag', 'Drag'], ['dirt', 'Offroad'], ['big', 'Big & heavy'], ['small', 'Small & silly']];
-  const CAT_OF = { gtr: 'road', viper: 'road', culara: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', superbike: 'road', dragbike: 'drag', nitrobike: 'drag', fatbike: 'road', v12scooter: 'road', bluebird: 'road',
+  const CAT_OF = { gtr: 'road', viper: 'road', culara: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', superbike: 'road', dragbike: 'drag', nitrobike: 'drag', fatbike: 'road', v12scooter: 'road', monowheel: 'road', bluebird: 'road',
     modulo: 'road', vigot: 'road', centio: 'road', estopia: 'road', exelsio: 'road', arego: 'road', jesko: 'road', spider: 'road', sunny: 'road', hyero: 'road', merc: 'road', darkhorse: 'road', beat: 'road', porsch: 'road', tricera: 'road', tpeak: 'road', vision: 'road', hoonbow: 'road', hoover: 'road', storm: 'road', osiris: 'road', quadv8: 'drag', triple: 'drag', raptor: 'dirt', nightmare: 'big',
     dragster: 'drag', puller: 'drag', razor: 'drag', rally: 'dirt', trophy: 'dirt', buggy: 'dirt', ram: 'dirt', atv: 'dirt', diesel: 'dirt', landspeeder: 'dirt',
     monster: 'big', avenger: 'big', tank: 'big', coach: 'big', busderby: 'big', firetruck: 'big', sandcrawler: 'big' };
