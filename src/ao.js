@@ -109,7 +109,7 @@ void main(){
     // (its color: white where there's a vehicle, black for the rest - the motion blur leaves vehicles alone)
     const dep = (side, color) => new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false, side }), pair = (c) => [0, 1].map(() => [dep(THREE.FrontSide, c), dep(THREE.DoubleSide, c)]), WORLD = pair(0x000000), CARS = pair(0xffffff); let swayD = null;
     // (a vehicle's windows, and the name over it: marked as well, but not in the depths. transparent: drawn after everything solid, or the grass and trees behind went over the mark)
-    const PANE = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false, transparent: true, forceSinglePass: true, side: THREE.DoubleSide }), TAG = new THREE.SpriteMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false });
+    const PANE = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false, transparent: true, forceSinglePass: true, side: THREE.DoubleSide }), TAG = new THREE.SpriteMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthWrite: false, transparent: true });
     const pane = (m) => !!m && m.isMeshStandardMaterial && m.transparent && m.visible !== false && m.colorWrite !== false && m.blending === THREE.NormalBlending;
     const shadeI = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });      // (and the same for instanced things in the shadow map)
     const mark = () => { list.length = 0; const go = (o, car) => { look(o, car); car = car || !!o.userData.vehicle; for (const c of o.children) go(c, car); }; go(scene, false); };

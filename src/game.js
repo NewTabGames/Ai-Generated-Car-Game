@@ -2985,15 +2985,20 @@
   function setTag(g, name) {
     g.name = name;
     if (g.tag) { scene.remove(g.tag); g.tag.material.map.dispose(); g.tag.material.dispose(); }
-    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
-    x.font = 'bold 32px "Segoe UI", Arial, sans-serif';
-    const w = Math.min(250, x.measureText(name).width + 30);
-    x.fillStyle = 'rgba(10,10,12,0.7)'; x.fillRect(128 - w / 2, 10, w, 46);
-    x.fillStyle = '#e8313a'; x.fillRect(128 - w / 2, 52, w, 4);
-    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, 128, 33);
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    const font = 'bold 32px "Segoe UI", Arial, sans-serif';
+    x.font = font;
+    const w = Math.ceil(Math.min(250, x.measureText(name).width + 30)), h = 46;
+    c.width = w; c.height = h;
+    x.font = font;
+    x.fillStyle = 'rgba(10,10,12,0.7)'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#e8313a'; x.fillRect(0, h - 4, w, 4);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, w / 2, (h - 4) / 2 + 1);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); spr.userData.nameTag = true;
-    spr.scale.set(2.6, 0.65, 1); spr.renderOrder = 20; spr.visible = false; scene.add(spr);
+    const tw = 2.6 * (w / 256), th = 0.65 * (h / 64);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+    spr.userData.nameTag = true; spr.userData.tw = tw; spr.userData.th = th;
+    spr.scale.set(tw, th, 1); spr.renderOrder = 20; spr.visible = false; scene.add(spr);
     g.tag = spr;
   }
   function disposeTree(o) {
@@ -3121,7 +3126,7 @@
     const A = CPU.auto, on = !!A && !A.gone && CPU.built && G.started && !G.menu; if (!on) { if (OWNT.tag) OWNT.tag.visible = false; return; }
     if (!OWNT.tag || OWNT.name !== A.n) setTag(OWNT, A.n);
     const d = Math.hypot(camera.position.x - veh.px, camera.position.y - veh.py, camera.position.z - veh.pz); OWNT.tag.visible = (d < 450 && cam.mode !== 2 || !!CPU.eye) && !(cam.cine && d < (CPU.eye ? 14 : 70));          // (filming it, it's already said who it is)
-    OWNT.tag.position.set(veh.px, veh.py + sp.bodyTop + 0.75, veh.pz); OWNT.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((d - 30) / 200, 0, 1.5));
+    OWNT.tag.position.set(veh.px, veh.py + sp.bodyTop + 0.75, veh.pz); OWNT.tag.scale.set(OWNT.tag.userData.tw || 2.6, OWNT.tag.userData.th || 0.65, 1).multiplyScalar(1 + clamp((d - 30) / 200, 0, 1.5));
   }
   function ghostCull() {
     ownBatch(); ownTag();
@@ -3275,7 +3280,7 @@
       g.dist = Math.hypot(x - cp.x, y - cp.y, z - cp.z); g.near = g.dist * 7 / earshot(gv.spec);          // (near: as loud as something ordinary that far off)
       g.tag.visible = g.dist < 450 && G.started && !(cam.cine && g.dist < 14);
       g.tag.position.set(x, y + top, z);
-      g.tag.scale.set(2.6, 0.65, 1).multiplyScalar(1 + clamp((g.dist - 30) / 200, 0, 1.5));
+      g.tag.scale.set(g.tag.userData.tw || 2.6, g.tag.userData.th || 0.65, 1).multiplyScalar(1 + clamp((g.dist - 30) / 200, 0, 1.5));
       // solid: a box on its footprint, moving with it (only when it's at our height - you can jump over one)
       const fx = -2 * (_gq.x * _gq.z + _gq.y * _gq.w), fz = -(1 - 2 * (_gq.x * _gq.x + _gq.y * _gq.y)), fln = Math.hypot(fx, fz) || 1;
       if (Math.abs(y - gv.spec.cgHeight - veh.py + sp.cgHeight) < 2.5) {

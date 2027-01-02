@@ -231,7 +231,7 @@
       const drop = add(slide, rbox(0.048, 0.072, 0.064, 0.012), M.alu, ax.x, ax.y + 0.012, ax.z);
       drop.quaternion.copy(forkQ);
       add(slide, cylX(0.012, 0.012, 0.056, 12), M.black, ax.x, ax.y, ax.z);
-      rod(slide, ax.clone().addScaledVector(forkDir, 0.02), fMid, 0.022, M.gold, 18);
+      rod(slide, ax.clone().addScaledVector(forkDir, 0.02), ax.clone().addScaledVector(forkDir, 0.44), 0.022, M.gold, 18);
       // Upper black USD tube + seal + red preload cap (on front)
       rod(front, fMid, fTop, 0.030, M.black, 18);
       const seal = add(front, new THREE.CylinderGeometry(0.033, 0.032, 0.024, 18), M.black, fMid.x, fMid.y, fMid.z);
@@ -393,7 +393,7 @@
       const topPart = new THREE.Group(); sG.add(topPart);
       add(sG, cylX(0.017, 0.017, 0.036, 16), M.alu, 0, 0, 0);
       add(sG, cylX(0.008, 0.008, 0.048, 10), M.chrome, 0, 0, 0);
-      add(sG, new THREE.CylinderGeometry(0.009, 0.009, len * 0.56, 14), M.chrome, 0, len * 0.28, 0);
+      add(sG, new THREE.CylinderGeometry(0.009, 0.009, len * 0.72, 14), M.chrome, 0, len * 0.36, 0);
       add(sG, new THREE.CylinderGeometry(0.033, 0.030, 0.014, 20), M.black, 0, len * 0.16, 0);
       add(topPart, cylX(0.017, 0.017, 0.036, 16), M.alu, 0, len, 0);
       add(topPart, cylX(0.008, 0.008, 0.048, 10), M.chrome, 0, len, 0);
@@ -501,15 +501,50 @@
         add(stockG, new THREE.TorusGeometry(R - 0.011, 0.004, 6, 52).rotateY(Math.PI / 2), M.groove, sx * W * 0.30, 0, 0, 0, 0, 0, false);
       }
 
-      // Off-road knobby package
+      // Off-road knobby package (contoured tapered motocross/Baja blocks aligned to exact crown normal)
       const pkgG = new THREE.Group(); pkgG.visible = false; g.add(pkgG);
-      add(pkgG, makeCarcass(!isF ? 0.55 : 0.75, 0.95), M.rubber);
-      const lugs = !isF ? 26 : 22;
-      for (let i = 0; i < lugs; i++) {
-        const a = (i / lugs) * Math.PI * 2, off = (i & 1) ? 0.14 : 0.30;
-        for (const sx of [-1, 1]) add(pkgG, rbox(W * 0.26, 0.022, 0.026, 0.005), M.rubber, sx * W * off, Math.cos(a) * (R - 0.006), Math.sin(a) * (R - 0.006), a, sx * 0.25, 0);
-        if (i & 1) add(pkgG, rbox(W * 0.24, 0.020, 0.024, 0.005), M.rubber, 0, Math.cos(a) * (R - 0.004), Math.sin(a) * (R - 0.004), a, 0, 0);
+      const pwK = !isF ? 0.56 : 0.78, rBase = R * 0.945, halfW = W / 2, y0K = rimR + (rBase - rimR) * 0.24;
+      add(pkgG, makeCarcass(pwK, 0.945), M.rubber);
+      const upK = (b) => y0K + (rBase - y0K) * Math.pow(Math.max(0, Math.cos(b)), pwK);
+      const knGeos = [], Nkn = !isF ? 34 : 28;
+      const rows = isF ? [[-0.60, -0.20, 0.20, 0.60], [-0.40, 0, 0.40]] : [[-0.72, -0.44, -0.15, 0.15, 0.44, 0.72], [-0.58, -0.29, 0, 0.29, 0.58]];
+      const bw = isF ? 0.024 : 0.036, bh = 0.030, bd = isF ? 0.020 : 0.024;
+      for (let k = 0; k < Nkn; k++) {
+        for (const t of rows[k & 1]) {
+          const b = t * Math.PI / 2, cb = Math.max(0.05, Math.cos(b)), sb = Math.sin(b);
+          const r = upK(b) + 0.002;
+          const dx = halfW * cb, dy = -(rBase - y0K) * pwK * Math.pow(cb, pwK - 1) * sb;
+          const tiltZ = Math.atan2(dy, dx);
+          const q = new THREE.BoxGeometry(bw, bh, bd);
+          const p = q.attributes.position;
+          for (let j = 0; j < p.count; j++) if (p.getY(j) > 0) { p.setX(j, p.getX(j) * 0.70); p.setZ(j, p.getZ(j) * 0.72); }
+          q.computeVertexNormals();
+          if (Math.abs(t) > 0.25) q.rotateY((t > 0 ? -1 : 1) * 0.20);
+          q.rotateZ(tiltZ);
+          q.translate(sb * halfW * 0.94, r, 0);
+          q.rotateX((k / Nkn) * Math.PI * 2);
+          knGeos.push(q);
+        }
       }
+      // Merge tapered knobby blocks into one clean BufferGeometry
+      let nv = 0, ni = 0;
+      for (const q of knGeos) { nv += q.attributes.position.count; ni += q.index ? q.index.count : q.attributes.position.count; }
+      const P = new Float32Array(nv * 3), Nor = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni);
+      let vo = 0, io = 0;
+      for (const q of knGeos) {
+        const c = q.attributes.position.count;
+        P.set(q.attributes.position.array, vo * 3); Nor.set(q.attributes.normal.array, vo * 3);
+        if (q.attributes.uv) U.set(q.attributes.uv.array, vo * 2);
+        if (q.index) for (let j = 0; j < q.index.count; j++) I[io++] = q.index.array[j] + vo;
+        else for (let j = 0; j < c; j++) I[io++] = j + vo;
+        vo += c; q.dispose();
+      }
+      const knMerged = new THREE.BufferGeometry();
+      knMerged.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      knMerged.setAttribute('normal', new THREE.BufferAttribute(Nor, 3));
+      knMerged.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+      knMerged.setIndex(new THREE.BufferAttribute(I, 1));
+      add(pkgG, knMerged, M.rubber);
       return { stock: [stockG], pkg: [pkgG] };
     }
 
