@@ -263,27 +263,6 @@
       const cl = add(front, rbox(0.31, 0.038, 0.092, 0.012), M.black, cp.x, cp.y, cp.z);
       cl.quaternion.copy(forkQ);
     }
-    // Solid 3D molded carbon front mudguard + curved flush-bolted billet stays on slide
-    {
-      const fOff = atF(V3(0, RF, zF));
-      const fFend = buildSolidFender(RF + 0.022, 0.19, 0.012, Math.PI * 0.24, Math.PI * 0.78, 0.028, M.carb);
-      fFend.position.copy(fOff);
-      slide.add(fFend);
-      const { pt, nAt } = fFend.userData;
-      for (const sx of [-1, 1]) {
-        const vEdge = sx > 0 ? 1 : 0;
-        const mPt = atF(V3(sx * 0.118, RF, zF)).addScaledVector(forkDir, 0.10);
-        add(slide, rbox(0.028, 0.036, 0.046, 0.006), M.alu, mPt.x, mPt.y, mPt.z);
-        for (const u of [0.28, 0.70]) {
-          const pEdge = pt(u, vEdge, false).add(fOff), pIn = pt(u, sx > 0 ? 0.88 : 0.12, false).add(fOff);
-          const pMid = mPt.clone().lerp(pEdge, 0.55).add(V3(sx * 0.012, -0.008, 0));
-          pipe(slide, [mPt, pMid, pEdge.clone().add(V3(sx * 0.002, -0.004, 0)), pIn], 0.0065, M.alu, 10, 18);
-          const pOut = pt(u, sx > 0 ? 0.90 : 0.10, true).add(fOff), nOut = nAt(u, sx > 0 ? 0.90 : 0.10, true);
-          const bolt = add(slide, new THREE.CylinderGeometry(0.008, 0.008, 0.005, 12), M.chrome, pOut.x + nOut.x * 0.001, pOut.y + nOut.y * 0.001, pOut.z + nOut.z * 0.001);
-          bolt.quaternion.setFromUnitVectors(V3(0, 1, 0), nOut);
-        }
-      }
-    }
     // Tall raked twin-spar billet steering column + Scuderia shield + twin red-halo spotlights + amber light bar
     const stemBot = atF(headBot).addScaledVector(forkDir, 0.04);
     const stemTop = atF(headBot).addScaledVector(forkDir, 0.96);
@@ -440,30 +419,9 @@
       shocks.push({ G: sG, top: topPart, lo, hi, l: len });
     }
     rod(swing, V3(-0.245, ay, az), V3(0.245, ay, az), 0.018, M.alu, 16);
-    add(swing, rbox(0.046, 0.096, 0.072, 0.014), M.caliper, 0.175, ay + 0.085, az - 0.072, 0.48, 0, 0);
-    rod(swing, V3(0.210, ay + 0.01, az - 0.06), V3(0.180, ay + 0.075, az - 0.07), 0.012, M.alu, 10);
-    pipe(swing, [V3(-0.155, 0.09, -0.12), V3(-0.178, ay + 0.115, az), V3(-0.178, ay - 0.115, az), V3(-0.155, 0.0, -0.12)], 0.0085, M.gold, 6, 36);
-
-    // Solid 3D molded carbon rear hugger fender + curved flush-bolted billet stays on swingarm
-    {
-      const rOff = V3(0, ay, az);
-      const rFend = buildSolidFender(RR + 0.022, 0.355, 0.014, Math.PI * 0.18, Math.PI * 0.72, 0.036, M.carb);
-      rFend.position.copy(rOff);
-      swing.add(rFend);
-      const { pt, nAt } = rFend.userData;
-      for (const sx of [-1, 1]) {
-        const vEdge = sx > 0 ? 1 : 0, swPt = atS(V3(sx * 0.215, 0.295, 1.02));
-        add(swing, rbox(0.028, 0.040, 0.050, 0.006), M.alu, swPt.x, swPt.y, swPt.z);
-        for (const u of [0.26, 0.74]) {
-          const pEdge = pt(u, vEdge, false).add(rOff), pIn = pt(u, sx > 0 ? 0.90 : 0.10, false).add(rOff);
-          const pMid = swPt.clone().lerp(pEdge, 0.52).add(V3(sx * 0.015, -0.012, 0));
-          pipe(swing, [swPt, pMid, pEdge.clone().add(V3(sx * 0.002, -0.004, 0)), pIn], 0.0075, M.alu, 10, 18);
-          const pOut = pt(u, sx > 0 ? 0.91 : 0.09, true).add(rOff), nOut = nAt(u, sx > 0 ? 0.91 : 0.09, true);
-          const bolt = add(swing, new THREE.CylinderGeometry(0.009, 0.009, 0.005, 12), M.chrome, pOut.x + nOut.x * 0.001, pOut.y + nOut.y * 0.001, pOut.z + nOut.z * 0.001);
-          bolt.quaternion.setFromUnitVectors(V3(0, 1, 0), nOut);
-        }
-      }
-    }
+    add(swing, rbox(0.044, 0.096, 0.072, 0.014), M.caliper, 0.184, ay + 0.085, az - 0.072, 0.48, 0, 0);
+    rod(swing, V3(0.212, ay + 0.01, az - 0.06), V3(0.186, ay + 0.075, az - 0.07), 0.012, M.alu, 10);
+    pipe(swing, [V3(-0.155, 0.09, -0.12), V3(-0.186, ay + 0.115, az), V3(-0.186, ay - 0.115, az), V3(-0.155, 0.0, -0.12)], 0.0085, M.gold, 6, 36);
 
     // Rear subframe, sculpted Ferrari aero tail cowl, telescoping seat post, bolstered saddle & twin round LED taillights
     for (const sx of [-1, 1]) {
@@ -508,13 +466,13 @@
           rod(g, V3(xIn, Math.cos(A) * 0.044, Math.sin(A) * 0.044), V3(xOut, Math.cos(A + f * 0.21) * (rimR - 0.008), Math.sin(A + f * 0.21) * (rimR - 0.008)), !isF ? 0.013 : 0.010, M.matteBlk, 10);
         }
       }
-      const discR = !isF ? 0.148 : 0.132, discX = W * 0.42 + 0.016;
+      const discR = !isF ? 0.148 : 0.132, discX = !isF ? 0.180 : W * 0.42 + 0.016;
       add(g, cylX(discR, discR, 0.007, 40), M.alu, discX, 0, 0);
       add(g, cylX(discR * 0.60, discR * 0.60, 0.010, 28), M.black, discX, 0, 0);
       for (let b = 0; b < 8; b++) { const a = b * Math.PI / 4; add(g, cylX(0.006, 0.006, 0.013, 10), M.gold, discX, Math.cos(a) * discR * 0.62, Math.sin(a) * discR * 0.62); }
       if (!isF) {
-        add(g, cylX(0.115, 0.115, 0.009, 36), M.gold, -(W * 0.42 + 0.016), 0, 0);
-        add(g, cylX(0.068, 0.068, 0.013, 24), M.black, -(W * 0.42 + 0.016), 0, 0);
+        add(g, cylX(0.115, 0.115, 0.009, 36), M.gold, -0.186, 0, 0);
+        add(g, cylX(0.068, 0.068, 0.013, 24), M.black, -0.186, 0, 0);
       }
 
       const makeCarcass = (pw, rScale) => {
@@ -604,7 +562,7 @@
     const SW = new THREE.Group();
     const noop = () => {};
     return {
-      root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW, eye, exhaustTips: tips, materials: M, headlights: spots, tailLens: [], mirrors: [],
+      root: rootG, model, exterior: model, interior: model, wheels, steerWheel: SW, eye, exhaustTips: tips, materials: M, headlights: spots, tailLens: [], mirrors: [], hugged: true,
       setPaint(name) { const c = PAINTS[name]; if (c !== undefined) M.paint.color.setHex(c); },
       setLights(o) {
         M.tail.emissiveIntensity = o.brake ? 4.0 : (o.headlights ? 1.8 : 0.5);

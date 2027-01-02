@@ -485,6 +485,13 @@
     fatR: { name: '420/28R18 soft rear', short: 'Fat soft-compound tyres', width: 0.42, radius: 0.345,
       muX: 2.15, muY: 2.05, loose: 1.15, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.22,
       B: 2.2, C: 1.45, E: -0.15, heatCap: 3600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.08 },
+    // Scuderia V12 Mega-Scooter: 160 mm front (0.24 m R) & 320 mm rear (0.30 m R) sticky soft-compound tyres
+    v12sF: { name: '160/55R12 soft front', short: 'Scooter sport tyres', width: 0.16, radius: 0.24,
+      muX: 1.95, muY: 2.0, loose: 1.05, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.22,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 2600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.05 },
+    v12sR: { name: '320/40R14 soft rear', short: 'Scooter sport tyres', width: 0.32, radius: 0.30,
+      muX: 2.15, muY: 2.05, loose: 1.15, kappaPeak: 0.11, alphaPeak: 0.09, relaxX: 0.12, relaxY: 0.22,
+      B: 2.2, C: 1.45, E: -0.15, heatCap: 3600, cold: 0.95, coldT: 15, warmT: 40, hotT: 130, overheat: 0.002, prep: 1.08 },
     // the trophy truck's: BFGoodrich Baja T/A KR3-type 39x13.5R17 desert racing tyres - a stiff 10-ply carcass, big
     // interlocking blocks: they hook on dirt and gravel nearly as well as on tarmac and shrug off rocks at 130 mph
     ttKR3: { name: '39x13.50R17 desert racing (Baja KR3-type)', short: '39 in desert', width: 0.343, radius: 0.495, sandKx: 1.2, sandKy: 1.1,
@@ -4714,25 +4721,25 @@
   // plenums, clean 6-into-2-into-1 titanium headers into quad burnt-blue cannons, wide CNC floorboards, USD forks, twin
   // Ohlins piggyback coilovers, and a 320 mm soft-compound rear tyre.
   const v12sPts = ccPts(0.46, 0.47, 2.1, [[-0.46, 0.22, 0.01], [0.46, 0.22, 0.01], [-0.26, 0.56, 0], [0.26, 0.56, 0], [0, 1.05, 0.67], [0, 0.72, 0.92], [0, 1.34, -0.58], [-0.36, 1.32, -0.52], [0.36, 1.32, -0.52]]);
-  CARS.v12scooter = { name: 'Scuderia V12 Mega-Scooter', short: 'V12 Scooter', car: '6.5 L FERRARI V12', hp: 830, tq: 530, cc: true, kbLat: 13, spec: {
+  CARS.v12scooter = { name: 'Scuderia V12 Mega-Scooter', short: 'V12 Scooter', car: '6.5 L FERRARI V12', hp: 1080, tq: 690, cc: true, kbLat: 13, spec: {
     name: 'Scuderia V12 Mega-Scooter',
     mass: 465, Ipitch: 215, Iyaw: 225, Iroll: 44, cgHeight: 0.46, wheelbase: 2.1, frontWeight: 0.47,
     trackF: 0.02, trackR: 0.02, wheelRadius: 0.30, wheelRadiusF: 0.24, wheelRadiusR: 0.30, wheelInertiaF: 0.20, wheelInertiaR: 0.55,
-    frontTire: 'fatF', rearTire: 'fatR', Fz0: 1450, loadSens: 0.05,
+    frontTire: 'v12sF', rearTire: 'v12sR', Fz0: 1450, loadSens: 0.05,
     springF: 27000, springR: 32000, dampBumpF: 1450, dampRebF: 2200, dampBumpR: 1650, dampRebR: 2450,
     arbF: 0, arbR: 0, travelUp: 0.075, travelDown: 0.055, suspS0: 0.17,
-    brakeTorqueF: 1050, brakeTorqueR: 340, handbrakeTorque: 520, noESC: true, cpuTrust: 0.72,
+    brakeTorqueF: 1150, brakeTorqueR: 380, handbrakeTorque: 560, noESC: true, cpuTrust: 0.72,
     maxSteer: 0.36, steerRate: 4.5, steerRatio: 1, ackermann: 0, rearToe: 0,
     bike: { kp: 195, kd: 40, vMin: 1.5, maxLean: 0.92, yawK: 32, alignK: 22, selfK: 1, leanAid: 1 },
-    idleRpm: 1100, limiterRpm: 9700, redlineRpm: 9500, shiftRpm: 9300, engineInertia: 0.085, fricA: 10, fricB: 5, starterTorque: 95,
-    // (lb-ft: 530 at 7,000, 830 hp at 8,500, screams to 9,500)
-    torqueCurve: [[0, 210], [1500, 315], [3000, 410], [5000, 485], [7000, 530], [8000, 524], [8500, 513], [9200, 472], [9500, 448], [10000, 310]],
-    boostMax: 0, popScale: 2.4, flameSize: 0.72,
-    autoRatios: [2.85, 2.1, 1.62, 1.32, 1.12, 1.0], autoRev: 2.85, autoFinal: 3.15, shiftTimeWOT: 0.05, shiftTimePart: 0.14, shiftCutDepth: 0.38,
-    launchRpm: 5000, engineTc: true, tcCombined: true, wheelieCtl: 3.5,
-    dragClutch: { rpm0: 2500, rpm1: 5200, kc: 0, base: [[0, 1150]], muSlip: 0.2, slipRef: 220, rev: 120 },
-    oneWheel: true, lsdPreload: 500, lsdRamp: 0, driveEff: 0.92,
-    CdA: 0.52,
+    idleRpm: 1100, limiterRpm: 9700, redlineRpm: 9500, shiftRpm: 9300, engineInertia: 0.085, fricA: 10, fricB: 5, starterTorque: 105,
+    // (lb-ft: 690 at 7,000, 1,080 hp at 8,500, screams to 9,500)
+    torqueCurve: [[0, 275], [1500, 410], [3000, 535], [5000, 630], [7000, 690], [8000, 682], [8500, 667], [9200, 615], [9500, 582], [10000, 400]],
+    boostMax: 0, popScale: 2.6, flameSize: 0.76,
+    autoRatios: [3.2, 2.32, 1.78, 1.42, 1.18, 1.0], autoRev: 3.2, autoFinal: 2.12, shiftTimeWOT: 0.045, shiftTimePart: 0.13, shiftCutDepth: 0.35,
+    launchRpm: 5200, engineTc: true, tcCombined: true, wheelieCtl: 3.8,
+    dragClutch: { rpm0: 2500, rpm1: 5200, kc: 0, base: [[0, 1500]], muSlip: 0.2, slipRef: 220, rev: 140 },
+    oneWheel: true, lsdPreload: 550, lsdRamp: 0, driveEff: 0.92,
+    CdA: 0.35,
     bodyHalfW: 0.48, bodyFront: -1.24, bodyRear: 1.44, bodyBottom: -0.29, bodyTop: 0.95, bodyPts: v12sPts,
   } };
 
