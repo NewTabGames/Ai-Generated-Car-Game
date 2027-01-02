@@ -4758,16 +4758,17 @@
     frontTire: 'monoW', rearTire: 'monoW', Fz0: 1500, loadSens: 0.05,
     springF: 36000, springR: 36000, dampBumpF: 2000, dampRebF: 2800, dampBumpR: 2000, dampRebR: 2800,
     arbF: 0, arbR: 0, travelUp: 0.08, travelDown: 0.07, suspS0: 0.14, rearToe: 0,
-    brakeTorqueF: 1400, brakeTorqueR: 1400, handbrakeTorque: 1200, noESC: true, cpuTrust: 0.72,
-    maxSteer: 0.34, steerRate: 5.5, steerRatio: 36, ackermann: 0, steerAScale: 16.5, kbAScale: 15.0, gyro: 0.16,
-    bike: { kp: 235, kd: 48, vMin: 1.0, maxLean: 0.84, yawK: 36, alignK: 44, selfK: 1, leanAid: 1 },
-    uni: { kp: 380, kd: 48, air: 0.65 },
+    brakeTorqueF: 1350, brakeTorqueR: 420, handbrakeTorque: 800, noESC: true, cpuTrust: 0.74,
+    maxSteer: 0.16, steerRate: 4.5, steerRatio: 36, ackermann: 0, steerAScale: 11.5, kbAScale: 10.5, gyro: 0.22,
+    bike: { kp: 240, kd: 50, vMin: 1.0, maxLean: 0.82, yawK: 34, alignK: 58, selfK: 1, leanAid: 1 },
+    uni: { kp: 420, kd: 54, air: 0.65 },
     electric: true, idleRpm: 0, limiterRpm: 4500, redlineRpm: 4200, shiftRpm: 4500, engineInertia: 0.12, fricA: 3, fricB: 2, starterTorque: 0,
     // (180 lb-ft from 0 to 3,500 rpm -> 120 hp at 3,500 rpm, ~85 mph top speed)
     torqueCurve: [[0, 180], [1500, 180], [3500, 180], [4000, 145], [4400, 90], [4700, 0]],
-    boostMax: 0, popScale: 0, noCoastBlip: true, engineTc: true, tcCombined: true, tcRefBody: true, tcAxleMean: true,
+    boostMax: 0, popScale: 0, noCoastBlip: true, engineTc: true, tcRefBody: true, tcAxleMean: true,
     autoRatios: [1], autoRev: 1, autoFinal: 13.5,
-    dragClutch: EV_CLUTCH, awd: true, awdFront: 0.5, lsdPreload: 0, lsdPreloadF: 0, centerPreload: 0, lsdRamp: 0, driveEff: 0.94,
+    // All 4 virtual corners are ONE rigid 2.1 m orbital wheel: lock diffs tightly so an unloaded side can never free-spin!
+    dragClutch: EV_CLUTCH, awd: true, awdFront: 0.5, lsdPreload: 900, lsdPreloadF: 900, centerPreload: 2800, lsdRamp: 0.8, driveEff: 0.94,
     CdA: 0.78,
     bodyHalfW: 0.34, bodyFront: -1.06, bodyRear: 1.06, bodyBottom: -0.86, bodyTop: 1.24, bodyPts: monoPts,
   } };
@@ -4780,7 +4781,7 @@
       turbo: { lag: 0.22, base: 0.52, rpm0: 2200, rpm1: 4200 }, boostMax: 18, popScale: 2.6, flameSize: 0.68, noCoastBlip: false,
       autoRatios: [3.1, 2.25, 1.72, 1.38, 1.15, 1.0], autoRev: 3.1, autoFinal: 10.6, shiftTimeWOT: 0.055, shiftTimePart: 0.15, shiftCutDepth: 0.38,
       launchRpm: 4200, dragClutch: { rpm0: 2000, rpm1: 4200, kc: 0, base: [[0, 950]], muSlip: 0.2, slipRef: 200, rev: 120 },
-      brakeTorqueF: 1800, brakeTorqueR: 1800, CdA: 0.64,
+      brakeTorqueF: 1700, brakeTorqueR: 520, CdA: 0.64,
     } },
     v8: { label: 'V8 700 hp', car: '6.2 L SUPERCHARGED V8', hp: 700, tq: 650, kbLat: 15, spec: {
       mass: 645, Ipitch: 310, Iyaw: 230, Iroll: 108,
@@ -4790,7 +4791,7 @@
       boostMax: 14, popScale: 3.2, flameSize: 0.85, noCoastBlip: false,
       autoRatios: [3.15, 2.28, 1.74, 1.38, 1.15, 1.0], autoRev: 3.15, autoFinal: 8.2, shiftTimeWOT: 0.05, shiftTimePart: 0.14, shiftCutDepth: 0.36,
       launchRpm: 3800, dragClutch: { rpm0: 1800, rpm1: 3800, kc: 0, base: [[0, 1400]], muSlip: 0.2, slipRef: 220, rev: 150 },
-      brakeTorqueF: 2100, brakeTorqueR: 2100, CdA: 0.56,
+      brakeTorqueF: 1950, brakeTorqueR: 600, CdA: 0.56,
     } },
   }, 'ev', 'Electric');
 
