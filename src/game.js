@@ -25,7 +25,7 @@
     viewDist: 1700, treeDensity: 1, shadows: true, softShadows: true, sss: true, bloom: true, ao: true, relief: true, dirt: true, motionBlur: true, rays: 'medium', resScale: 1, fov: 66, seatY: 0, seatZ: 0, chaseFov: 62, showHud: true, showInputs: true, showPerf: true,
     map: 'country', rsMode: 'crab', rsCrab: false, airAssist: true, cpu: 'off', cpuCar: 'same', cpuLaps: 2, autoSpec: false, vol: 0.8, engVol: 1, fxVol: 1, camMode: 0, cockpitWheel: 'match', wheelDeg: 180, clutchPedal: false, arcadeReverse: true, cockpitHud: false,
   };
-  const BIKES = ['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike'];
+  const BIKES = ['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike', 'v12scooter'];
   let S;
   try { S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('hc_settings')) || {}); } catch (e) { S = Object.assign({}, DEFAULTS); }
   if (!S.rsCrab) { if (S.rsMode === 'auto') S.rsMode = 'crab'; S.rsCrab = true; }       // (the monster trucks start in crab now: once, for those still on the old default)
@@ -475,6 +475,11 @@
           info: 'The muscle cruiser with a turbo in front of its engine on 14 psi: ~320 hp, 232 lb-ft · the same 150 and 420 mm soft-compound tyres, close to 2 g in a corner · ~398 kg · ~190 mph',
           trans: '6-speed · belt drive', tyres: 'Fat soft-compound tyres', snd: { nEng: 1, cyl: 2, vt: 60, fmul: 1.4, deep: 0.35, loud: 0.8, open: 1, whK: 0.45, whPure: 1, whine: 0.8, rpmRef: 8700, race: 0.75, rough: 0.35, surge: 1, turbo: 1, tsz: 0.9 } },
       } },
+    v12scooter: { btn: 'SCUDERIA V12 SCOOTER', sub: 'A stretched billet mega-scooter packed with an exposed 6.5 L Ferrari V12 · 830 hp at 8,500 rpm, quad titanium cannons, 320 mm rear tyre · ~240 mph', paint: 'TorRed', tc: 1, cam: [1.02, 1.12],
+      hint: 'Scuderia V12 Mega-Scooter: shift up (E) for DRIVE - an exposed 830 hp 6.5 L Ferrari V12 bolted straight into a stretched scooter deck, screaming to 9,500 rpm. Wide billet floorboards, Ohlins shocks, and a 320 mm sticky rear tyre. Hold on.',
+      info: 'Scuderia V12 Mega-Scooter: a stretched heavy-duty billet scooter built around an exposed 6.5 L 65-degree Ferrari V12, 830 hp at 8,500 and 530 lb-ft · twin pleated red K&N cone intakes on carbon plenums · 6-into-2-into-1 titanium headers into quad burnt-blue cannons · 6-speed sequential · USD forks, twin Ohlins piggyback coilovers, molded carbon fenders, 160 mm front & 320 mm rear tyres · 2.1 m wheelbase, ~465 kg · 0-60 ~1.7 s, ~240 mph',
+      trans: '6-speed sequential · chain drive', tyres: '160 / 320 soft-compound tyres',
+      snd: { nEng: 1, cyl: 12, fmul: 1.18, deep: 0.04, loud: 1.05, open: 1, whK: 0.118, whPure: 0, whine: 0, rpmRef: 9500, race: 0.92, rough: 0.06 } },
     bike: { btn: 'TOURING BAGGER', sub: 'A Street Glide-type touring bike · 117 ci V-twin · batwing fairing, hard bags · leans into the turns · stock, a 190 hp race bagger and a 400 hp turbo drag bagger', paint: 'Smoke Show', tc: 1, cam: [0.95, 1.25],
       hint: 'Touring Bagger: shift up (E) for DRIVE - a 117 ci V-twin, 105 hp and 130 lb-ft through a 6-speed (it shifts for you). You ride it like a bike: steer and it leans into the turn, and a foot goes down when you stop. Lean it too far and the floorboards scrape. ~125 mph.',
       info: 'Built like a Street Glide: a 117 ci (1,923 cc) 45-degree V-twin, 105 hp at 5,020, 130 lb-ft at 3,500 · a 6-speed and a belt final drive · the batwing fairing on the forks with its short smoked screen and LED headlamp · hard saddlebags, floorboards, black pipes · 130/60B19 front, 180/55B18 rear · 368 kg wet + the rider · leans ~32 degrees before the floorboards touch · 0-60 ~4.0 s, ~125 mph',
@@ -986,6 +991,7 @@
     if (id === 'unicycle') return UNIM.build(THREE, Object.assign(o, { engine: def.engine || 'pedal', wheelRadiusF: s.wheelRadiusF || s.wheelRadius }));
     if (id === 'superbike' || id === 'dragbike') return window.HCSportBike.build(THREE, Object.assign(o, { car: id, engine: def.engine || 'street', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'nitrobike' || id === 'fatbike') return window.HCTwinBike.build(THREE, Object.assign(o, { car: id, engine: def.engine, wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
+    if (id === 'v12scooter') return window.HCV12Scooter.build(THREE, Object.assign(o, { wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'bike') return BIKEM.build(THREE, Object.assign(o, { engine: def.engine || 'stock', wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     if (id === 'modulo') return window.HCModulo.build(THREE, Object.assign(o, { wheelRadiusF: s.wheelRadiusF, wheelRadiusR: s.wheelRadiusR }));
     return id === 'puller' ? PULL.build(THREE, Object.assign(o, { engine: def.engine })) : id === 'dragster' ? DRAGM.build(THREE, Object.assign(o, { cls: def.cls }))
@@ -1316,7 +1322,7 @@
   }
   // (the kinds of vehicle, to find one without scrolling past them all)
   const CAR_CATS = [['all', 'All'], ['road', 'Road & muscle'], ['drag', 'Drag'], ['dirt', 'Offroad'], ['big', 'Big & heavy'], ['small', 'Small & silly']];
-  const CAT_OF = { gtr: 'road', viper: 'road', culara: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', superbike: 'road', dragbike: 'drag', nitrobike: 'drag', fatbike: 'road', bluebird: 'road',
+  const CAT_OF = { gtr: 'road', viper: 'road', culara: 'road', mini: 'road', sixseven: 'road', silverbullet: 'road', hotrod: 'road', chevelle: 'road', superbird: 'road', prius: 'road', cyber: 'road', bike: 'road', superbike: 'road', dragbike: 'drag', nitrobike: 'drag', fatbike: 'road', v12scooter: 'road', bluebird: 'road',
     modulo: 'road', vigot: 'road', centio: 'road', estopia: 'road', exelsio: 'road', arego: 'road', jesko: 'road', spider: 'road', sunny: 'road', hyero: 'road', merc: 'road', darkhorse: 'road', beat: 'road', porsch: 'road', tricera: 'road', tpeak: 'road', vision: 'road', hoonbow: 'road', hoover: 'road', storm: 'road', osiris: 'road', quadv8: 'drag', triple: 'drag', raptor: 'dirt', nightmare: 'big',
     dragster: 'drag', puller: 'drag', razor: 'drag', rally: 'dirt', trophy: 'dirt', buggy: 'dirt', ram: 'dirt', atv: 'dirt', diesel: 'dirt', landspeeder: 'dirt',
     monster: 'big', avenger: 'big', tank: 'big', coach: 'big', busderby: 'big', firetruck: 'big', sandcrawler: 'big' };

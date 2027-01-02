@@ -695,7 +695,7 @@
     if (car === 'mower') return { front: 'mowerBarF', rear: 'mowerBarR' };
     if (car === 'rally') return { front: 'rallyKnob', rear: cls === 'gb' ? 'rallyKnobW' : 'rallyKnob' };
     if (car === 'tank') return { front: 'trackGrouser', rear: 'trackGrouser' };
-    if (['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike'].includes(car)) return { front: 'ccKnob', rear: 'ccKnob' };
+    if (['bike', 'superbike', 'dragbike', 'nitrobike', 'fatbike', 'v12scooter'].includes(car)) return { front: 'ccKnob', rear: 'ccKnob' };
     if (car === 'atv') return kind === 'knobby' ? { front: 'atvKnobF', rear: 'atvKnobR' } : { front: 'atvRib', rear: 'atvPaddle' };
     if (car === 'ram' || car === 'cyber' || car === 'diesel') return { front: 'truckMud', rear: 'truckMud' };
     if (['eggrod', 'banana', 'gtr', 'viper', 'culara', 'prius', 'sixseven', 'hotrod', 'chevelle', 'superbird', 'bluebird', 'silverbullet'].includes(car)) return { front: 'carKnob', rear: 'carKnob' };
@@ -4708,6 +4708,33 @@
       dragClutch: { rpm0: 2400, rpm1: 4800, kc: 0, base: [[0, 520]], muSlip: 0.2, slipRef: 200, rev: 100 },
     } },
   }, 'stock', 'V-twin');
+
+  // Scuderia V12 Mega-Scooter: a stretched heavy-duty billet scooter built around an exposed 6.5 L 65-degree Ferrari V12
+  // right in the deck (830 hp at 8,500 rpm, 530 lb-ft, 9,500 rpm redline), twin pleated red K&N cone intakes on carbon
+  // plenums, clean 6-into-2-into-1 titanium headers into quad burnt-blue cannons, wide CNC floorboards, USD forks, twin
+  // Ohlins piggyback coilovers, and a 320 mm soft-compound rear tyre.
+  const v12sPts = ccPts(0.46, 0.47, 2.1, [[-0.46, 0.22, 0.01], [0.46, 0.22, 0.01], [-0.26, 0.56, 0], [0.26, 0.56, 0], [0, 1.05, 0.67], [0, 0.72, 0.92], [0, 1.34, -0.58], [-0.36, 1.32, -0.52], [0.36, 1.32, -0.52]]);
+  CARS.v12scooter = { name: 'Scuderia V12 Mega-Scooter', short: 'V12 Scooter', car: '6.5 L FERRARI V12', hp: 830, tq: 530, cc: true, kbLat: 13, spec: {
+    name: 'Scuderia V12 Mega-Scooter',
+    mass: 465, Ipitch: 215, Iyaw: 225, Iroll: 44, cgHeight: 0.46, wheelbase: 2.1, frontWeight: 0.47,
+    trackF: 0.02, trackR: 0.02, wheelRadius: 0.30, wheelRadiusF: 0.24, wheelRadiusR: 0.30, wheelInertiaF: 0.20, wheelInertiaR: 0.55,
+    frontTire: 'fatF', rearTire: 'fatR', Fz0: 1450, loadSens: 0.05,
+    springF: 27000, springR: 32000, dampBumpF: 1450, dampRebF: 2200, dampBumpR: 1650, dampRebR: 2450,
+    arbF: 0, arbR: 0, travelUp: 0.075, travelDown: 0.055, suspS0: 0.17,
+    brakeTorqueF: 1050, brakeTorqueR: 340, handbrakeTorque: 520, noESC: true, cpuTrust: 0.72,
+    maxSteer: 0.36, steerRate: 4.5, steerRatio: 1, ackermann: 0, rearToe: 0,
+    bike: { kp: 195, kd: 40, vMin: 1.5, maxLean: 0.92, yawK: 32, alignK: 22, selfK: 1, leanAid: 1 },
+    idleRpm: 1100, limiterRpm: 9700, redlineRpm: 9500, shiftRpm: 9300, engineInertia: 0.085, fricA: 10, fricB: 5, starterTorque: 95,
+    // (lb-ft: 530 at 7,000, 830 hp at 8,500, screams to 9,500)
+    torqueCurve: [[0, 210], [1500, 315], [3000, 410], [5000, 485], [7000, 530], [8000, 524], [8500, 513], [9200, 472], [9500, 448], [10000, 310]],
+    boostMax: 0, popScale: 2.4, flameSize: 0.72,
+    autoRatios: [2.85, 2.1, 1.62, 1.32, 1.12, 1.0], autoRev: 2.85, autoFinal: 3.15, shiftTimeWOT: 0.05, shiftTimePart: 0.14, shiftCutDepth: 0.38,
+    launchRpm: 5000, engineTc: true, tcCombined: true, wheelieCtl: 3.5,
+    dragClutch: { rpm0: 2500, rpm1: 5200, kc: 0, base: [[0, 1150]], muSlip: 0.2, slipRef: 220, rev: 120 },
+    oneWheel: true, lsdPreload: 500, lsdRamp: 0, driveEff: 0.92,
+    CdA: 0.52,
+    bodyHalfW: 0.48, bodyFront: -1.24, bodyRear: 1.44, bodyBottom: -0.29, bodyTop: 0.95, bodyPts: v12sPts,
+  } };
 
   // Trophy truck, built like a Baja 1000 Trophy Truck: a chromoly tube chassis under a fiberglass pickup body, ~900 hp
   // big-block V8 behind the front axle, a 3-speed Turbo 400 automatic, 39 in desert tyres, and the whole point of it:

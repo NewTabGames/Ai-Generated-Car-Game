@@ -118,15 +118,26 @@
 
     // ---------------------------------------------------------------- the pipes, both on the right
     const TR = DRAG ? 0.034 : 0.036, tubeG = (pts, r, n) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n || 60, r, 16, false);
-    const mouth = (p, d, r) => { const g = new THREE.CircleGeometry(r * 0.9, 20); const m = add(body, g, M.cloth, p.x + d.x * 0.001, p.y + d.y * 0.001, p.z + d.z * 0.001, 0, 0, 0, false); m.quaternion.setFromUnitVectors(V3(0, 0, 1), d); tips.push(Object.assign(toRoot(p), { dir: d.clone().normalize() })); };
+    const boreMatT = new THREE.MeshBasicMaterial({ color: 0x050507, side: THREE.BackSide }), throatMatT = new THREE.MeshBasicMaterial({ color: 0x010102 });
+    const mouth = (p, d, rOut, rIn, len, tipMat) => {
+      const dir = d.clone().normalize(), L = len || 0.065, wall = Math.max(0.004, rOut - (rIn || rOut * 0.82)), ri = rOut - wall;
+      const grp = new THREE.Group(); grp.position.copy(p); grp.quaternion.setFromUnitVectors(V3(0, 1, 0), dir);
+      const prof = [new THREE.Vector2(rOut * 0.98, -L), new THREE.Vector2(rOut, -0.005), new THREE.Vector2(rOut - wall * 0.3, 0), new THREE.Vector2(ri, -0.002)];
+      const outM = new THREE.Mesh(new THREE.LatheGeometry(prof, 24), tipMat || M.alu); outM.castShadow = true; outM.receiveShadow = true; grp.add(outM);
+      const lipG = new THREE.TorusGeometry((rOut + ri) * 0.5, wall * 0.45, 8, 24); lipG.rotateX(Math.PI / 2); lipG.translate(0, -0.002, 0); grp.add(new THREE.Mesh(lipG, tipMat || M.alu));
+      const bLen = L * 0.92, boreG = new THREE.CylinderGeometry(ri, ri * 0.94, bLen, 22, 1, true); boreG.translate(0, -bLen * 0.5 - 0.002, 0); grp.add(new THREE.Mesh(boreG, boreMatT));
+      const thrG = new THREE.CircleGeometry(ri * 0.95, 20); thrG.rotateX(-Math.PI / 2); thrG.translate(0, -bLen - 0.002, 0); grp.add(new THREE.Mesh(thrG, throatMatT));
+      body.add(grp);
+      tips.push(Object.assign(toRoot(p.clone().addScaledVector(dir, 0.008)), { dir }));
+    };
     if (DRAG) {
       // (each a yard of pipe: down off its head, round in a curl and out behind at the height of the axle)
       const [f, r] = port, a = [f, V3(0.12, f.y - 0.01, f.z - 0.06), V3(0.2, f.y - 0.13, f.z - 0.05), V3(0.235, 0.3, EZ - 0.12), V3(0.245, 0.17, EZ + 0.02), V3(0.25, 0.15, EZ + 0.22), V3(0.262, 0.165, EZ + 0.44)], b = [r, V3(0.13, r.y + 0.005, r.z + 0.05), V3(0.205, r.y - 0.09, r.z + 0.075), V3(0.235, 0.37, EZ + 0.22), V3(0.25, 0.27, EZ + 0.3), V3(0.262, 0.245, EZ + 0.48)];
-      for (const q of [a, b]) { ex.push(tubeG(q, TR, 80)); const e = q[q.length - 1], d = e.clone().sub(q[q.length - 2]).normalize(); alu.push(put(new THREE.TorusGeometry(TR, 0.0035, 6, 24), 0, 0, 0)); alu.pop(); mouth(e, d, TR); }
+      for (const q of [a, b]) { ex.push(tubeG(q, TR, 80)); const e = q[q.length - 1], d = e.clone().sub(q[q.length - 2]).normalize(); mouth(e.clone().addScaledVector(d, 0.015), d, TR * 1.05, TR * 0.86, 0.07, M.pipe); }
     } else {
       const [f, r] = port, a = [f, V3(0.12, f.y - 0.02, f.z - 0.05), V3(0.19, f.y - 0.17, f.z - 0.02), V3(0.205, 0.21, EZ - 0.02), V3(0.213, 0.168, EZ + 0.1), V3(0.22, 0.162, EZ + 0.22)], b = [r, V3(0.12, r.y - 0.01, r.z + 0.05), V3(0.185, r.y - 0.12, r.z + 0.07), V3(0.202, 0.33, EZ + 0.2), V3(0.22, 0.262, EZ + 0.3)];
-      // (short, one over the other, low down and done with before the wheel: longer, they ran through the swingarm, the axle and the shock)
-      for (const q of [a, b]) { ex.push(tubeG(q, TR * 0.78, 70)); const e = q[q.length - 1], n = V3(0.246, e.y + 0.008, q === a ? 0.47 : 0.435), d = n.clone().sub(e).normalize(); ex.push(rodG(e.clone().addScaledVector(d, -0.03), n, 0.044, 24)); mouth(n.clone(), d, 0.034); alu.push(rodG(n.clone().addScaledVector(d, -0.012), n.clone().addScaledVector(d, 0.001), 0.0455, 24)); }
+      // (short, one over the other, low down and done with before the wheel; 3D hollow billet end-caps with zero z-fighting)
+      for (const q of [a, b]) { ex.push(tubeG(q, TR * 0.78, 70)); const e = q[q.length - 1], n = V3(0.246, e.y + 0.008, q === a ? 0.47 : 0.435), d = n.clone().sub(e).normalize(); ex.push(rodG(e.clone().addScaledVector(d, -0.03), n.clone().addScaledVector(d, -0.045), 0.044, 24)); mouth(n.clone(), d, 0.0455, 0.034, 0.052, M.alu); }
     }
 
     // ---------------------------------------------------------------- frame, tank, seat, tail
@@ -198,7 +209,7 @@
       add(g, new THREE.CylinderGeometry(rim, rim, W * 0.84, 52, 1, true).rotateZ(Math.PI / 2), M.blackD, 0, 0, 0); const s = [], d = [], a = [], h = [], p = [], face = isF ? W * 0.12 : W * 0.3;
       for (const sx of [-1, 1]) s.push(put(new THREE.TorusGeometry(rim + 0.004, 0.008, 8, 52).rotateY(Math.PI / 2), sx * W * 0.42, 0, 0));
       const NS = DRAG ? 5 : 5; for (let k = 0; k < NS; k++) for (const f of [-1, 1]) for (const x of isF ? [0] : [-face, face]) { const A = k * 2 * Math.PI / NS, w = DRAG ? 0.012 : 0.018, e = DRAG ? 0.24 : 0.17; s.push(rodG(V3(x * 0.8 + f * 0.01, Math.cos(A + f * 0.12) * 0.045, Math.sin(A + f * 0.12) * 0.045), V3(x * 1.15 + (isF ? f * W * 0.1 : 0), Math.cos(A + f * e) * (rim - 0.002), Math.sin(A + f * e) * (rim - 0.002)), w, 10)); }
-      s.push(put(cylX(0.05, 0.05, isF ? 0.13 : W * 0.72, 26), 0, 0, 0)); h.push(put(cylX(0.02, 0.02, isF ? 0.16 : W + 0.02, 14), 0, 0, 0));
+      s.push(put(cylX(0.05, 0.05, isF ? 0.13 : W * 0.72, 26), 0, 0, 0)); h.push(put(cylX(0.022, 0.022, isF ? 0.16 : W + 0.15, 16), 0, 0, 0));
       const rd = isF ? 0.155 : 0.125; for (const x of isF ? [-0.07, 0.07] : [W / 2 - 0.02]) { const sh = new THREE.Shape(); sh.absarc(0, 0, rd, 0, Math.PI * 2, false); const o = new THREE.Path(); o.absarc(0, 0, rd * 0.64, 0, Math.PI * 2, true); sh.holes.push(o); for (let k = 0; k < 20; k++) { const q = new THREE.Path(), t = k * Math.PI / 10; q.absarc(Math.cos(t) * rd * (k & 1 ? 0.9 : 0.76), Math.sin(t) * rd * (k & 1 ? 0.9 : 0.76), 0.0055, 0, Math.PI * 2, true); sh.holes.push(q); }
         d.push(put(new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: false, curveSegments: 36 }).rotateY(Math.PI / 2), x - 0.0025, 0, 0)); for (let k = 0; k < 6; k++) { const b = k * Math.PI / 3; h.push(rodG(V3(x, Math.cos(b) * 0.035, Math.sin(b) * 0.035), V3(x, Math.cos(b + 0.2) * rd * 0.68, Math.sin(b + 0.2) * rd * 0.68), 0.006, 6)); } }
       if (!isF) {
@@ -223,10 +234,11 @@
       for (const sx of [-1, 1]) {
         const P = (t, h) => V3(sx * (x0 + (arm - x0) * Math.min(1, t * 1.9)), ay * t + (h || 0), az * t), bar = (t0, t1, h0, w) => { const p = P(t0), q = P(t1), l = p.distanceTo(q), g = bx(w, h0, l + 0.012, 0.01), o = new THREE.Object3D(); o.position.copy(p).lerp(q, 0.5); o.lookAt(q); o.updateMatrix(); g.applyMatrix4(o.matrix); return g; };
         b.push(bar(0, 0.55, DRAG ? 0.05 : 0.085, 0.036), bar(0.53, 1.03, DRAG ? 0.05 : 0.072, 0.034)); if (DRAG) b.push(rodG(P(0.15, -0.085), P(0.98, -0.035), 0.012, 10), rodG(P(0.45, 0), P(0.38, -0.07), 0.01, 8), rodG(P(0.75, 0), P(0.68, -0.05), 0.01, 8));
-        c.push(put(bx(0.012, 0.085, DRAG ? 0.17 : 0.12, 0.006), sx * (arm + 0.018), ay, az - 0.01)); f.push(put(cylX(0.024, 0.024, 0.022, 6), sx * (arm + 0.032), ay, az));
+        c.push(put(bx(0.014, 0.085, DRAG ? 0.17 : 0.12, 0.006), sx * (arm + 0.016), ay, az - 0.01)); f.push(put(cylX(0.024, 0.024, 0.026, 6), sx * (arm + 0.030), ay, az), put(cylX(0.030, 0.030, 0.055, 16), sx * (WR / 2 + 0.022), ay, az));
         // (the cruiser's shocks: from the swingarm by the axle up to the frame under the seat, a sleeve over each spring)
-        if (!DRAG) { const lo = V3(sx * (arm + 0.036), ay + 0.045, az - 0.045), hi = V3(sx * (arm + 0.03), 0.665, 0.43), G = new THREE.Group(), l = hi.clone().sub(lo.clone().add(pivot)).length(); body.add(G); add(G, mergeG([put(new THREE.CylinderGeometry(0.03, 0.03, l * 0.52, 20), 0, l * 0.72, 0), put(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 14), 0, l - 0.005, 0, 0, 0, Math.PI / 2)]), M.black, 0, 0, 0); add(G, mergeG([put(new THREE.CylinderGeometry(0.0135, 0.0135, l * 0.5, 14), 0, l * 0.25, 0), put(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 18), 0, l * 0.44, 0), put(cylX(0.02, 0.02, 0.045, 14), 0, 0, 0)]), M.chrome, 0, 0, 0); shocks.push({ G, lo, hi, l }); }
+        if (!DRAG) { const lo = V3(sx * (arm + 0.024), ay + 0.042, az - 0.045), hi = V3(sx * (arm + 0.026), 0.665, 0.43), G = new THREE.Group(), l = hi.clone().sub(lo.clone().add(pivot)).length(); body.add(G); add(G, mergeG([put(new THREE.CylinderGeometry(0.03, 0.03, l * 0.52, 20), 0, l * 0.72, 0), put(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 14), 0, l - 0.005, 0, 0, 0, Math.PI / 2)]), M.black, 0, 0, 0); add(G, mergeG([put(new THREE.CylinderGeometry(0.0135, 0.0135, l * 0.5, 14), 0, l * 0.25, 0), put(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 18), 0, l * 0.44, 0), put(cylX(0.02, 0.02, 0.055, 14), 0, 0, 0)]), M.chrome, 0, 0, 0); shocks.push({ G, lo, hi, l }); }
       }
+      f.push(put(cylX(0.022, 0.022, 2 * (arm + 0.028), 18), 0, ay, az));
       b.push(put(cylX(0.036, 0.036, 2 * x0 + 0.04, 18), 0, 0, 0), put(bx(0.26, 0.06, 0.06, 0.015), 0, ay * 0.2, az * 0.2)); add(swing, mergeG(b), M.black, 0, 0, 0); add(swing, mergeG(c), DRAG ? M.alu : M.black, 0, 0, 0); add(swing, mergeG(f), M.steel, 0, 0, 0);
       // (the belt, or the chain: round the gearbox's pulley and the wheel's)
       const X = -WR / 2 - (DRAG ? 0.01 : 0.016), r0 = DRAG ? 0.04 : 0.055, r1 = DRAG ? 0.102 : 0.194, sl = Math.asin((r1 - r0) / swLen), p = []; for (let k = 0; k <= 8; k++) { const t = Math.PI / 2 + sl + (Math.PI - 2 * sl) * k / 8; p.push(V3(0, Math.sin(t) * r0, Math.cos(t) * r0)); } for (let k = 0; k <= 16; k++) { const t = -Math.PI / 2 - sl + (Math.PI + 2 * sl) * k / 16; p.push(V3(0, Math.sin(t) * r1, swLen + Math.cos(t) * r1)); }
