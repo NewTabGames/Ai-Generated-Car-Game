@@ -2198,7 +2198,8 @@
     if (car.setFlaps) car.setFlaps(veh.running && !veh.fuelCut ? veh.input.throttle : 0, dt);
     if (car.setJet) { car.setJetSize(jetSize()); car.setJet(veh.jetN || 0, veh.jetAB || 0, veh.thrEff || 0, dt); }
     // (somebody else driving it: their hands on the wheel, not yours)
-    const wheelDeg = S.cockpitWheel === 'real' || CPU.auto ? veh.steerAngle * sp.steerRatio : (input.source === 'wheel' ? input.raw.steer * S.wheelDeg / 2 * Math.PI / 180 : veh.steerAngle / sp.maxSteer * S.wheelDeg / 2 * Math.PI / 180);
+    const wheelDeg = S.car === 'monowheel' && !CPU.auto ? (input.source === 'keyboard' ? (input.kbSteer || 0) : (input.raw.steer || veh.input.steer || 0)) * (S.wheelDeg / 2) * Math.PI / 180
+      : S.cockpitWheel === 'real' || CPU.auto ? veh.steerAngle * sp.steerRatio : (input.source === 'wheel' ? input.raw.steer * S.wheelDeg / 2 * Math.PI / 180 : veh.steerAngle / sp.maxSteer * S.wheelDeg / 2 * Math.PI / 180);
     car.steerWheel.rotation.z = -wheelDeg;
     car.setChute(veh.chuteOut, veh.chuteInfl || 0, veh.chuteT || 0);
     ownLights();

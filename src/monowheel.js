@@ -509,8 +509,8 @@
     const cg = cv.getContext('2d', { willReadFrequently: true });
     const cTex = new THREE.CanvasTexture(cv); cTex.colorSpace = THREE.SRGBColorSpace;
     const dashG = new THREE.Group();
-    dashG.position.set(0, 1.045, cabZ0 + 0.10);
-    dashG.rotation.x = -0.28;
+    dashG.position.set(0, 1.085, cabZ0 + 0.10);
+    dashG.rotation.x = -0.24;
     body.add(dashG);
     add(dashG, rbox(0.24, 0.125, 0.024, 0.010), M.black, 0, 0, -0.012);
     add(dashG, new THREE.PlaneGeometry(0.215, 0.105), new THREE.MeshBasicMaterial({ map: cTex, toneMapped: false }), 0, 0, 0.001, 0, 0, 0, false);
